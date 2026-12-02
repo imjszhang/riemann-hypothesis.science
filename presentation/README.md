@@ -1,15 +1,12 @@
 # 研究展示页：统一项目入口
 
-`content.json` 描述研究内容、稳定内容 ID 和证据入口；`classroom/layout.json` 保存教室槽位、相机与展品布局。模板和控制器分别位于 `classroom/page.html`、`classroom/app.js`。
+当前实现由 `catalog.json` 定义研究专题，`adapters/` 核对和适配输入，`unified/page.html`、`unified/app.js` 与 `unified/scene.js` 提供共同阅读界面和一个教室场景。`content.json` 继续提供 OpenAI/math 专题的内容。旧 `classroom/` 和 `scripts/build-presentation.mjs` 保留用于历史单实验构建。
 
-构建器使用真实实验目录中的 `run.json`，验证其中 `files` 的大小与 SHA-256，读取真实图表、表格与代码快照。不会补写实验输出，也不会生成 `.science`。
-
+当前统一页整合原研究与 OpenAI/math 两个专题，N20/N40 是后者的两次实际实验。构建器读取并核对已有结果，不补写实验输出、不重算旧研究、不生成 `.science`。设计和内容覆盖范围见 [统一展示设计](../architecture/unified-presentation.md)。已完成原生构建、打包及再导入验收，最终包身份和实际检查见 `STATUS.md` 与独立报告。
 
 ## 当前统一构建
 
-统一入口支持原研究专题与 OpenAI/math 专题；后者包含实际 N20/N40 两次实验。当前实现由 `presentation/catalog.json` 定义专题，`presentation/adapters/` 核对并适配输入，`presentation/unified/` 提供共同阅读界面和一个教室场景。原研究不被转换成伪造的新运行。设计见 [统一展示设计](../architecture/unified-presentation.md)。
-
-在本机准备完整旧包参考目录与真实实验目录，输出到新的目录：
+需要 Node.js 22.13+。在本机准备完整旧包参考目录与真实实验目录，输出到新的目录：
 
 ```sh
 npm run presentation:build:unified -- \
@@ -19,17 +16,80 @@ npm run presentation:build:unified -- \
   --out-dir .local/unified-builds/new-build
 ```
 
-`--legacy-record` 可另行指定已核对的提取清单，便于直接读取真实 Session 根目录的127份原始材料。省略时读取参考目录中的 `extraction-record.json`。构建只转换和展示既有结果，不运行旧科学代码。输出目录必须新建，父目录预先准备。
+输出目录必须不存在，父目录预先准备。输出为自包含 `presentation.html`、`build-record.json` 和 `content-coverage.json`；统一构建不再生成旧单实验构建器的 `static-room.glb`。
 
-发布前冻结干净的源码提交，使用新构建器 `--write-source-record NEWFILE` 生成源码清单；在 Session 中携带清单列出的源码，再用 `--source-record FILE --release` 构建。历史单实验构建器的源码清单不适用于统一构建器。新增专题及其必需原件同样须随 Session 保存并核对。
+`--legacy-record` 可另行指定提取清单，便于直接读取真实 Session 根目录的127份原始材料。省略时读取参考目录中的 `extraction-record.json`。全部127文件的长度和哈希均须匹配原清单；原始正文和图集、证明阅读器、来源及交互数据按各自身份进入统一页。
 
-发布时沿用唯一逻辑 `presentation.html`，附带构建记录和内容覆盖记录；数值运行保留各自原始身份，HTML 的 producer 为实际构建运行。同步 Notebook 当前副本与 `PRESENTATION.md` 前先保留旧字节，避免当前副本仍是旧N40页面。实际导出和再导入证据单独记录，不改旧报告。
+`catalog.json` 中的 `storage` 记录可携带的 Notebook 相对路径。当前约定：旧材料在 Notebook 根目录，源码位于 `presentation/implementation/`，数值输入位于 `extensions/openai-7-8/runs/n20/` 和 `runs/n40/`。资源保留逻辑来源路径与实际 `storagePath`，同字节资源的不同归因保存在 `origins` 中。哈希去重不合并原作者和复制操作的身份。
 
-新增普通内容或无计算的阅读专题可使用目录配置；新格式由适配器处理，新交互由组件处理。不要求每个专题都带数值run或六块板，不把这些配置当作 Open-Science 原生格式。
+## 冻结源码并在真实 Session 构建
+
+提交实现并保持工作树干净后，使用统一构建器生成源码清单：
+
+```sh
+node scripts/build-unified-presentation.mjs \
+  --write-source-record .local/unified-source-record.json
+```
+
+将清单列出的全部源码按原相对目录保存到 Notebook data 的 `presentation/implementation/`，将清单保存为该目录的 `presentation-source.json`。历史单实验构建器的清单不适用于统一构建器。清单包含目录配置引用的阅读专题文本输入，不只包含 JavaScript。
+
+下面从实际 Notebook data 根目录运行，输出目录名每次使用新的构建标识：
+
+```sh
+node presentation/implementation/scripts/build-unified-presentation.mjs \
+  --legacy-dir . \
+  --legacy-record extensions/openai-7-8/reference/classroom/extraction-record.json \
+  --run-dir n20=extensions/openai-7-8/runs/n20 \
+  --run-dir n40=extensions/openai-7-8/runs/n40 \
+  --storage-root . \
+  --source-record presentation/implementation/presentation-source.json \
+  --out-dir presentation/builds/new-build \
+  --release
+```
+
+`--storage-root` 逐项核对资源的所有实际存储路径和携带源码的字节；不能只凭本机预览成功推断材料已进入 Session。实际发布构建应使用该检查。若调整存储布局，先更新目录配置并重新冻结源码。
+
+携带清单模式记录 `sourceIdentityMethod: transported-source-record`，没有执行 Git 工作树判定，因此 `sourceDirty` 为 null。清单证明文件与记录一致，不是远端 Git 认证服务。`--release` 只约束构建源码身份，不表示研究、原生导入或再分发审核通过。
+
+## 新增研究内容
+
+普通说明或无计算阅读专题使用 `catalog.json` 的 `kind: reading` 配置，提供章节、来源与原文资源，不要求伪造实验记录，也不受六块板的章节数量限制。首期支持的阅读原文是源码树内、以 SHA-256 固定的文本、JSON或SVG；这些路径会进入可携带源码清单。外部大资料、二进制及新的科学数据格式应由明确的输入适配器接入，不能仅列一个路径就宣称已支持。
+
+新增普通章节或沿用现有组件的专题不需改主导航；新的交互才增加组件。已有原档案和精度实验分别由自己的适配器核对。上述目录和内容ID均为本项目构建约定，不是 Open-Science 原生 schema。
+
+## 查看与验收
+
+统一页提供项目总览、教室与阅读、图表与数据、来源与证据、实验历史与续做。专题与实验选择保持分开：原研究恢复自己的历史展品和来源，OpenAI 专题默认 N40，也可查看 N20。切换时图、表、刻度、参数和证据应同步。
+
+阅读模式和 `?view=2d` 不需要 WebGL。原六章、21图、证明阅读器和已有交互，以及 N20/N40 的40/80行数据均纳入内容和浏览验收。支持附件的路径/哈希可查看，不承诺 BLEND、NPZ、PDF等都能在页面中原地编辑或预览；原件仍须随 Session 保存。外部链接标明需要网络。
+
+`content-coverage.json` 是逐项内容映射，不是自动化验收通过报告；其条目数也不是独立测试数。构建记录默认将浏览器、原生导入和科学审核保持 false。页面的 `window.presentationDiagnostics` 用于观察实际状态，实际内容、交互及再导入仍须另留证据。不要修改构建记录或旧报告来补写通过。
+
+## 发布到真实 Session
+
+完整边界见 [Open-Science 1.4.0 边界](../architecture/open-science-boundary.md)。使用会话内原生 `write_artifact_file`；本仓库没有自建的 Artifact 注册服务，主要成果以外的 Notebook 支持文件也可由产品收录。
+
+1. 在真实 Notebook 中完成统一构建，保留构建目录、输入和真实运行ID。数值结果继续使用原数值运行身份；本轮整合不要求重新计算 N20/N40。
+2. 更新当前根目录副本前，将旧 `presentation.html`、`presentation-build.json` 和 `PRESENTATION.md` 的原字节保存到新的 `presentation/history/` 目录，记录关系。新构建目录保留不覆盖。
+3. 将新页面和构建记录同步到当前根目录副本，更新 `PRESENTATION.md`，确保根目录与最新 Artifact 的页面哈希一致。
+4. 使用实际本地路径发布，显式填写 MIME 和真实 `producerRunId`；同一个 `presentation.html` 逻辑产物创建新版本。核对实际 artifact/version、类型、大小、哈希与执行来源，不能只看请求参数。
+5. 实际打开原研究、新研究、阅读器和 N20/N40 历史，再由产品原生导出。新目标导入后检查这些内容及历史，给该新包建立独立验收报告。
+
+以下路径均以实际 Notebook data 为根；`<build-id>` 替换为本次新建目录，激活记录由真实更新步骤生成，不由构建器伪造：
+
+| 发布名称 | 实际来源 | 显式 MIME | 执行来源 |
+|---|---|---|---|
+| `presentation.html` | 当前根目录 `presentation.html`，与 `presentation/builds/<build-id>/presentation.html` 相同 | `text/html` | 本次真实构建/同步 Notebook run |
+| `presentation-build.json` | 当前根目录 `presentation-build.json`，来自同一新构建目录的 `build-record.json` | `application/json` | 本次真实构建/同步 Notebook run |
+| `presentation-coverage.json` | `presentation/builds/<build-id>/content-coverage.json` | `application/json` | 本次真实构建 Notebook run |
+| `presentation-activation.json` | `presentation/builds/<build-id>/activation-record.json` | `application/json` | 实际备份及当前副本更新的 Notebook run |
+| `PRESENTATION.md` | 当前根目录 `PRESENTATION.md` | `text/markdown` | 实际生成说明的 Notebook run |
+
+已有数值产物和历史页面保留各自版本与原执行来源；不为入口整合重新发布成伪造的新科学运行。来源原件若不是本次 Notebook 生成，不编造 producer。上游 MIME 字段为可选，本项目显式填写是针对实际预览问题的交付约定，不宣称上游强制要求。
 
 ## 历史单实验构建
 
-需要 Node.js 22.13+，不增加 npm 依赖。先运行数值实验，准备经原包清单验证的本地参考目录，再执行：
+以下仅用于理解和复现此前 N20/N40 独立页面，不用于当前统一交付：
 
 ```sh
 node scripts/build-presentation.mjs \
@@ -38,63 +98,6 @@ node scripts/build-presentation.mjs \
   --out-dir .local/presentation-builds/n20
 ```
 
-输出目录必须不存在，其父目录需要存在。输出为自包含 `presentation.html`、去除旧研究内容后的 `static-room.glb` 和 `build-record.json`。既有输出不覆盖。
+旧构建器使用 `content.json`、`classroom/layout.json`、`classroom/page.html` 和 `classroom/app.js`，输出单次实验的 `presentation.html`、净化后的 `static-room.glb` 与 `build-record.json`。它移除原研究展品、清空原板材质，再显示当前实验，故不能承担完整原教室内容整合。
 
-参考目录需要 `extraction-record.json`、`scene/classroom.glb`、`scene/three-gltf.min.js` 与 `scene/Three-LICENSE.txt`。构建器核对参考包身份和这些文件的清单哈希。完整原版材料仅保留在被忽略的本地目录，不复制进源码。
-
-静态模型转换移除旧零点、曲面、屏幕和手册展品，清空六块板材质，并重新打包仅被剩余模型引用的几何和图像。运行时从当前 run 创建新的零点刻度、动态黑板和文本。N=20 → N=40 无需 Blender。
-
-## 可携带源码身份
-
-准备正式构建时，先提交代码并保持工作树干净：
-
-```sh
-node scripts/build-presentation.mjs --write-source-record .local/presentation-source.json
-```
-
-此命令从真实 Git HEAD 读取固定的构建源文件，并核对工作树字节，输出含真实提交号与各文件哈希的清单。将清单、清单列出的源码（保留相对目录）、实验输出和参考资源一起保存进真实会话。
-
-在没有 `.git` 的会话或 Fork 中，以下按本次实际布局执行：源码和清单放在 Notebook data 的 `implementation/`，命令从 Notebook data 根目录运行：
-
-```sh
-node implementation/scripts/build-presentation.mjs \
-  --run-dir runs/n40 \
-  --reference-dir reference/classroom \
-  --source-record implementation/presentation-source.json \
-  --out-dir presentations/n40 \
-  --release
-```
-
-构建器会逐个核对携带源码清单中的文件，不依赖原机器路径。`sourceIdentityMethod` 为 `transported-source-record`，`sourceDirty` 为 null（该目录没有执行 Git 工作树判定）。该清单证明文件与记录一致，不是远端 Git 认证服务。参数 `--release` 仅要求构建源码身份满足约束，不表示研究、导入或再分发审核通过。
-
-未提供清单时，构建器记录本地 Git HEAD 与脏状态；没有 Git 时保留 null，不编造提交号。
-
-## 查看与验收
-
-页面包含教室、图表与数据、证据、继续研究四个视图。零点滑块只读取已有结果。选择“Use reading view”可关闭 3D；URL 加 `?view=2d` 可在不请求 WebGL 的情况下打开文本和图表。脚本暴露只读用途的 `window.presentationDiagnostics`，供观察实际场景载入、板数和动态零点数，不将这些字段当作原生导入或科学审核结果。
-
-构建记录默认将浏览器、原生导入和科学审核保持 false。真实验收应另存证据，不修改构建记录来冒充执行。参考场景及完整嵌入资源的再分发许可仍需逐项确认。
-
-## 发布到真实 Session
-
-产品机制和项目约定的完整边界见 [Open-Science 1.4.0 边界](../architecture/open-science-boundary.md)。这一步使用会话内原生 `write_artifact_file` 能力；本仓库构建脚本不会调用它，也不存在本项目自建的 Artifact 注册服务。
-
-1. 将实际需要续做的实验代码、依赖信息、来源快照、展示源码清单和参考资源保存到当前 Session 的 Notebook data。该目录的普通文件也在产品导出收集范围内，不必为了入包把每个支持文件发布为 Artifact。核对实际 inventory/omissions，不能只看文件在本机存在。
-2. 在真实 Notebook 计算并生成页面，分别记录数值运行与构建运行的真实 ID。
-3. 将主要结果发布为 Artifact。对已存在文件使用 `source: {kind: "localPath", path: "相对当前Notebook data的实际路径"}`，显式填写下表 MIME；Notebook 产出的文件传入对应 `producerRunId`。导入的历史运行与本次实际运行不能混用。
-4. 核对产品返回的 artifact/version ID，并通过产物列表/实际文件核对 MIME、producer、大小和 SHA-256。发布响应本身未必回显全部字段；不可把提交参数当成已经存储成功的证据。
-5. 实际打开 HTML 与图表后再原生导出；导入后检查最新版本和 Notebook 历史，Fork 后再计算。若修正元数据，创建新版本、保留旧版本和失败记录，再导出到新文件并复验。
-
-| 本案例发布名称 | 实际来源（N40示例） | 显式 MIME | 执行来源 |
-|---|---|---|---|
-| `run-n40.json` | `runs/n40/run.json` | `application/json` | 数值 Notebook run |
-| `zeros-n40.csv` | `runs/n40/zeros.csv` | `text/csv` | 数值 Notebook run |
-| `report-n40.md` | `runs/n40/run-report.md` | `text/markdown` | 数值 Notebook run |
-| `zero-locations-n40.svg` | `runs/n40/figures/zero-locations.svg` | `image/svg+xml` | 数值 Notebook run |
-| `residuals-n40.svg` | `runs/n40/figures/residuals.svg` | `image/svg+xml` | 数值 Notebook run |
-| `presentation.html` | `presentations/n40/presentation.html` | `text/html` | 构建 Notebook run |
-| `presentation-build.json` | `presentations/n40/build-record.json` | `application/json` | 构建 Notebook run |
-
-若另行发布 `static-room.glb`，使用 `model/gltf-binary`；固定源码清单使用 `application/json`。源码清单或外部来源文件若并非 Notebook 生成，不编造 producerRunId。数值产物按运行区分；展示页始终使用 `presentation.html`，构建记录使用 `presentation-build.json`，后续研究在同一逻辑产物下发布新版本。历史页面保留为证据，不列作并行当前入口。
-
-上游的 MIME 字段为可选，接口说明允许扩展名推断；本项目显式填写是针对实际预览问题的操作约定，不宣称上游强制要求。第一次 N40 包的主要成果缺 MIME，HTML 预览失败；在同一逻辑产物下新增正确 MIME 的版本后，字节和原 producer 均保持，原生再导出/再导入预览通过。原失败与修正见 [GAP-002](../upstream/gaps/GAP-002-artifact-mime-preview.md)。
+旧源码清单由 `node scripts/build-presentation.mjs --write-source-record NEWFILE` 生成，只适用于对应旧构建器的固定输入集合；旧页面有教室、图表与数据、证据、继续研究四个视图。旧预览失败和 MIME 修正见 [GAP-002](../upstream/gaps/GAP-002-artifact-mime-preview.md)，原包及验收报告保持原身份。

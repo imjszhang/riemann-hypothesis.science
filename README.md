@@ -4,9 +4,9 @@
 
 An independent research project, reference case and lifecycle benchmark for the `.science` format, extending a legacy Riemann research package with separately attributed OpenAI/math experiments.
 
-**当前开发版本：v0.2.0-alpha.1 · 研究展示实现。** 已有真实 Notebook 数值执行与教室生成器；固定源码的 N20→N40 本地原生交接已通过，身份与范围见 [STATUS.md](STATUS.md)。尚未发布本版 GitHub Release。源码 ZIP 不能作为 `.science` 导入。
+**当前开发版本：v0.2.0-alpha.1 · 统一研究展示。** 原教室与N20/N40研究已整合到唯一当前页面，真实Notebook构建、原生导出及再导入验收通过，身份与范围见 [STATUS.md](STATUS.md)。尚未发布本版 GitHub Release。源码 ZIP 不能作为 `.science` 导入。
 
-本地工具验收：**75 项测试通过**。环境、真实包只读回归及未执行范围见 [VALIDATION.md](VALIDATION.md)。
+本轮实现的 **87 项自动测试通过**；统一页面已完成 Open-Science 1.4.0 原生构建、导出和再导入验收，见 [STATUS.md](STATUS.md)。[VALIDATION.md](VALIDATION.md) 保留初始化阶段75项测试的历史身份。
 
 ## 项目目标
 
@@ -45,11 +45,11 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 ## 旧包扩展迁移
 
-已以用户提供的旧 Proof Verification `.science` 完成原生导入、Fork、OpenAI/math 扩展实算、导出与再次导入。127 个旧数据文件及原生历史保留；新 N20/N40 页面独立归因，旧阅读器的预览类型与新版本执行来源已修正。迁移包保留为 `.local/packages/riemann-legacy-extended-v2.science`；当前交付为 `.local/packages/riemann-single-presentation.science`，唯一指定当前入口为 `presentation.html`，旧页面作为历史证据保留，结果及边界见 [迁移记录](architecture/legacy-migration.md) 和 [STATUS.md](STATUS.md)。本地包及证据被 Git 忽略，未公开发行。此前独立 N20/N40 链路的报告保持原身份。
+已以用户提供的旧 Proof Verification `.science` 完成原生导入、Fork、OpenAI/math 扩展实算、导出与再次导入。127 个旧数据文件及原生历史保留；新 N20/N40 页面独立归因，旧阅读器的预览类型与新版本执行来源已修正。迁移包保留为 `.local/packages/riemann-legacy-extended-v2.science`；此前 `.local/packages/riemann-single-presentation.science` 只统一为N40入口；当前交付为 `.local/packages/riemann-unified-presentation-validated.science`，其唯一当前 `presentation.html` 已完整整合原研究和 OpenAI/math 专题，旧页面作为历史证据保留，结果及边界见 [迁移记录](architecture/legacy-migration.md) 和 [STATUS.md](STATUS.md)。本地包及证据被 Git 忽略，未公开发行。此前独立 N20/N40 链路的报告保持原身份。
 
 ## 研究展示页
 
-[研究展示层](architecture/presentation.md) 约定内容、证据和续做入口与页面实现分离。[3D 教室](architecture/interactive-classroom.md) 是首个接入实现，其他研究项目可使用文章、地图或仪表盘。已实现内容分离、自包含 HTML 构建、旧研究模型清理和动态零点展示；运行方法见 [presentation/README.md](presentation/README.md)。原版与 N20/N40 页面已作独立浏览器检查，N40 元数据修正后的原生再导入预览也已通过。
+[研究展示层](architecture/presentation.md) 约定内容、证据和续做入口与页面实现分离。[3D 教室](architecture/interactive-classroom.md) 是首个接入实现，其他研究项目可使用文章、地图或仪表盘。当前统一页以项目总览组织两个专题：原六章、21图、证明阅读器和交互内容，以及N20/N40真实实验、来源和历史。一个教室场景按专题切换展品，阅读模式共用内容。目录配置支持继续增加章节和无计算阅读专题，已实测八章节扩展。最终原生再导入115项界面检查通过；运行方法见 [presentation/README.md](presentation/README.md)，实现分层见 [统一设计](architecture/unified-presentation.md)。
 
 [Open-Science 1.4.0 边界](architecture/open-science-boundary.md) 明确 Git 仓库、Session、原生包与包外发行材料的职责。Artifact 发布用于主要成果的身份、版本和呈现；Notebook 支持文件也可由原生导出收集，Git 跟踪和 `.gitignore` 不决定入包范围。
 

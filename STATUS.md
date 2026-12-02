@@ -2,7 +2,7 @@
 
 ## 当前阶段与身份
 
-**v0.2.0-alpha.1 — research，尚未公开发行此研究版本。** 已完成独立 N20→N40 生命周期，以及以用户旧包为基线的新一轮原生扩展迁移；两轮记录分别绑定各自输入与源码。
+**v0.2.0-alpha.1 — research，尚未公开发行此研究版本。** 已完成独立 N20→N40 生命周期，以及以用户旧包为基线的新一轮原生扩展迁移；历轮记录分别绑定各自输入与源码。当前已完成原教室和新增研究的统一展示页及新包验收，源码固定为 `bcacc61304934c40c58b51a06c65a724997e845f`，见本页末节。
 
 此前独立 N20→N40 案例源码提交为 **`0fc99e3803e58d043c094baebc68a6063fcd30a8`**，该轮包与报告继续绑定它。本轮旧包扩展迁移固定源码为 **`fb96da440a76b8641d9120f61ed389d0e7e95323`**；本页收尾更新不回填任一旧记录。产品边界依据 Open-Science v1.4.0 固定源码 `3c7ac38a58b41dc98fcaf48a5395332d75009acd`；见 [边界说明](architecture/open-science-boundary.md)。
 
@@ -58,12 +58,29 @@
 
 ## 单一展示入口修正（2026-12-03 完成）
 
-范围澄清：本节完成的是指定入口及原生交付，页面内容仍为N40副本，未包含原教室与新增研究的完整整合。用户现已要求完整整合并先评审设计；[统一展示设计](architecture/unified-presentation.md) 已形成提案，用户已授权按设计实施；当前实现与新包验收进行中。旧报告不升级为内容整合通过。
+范围澄清：本节完成的是指定入口及原生交付，页面内容仍为N40副本，未包含原教室与新增研究的完整整合。随后按用户批准的[统一展示设计](architecture/unified-presentation.md)完成了下节的新实现和新包验收。旧报告不升级为内容整合通过。
 
-用户确认一个包只有一个当前 `presentation.html` 入口，允许保留历史页面与版本。此前 N20/N40 并列展示入口不满足该设计；迁移完整性结果仍保留，但不能据此声称入口设计已符合。当前修正将已验收 N40 作为当前展示，保留 N20 和原教室为历史材料，后续沿用同一个展示 Artifact 版本。新交付及核对另存 `.local/acceptance/single-presentation/`，不改写迁移报告。
+用户确认一个包只有一个当前 `presentation.html` 入口，允许保留历史页面与版本。此前 N20/N40 并列展示入口不满足该设计；迁移完整性结果仍保留，但不能据此声称入口设计已符合。该轮修正将已验收 N40 作为当时的当前展示，保留 N20 和原教室为历史材料，后续沿用同一个展示 Artifact 版本。新交付及核对另存 `.local/acceptance/single-presentation/`，不改写迁移报告。
 
-修正已完成并实际再导入核对。当前交付改为 `.local/packages/riemann-single-presentation.science`，SHA-256 `72ed6aaea3698f0ebbe3dac7d9aba5ef9afaf233893d7775706768b8b94631ae`。唯一指定当前入口为 `presentation.html`（N40），配套 `PRESENTATION.md` 明确旧页面的历史身份。再导入后80行数据、四个视图正常，前包310个数据文件逐字节保留；产品仍可能在 Files 中显示旧产物，它们不再被本项目指定为当前入口。验收见 `.local/acceptance/single-presentation/report.json`。
+修正已完成并实际再导入核对。当轮交付为 `.local/packages/riemann-single-presentation.science`，SHA-256 `72ed6aaea3698f0ebbe3dac7d9aba5ef9afaf233893d7775706768b8b94631ae`。唯一指定当前入口为 `presentation.html`（N40），配套 `PRESENTATION.md` 明确旧页面的历史身份。再导入后80行数据、四个视图正常，前包310个数据文件逐字节保留；产品仍可能在 Files 中显示旧产物，它们不再被本项目指定为当前入口。验收见 `.local/acceptance/single-presentation/report.json`。
 
-## 统一内容实现（本轮进行中）
+## 统一内容与原生交付（2026-12-03 完成）
 
-已实现项目目录、原档案与精度实验适配器、统一阅读界面及共用教室。两专题、原六章/21图/五声明阅读器/旧交互、N20/N40及各自来源与历史已接入同一页面。87项自动测试通过，独立内容复核801项通过，完整页面77项浏览检查通过；尚未将这些本地检查提升为新包导入通过。真实会话构建、同一展示产物的新版本发布和原生往返验收正在执行，证据另存 `.local/acceptance/unified-presentation/`。
+原教室与新增研究已完整接入同一个当前 `presentation.html`。原研究保留六章、21图、五条声明阅读器的四类页签与三类筛选、完整研究文档和既有交互；OpenAI/math 专题包含实际 N20/N40 的40/80行数据、各两张图、各自参数、来源和实验前序关系。默认打开项目总览；N40只作为OpenAI专题的默认实验。两个专题共用一个教室场景，旧文件和页面版本保留为历史。
+
+| 对象 | 身份与结果 |
+|---|---|
+| 冻结实现源码 | `bcacc61304934c40c58b51a06c65a724997e845f`；本次状态文档收尾不改写该身份 |
+| 最终原生包 | `.local/packages/riemann-unified-presentation-validated.science`，45,589,680字节 |
+| 包 SHA-256 | `e86f9cc3d43c76d3d05ca8248bc38af71416e5101f29cbead297609d78273eae` |
+| 当前展示产物 | 同一逻辑 `presentation.html` v3，9,034,993字节，`text/html`；根目录与最新产物字节一致 |
+| 页面 SHA-256 | `ab59c54a7f587b419641020eb89ab37dabb20923755d3f2ee376a50578380e19` |
+| 实际构建运行 | `notebook-run-1796231913405-27`；导入后按原生receipt核对新ID映射 |
+| 再导入目标 | `Riemann — Unified final validated 2026-12-03`，真实只读项目 |
+| 验收入口 | `.local/acceptance/unified-presentation/report.json`；最终包细项在其 `final-package/` 子目录 |
+
+实际检查：87项实现测试、801项内容核对及24项身份绑定、最终HTML77项离线浏览检查、85项八章节扩展/无WebGL/窄屏检查；最终包1,156项完整性与历史核对、115项产品内页面检查均通过。216条内容覆盖映射不是216项独立测试。原127份材料、前单入口包313个数据路径及此前统一包348个路径保留；最终包含355个Notebook数据文件、47个上传/产物版本和28条Notebook运行记录。旧别名替换前有字节一致的备份。
+
+首次统一包 `riemann-unified-presentation.science`（SHA `a411c105cfba413eb9eaacb5168f2cd97530e459c667a0c87ce866d2db37d7f0`）的页面与数据通过，但v2来源面板受同内核的执行前取消记录影响，显示辅助代码不完整。保留该包与114/115的检查结果后，原生重启内核、完整重建并发布v3，最终再导入后该提示消除。HTML内容保持同字节，新增执行来源独立核对。过程见 `retry-history.json` 与 [GAP-003](upstream/gaps/GAP-003-cancelled-cell-source-warning.md)。
+
+未来普通阅读专题可通过目录配置和固定哈希文本接入，不要求伪造实验，也不受六块板限制；新数据格式和新交互仍需相应适配器或组件。扩展测试专题未进入交付包。本轮未重跑原数学、N20/N40、Lean或Comparator；未制作影片、未独立生成脚本重放、未公开推送或发行。产品文件追踪仍不因独立哈希核对而宣称完整。此前所有验收报告继续保持各自源码与输入包身份。

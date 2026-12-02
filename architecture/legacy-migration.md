@@ -103,4 +103,6 @@ Notebook data/
 
 ## 后续单一入口修正
 
-上述迁移包是保留的历史交付。按用户确认的设计，当前交付为 `riemann-single-presentation.science`，只指定一个当前入口 `presentation.html`（已验收N40状态），原教室与N20/N40旧页面保留为历史证据。包内 `PRESENTATION.md` 说明入口；后续更新沿用同一逻辑展示产物的版本。实际原生导出、再导入、入口呈现与前包文件保留检查见 `.local/acceptance/single-presentation/report.json`。这项修正不修改此前迁移验收身份。
+上述迁移包是保留的历史交付。后续入口修正当轮交付为 `riemann-single-presentation.science`，只指定一个当前入口 `presentation.html`（已验收N40状态），原教室与N20/N40旧页面保留为历史证据。包内 `PRESENTATION.md` 说明入口；后续更新沿用同一逻辑展示产物的版本。实际原生导出、再导入、入口呈现与前包文件保留检查见 `.local/acceptance/single-presentation/report.json`。这项修正不修改此前迁移验收身份。
+
+进一步的完整内容整合已完成，当前交付为 `riemann-unified-presentation-validated.science`。原教室与N20/N40在同一当前页面中可切换查看，见[统一展示设计](unified-presentation.md)与 `STATUS.md`；不将本迁移记录改写成新包验收。
