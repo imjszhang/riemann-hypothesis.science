@@ -190,3 +190,5 @@ npm run release:publish -- --dir dist/v0.2.0-alpha.1 --execute
 原创代码与文档采用 [Apache-2.0](LICENSE)。第三方论文、数据、模型与资产保留各自许可，未整体转授。项目独立维护；引用 OpenAI 或 AIPOCH 不表示官方背书。
 
 参见 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [CITATION.cff](CITATION.cff)。本仓库不是新的 `.science` 文件格式实现；规范与原生行为以锁定的上游源码为准。
+
+当前展示入口默认进入研究教室，可从场景展区访问原研究、新增研究、图表、来源和历史，保留阅读模式。最新本地包为 `.local/packages/riemann-classroom-entry-validated.science`，对应 `presentation.html` v5；验收及历史边界见 [STATUS.md](STATUS.md)。

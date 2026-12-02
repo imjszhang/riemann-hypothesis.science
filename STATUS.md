@@ -2,7 +2,7 @@
 
 ## 当前阶段与身份
 
-**v0.2.0-alpha.1 — research，尚未公开发行此研究版本。** 已完成独立 N20→N40 生命周期，以及以用户旧包为基线的新一轮原生扩展迁移；历轮记录分别绑定各自输入与源码。当前已完成统一展示页、原生研究讲解影片及含影片新包的导入与播放验收。展示实现源码仍固定为 `bcacc61304934c40c58b51a06c65a724997e845f`，影片绑定真实会话 revision 284，见本页末节。
+**v0.2.0-alpha.1 — research，尚未公开发行此研究版本。** 已完成独立 N20→N40 生命周期，以及以用户旧包为基线的新一轮原生扩展迁移；历轮记录分别绑定各自输入与源码。当前已完成教室默认入口改造、保留阅读模式及含既有影片新包的原生导出和导入验收。当前展示实现源码固定为 `1b76c29f96f9d7976201863effeb6f1cc05ed26a`，当前 `presentation.html` 为 v5。影片保持原字节，仍绑定真实会话 revision 284；历轮验收身份分别保留，见本页末节。
 
 此前独立 N20→N40 案例源码提交为 **`0fc99e3803e58d043c094baebc68a6063fcd30a8`**，该轮包与报告继续绑定它。本轮旧包扩展迁移固定源码为 **`fb96da440a76b8641d9120f61ed389d0e7e95323`**；本页收尾更新不回填任一旧记录。产品边界依据 Open-Science v1.4.0 固定源码 `3c7ac38a58b41dc98fcaf48a5395332d75009acd`；见 [边界说明](architecture/open-science-boundary.md)。
 
@@ -98,3 +98,18 @@
 验收入口 `.local/acceptance/research-film/report.json`。桌面导出完成证据、实际包与导入结果互相核对；CLI查询桌面发起的导出operation返回unconfirmed，保留原结果，没有把它改写成CLI已验证交付。最初CLI候选未含Film，已取消且未交付；确认桌面独立的Include research films选项后完成新导出。这是选择范围差异，不据此认定产品缺陷。
 
 本版为原生模型压缩后的90秒研究导览，非导读建议的完整4–6分钟课程；产品旁白评分5/9，内部自动画面检查最后仍报告2项issues，本轮关键画面实际审阅另行记录。完整教室内容和来源仍在presentation.html及原始研究记录。未生成MP4、Operation Replay Film，未重跑数学或Lean；本轮不宣称新包完成了一轮新的Fork/续做全生命周期。详见 [影片说明](research/film/README.md)。
+
+## 教室默认入口（2026-12-03）
+
+`presentation.html` 默认打开教室，原研究展区、新增研究展区、图表展台、来源档案柜、实验历史台和阅读台使用同一内容索引。点击场景标牌或对应键盘导航可展开资料，返回后保留当前专题、实验和观察位置。阅读模式保留同一套章节、全文与证据。导航由专题目录生成，未来增加内容不需要另建当前入口。
+
+- 冻结源码：`1b76c29f96f9d7976201863effeb6f1cc05ed26a`；实际 Notebook producer：`notebook-run-1796239049930-33`。新源码另存在 `presentation/implementations/classroom-entry-v2/`，旧实现不覆盖。
+- 当前产物：`presentation.html` v5，`text/html`，SHA-256 `afd2063940e48d2c0618fdb3c7a94291b1459a0809e1aa9e71f7b7921cca6932`；根目录与原生 Artifact 字节一致。
+- 最终包：`.local/packages/riemann-classroom-entry-validated.science`，79114677 bytes，SHA-256 `cc23215af3717e43af77927f10bb67d35ee8485cce359bb2ec4094615f98a248`。
+- 只读验收项目：`Riemann — Classroom final validated 2026-12-03`；项目 `import-bbced840-c4ab-49eb-9f55-e2b3bb7f9c73`，会话 `import-f3bd514b-7bce-493b-b238-e71ddcf7e303`。
+- 完整性检查：397 个 Notebook data 文件、57 个受管理文件版本、34 个 Notebook 运行、1 部原生影片；旧127文件、两次实验、旧产物/执行记录及影片字节保持。两条专题数据与152项引用资源哈希均与原统一页一致。
+- 实际检查：87项自动化测试、仓库校验、场景标牌点击、完整图集/声明阅读、来源与历史、N20/N40切换、阅读模式及窄屏阅读；最终导入后再次检查默认教室、两次实验、模式返回和影片播放抽查。详细检查区分开发页、v4导入与v5最终导入，见 `.local/acceptance/classroom-entry/final/report.json`。
+- 修正记录：v4返回3D后保留旧阅读模式文字；v5修复该提示。v4候选包及导入副本、v1–v4产物和根目录备份全部保留。
+- 未做：数学/Lean/Comparator重跑、新一轮完整Fork生命周期、影片重新生成、公开发布。影片仍是旧快照的89.525秒讲解短片，不宣称展示了本轮新场景。
+
+本轮只更新本地源码与原生交付，未推送 GitHub。独立阅读副本为 `.local/deliverables/presentation-classroom.html`；本机验收文件不随源码克隆提供。
