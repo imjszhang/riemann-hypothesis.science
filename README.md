@@ -45,7 +45,9 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 ## 旧包扩展迁移
 
-已以用户提供的旧 Proof Verification `.science` 完成原生导入、Fork、OpenAI/math 扩展实算、导出与再次导入。127 个旧数据文件及原生历史保留；新 N20/N40 页面独立归因，旧阅读器的预览类型与新版本执行来源已修正。迁移包保留为 `.local/packages/riemann-legacy-extended-v2.science`；此前 `.local/packages/riemann-single-presentation.science` 只统一为N40入口；当前交付为 `.local/packages/riemann-unified-presentation-validated.science`，其唯一当前 `presentation.html` 已完整整合原研究和 OpenAI/math 专题，旧页面作为历史证据保留，结果及边界见 [迁移记录](architecture/legacy-migration.md) 和 [STATUS.md](STATUS.md)。本地包及证据被 Git 忽略，未公开发行。此前独立 N20/N40 链路的报告保持原身份。
+已以用户提供的旧 Proof Verification `.science` 完成原生导入、Fork、OpenAI/math 扩展实算、导出与再次导入。127 个旧数据文件及原生历史保留；新 N20/N40 页面独立归因，旧阅读器的预览类型与新版本执行来源已修正。迁移包保留为 `.local/packages/riemann-legacy-extended-v2.science`；此前 `.local/packages/riemann-single-presentation.science` 只统一为N40入口；统一展示验收包为 `.local/packages/riemann-unified-presentation-validated.science`，其唯一当前 `presentation.html` 已完整整合原研究和 OpenAI/math 专题，旧页面作为历史证据保留，结果及边界见 [迁移记录](architecture/legacy-migration.md) 和 [STATUS.md](STATUS.md)。本地包及证据被 Git 忽略，未公开发行。此前独立 N20/N40 链路的报告保持原身份。
+
+当前本地交付已补充原生研究讲解影片：`.local/packages/riemann-unified-with-film.science`（67.5 MB，英文89.525秒）。已完成原生导入与横竖屏播放检查，原页面、旧包和历史全部保留；影片是短篇研究导览，详见 [影片说明](research/film/README.md)。
 
 ## 研究展示页
 

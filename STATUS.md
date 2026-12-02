@@ -2,7 +2,7 @@
 
 ## 当前阶段与身份
 
-**v0.2.0-alpha.1 — research，尚未公开发行此研究版本。** 已完成独立 N20→N40 生命周期，以及以用户旧包为基线的新一轮原生扩展迁移；历轮记录分别绑定各自输入与源码。当前已完成原教室和新增研究的统一展示页及新包验收，源码固定为 `bcacc61304934c40c58b51a06c65a724997e845f`，见本页末节。
+**v0.2.0-alpha.1 — research，尚未公开发行此研究版本。** 已完成独立 N20→N40 生命周期，以及以用户旧包为基线的新一轮原生扩展迁移；历轮记录分别绑定各自输入与源码。当前已完成统一展示页、原生研究讲解影片及含影片新包的导入与播放验收。展示实现源码仍固定为 `bcacc61304934c40c58b51a06c65a724997e845f`，影片绑定真实会话 revision 284，见本页末节。
 
 此前独立 N20→N40 案例源码提交为 **`0fc99e3803e58d043c094baebc68a6063fcd30a8`**，该轮包与报告继续绑定它。本轮旧包扩展迁移固定源码为 **`fb96da440a76b8641d9120f61ed389d0e7e95323`**；本页收尾更新不回填任一旧记录。产品边界依据 Open-Science v1.4.0 固定源码 `3c7ac38a58b41dc98fcaf48a5395332d75009acd`；见 [边界说明](architecture/open-science-boundary.md)。
 
@@ -17,7 +17,7 @@
 | 失败与修正 | 首次 N20 候选过期；原 N40 包缺 MIME 导致预览空白；旧包、失败与产物 v1 保留，v2 同字节修正；见 `upstream/gaps/` |
 | 科学审阅 | 限定来源、数值、精度与展示一致性；N20 文档审阅及本机 N40 独立审阅。不包含完整证明复核 |
 | Lean / Comparator | not-run |
-| Research Film | 未制作；实际交付无影片，film 为 not-applicable |
+| Research Film | 新包含89.525秒原生研究讲解短片，导入与播放检查通过；旧包的 not-applicable 结论不改写 |
 | 公开发布 | GitHub 初始化源码已发布；当前开发改动及本地科研包未公开发布，参考资产整体再分发许可仍待确认 |
 
 ## 此前独立 N20→N40 运行记录
@@ -84,3 +84,17 @@
 首次统一包 `riemann-unified-presentation.science`（SHA `a411c105cfba413eb9eaacb5168f2cd97530e459c667a0c87ce866d2db37d7f0`）的页面与数据通过，但v2来源面板受同内核的执行前取消记录影响，显示辅助代码不完整。保留该包与114/115的检查结果后，原生重启内核、完整重建并发布v3，最终再导入后该提示消除。HTML内容保持同字节，新增执行来源独立核对。过程见 `retry-history.json` 与 [GAP-003](upstream/gaps/GAP-003-cancelled-cell-source-warning.md)。
 
 未来普通阅读专题可通过目录配置和固定哈希文本接入，不要求伪造实验，也不受六块板限制；新数据格式和新交互仍需相应适配器或组件。扩展测试专题未进入交付包。本轮未重跑原数学、N20/N40、Lean或Comparator；未制作影片、未独立生成脚本重放、未公开推送或发行。产品文件追踪仍不因独立哈希核对而宣称完整。此前所有验收报告继续保持各自源码与输入包身份。
+
+## 原生研究讲解影片（2026-12-03 完成）
+
+已在原可写会话补充基于真实材料的导读，通过 Open-Science 1.4.0 桌面 Research explanation 生成原生影片，并以 Full export + Include research films 导出到新文件。当前本地交付为 `.local/packages/riemann-unified-with-film.science`，**67,512,582字节**，SHA-256 **`d0e6cde80d7a95bbfaf097f4b6c8966019f325cc513f61f5b6dcc4f79548f11a`**。此前所有包和验收报告保留，不回填历史。
+
+影片题为 *Riemann zeros: What smaller residuals show*，原生ID `8ad5af46-8d41-4dbb-b6e2-482363156efd`，**89.525秒、英文旁白、七章**。冻结来源为既有会话 `db9de7c7-77f2-4f99-a195-00a7e72319b2`、分支 `34c19568-efdc-4b09-8237-fbd652f5f3cc`、revision 284；导读真实运行ID `457d0e84-4e0a-4c3f-898d-92648988d514`。播放器HTML、源码ZIP、旁白和字幕由产品生成；没有新增第二个当前 presentation.html，也未手工拼接原生包。
+
+新包已导入只读项目 **Riemann — Research film validated 2026-12-03**，项目ID `import-fb08705f-3837-44ac-b61c-b038e864d5b7`，会话ID `import-1a0a7861-14e2-44c3-9146-daefdad881f6`。原生 View research film 可打开新目标中的播放器，实测开始/暂停、时间推进、章节跳转、字幕、横竖屏，并播放至89.53秒末尾。音轨结构、时长和非静音信号检查通过；未作人工听感评分。
+
+1,798项文件/记录/媒体核对通过：旧包355个数据文件与47个管理版本均原样保留，唯一当前展示页仍为同字节v3；旧28条运行记录保留，新增4条只读材料读取记录，总32条。含1份原生Film及48个源码清单文件。唯一omission为产品排除账户凭据、授权和提供方续接身份。内容审阅确认旧归档、OpenAI稿件与本地有限实验各自归因，未宣称本项目运行Lean或证明RH。
+
+验收入口 `.local/acceptance/research-film/report.json`。桌面导出完成证据、实际包与导入结果互相核对；CLI查询桌面发起的导出operation返回unconfirmed，保留原结果，没有把它改写成CLI已验证交付。最初CLI候选未含Film，已取消且未交付；确认桌面独立的Include research films选项后完成新导出。这是选择范围差异，不据此认定产品缺陷。
+
+本版为原生模型压缩后的90秒研究导览，非导读建议的完整4–6分钟课程；产品旁白评分5/9，内部自动画面检查最后仍报告2项issues，本轮关键画面实际审阅另行记录。完整教室内容和来源仍在presentation.html及原始研究记录。未生成MP4、Operation Replay Film，未重跑数学或Lean；本轮不宣称新包完成了一轮新的Fork/续做全生命周期。详见 [影片说明](research/film/README.md)。

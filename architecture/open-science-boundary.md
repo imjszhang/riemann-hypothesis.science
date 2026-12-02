@@ -68,7 +68,7 @@
 - 当前发行 schema 没有独立 presentation 附件角色。HTML 首先随原生包交付；本地单独查看的 HTML 不等于已支持把它作为 GitHub Release 附件。不能把它冒充 Research Film。
 - 页面构建清单的 `--release` 模式仅核对源码身份，不代表已通过生命周期、数学审查或许可审查。
 - Git commit、项目 SemVer、Artifact version、实验 run ID 和包 SHA-256 分别管理，不能相互替代。Notebook 参数变化产生新运行；MIME 修正产生新产物版本；再次原生导出产生新包身份。
-- 包内含影片或发行另附影片时，执行 film 验收；本次没有影片，记 `not-applicable`。本项目工具的预检限制与验收门禁不是上游完整 schema 或通用科学认证。
+- 包内含影片或发行另附影片时，执行 film 验收；旧无影片包保留 `not-applicable`；当前含影片包另行执行生成、打包、导入和播放检查，见 `research/film/README.md`。本项目工具的预检限制与验收门禁不是上游完整 schema 或通用科学认证。
 
 ## 6. 本次已验证到哪里
 
