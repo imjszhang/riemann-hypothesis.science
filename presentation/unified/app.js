@@ -276,7 +276,7 @@
   $('sceneHome').addEventListener('click',()=>scene?.home());
   async function ensureScene(){
     if(readingMode){fallback('当前使用阅读模式，未请求WebGL。');return;}
-    if(scene){scene.setVisible(view==='room');scene.resize();return;}
+    if(scene){$('sceneState').textContent='共用教室 · 展板和展品随专题切换';scene.setVisible(view==='room');scene.resize();return;}
     if(scenePromise)return scenePromise;
     $('sceneState').textContent='正在载入共用研究教室…';
     scenePromise=(async()=>{

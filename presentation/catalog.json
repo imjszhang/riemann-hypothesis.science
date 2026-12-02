@@ -24,7 +24,7 @@
   ],
   "storage": {
     "legacyRoot": ".",
-    "implementationRoot": "presentation/implementations/classroom-entry",
+    "implementationRoot": "presentation/implementations/classroom-entry-v2",
     "runs": {
       "n20": "extensions/openai-7-8/runs/n20",
       "n40": "extensions/openai-7-8/runs/n40"
