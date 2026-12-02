@@ -1,7 +1,7 @@
 /* One classroom renderer. Research objects are scoped to the selected study. */
 (() => {
   'use strict';
-  window.createUnifiedScene = async function createUnifiedScene({element, data, onChapter = () => {}, onZero = () => {}, onError = () => {}}) {
+  window.createUnifiedScene = async function createUnifiedScene({element, data, stations = [], onStation = () => {}, onChapter = () => {}, onZero = () => {}, onError = () => {}}) {
     if (!element) throw new Error('A classroom element is required');
     const diagnostics = {loaded:false, visible:true, studyId:null, runId:null, n:null,
       boardCount:0, visibleZeroCount:0, legacyZeroCount:0, dynamicZeroCount:0,
@@ -9,6 +9,7 @@
       rendererCount:1, renderCount:0, boardMappings:[], errors:[]};
     const controller = new AbortController(), signal = controller.signal;
     const keys = new Set(), zeroMeshes = new Map(), legacyTicks = new Map();
+    const stationMeshes = [];
     const boards = [], originalBoardMaterials = [], researchNodes = [], dynamicMaterials = new Set();
     let study = null, run = null, chapters = [], room, renderer, camera, world;
     let dynamicRuler = null, zeroMarker = null, legacyCursor = null, surface = null;
@@ -109,10 +110,11 @@
     }
     function pick(x,y) {
       if(!study||!visible)return;
-      const targets=boards.filter(b=>b.visible);
+      const targets=[...boards.filter(b=>b.visible),...stationMeshes];
       if(study.kind==='legacy')targets.push(...researchNodes.filter(node=>node.isMesh&&node.visible));else targets.push(...zeroMeshes.values());
       const ray=new THREE.Raycaster();ray.setFromCamera({x,y},camera);const hit=ray.intersectObjects(targets,false)[0];if(!hit)return;
       const object=hit.object;
+      if(object.userData.stationId){onStation(object.userData.stationId);return;}
       if(object.userData.unifiedChapterId){selectChapter(object.userData.unifiedChapterId);onChapter(object.userData.unifiedChapterId);return;}
       let index=object.userData.zeroIndex;
       if(object.name.startsWith('Exhibit_Zero_'))index=Number(object.name.split('_').at(-1));
@@ -195,6 +197,16 @@
       legacyCursor=room.getObjectByName('Exhibit_ZeroCursor');surface=room.getObjectByName('Exhibit_Surface');
       if(legacyTicks.size!==100||!legacyCursor||!surface)throw new Error('The historical classroom exhibits are incomplete');
       researchNodes.forEach(node=>node.visible=false);diagnostics.legacyZeroCount=legacyTicks.size;
+      // These labelled objects are part of the room, with keyboard equivalents in the dock.
+      stations.forEach((station,index)=>{
+        const tile=document.createElement('canvas');tile.width=768;tile.height=240;
+        const ctx=tile.getContext('2d');ctx.fillStyle=index<2?'#234f40':'#f4eddb';ctx.fillRect(0,0,768,240);
+        ctx.fillStyle=index<2?'#f4eddb':'#234f40';ctx.font='bold 50px sans-serif';ctx.fillText(station.label,30,95);ctx.font='27px sans-serif';ctx.fillText(station.note.slice(0,24),30,165);
+        const texture=new THREE.CanvasTexture(tile);texture.colorSpace=THREE.SRGBColorSpace;
+        const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.15,.67),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
+        const col=index%3,row=Math.floor(index/3);sign.position.set((col-1)*2.55,1.32-row*.82,3.1);sign.userData.stationId=station.id;sign.name='ResearchStation_'+station.id;world.add(sign);stationMeshes.push(sign);
+      });
+      diagnostics.stationCount=stationMeshes.length;
       camera.position.set(-.85,2.44,8.8);camera.lookAt(0,2.43,-.1);angles();
       listen(canvas,'pointerdown',event=>{canvas.focus({preventScroll:true});canvas.setPointerCapture(event.pointerId);pointer={x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,moved:false};angles();tween=null;});
       listen(canvas,'pointermove',event=>{if(!pointer)return;const dx=event.clientX-pointer.lastX,dy=event.clientY-pointer.lastY;if(Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y)>4)pointer.moved=true;if(pointer.moved){overviewActive=false;yaw+=dx*.004;pitch=THREE.MathUtils.clamp(pitch+dy*.004,-1.12,1.15);look();}pointer.lastX=event.clientX;pointer.lastY=event.clientY;});

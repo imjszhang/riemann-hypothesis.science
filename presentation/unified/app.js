@@ -13,32 +13,51 @@
   const src=id=>{const r=resource(id);if(!r)return '';if(r.base64)return `data:${r.mimeType||'application/octet-stream'};base64,${r.base64}`;if(r.text!==undefined)return `data:${r.mimeType||'text/plain'};charset=utf-8,${encodeURIComponent(r.text)}`;return '';};
   const plain=v=>typeof v==='string'?v:JSON.stringify(v,null,2);
   const attr=s=>s.attribution||'来源性质未记录';
-  let study,run=null,view='overview',chapterId=null,chapterPage=0,zeroIndex=1,precision=null;
+  let study,run=null,view='room',chapterId=null,chapterPage=0,zeroIndex=1,precision=null;
   let scene=null,scenePromise=null,sceneRevision=0,readingMode=new URLSearchParams(location.search).get('view')==='2d';
   let displayedFigures=[],selectedFigureId=null,currentRecordId=null,readerLoaded=null;
   if(!Array.isArray(data.studies)||!data.studies.length){add('div','展示内容没有研究专题。',document.body,'fatal');return;}
-  $('projectTitle').textContent=data.project.name;
+  $('projectTitle').textContent=data.project.name;document.title=data.project.name+' · 研究教室';
   $('projectSummary').textContent=data.project.summary||'原研究与新增研究的统一阅读、证据和实验历史。';
   $('projectIdentity').textContent=`${data.project.id} · ${data.project.version}\n一个当前 presentation.html`;
   $('buildIdentity').textContent=$('historyBuild').textContent=JSON.stringify(data.buildIdentity,null,2);
   for(const s of data.studies)option(s.title,s.id,$('studySelect'));
   function currentFigures(s=study,r=run){return [...(s.figures||[]),...(r?.figures||[])];}
+  const detail=$('researchDetail');
+  const detailTitles={overview:'研究导览',figures:'图表展台',evidence:'来源档案柜',history:'实验历史台',reading:'研究阅读台'};
+  for(const name of Object.keys(detailTitles))$('detailBody').append($('view-'+name));
+  function closeDetail(){if(detail.open)detail.close();view='room';diagnostics.view='room';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view==='room')));}
   function setView(next){
-    view=next;diagnostics.view=next;
-    for(const v of ['overview','room','figures','evidence','history'])$('view-'+v).hidden=v!==next;
+    if(next==='room'){closeDetail();$('view-room').hidden=false;ensureScene();scene?.resize();return;}
+    if(!detailTitles[next])return;
+    view=next;diagnostics.view=next;$('view-room').hidden=false;
+    for(const name of Object.keys(detailTitles))$('view-'+name).hidden=name!==next;
+    $('detailTitle').textContent=detailTitles[next];
+    $('detailContext').textContent=next==='overview'?'本项目的两条研究线，分别保留来源与历史':study.title+(run?' · '+run.label:' · 原作者历史记录');
     document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===next)));
-    scene?.setVisible(next==='room'&&!readingMode);
-    if(next==='room'){ensureScene();requestAnimationFrame(()=>scene?.resize());}
+    if(!detail.open)detail.showModal();detail.scrollTop=0;
   }
+  $('closeDetail').addEventListener('click',closeDetail);
+  detail.addEventListener('close',closeDetail);
+  detail.addEventListener('cancel',()=>{view='room';diagnostics.view='room';});
+  const stations=[...data.studies.map(s=>({id:'study:'+s.id,label:s.kind==='legacy'?'原研究展区':s.kind==='zero-precision'?'新增研究展区':s.title,note:s.kind==='legacy'?'六章 · 图集 · 历史声明':s.kind==='zero-precision'?'7/8 来源 · N20 / N40':s.summary})),{id:'figures',label:'图表展台',note:'查看图像与真实数据'},{id:'evidence',label:'来源档案柜',note:'追溯原文与证据'},{id:'history',label:'实验历史台',note:'查看运行与续做'},{id:'reading',label:'研究阅读台',note:'全文与声明阅读器'}];
+  function visitStation(id){
+    if(id.startsWith('study:')){closeDetail();selectStudy(id.slice(6));scene?.home();}
+    else setView(id);
+    diagnostics.stationId=id;
+  }
+  for(const station of stations){const b=button(station.label,$('roomStations'),()=>visitStation(station.id));b.dataset.station=station.id;add('small',station.note,b);}
+  $('readingMode').addEventListener('click',()=>{if(readingMode)restore();else fallback('已选择阅读模式；使用相同的专题、章节和研究材料。');});
   document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
   function updateContext(){
     $('contextTitle').textContent=study.title;
-    $('contextAttribution').textContent=attr(study)+(run?` · ${run.label} · ${run.attribution||'按运行记录'}`:'');
+    $('contextAttribution').textContent=attr(study)+(run?` · ${run.label}`:'');
     $('runContext').textContent=run?`${run.id} · ${run.completedAt||'完成时间未记录'}`:'历史记录 / 文献内容 · 未创建新的科学运行';
     $('footerContext').textContent=run?`${study.title} · ${run.label} · ${run.id}`:study.title;
     diagnostics.studyId=study.id;diagnostics.runId=run?.id??null;diagnostics.n=run?.parameters?.n??(study.legacyData?.zeros?.length||null);
     diagnostics.rows=run?.rows?.length??study.legacyData?.zeros?.length??0;diagnostics.figures=currentFigures().length;
-    diagnostics.readingMode=readingMode;
+    diagnostics.readingMode=readingMode;document.body.classList.toggle('reading-mode',readingMode);$('readingMode').textContent=readingMode?'进入3D教室':'切换阅读模式';
+    document.querySelectorAll('[data-station]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.station==='study:'+study.id)));
   }
   function selectStudy(id){
     study=data.studies.find(s=>s.id===id);if(!study)return;
@@ -129,7 +148,7 @@
       const value=add('p',null,parent,'metric');value.id='chainValue';const paint=m=>{value.textContent=`m = ${m} · X/m + m = ${(10000/m+m).toFixed(2)} · X = 10,000`;diagnostics.chainLength=m;};
       rangeControl('chainLength','链长 m · 原阅读演示',500,100,parent,paint,20);paint(100);add('p','保留原演示中的两项平衡关系；它不重跑证明，也不替代完整不等式的条件。',parent,'muted');
     }
-    if((kind==='proof'||kind==='chain')&&study.readerResourceId)button('阅读五条声明',parent,()=>{$('proofSection').scrollIntoView({behavior:'smooth',block:'start'});});
+    if((kind==='proof'||kind==='chain')&&study.readerResourceId)button('阅读五条声明',parent,()=>{setView('reading');$('proofSection').scrollIntoView({behavior:'smooth',block:'start'});});
   }
   function inlineText(parent,text){
     const token=/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;let last=0;
@@ -251,8 +270,8 @@
     if(c)add('p',c.body,$('continueBody'));
     add('p',study.kind==='legacy'?'继续原研究前，先核对原脚本的固定输出路径、来源日期与运行环境。在新的隔离目录中执行；保留发送方记录，新的验证使用新的真实运行身份。':run?`当前查看 ${run.label}。后续选择新的参数或研究问题，保存独立运行目录；将新记录加入该专题，再构建统一展示页的新版本。`:'增加来源或研究解读时，保存原件、日期、引用和局限；没有进行计算就不创建虚构的实验运行。',$('continueBody'));
   }
-  function fallback(reason){readingMode=true;diagnostics.readingMode=true;$('readingFallback').hidden=false;$('fallbackReason').textContent=reason;$('sceneStage').hidden=true;$('sceneState').textContent='阅读模式 · 正文、图集和证据保持可用';$('toggle3d').textContent=scene?'返回3D教室':'尝试3D教室';scene?.setVisible(false);renderChapter();}
-  function restore(){readingMode=false;diagnostics.readingMode=false;$('readingFallback').hidden=true;$('sceneStage').hidden=false;$('toggle3d').textContent='使用阅读模式';renderChapter();ensureScene();scene?.setVisible(view==='room');requestAnimationFrame(()=>scene?.resize());}
+  function fallback(reason){readingMode=true;document.body.classList.add('reading-mode');$('readingMode').textContent='进入3D教室';diagnostics.readingMode=true;$('readingFallback').hidden=false;$('fallbackReason').textContent=reason;$('sceneStage').hidden=true;$('sceneState').textContent='阅读模式 · 正文、图集和证据保持可用';$('toggle3d').textContent=scene?'返回3D教室':'尝试3D教室';scene?.setVisible(false);renderChapter();}
+  function restore(){readingMode=false;document.body.classList.remove('reading-mode');$('readingMode').textContent='切换阅读模式';diagnostics.readingMode=false;$('readingFallback').hidden=true;$('sceneStage').hidden=false;$('toggle3d').textContent='使用阅读模式';renderChapter();ensureScene();scene?.setVisible(view==='room');requestAnimationFrame(()=>scene?.resize());}
   $('toggle3d').addEventListener('click',()=>readingMode?restore():fallback('你选择了阅读模式。研究内容和来源没有改变。'));
   $('sceneHome').addEventListener('click',()=>scene?.home());
   async function ensureScene(){
@@ -263,7 +282,7 @@
     scenePromise=(async()=>{
       try{
         if(typeof window.createUnifiedScene!=='function')throw Error('教室组件未提供');
-        scene=await window.createUnifiedScene({element:$('sceneStage'),data,onChapter:id=>selectChapter(id,false),onZero:index=>{zeroIndex=index;const c=study.chapters.find(c=>c.widget==='zeros');if(c)selectChapter(c.id,false);else renderChapter();},onError:message=>{diagnostics.errors.push(String(message));fallback('3D场景不可用；可继续阅读完整内容。');}});
+        scene=await window.createUnifiedScene({element:$('sceneStage'),data,stations,onStation:visitStation,onChapter:id=>selectChapter(id,false),onZero:index=>{zeroIndex=index;const c=study.chapters.find(c=>c.widget==='zeros');if(c)selectChapter(c.id,false);else renderChapter();},onError:message=>{diagnostics.errors.push(String(message));fallback('3D场景不可用；可继续阅读完整内容。');}});
         diagnostics.scene=scene.diagnostics;await syncScene();scene.setVisible(view==='room'&&!readingMode);scene.resize();
         if(!readingMode)$('sceneState').textContent='共用教室 · 展板和展品随专题切换';
       }catch(error){diagnostics.errors.push(error.message);fallback('无法载入3D场景；正文、图集、数据和证明阅读器仍可访问。');}
@@ -275,7 +294,7 @@
   }
   window.addEventListener('resize',()=>scene?.resize());
   window.addEventListener('message',e=>{if(e.source===$('proofFrame').contentWindow&&e.data==='proof-reader:home'){setView('room');$('chapterList').scrollIntoView({behavior:'smooth',block:'nearest'});}});
-  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&view==='room')scene?.home();});
-  renderOverview();renderInventory();selectStudy(data.studies[0].id);setView('overview');
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!detail.open&&view==='room')scene?.home();});
+  renderOverview();renderInventory();selectStudy(data.studies[0].id);setView('room');
   if(readingMode)fallback('通过 ?view=2d 打开：核心内容离线可读，无需WebGL。');
 })();
