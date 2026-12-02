@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-alpha.1 — Research presentation implementation（开发中）
+
+- 引入通用研究展示内容与独立教室实现，自包含 HTML 和可携带源码身份记录。
+- 从参考 GLB 清理旧研究纹理/几何，按当前运行动态生成展板与零点。
+- 实现任务 001 的精度实验、固定来源导读和产物哈希；已在真实 Session Notebook 完成 N=20。
+- 增加限定科学审阅、参考页面静态审阅与可重复构建说明。
+- 生命周期结果保存在独立运行记录；本开发版本未创建远端 tag 或 Release。
+
 ## 0.1.0 — Repository bootstrap
 
 - 建立项目定位、协作规范、当前状态与阶段路线。

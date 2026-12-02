@@ -1,6 +1,6 @@
 {
   "name": "riemann-hypothesis-science",
-  "version": "0.1.0",
+  "version": "0.2.0-alpha.1",
   "private": true,
   "type": "module",
   "description": "A .science reference research project with versioned, evidence-bound releases.",
@@ -19,7 +19,8 @@
     "release:draft": "node scripts/release.mjs draft",
     "release:publish": "node scripts/release.mjs publish",
     "release:list": "node scripts/release.mjs list",
-    "test": "node --test"
+    "test": "node --test",
+    "presentation:build": "node scripts/build-presentation.mjs"
   },
   "dependencies": {
     "ajv": "8.20.0",

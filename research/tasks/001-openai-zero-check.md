@@ -1,6 +1,6 @@
 # Task 001 — OpenAI 7/8 Source Reading and Finite Zero Check
 
-**状态：not-run。** 本文件为执行说明，不包含已运行结果。
+**状态：N=20 已在真实 Session Notebook 执行。** 下文保留任务规范；实际执行依据为 `notebook-run-1796209486648-3` 和 `docs/reviews/task-001-science-review-v2.md`。续做与原生交接状态见独立生命周期运行记录。
 
 ## 目标
 

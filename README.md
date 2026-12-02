@@ -4,7 +4,7 @@
 
 An independent research project, reference case and lifecycle benchmark for the `.science` format, starting with OpenAI/math's quasi-Riemann hypothesis materials.
 
-**当前版本：v0.1.0 · 仓库初始化。** 本版提供研究上下文、发布管理代码和测试；真实研究包、桌面生命周期验收、Lean 复核和影片尚未完成。ZIP 是项目源码交付，不能作为 `.science` 导入。
+**当前开发版本：v0.2.0-alpha.1 · 研究展示实现。** 已有真实 Notebook 数值执行与教室生成器；原生交接以独立运行记录为准。尚未发布本版 GitHub Release。源码 ZIP 不能作为 `.science` 导入。
 
 本地工具验收：**75 项测试通过**。环境、真实包只读回归及未执行范围见 [VALIDATION.md](VALIDATION.md)。
 
@@ -21,12 +21,12 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 | 对象 | 本版锁定值 |
 |---|---|
-| 计划中的个人仓库 | `imjszhang/riemann-hypothesis.science` |
+| 公开源码仓库 | `imjszhang/riemann-hypothesis.science` |
 | Open-Science | **v1.4.0** |
 | 上游源码提交 | `3c7ac38a58b41dc98fcaf48a5395332d75009acd` |
 | 包格式 / schema | `open-science-session` / `1` |
 | 导出政策 | 原生导出，研究包字节不重写 |
-| 案例版本 | `0.1.0`，与软件版本及包 schema 分别管理 |
+| 案例版本 | `0.2.0-alpha.1`，与软件版本及包 schema 分别管理 |
 | 本地工具 | Node.js 22.13+；CI 配置覆盖 Node 22/24 |
 
 固定来源见 [upstream/baseline.json](upstream/baseline.json)。升级基准必须修改实现与验收记录；不能只把 tag 字符串换成新版本。
@@ -42,6 +42,10 @@ An independent research project, reference case and lifecycle benchmark for the 
 - PR/Push 仓库检查和手动 Draft Release 附件校验工作流。
 
 预检器不取代上游完整 schema／引用关系验证，更不代表数学正确性。**原生导入、Fork、续做和再次导出仍要在真实应用中执行。**
+
+## 研究展示页
+
+[研究展示层](architecture/presentation.md) 约定内容、证据和续做入口与页面实现分离。[3D 教室](architecture/interactive-classroom.md) 是首个接入实现，其他研究项目可使用文章、地图或仪表盘。已实现内容分离、自包含 HTML 构建、旧研究模型清理和动态零点展示；运行方法见 [presentation/README.md](presentation/README.md)。原版与 N=20 页面已作独立浏览器检查，产品内交接另看实际运行记录。
 
 ## 开始使用
 
@@ -78,7 +82,7 @@ git commit -m "Initialize riemann-hypothesis.science v0.1.0"
 gh repo create imjszhang/riemann-hypothesis.science --public --source . --remote origin --push
 ```
 
-如果目标仓库已经存在，使用其既有 remote，不重复创建。此初始化包没有替你执行以上操作。
+如果目标仓库已经存在，使用其既有 remote，不重复创建。本仓库已完成首次公开初始化；以上命令仅供另建仓库时参考。
 
 ## 首个原生研究包
 

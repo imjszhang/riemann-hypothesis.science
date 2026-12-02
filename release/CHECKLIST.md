@@ -7,7 +7,8 @@
 - [ ] 在固定 Open-Science 1.4.0 中从真实 session 原生导出。
 - [ ] `.science` 的只读预检通过；未修改包内 manifest 或结构。
 - [ ] 干净环境原生导入，检查对话、文件、Notebook 和证据。
-- [ ] Fork 后完成一个指定任务，产生新结果。
+- [ ] 若交付研究展示页，按 `architecture/presentation.md` 及相应实现要求检查导入后交互、数据溯源、构建身份与资源可用性；首个教室实现见 `architecture/interactive-classroom.md`，附真实证据。
+- [ ] Fork 后完成一个指定任务，产生新结果；带展示页的版本重新生成 HTML，并在再导入后核对新参数和结果。
 - [ ] 对衍生会话原生导出并再次导入。
 - [ ] 包内／附带的影片已播放验收；确实无影片时记 not-applicable。
 - [ ] 本案例限定范围的科学主张已核查，数值计算与形式化证明分开。

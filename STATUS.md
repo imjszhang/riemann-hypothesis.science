@@ -1,28 +1,24 @@
 # Project Status
 
-## 当前阶段
+## 当前源码阶段
 
-**v0.1.0 — repository bootstrap。** 当前交付为项目源码与工作协议，尚无经本项目验收的原生 `.science` 科研包。
+**v0.2.0-alpha.1 — research。** 这是实现与实验的源码快照。科研交付的验收结果绑定具体包与本提交，保存在独立运行记录中；页面构建或源码提交不等于完整生命周期通过。
 
-| 工作项 | 当前状态 | 依据与下一步 |
-|---|---|---|
-| 项目范围与研究任务 | 已建立 | 见 `PROJECT.md`、`research/` |
-| OpenAI/math 来源核查 | 已读取原始资料 | 固定提交见 `research/SOURCES.md`；读取不等于运行证明验证 |
-| Alpöge 来源分界 | 已记录 | 现成课堂材料作为独立来源，不能替换 OpenAI 证据 |
-| 生命周期协议与模板 | 已建立 | 见 `benchmark/`；模板中各检查为 `not-run` |
-| 仓库工具与本地工程验收 | 已完成 | 75 项测试通过；范围与环境见 [VALIDATION.md](VALIDATION.md) |
-| 数值研究执行 | not-run | 尚未在指定 Open-Science 会话中执行第一项任务 |
-| 本项目 Lean / Comparator 复核 | not-run | 尚无本项目执行日志或内核重放记录 |
-| Open-Science 1.4.0 原生包导出 | not-run | 尚无原生包、包哈希及导出记录 |
-| 导入—续做—再导入 benchmark | not-run | 必须以真实包和真实环境执行 |
-| Research Film | not-run | v0.1.0 未包含影片 |
-| 上游 issue / PR | 未提交 | 先取得可复现的产品缺口证据 |
-| GitHub 对外发布 | 公开仓库已创建 | `imjszhang/riemann-hypothesis.science`；本次提交为 v0.1.0 初始化源码，科研包仍未发布 |
+| 工作项 | 状态与证据 |
+|---|---|
+| 项目范围与来源 | OpenAI/math 固定提交；见 `research/SOURCES.md` 与 `research/experiment/source-guide.md` |
+| 通用研究展示层 | 已实现首个教室；见 `presentation/README.md` 与 `architecture/` |
+| 原版课堂参考 | 127 个提取文件身份核对；独立浏览器实际导航、滑块和窄屏检查通过；见 `docs/reviews/classroom-reference-static.md` 与 `.local/acceptance/reference/` |
+| 真实数值执行 | 主会话 N=20，30/60 位求根、80 位重评估；Notebook run `notebook-run-1796209486648-3` |
+| 限定科学审阅 | 见 `docs/reviews/task-001-science-review-v2.md`；不包含 Lean 内核重放 |
+| 教室 N=20 构建 | 已有真实数据页面；独立浏览器渲染、40行表格、精度选择、禁用WebGL回退检查通过 |
+| 原生包与生命周期 | 逐运行判定：本机记录 `.local/acceptance/lifecycle/report.json`；所有必需项有证据通过后才算完成 |
+| Lean / Comparator | not-run |
+| Research Film | 未制作，当前实现为交互 HTML；是否随包有影片仍由实际包检查 |
+| 公开发布 | GitHub 初始化源码已发布；本开发版本与本地科研包未公开发布，参考资产许可尚未全部确认 |
 
-## 下一项可执行工作
+## 执行状态与源码身份
 
-在 Open-Science 1.4.0 建立一个主会话，执行 [任务 001](research/tasks/001-openai-zero-check.md)，保留来源、计算与修正记录。研究审核后通过产品原生导出；拿到真实包及 SHA-256，才开始填写第一份生命周期运行记录。
+最终运行记录单独绑定包 SHA-256、此源码提交、Open-Science 1.4.0、环境及执行者。记录和截图在 `.local/acceptance/`，原生包在 `.local/packages/`；它们不提交到源码 Git，避免为了纳入执行结果而改变该运行绑定的源码身份。
 
-## 状态维护
-
-完成某项工作后，在此表附对应的仓库相对证据路径或运行记录。受阻时写清已尝试步骤和具体阻碍。不要以预期、截图中的按钮、静态门禁或外部团队验证代替本项目的执行状态。
+N=40 必须在真实 Fork 中执行，新页面和包须另存，不覆盖 N=20。运行中遇到失败或重试保留原证据。完整结果查看对应报告，不把静态审阅、开发预览或外部来源记录升级为本项目生命周期通过。

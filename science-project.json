@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "id": "riemann-hypothesis",
   "name": "Riemann Hypothesis.science",
-  "version": "0.1.0",
+  "version": "0.2.0-alpha.1",
   "repository": "imjszhang/riemann-hypothesis.science",
   "referenceCase": "SCI-001",
-  "stage": "bootstrap",
+  "stage": "research",
   "domain": "mathematics",
   "baseline": "upstream/baseline.json",
   "researchScope": "OpenAI/math Family 003: source reading, finite numerical exploration, and separately recorded formal verification.",
   "release": {
     "filenameTemplate": "riemann-hypothesis-v{version}.science",
-    "previousVersion": null,
+    "previousVersion": "0.1.0",
     "derivedFrom": [],
     "maxAssetBytes": 2147483647
   }

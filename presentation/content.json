@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "riemann-family-003",
+  "title": "The 7/8 boundary",
+  "subtitle": "A finite experiment, an inspectable research record",
+  "scope": "OpenAI/math Family 003 source reading and finite zeta-zero precision experiments",
+  "sourceCommit": "3344da59991ed94f9ba711217b29c1d760badfa6",
+  "sections": [
+    {"id":"question","title":"What does 7/8 mean?","eyebrow":"The research question","body":"The source describes nonvanishing to the right of Re(s) = 7/8. RH asks that every nontrivial zeta zero lie on Re(s) = 1/2. These are different statements. The boundary is a statement from the source, not a result of this finite experiment.","sourceIds":["family-003","source-guide"]},
+    {"id":"zeros","title":"Explore the computed zeros","eyebrow":"Finite numerical output","body":"Select an indexed zero and inspect its stored decimal ordinate. The scene ruler and the table are generated from this run. The slider selects existing results; it does not run a new calculation.","resultIds":["zero-locations"]},
+    {"id":"precision","title":"Precision changes the residual","eyebrow":"30 and 60 digit calculations","body":"Each precision computes its own root approximation. Working-precision residuals and residuals evaluated at the recorded higher precision answer different questions. A small residual is not a completeness certificate.","resultIds":["residuals"]},
+    {"id":"evidence","title":"Follow the evidence","eyebrow":"Code, data and execution","body":"The Evidence view preserves the run identity, parameters, environment, code and data hashes. It distinguishes the recorded execution context from activity on the computer currently viewing this page. This project has not replayed the Lean proof.","sourceIds":["source-guide"]},
+    {"id":"limits","title":"What this cannot establish","eyebrow":"Explicit limitations","body":"mpmath.zetazero constructs approximations on the critical line. Their real part of 1/2 is not an independent search for all nontrivial zeros. Finite calculations prove neither RH nor the 7/8 zero-free theorem. External proof logs are not local kernel replay.","sourceIds":["mpmath"]},
+    {"id":"continue","title":"Continue this research","eyebrow":"A small reproducible change","body":"In Open-Science, Fork the imported record. Change N from 20 to 40, run the inherited experiment again, and rebuild the presentation from the new run directory. Inspect the new point count, precision results and run identity, then export and reimport the session. A page interaction alone does not complete this task."}
+  ],
+  "sources": [
+    {"id":"family-003","title":"OpenAI/math · Family 003 (pinned source)","url":"https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/003.md"},
+    {"id":"source-guide","title":"Project source guide","path":"research/experiment/source-guide.md"},
+    {"id":"mpmath","title":"mpmath · Zeta zeros","url":"https://mpmath.org/doc/current/functions/zeta.html"}
+  ]
+}

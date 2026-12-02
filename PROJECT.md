@@ -2,7 +2,7 @@
 
 ## 项目定位
 
-计划仓库：`imjszhang/riemann-hypothesis.science`。这是个人维护的公开研究案例项目，与 OpenAI、Lean 社区及 Open-Science 官方不存在默认的合作或背书关系。
+公开源码仓库：`imjszhang/riemann-hypothesis.science`。这是个人维护的公开研究案例项目，与 OpenAI、Lean 社区及 Open-Science 官方不存在默认的合作或背书关系。
 
 项目以 OpenAI/math **Family 003 的 7/8 无零半平面结果**为首个研究入口，做出一份有明确来源、可检查、可继续探索的原生 `.science` 案例，并以同一案例持续检查 Open-Science 的研究生命周期。项目承担三项相连的工作：
 
@@ -41,3 +41,7 @@ OpenAI/math 是本项目首案的研究主线。现成黎曼课堂案例采用�
 首份案例的成功标准是：一位未参与制作的人能在指定版本中，依据同一包的哈希，完成检查、Fork、一次有意义的修改和再导入；研究说明准确区分原始文献的主张、外部核验、本项目执行结果及尚未完成的工作。缺陷修复以对应检查从失败或受阻变为有证据的通过来评价。
 
 视频播放量、下载量和仓库关注数可作为传播指标，但不能替代上述验收。阶段安排见 [ROADMAP.md](ROADMAP.md)，当前事实见 [STATUS.md](STATUS.md)。
+
+## 研究展示层与首个实现
+
+建立可复用于不同研究项目的 [研究展示层](architecture/presentation.md)，统一研究身份、内容与证据关联、续做入口和构建记录，允许不同页面形态。以既有 Proof Classroom 为 [第一个实际实现的参考](architecture/interactive-classroom.md)，保留教室交互并分离内容、静态场景与动态研究展品。展示页作为真实会话的普通成果随原生包交付；这不是 Open-Science 已有展示标准。已实现构建器并以真实 N=20 输出完成独立浏览器检查；原生交接按独立运行记录判定。
