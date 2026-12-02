@@ -4,7 +4,7 @@
 
 公开源码仓库：`imjszhang/riemann-hypothesis.science`。这是个人维护的公开研究案例项目，与 OpenAI、Lean 社区及 Open-Science 官方不存在默认的合作或背书关系。
 
-项目按用户当前方向，以提供的 **Riemann Hypothesis 2026 — Proof Verification 旧原生包作为内容与历史迁移基线**，在保留原研究、教室和证据的基础上扩展。OpenAI/math **Family 003 的 7/8 无零半平面结果**是本项目新增的首个研究模块，保持独立归因。已有N20/N40独立会话成果不会自动成为旧包的原生后代；接入方案见 [旧包扩展迁移](architecture/legacy-migration.md)，实际迁移已获授权并进行中，执行结果见 `STATUS.md` 指向的独立记录。项目承担三项相连的工作：
+项目按用户当前方向，以提供的 **Riemann Hypothesis 2026 — Proof Verification 旧原生包作为内容与历史迁移基线**，在保留原研究、教室和证据的基础上扩展。OpenAI/math **Family 003 的 7/8 无零半平面结果**是本项目新增的首个研究模块，保持独立归因。已在旧包的原生 Fork 中执行新的 N20/N40 实验并完成往返验收，见 [旧包扩展迁移](architecture/legacy-migration.md) 与 `STATUS.md`。此前独立会话的成果和验收身份保持不变。项目承担三项相连的工作：
 
 1. **标杆案例**：把准确的研究问题、原始来源、计算、人工判断和局限保存在真实会话中。
 2. **生命周期 benchmark**：记录原生导出、导入、检查、Fork、续做、再导出、再导入和可选影片的实际结果。

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "summary": "同一研究项目中的两条来源线：保留原研究历史，独立呈现 OpenAI/math 来源与本项目实际数值实验。"
+  },
+  "studies": [
+    {
+      "id": "legacy-rh",
+      "kind": "legacy",
+      "title": "原研究 · Riemann Hypothesis 2026",
+      "summary": "原教室的六章、21幅图、五条声明阅读器、有限数值实验及历史核查记录。"
+    },
+    {
+      "id": "openai-7-8",
+      "kind": "zero-precision",
+      "title": "OpenAI/math · 7/8 研究扩展",
+      "summary": "独立来源导读与本项目的 N20 → N40 精度实验；保留每次运行及其证据。",
+      "runKeys": [
+        "n20",
+        "n40"
+      ],
+      "defaultRunKey": "n40"
+    }
+  ],
+  "storage": {
+    "legacyRoot": ".",
+    "implementationRoot": "presentation/implementation",
+    "runs": {
+      "n20": "extensions/openai-7-8/runs/n20",
+      "n40": "extensions/openai-7-8/runs/n40"
+    },
+    "legacyRecord": "extensions/openai-7-8/reference/classroom/extraction-record.json"
+  }
+}

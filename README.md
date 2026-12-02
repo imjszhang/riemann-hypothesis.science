@@ -2,7 +2,7 @@
 
 **Don't just read science. Continue it.**
 
-An independent research project, reference case and lifecycle benchmark for the `.science` format, starting with OpenAI/math's quasi-Riemann hypothesis materials.
+An independent research project, reference case and lifecycle benchmark for the `.science` format, extending a legacy Riemann research package with separately attributed OpenAI/math experiments.
 
 **当前开发版本：v0.2.0-alpha.1 · 研究展示实现。** 已有真实 Notebook 数值执行与教室生成器；固定源码的 N20→N40 本地原生交接已通过，身份与范围见 [STATUS.md](STATUS.md)。尚未发布本版 GitHub Release。源码 ZIP 不能作为 `.science` 导入。
 
@@ -43,9 +43,9 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 预检器不取代上游完整 schema／引用关系验证，更不代表数学正确性。**原生导入、Fork、续做和再次导出仍要在真实应用中执行。**
 
-## 旧包扩展方向
+## 旧包扩展迁移
 
-当前计划以用户提供的旧 Proof Verification `.science` 作为原生迁移基线，完整保留旧研究、图集、教室与历史，再加入OpenAI/math扩展。已完成内容与兼容边界清点，原生迁移进行中；见 [迁移方案](architecture/legacy-migration.md)。已有N20/N40链路不改写为旧包的原生后代。
+已以用户提供的旧 Proof Verification `.science` 完成原生导入、Fork、OpenAI/math 扩展实算、导出与再次导入。127 个旧数据文件及原生历史保留；新 N20/N40 页面独立归因，旧阅读器的预览类型与新版本执行来源已修正。迁移包保留为 `.local/packages/riemann-legacy-extended-v2.science`；当前交付为 `.local/packages/riemann-single-presentation.science`，唯一指定当前入口为 `presentation.html`，旧页面作为历史证据保留，结果及边界见 [迁移记录](architecture/legacy-migration.md) 和 [STATUS.md](STATUS.md)。本地包及证据被 Git 忽略，未公开发行。此前独立 N20/N40 链路的报告保持原身份。
 
 ## 研究展示页
 

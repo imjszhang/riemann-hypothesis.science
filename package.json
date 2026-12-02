@@ -20,7 +20,8 @@
     "release:publish": "node scripts/release.mjs publish",
     "release:list": "node scripts/release.mjs list",
     "test": "node --test",
-    "presentation:build": "node scripts/build-presentation.mjs"
+    "presentation:build": "node scripts/build-presentation.mjs",
+    "presentation:build:unified": "node scripts/build-unified-presentation.mjs"
   },
   "dependencies": {
     "ajv": "8.20.0",

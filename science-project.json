@@ -8,7 +8,7 @@
   "stage": "research",
   "domain": "mathematics",
   "baseline": "upstream/baseline.json",
-  "researchScope": "OpenAI/math Family 003: source reading, finite numerical exploration, and separately recorded formal verification.",
+  "researchScope": "Inherited Riemann proof-verification and numerical research as attributed historical material, with separately attributed OpenAI/math Family 003 source reading and actual N20/N40 finite precision experiments.",
   "release": {
     "filenameTemplate": "riemann-hypothesis-v{version}.science",
     "previousVersion": "0.1.0",

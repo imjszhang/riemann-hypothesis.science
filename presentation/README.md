@@ -1,10 +1,33 @@
-# 研究展示页：教室首实现
+# 研究展示页：统一项目入口
 
 `content.json` 描述研究内容、稳定内容 ID 和证据入口；`classroom/layout.json` 保存教室槽位、相机与展品布局。模板和控制器分别位于 `classroom/page.html`、`classroom/app.js`。
 
 构建器使用真实实验目录中的 `run.json`，验证其中 `files` 的大小与 SHA-256，读取真实图表、表格与代码快照。不会补写实验输出，也不会生成 `.science`。
 
-## 本地构建
+
+## 当前统一构建
+
+统一入口支持原研究专题与 OpenAI/math 专题；后者包含实际 N20/N40 两次实验。当前实现由 `presentation/catalog.json` 定义专题，`presentation/adapters/` 核对并适配输入，`presentation/unified/` 提供共同阅读界面和一个教室场景。原研究不被转换成伪造的新运行。设计见 [统一展示设计](../architecture/unified-presentation.md)。
+
+在本机准备完整旧包参考目录与真实实验目录，输出到新的目录：
+
+```sh
+npm run presentation:build:unified -- \
+  --legacy-dir .local/presentation-reference/classroom \
+  --run-dir n20=/path/to/actual/runs/n20 \
+  --run-dir n40=/path/to/actual/runs/n40 \
+  --out-dir .local/unified-builds/new-build
+```
+
+`--legacy-record` 可另行指定已核对的提取清单，便于直接读取真实 Session 根目录的127份原始材料。省略时读取参考目录中的 `extraction-record.json`。构建只转换和展示既有结果，不运行旧科学代码。输出目录必须新建，父目录预先准备。
+
+发布前冻结干净的源码提交，使用新构建器 `--write-source-record NEWFILE` 生成源码清单；在 Session 中携带清单列出的源码，再用 `--source-record FILE --release` 构建。历史单实验构建器的源码清单不适用于统一构建器。新增专题及其必需原件同样须随 Session 保存并核对。
+
+发布时沿用唯一逻辑 `presentation.html`，附带构建记录和内容覆盖记录；数值运行保留各自原始身份，HTML 的 producer 为实际构建运行。同步 Notebook 当前副本与 `PRESENTATION.md` 前先保留旧字节，避免当前副本仍是旧N40页面。实际导出和再导入证据单独记录，不改旧报告。
+
+新增普通内容或无计算的阅读专题可使用目录配置；新格式由适配器处理，新交互由组件处理。不要求每个专题都带数值run或六块板，不把这些配置当作 Open-Science 原生格式。
+
+## 历史单实验构建
 
 需要 Node.js 22.13+，不增加 npm 依赖。先运行数值实验，准备经原包清单验证的本地参考目录，再执行：
 
@@ -69,9 +92,9 @@ node implementation/scripts/build-presentation.mjs \
 | `report-n40.md` | `runs/n40/run-report.md` | `text/markdown` | 数值 Notebook run |
 | `zero-locations-n40.svg` | `runs/n40/figures/zero-locations.svg` | `image/svg+xml` | 数值 Notebook run |
 | `residuals-n40.svg` | `runs/n40/figures/residuals.svg` | `image/svg+xml` | 数值 Notebook run |
-| `presentation-n40.html` | `presentations/n40/presentation.html` | `text/html` | 构建 Notebook run |
-| `presentation-build-n40.json` | `presentations/n40/build-record.json` | `application/json` | 构建 Notebook run |
+| `presentation.html` | `presentations/n40/presentation.html` | `text/html` | 构建 Notebook run |
+| `presentation-build.json` | `presentations/n40/build-record.json` | `application/json` | 构建 Notebook run |
 
-若另行发布 `static-room.glb`，使用 `model/gltf-binary`；固定源码清单使用 `application/json`。源码清单或外部来源文件若并非 Notebook 生成，不编造 producerRunId。N20 使用对应实际文件名和运行 ID。
+若另行发布 `static-room.glb`，使用 `model/gltf-binary`；固定源码清单使用 `application/json`。源码清单或外部来源文件若并非 Notebook 生成，不编造 producerRunId。数值产物按运行区分；展示页始终使用 `presentation.html`，构建记录使用 `presentation-build.json`，后续研究在同一逻辑产物下发布新版本。历史页面保留为证据，不列作并行当前入口。
 
 上游的 MIME 字段为可选，接口说明允许扩展名推断；本项目显式填写是针对实际预览问题的操作约定，不宣称上游强制要求。第一次 N40 包的主要成果缺 MIME，HTML 预览失败；在同一逻辑产物下新增正确 MIME 的版本后，字节和原 producer 均保持，原生再导出/再导入预览通过。原失败与修正见 [GAP-002](../upstream/gaps/GAP-002-artifact-mime-preview.md)。

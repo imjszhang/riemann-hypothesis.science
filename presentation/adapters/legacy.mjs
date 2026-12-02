@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {basename} from 'node:path';
+import {readFile} from 'node:fs/promises';
+import {hash,inputWithin,parseEmbeddedStudy,parseStringArray,parseCsv} from './common.mjs';
+export const LEGACY_PACKAGE='d6001159314de303c587e10007bd0fc7ba9b7416a11808430222215c323641df';
+export const LEGACY_ENTRY='0adf170788d6ff032e2a7a99323165d64be86df7539b0fc8acf1633763ca481b';
+const ATTRIBUTION='原包历史快照（2026-11-23）：原作者的来源声明与当时运行记录；本项目本轮未重跑旧计算或 Lean 证明。';
+export async function adaptLegacy({directory,recordPath,config,store,inputs,coverage}){
+  const extractionBytes=recordPath?await readFile(recordPath):await inputWithin(directory,'extraction-record.json'),extraction=JSON.parse(extractionBytes);
+  assert.equal(extraction.sourcePackageSha256,LEGACY_PACKAGE,'Wrong legacy package');assert.equal(extraction.files.length,127,'Expected complete 127-file legacy reference');
+  inputs.push({scope:'legacy',path:'extraction-record.json',sha256:hash(extractionBytes),bytes:extractionBytes.length});
+  const files=new Map(),ids=new Map();
+  for(const f of extraction.files){assert(!files.has(f.path),'Duplicate legacy path');const bytes=await inputWithin(directory,f.path);assert.equal(hash(bytes),f.sha256,'Legacy hash mismatch: '+f.path);assert.equal(bytes.length,f.bytes,'Legacy size mismatch: '+f.path);files.set(f.path,bytes);
+    const historicalHtml=f.path==='Proof Classroom.html';const library=f.path==='scene/three-gltf.min.js';
+    const support=/\.(blend|npz|pdf|jpg)$/.test(f.path)||f.path.startsWith('verification/')&&/\.png$/.test(f.path);
+    const embedding=f.path==='scene/classroom.glb'?'base64':historicalHtml||library||support?'none':f.path.startsWith('sources/')?'text':'auto';
+    const role=historicalHtml?'historical-page':f.path.startsWith('scene/')&&f.path!=='scene/proof_reading.html'?'production-support':f.path.startsWith('verification/')?'historical-evidence':'research-content';
+    const id=store.add('legacy/'+f.path,bytes,{embedding,role,attribution:ATTRIBUTION});ids.set(f.path,id);
+    inputs.push({scope:'legacy',path:f.path,sha256:f.sha256,bytes:f.bytes});
+    coverage.push({id:'legacy-file:'+f.path,sourcePackageSha256:LEGACY_PACKAGE,path:f.path,sha256:f.sha256,bytes:f.bytes,resourceId:id,classification:role,embedded:Object.hasOwn(store.resources[id],'text')||Object.hasOwn(store.resources[id],'base64'),destination:'evidence/resources',attribution:ATTRIBUTION});
+  }
+  assert.equal(hash(files.get('Proof Classroom.html')),LEGACY_ENTRY);
+  const embedded=parseEmbeddedStudy(files.get('Proof Classroom.html').toString());
+  const code=files.get('scene/classroom.js').toString();const names=parseStringArray(code,'names'),titles=parseStringArray(code,'boardTitles'),notes=parseStringArray(code,'notes');assert.equal(names.length,6);assert.equal(titles.length,6);assert.equal(notes.length,6);
+  const widgets=['zeros','surface','zeros','primes','chain','proof'];
+  const chapterKeys=['critical-strip','zeta-function','zero-ordinates','prime-counts','proof-structure','verification'];
+  const chapters=names.map((name,i)=>({id:config.id+':'+chapterKeys[i],title:titles[i],eyebrow:name,body:notes[i],widget:widgets[i],figureIds:[],legacyIndex:i,sourceIds:[]}));
+  function findResource(path){let clean=path.split(',')[0].trim();if(ids.has(clean))return ids.get(clean);const matches=[...ids].filter(([p])=>basename(p)===clean);assert.equal(matches.length,1,'Ambiguous/missing legacy source: '+path);return matches[0][1];}
+  const figureIndex=JSON.parse(files.get('figures/index.json'));assert.equal(figureIndex.length,21);assert.equal(embedded.figures.length,21);
+  const figures=figureIndex.map((f,i)=>{const original=embedded.figures[i];for(const k of ['id','title','data','note','board'])assert.deepEqual(original[k],f[k],'Legacy figure differs: '+k);assert.equal(original.image,'data:image/png;base64,'+files.get('figures/'+f.id+'.png').toString('base64'));
+    const item={id:config.id+':'+f.id,title:f.title,note:f.note,data:f.data,resourceId:ids.get('figures/'+f.id+'.png'),alternateResourceId:ids.get('figures/'+f.id+'.svg'),chapterId:chapters[f.board].id,sourceResourceIds:f.data.split(' · ').map(findResource)};chapters[f.board].figureIds.push(item.id);coverage.push({id:item.id,type:'figure',sourcePath:'figures/index.json',destination:'figures/'+item.id,resourceId:item.resourceId,chapterId:item.chapterId});return item;});
+  const recordPaths={'Main.lean':'sources/Main.lean','Statements.lean':'sources/Statements.lean','Axiom audit':'sources/audit.log','Statement comparison':'sources/con-leche-compare.log','Numerical results':'results/summary.json','Verification checks':'results/audit.json','Run timeline':'results/numerical_timeline.json','Calculation code':'calculations/analyze.py','Independent check code':'calculations/verify.py'};
+  assert.equal(Object.keys(embedded.records).length,9);const records=Object.entries(recordPaths).map(([title,path])=>{assert.equal(embedded.records[title],files.get(path).toString());return {id:config.id+':record:'+path,title,resourceId:ids.get(path)};});
+  const docs=['research_report.md','research_plan.md','verification/formal_reading.md'];const documents=docs.map(path=>({id:config.id+':doc:'+path,title:path,resourceId:ids.get(path)}));
+  assert.equal(embedded.refs.length,7);assert.equal(embedded.conclusions.length,5);
+  const snapshotPaths=['sources/announcement.pdf','sources/lean-community.html','sources/mit.html','sources/waterloo.html','sources/clay.html','sources/lmfdb.txt','sources/dlmf.html'];
+  const sources=embedded.refs.map((s,i)=>({id:config.id+':source:'+i,title:s.name,url:s.url,resourceId:ids.get(snapshotPaths[i])}));
+  const reader=files.get('scene/proof_reading.html').toString();assert(embedded.reader.includes(reader.slice(0,reader.indexOf('</body>'))),'Proof reader origin mismatch');
+  assert.equal(embedded.zeros.length,100);assert(embedded.primes.length>0);
+  assert.deepEqual(embedded.zeros,parseCsv(files.get('results/zeros.csv').toString()).map(r=>[Number(r.index),r.height]),'Embedded zero ruler differs from raw CSV');
+  assert.deepEqual(embedded.primes,parseCsv(files.get('results/primes.csv').toString()).map(r=>[Number(r.x),Number(r.pi)]),'Embedded prime slider differs from raw CSV');
+  const history=[];for(const path of ['research_timeline.json','results/numerical_timeline.json'])for(const [index,event] of JSON.parse(files.get(path)).entries())history.push({id:config.id+':history:'+path+':'+index,time:event.utc,title:event.stage,body:ATTRIBUTION,resourceId:ids.get(path)});
+  chapters.forEach(chapter=>coverage.push({id:chapter.id,type:'chapter',sourcePath:'scene/classroom.js',destination:'reading/'+chapter.id}));
+  for(const item of documents)coverage.push({id:item.id,type:'document',resourceId:item.resourceId,destination:'reading/documents/'+item.id});
+  for(const item of records)coverage.push({id:item.id,type:'record',resourceId:item.resourceId,destination:'evidence/'+item.id});
+  for(const item of sources)coverage.push({id:item.id,type:'source',resourceId:item.resourceId,destination:'evidence/sources/'+item.id});
+  embedded.conclusions.forEach((body,index)=>coverage.push({id:config.id+':conclusion:'+index,type:'historical-conclusion',sourcePath:'Proof Classroom.html#study',textSha256:hash(Buffer.from(body)),destination:'reading/conclusions/'+index,attribution:ATTRIBUTION}));
+  const theoremNames=[...reader.matchAll(/\{name:\"([^\"]+)\"/g)].map(m=>m[1]);assert.equal(theoremNames.length,5,'Five legacy reader declarations required');
+  for(const [index,name] of theoremNames.entries())for(const tab of ['domain','definition','provider','evidence'])coverage.push({id:config.id+':theorem:'+name+':'+tab,type:'proof-reader-tab',sourcePath:'scene/proof_reading.html',resourceId:ids.get('scene/proof_reading.html'),destination:'reading/proof/'+index+'/'+tab,attribution:ATTRIBUTION});
+  coverage.push({id:config.id+':proof-reader',type:'interactive-reader',sourcePath:'scene/proof_reading.html',destination:'reading/proof',resourceId:ids.get('scene/proof_reading.html'),expected:{theorems:5,tabs:4,evidenceKinds:3}});
+  for(const widget of ['zeros','primes','surface','chain','proof'])coverage.push({id:config.id+':widget:'+widget,type:'interaction',destination:'classroom/'+widget,sourcePath:'scene/classroom.js'});
+  const study={id:config.id,kind:'legacy',title:config.title,summary:config.summary,attribution:ATTRIBUTION,chapters,sources,documents,records,figures,runs:[],history,conclusions:embedded.conclusions,readerResourceId:ids.get('scene/proof_reading.html'),legacyData:{zeros:embedded.zeros,primes:embedded.primes}};
+  return {study,scene:{glbResourceId:ids.get('scene/classroom.glb'),libraryResourceId:ids.get('scene/three-gltf.min.js')},library:files.get('scene/three-gltf.min.js').toString()};
+}
