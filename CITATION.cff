@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite the specific repository release and its original research sources separately."
+type: software
+title: "Riemann Hypothesis.science: a research reference case and lifecycle benchmark"
+authors:
+  - name: "JS (imjszhang)"
+repository-code: "https://github.com/imjszhang/riemann-hypothesis.science"
+license: Apache-2.0
+abstract: "An independently maintained .science research case and release workflow, initially targeting Open-Science v1.4.0. The v0.1.0 bootstrap does not claim completed mathematical verification or a released native research package."

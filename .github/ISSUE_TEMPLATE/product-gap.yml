@@ -1,0 +1,56 @@
+name: Open-Science product gap
+description: Report an observed obstacle in importing, understanding, continuing, or exporting the case.
+title: "[Product gap] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Record the smallest observed problem on the v1.4.0 compatibility baseline.
+        A feature seen only on main should be marked as a future dependency.
+  - type: input
+    id: versions
+    attributes:
+      label: App and case versions
+      placeholder: Open-Science v1.4.0 desktop; case v0.1.0; package SHA256 …
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and execution environment
+      placeholder: macOS arm64 / Windows x64 / Linux x64; Notebook runtime; provider if relevant
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where the problem occurs
+      options:
+        - Discover or download
+        - Import or read the record
+        - View the classroom or film
+        - Fork to continue
+        - Run the first numerical task
+        - Inspect evidence or export
+        - Other observed step
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and observed behavior
+      description: Provide a minimal sequence, exact error, and relevant evidence. Remove credentials and personal data from logs.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior and impact
+      description: Explain the participant's goal and whether a working workaround exists.
+    validations:
+      required: true
+  - type: textarea
+    id: upstream
+    attributes:
+      label: Related source, upstream issue, or proposed change
+      description: Optional. Link observed code or an existing issue; do not infer stable-release support from main alone.

@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/imjszhang/riemann-hypothesis.science/release-manifest-v1",
+  "title": "Project release metadata; NOT the internal .science schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "project", "repository", "version", "tag", "sourceCommit", "createdAt", "package", "workbench", "benchmark", "assets", "lineage"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "science-case-release" },
+    "project": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "repository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+    "version": { "type": "string", "minLength": 5 },
+    "tag": { "type": "string", "pattern": "^v[0-9]" },
+    "sourceCommit": { "$ref": "#/definitions/commit" },
+    "createdAt": { "type": "string", "minLength": 20 },
+    "package": {
+      "type": "object", "additionalProperties": false,
+      "required": ["filename", "format", "schemaVersion", "requiredFeatures", "sha256", "sizeBytes"],
+      "properties": {
+        "filename": { "$ref": "#/definitions/name" },
+        "format": { "const": "open-science-session" },
+        "schemaVersion": { "const": 1 },
+        "requiredFeatures": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "sha256": { "$ref": "#/definitions/sha256" },
+        "sizeBytes": { "$ref": "#/definitions/size" }
+      }
+    },
+    "workbench": {
+      "type": "object", "additionalProperties": false,
+      "required": ["repository", "tag", "commit", "testedVersions"],
+      "properties": {
+        "repository": { "const": "https://github.com/aipoch/open-science" },
+        "tag": { "const": "v1.4.0" },
+        "commit": { "$ref": "#/definitions/commit" },
+        "testedVersions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "const": "1.4.0" } }
+      }
+    },
+    "benchmark": {
+      "type": "object", "additionalProperties": false,
+      "required": ["report", "specificationVersion", "status"],
+      "properties": {
+        "report": { "const": "benchmark-report.json" },
+        "specificationVersion": { "const": "0.1.0" },
+        "status": { "const": "passed" }
+      }
+    },
+    "assets": {
+      "type": "array", "minItems": 5,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name", "sha256", "sizeBytes", "role"],
+        "properties": {
+          "name": { "$ref": "#/definitions/name" },
+          "sha256": { "$ref": "#/definitions/sha256" },
+          "sizeBytes": { "$ref": "#/definitions/size" },
+          "role": { "enum": ["research-package", "inspection", "benchmark", "notes", "evidence", "film"] }
+        }
+      }
+    },
+    "lineage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["previousVersion", "derivedFrom"],
+      "properties": {
+        "previousVersion": { "type": ["string", "null"] },
+        "derivedFrom": { "type": "array", "items": { "type": "object", "required": ["url", "description"], "properties": { "url": { "type": "string" }, "description": { "type": "string" } }, "additionalProperties": false } }
+      }
+    }
+  },
+  "definitions": {
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+    "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$" },
+    "size": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+  }
+}

@@ -1,0 +1,54 @@
+name: Research task
+description: Propose a bounded investigation with traceable sources and an observable result.
+title: "[Research] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This case targets Open-Science v1.4.0. Describe one question a participant can investigate.
+        Keep source claims, numerical observations, and independently checked results distinct.
+  - type: textarea
+    id: question
+    attributes:
+      label: Research question
+      description: State the one question and what makes its answer useful.
+      placeholder: How does the displayed zero-spacing distribution change when the indexed sample grows?
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Source anchors
+      description: Include primary URLs, repository commit or release, exact file or theorem, and relevant pages. Say explicitly when a source is still unverified.
+    validations:
+      required: true
+  - type: textarea
+    id: procedure
+    attributes:
+      label: Proposed procedure and inputs
+      description: Include the prompt, code or Notebook entry point, parameters, data source, and expected environment.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Observable result and acceptance criteria
+      description: Specify the artifact, numerical comparison, or documented failure that would complete this task.
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Scope and unresolved questions
+      description: Explain what this procedure can establish, what it cannot establish, and any human review needed.
+    validations:
+      required: true
+  - type: checkboxes
+    id: attribution
+    attributes:
+      label: Research record
+      options:
+        - label: I will preserve original outputs and record corrections separately.
+          required: true
+        - label: I will distinguish finite numerical observations from a proof of the Riemann hypothesis.
+          required: true

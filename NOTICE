@@ -1,0 +1,11 @@
+Riemann Hypothesis.science
+Copyright 2026 riemann-hypothesis.science contributors.
+
+Original project code and documentation are licensed under Apache-2.0.
+Third-party papers, code, data and assets retain their respective licenses.
+Open-Science, OpenAI/math and other projects are referenced for interoperability
+and attribution; their code, research packages and models are not bundled here.
+
+The package preflight implementation is an independent read-only checker informed
+by the explicitly pinned public upstream source. It is not a replacement for the
+upstream native importer or an independent proof of scientific validity.

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/aipoch/open-science",
+  "tag": "v1.4.0",
+  "commit": "3c7ac38a58b41dc98fcaf48a5395332d75009acd",
+  "packageFormat": "open-science-session",
+  "packageSchemaVersion": 1,
+  "supportedRequiredFeatures": [
+    "literature",
+    "ro-crate",
+    "content-dedupe",
+    "research-film",
+    "log-evidence",
+    "compute-log-evidence",
+    "web-evidence-v2",
+    "web-restricted-result-v1",
+    "web-search-operations-v1"
+  ],
+  "exportPolicy": "native-only",
+  "compatibilityPolicy": "verified-by-import",
+  "checkedAt": "2026-12-02",
+  "sources": [
+    "https://api.github.com/repos/aipoch/open-science/git/ref/tags/v1.4.0",
+    "https://api.github.com/repos/aipoch/open-science/git/tags/bf75ddead01318242247a8e0983a47cea7981a04",
+    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/packages/open-science/cli.mjs",
+    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/packages/open-science/agent-package-capabilities.mjs",
+    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/src/shared/session-package.ts",
+    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/src/main/session-package/archive.ts",
+    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/src/main/session-package/ro-crate.ts",
+    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/src/main/session-package/inspection.ts"
+  ]
+}

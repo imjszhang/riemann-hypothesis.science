@@ -1,0 +1,10 @@
+* text=auto
+*.md text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.cff text eol=lf
+*.science binary
+*.png binary
+*.mp4 binary
+*.zip binary

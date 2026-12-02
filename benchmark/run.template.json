@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "project": "riemann-hypothesis",
+  "package": {
+    "sha256": null
+  },
+  "sourceCommit": null,
+  "openScience": {
+    "version": "1.4.0",
+    "commit": null
+  },
+  "environment": {
+    "os": null,
+    "arch": null
+  },
+  "operator": null,
+  "executedAt": null,
+  "checks": [
+    { "id": "export", "status": "not-run", "evidence": [], "notes": "" },
+    { "id": "import", "status": "not-run", "evidence": [], "notes": "" },
+    { "id": "inspect", "status": "not-run", "evidence": [], "notes": "" },
+    { "id": "fork", "status": "not-run", "evidence": [], "notes": "" },
+    { "id": "continue", "status": "not-run", "evidence": [], "notes": "" },
+    { "id": "reexport", "status": "not-run", "evidence": [], "notes": "" },
+    { "id": "reimport", "status": "not-run", "evidence": [], "notes": "" },
+    { "id": "film", "status": "not-run", "evidence": [], "notes": "" },
+    { "id": "science-review", "status": "not-run", "evidence": [], "notes": "" }
+  ]
+}

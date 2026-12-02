@@ -1,0 +1,31 @@
+{
+  "name": "riemann-hypothesis-science",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A .science reference research project with versioned, evidence-bound releases.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "status": "node scripts/status.mjs",
+    "version:set": "node scripts/version.mjs",
+    "export": "node scripts/export.mjs",
+    "validate": "node scripts/validate.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "package": "node scripts/package.mjs",
+    "release:check": "node scripts/release.mjs check",
+    "release:draft": "node scripts/release.mjs draft",
+    "release:publish": "node scripts/release.mjs publish",
+    "release:list": "node scripts/release.mjs list",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "tar": "8.0.5"
+  },
+  "devDependencies": {
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,59 @@
+name: Case release check
+description: Record a candidate's package checks and a real v1.4.0 desktop benchmark.
+title: "[Release check] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An initialized repository is not a completed research package.
+        This record links a real exported .science file to its checks and evidence.
+        Checking these boxes does not publish a release or certify a mathematical claim.
+        Leave failed or unperformed checks unchecked so a blocked candidate can also be recorded.
+  - type: input
+    id: candidate
+    attributes:
+      label: Candidate tag and source commit
+      description: Use the full 40-character source commit and intended version tag.
+      placeholder: v0.1.0 / full Git SHA
+    validations:
+      required: true
+  - type: input
+    id: draft
+    attributes:
+      label: Staged directory or existing draft release
+      description: Link the candidate and its release-manifest.json, SHA256SUMS, package-inspection.json, and benchmark-report.json.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Benchmark environment and operator
+      description: Record the exact v1.4.0 desktop build, OS, clean profile or machine, Notebook runtime, operator, and date.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence for the participant journey
+      description: Link the recorded import, read-only record, Fork, first task, resulting artifact, and re-export. Include logs or screenshots, expected/actual results, and any failures.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Candidate checks
+      options:
+        - label: A real .science file was exported by Open-Science; no conversation or provenance was fabricated.
+        - label: The complete attachment set passes release:check, including hashes, sizes, package inspection, and benchmark evidence.
+        - label: A clean Open-Science v1.4.0 desktop profile imported the candidate and displayed its read-only record.
+        - label: Fork to continue produced a writable session and the participant task produced the expected artifact, or a clearly documented bounded result.
+        - label: The continued session was re-exported and the resulting package was inspected.
+        - label: Mathematical claims, source status, numerical limits, and any included film were reviewed for this exact candidate.
+        - label: Release notes identify remaining limitations and all reported checks have their stated scope.
+  - type: textarea
+    id: unresolved
+    attributes:
+      label: Remaining limitations and release decision
+      description: List unresolved problems, reviewer notes, and the candidate's ready / blocked decision. Publishing remains an explicit local action.
+    validations:
+      required: true
