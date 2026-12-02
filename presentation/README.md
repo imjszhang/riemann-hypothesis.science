@@ -31,13 +31,13 @@ node scripts/build-presentation.mjs --write-source-record .local/presentation-so
 
 此命令从真实 Git HEAD 读取固定的构建源文件，并核对工作树字节，输出含真实提交号与各文件哈希的清单。将清单、清单列出的源码（保留相对目录）、实验输出和参考资源一起保存进真实会话。
 
-在没有 `.git` 的会话或 Fork 中：
+在没有 `.git` 的会话或 Fork 中，以下按本次实际布局执行：源码和清单放在 Notebook data 的 `implementation/`，命令从 Notebook data 根目录运行：
 
 ```sh
-node scripts/build-presentation.mjs \
+node implementation/scripts/build-presentation.mjs \
   --run-dir runs/n40 \
   --reference-dir reference/classroom \
-  --source-record presentation-source.json \
+  --source-record implementation/presentation-source.json \
   --out-dir presentations/n40 \
   --release
 ```
@@ -51,3 +51,27 @@ node scripts/build-presentation.mjs \
 页面包含教室、图表与数据、证据、继续研究四个视图。零点滑块只读取已有结果。选择“Use reading view”可关闭 3D；URL 加 `?view=2d` 可在不请求 WebGL 的情况下打开文本和图表。脚本暴露只读用途的 `window.presentationDiagnostics`，供观察实际场景载入、板数和动态零点数，不将这些字段当作原生导入或科学审核结果。
 
 构建记录默认将浏览器、原生导入和科学审核保持 false。真实验收应另存证据，不修改构建记录来冒充执行。参考场景及完整嵌入资源的再分发许可仍需逐项确认。
+
+## 发布到真实 Session
+
+产品机制和项目约定的完整边界见 [Open-Science 1.4.0 边界](../architecture/open-science-boundary.md)。这一步使用会话内原生 `write_artifact_file` 能力；本仓库构建脚本不会调用它，也不存在本项目自建的 Artifact 注册服务。
+
+1. 将实际需要续做的实验代码、依赖信息、来源快照、展示源码清单和参考资源保存到当前 Session 的 Notebook data。该目录的普通文件也在产品导出收集范围内，不必为了入包把每个支持文件发布为 Artifact。核对实际 inventory/omissions，不能只看文件在本机存在。
+2. 在真实 Notebook 计算并生成页面，分别记录数值运行与构建运行的真实 ID。
+3. 将主要结果发布为 Artifact。对已存在文件使用 `source: {kind: "localPath", path: "相对当前Notebook data的实际路径"}`，显式填写下表 MIME；Notebook 产出的文件传入对应 `producerRunId`。导入的历史运行与本次实际运行不能混用。
+4. 核对产品返回的 artifact/version ID，并通过产物列表/实际文件核对 MIME、producer、大小和 SHA-256。发布响应本身未必回显全部字段；不可把提交参数当成已经存储成功的证据。
+5. 实际打开 HTML 与图表后再原生导出；导入后检查最新版本和 Notebook 历史，Fork 后再计算。若修正元数据，创建新版本、保留旧版本和失败记录，再导出到新文件并复验。
+
+| 本案例发布名称 | 实际来源（N40示例） | 显式 MIME | 执行来源 |
+|---|---|---|---|
+| `run-n40.json` | `runs/n40/run.json` | `application/json` | 数值 Notebook run |
+| `zeros-n40.csv` | `runs/n40/zeros.csv` | `text/csv` | 数值 Notebook run |
+| `report-n40.md` | `runs/n40/run-report.md` | `text/markdown` | 数值 Notebook run |
+| `zero-locations-n40.svg` | `runs/n40/figures/zero-locations.svg` | `image/svg+xml` | 数值 Notebook run |
+| `residuals-n40.svg` | `runs/n40/figures/residuals.svg` | `image/svg+xml` | 数值 Notebook run |
+| `presentation-n40.html` | `presentations/n40/presentation.html` | `text/html` | 构建 Notebook run |
+| `presentation-build-n40.json` | `presentations/n40/build-record.json` | `application/json` | 构建 Notebook run |
+
+若另行发布 `static-room.glb`，使用 `model/gltf-binary`；固定源码清单使用 `application/json`。源码清单或外部来源文件若并非 Notebook 生成，不编造 producerRunId。N20 使用对应实际文件名和运行 ID。
+
+上游的 MIME 字段为可选，接口说明允许扩展名推断；本项目显式填写是针对实际预览问题的操作约定，不宣称上游强制要求。第一次 N40 包的主要成果缺 MIME，HTML 预览失败；在同一逻辑产物下新增正确 MIME 的版本后，字节和原 producer 均保持，原生再导出/再导入预览通过。原失败与修正见 [GAP-002](../upstream/gaps/GAP-002-artifact-mime-preview.md)。

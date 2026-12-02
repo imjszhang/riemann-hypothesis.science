@@ -4,7 +4,7 @@
 
 An independent research project, reference case and lifecycle benchmark for the `.science` format, starting with OpenAI/math's quasi-Riemann hypothesis materials.
 
-**当前开发版本：v0.2.0-alpha.1 · 研究展示实现。** 已有真实 Notebook 数值执行与教室生成器；原生交接以独立运行记录为准。尚未发布本版 GitHub Release。源码 ZIP 不能作为 `.science` 导入。
+**当前开发版本：v0.2.0-alpha.1 · 研究展示实现。** 已有真实 Notebook 数值执行与教室生成器；固定源码的 N20→N40 本地原生交接已通过，身份与范围见 [STATUS.md](STATUS.md)。尚未发布本版 GitHub Release。源码 ZIP 不能作为 `.science` 导入。
 
 本地工具验收：**75 项测试通过**。环境、真实包只读回归及未执行范围见 [VALIDATION.md](VALIDATION.md)。
 
@@ -43,9 +43,15 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 预检器不取代上游完整 schema／引用关系验证，更不代表数学正确性。**原生导入、Fork、续做和再次导出仍要在真实应用中执行。**
 
+## 旧包扩展方向
+
+当前计划以用户提供的旧 Proof Verification `.science` 作为原生迁移基线，完整保留旧研究、图集、教室与历史，再加入OpenAI/math扩展。已完成内容与兼容边界清点，原生迁移进行中；见 [迁移方案](architecture/legacy-migration.md)。已有N20/N40链路不改写为旧包的原生后代。
+
 ## 研究展示页
 
-[研究展示层](architecture/presentation.md) 约定内容、证据和续做入口与页面实现分离。[3D 教室](architecture/interactive-classroom.md) 是首个接入实现，其他研究项目可使用文章、地图或仪表盘。已实现内容分离、自包含 HTML 构建、旧研究模型清理和动态零点展示；运行方法见 [presentation/README.md](presentation/README.md)。原版与 N=20 页面已作独立浏览器检查，产品内交接另看实际运行记录。
+[研究展示层](architecture/presentation.md) 约定内容、证据和续做入口与页面实现分离。[3D 教室](architecture/interactive-classroom.md) 是首个接入实现，其他研究项目可使用文章、地图或仪表盘。已实现内容分离、自包含 HTML 构建、旧研究模型清理和动态零点展示；运行方法见 [presentation/README.md](presentation/README.md)。原版与 N20/N40 页面已作独立浏览器检查，N40 元数据修正后的原生再导入预览也已通过。
+
+[Open-Science 1.4.0 边界](architecture/open-science-boundary.md) 明确 Git 仓库、Session、原生包与包外发行材料的职责。Artifact 发布用于主要成果的身份、版本和呈现；Notebook 支持文件也可由原生导出收集，Git 跟踪和 `.gitignore` 不决定入包范围。
 
 ## 开始使用
 

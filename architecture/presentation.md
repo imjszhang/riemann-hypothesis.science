@@ -1,6 +1,8 @@
 # 研究展示层
 
-状态：项目级约定与首个构建器已实现；独立浏览器检查已执行，原生交接按单独运行记录判定。它不是 Open-Science 已有标准，不改变原生 `.science` schema。首个实现采用 [3D 教室](interactive-classroom.md)。
+状态：项目级约定与首个构建器已实现；N20→N40 原生交接已有绑定固定源码与包哈希的本地通过记录。它不是 Open-Science 已有标准，不改变原生 `.science` schema。首个实现采用 [3D 教室](interactive-classroom.md)。
+
+产品原生规则与本项目交付约定以 [Open-Science 1.4.0 边界](open-science-boundary.md) 为准。Artifact 发布不是所有文件入包的唯一通道；本项目将主要成果发布为 Artifact，并将续做支持材料保存在真实 Session Notebook data。
 
 ## 职责与数据流
 
@@ -15,7 +17,7 @@
                          ↓
              presentation.html + build-record.json
                          ↓
-           保存进真实会话 → 产品原生导出 .science
+           保存进真实会话（主要成果发布为 Artifact）→ 产品原生导出 .science
 ```
 
 展示层不执行证明检查，也不生成会话或包 provenance。数据和图表必须能脱离页面独立检查。Research Film 可以使用同一批研究产物，是另外的展示出口。
@@ -72,5 +74,7 @@ scripts/
 九项 benchmark 保持不变：打开、资源、交互及数据对应写入 `inspect`；参数修改后的页面更新写入 `continue`；新包中的结果核对写入 `reimport`；叙述与证据审阅写入 `science-review`。具体证据见 [首实现设计](interactive-classroom.md)。
 
 第一轮发行把 HTML 放在原生包内。现有 release manifest 没有独立 presentation 附件角色，不把 HTML 冒充 film 或 evidence 附件绕过约束。若后续要在 GitHub 单独下载或在线预览页面，再增加附件角色及包内/包外 HTML 身份核对，并评估证据内容的分发范围。
+
+实际发布字段、MIME 与 producerRunId 规则见 [发布到真实 Session](../presentation/README.md#发布到真实-session)。元数据修正保留产物旧版本；新包复验，不改写旧报告。
 
 当前发布脚本只校验报告、文件和哈希，不自动验证页面含义和交互。首轮用真实展示页审阅记录作为已有检查的证据，待实际暴露重复问题后再增加机器检查。

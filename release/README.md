@@ -2,6 +2,12 @@
 
 本目录管理 GitHub 发行附件，不定义 `.science` 内部格式。v0.1.0 是可下载源码初始化包；首个可导入研究包完成前，不创建声称包含科研成果的正式发行。
 
+## 与产品打包的边界
+
+先读 [Open-Science 1.4.0 边界](../architecture/open-science-boundary.md)。本目录的 `package` 整理包外发行附件；产品的 `session export` 才生成原生 `.science`。源码、主要成果的 Artifact 发布、支持文件入包和 GitHub 发行分别处理。原生导出不会依据本仓库的 `.gitignore` 决定收录。
+
+需要续做的输入保存到真实 Session 的 Notebook data，主要成果按 [展示交付说明](../presentation/README.md#发布到真实-session) 发布并核对 MIME 与真实 producer。支持文件不必全部发布为 Artifact；以实际 inventory、omissions 和导入/Fork 结果核对交付完整性。
+
 ## 一次完整发行
 
 1. 完成真实 Open-Science 1.4.0 主会话。模型／Notebook 的安装和配置由本机完成。
@@ -39,6 +45,8 @@
 - `release-manifest.json`：**外部**发行元数据。
 - `SHA256SUMS`：覆盖上面每个附件及 manifest，不包含校验文件自身。
 
+当前 schema 没有独立 presentation 附件角色；交互研究 HTML 随原生包交付。本地生成一份 HTML 不代表已被本发行工具作为附件管理，也不能用 film 角色替代。
+
 可以附带独立 `research-film.html` / `research-film.mp4`，使用 `--film-html` / `--film-mp4`。如果原生包内含影片，或发行另附影片，benchmark 的 `film` 项必须真实通过。不存在影片时明确写 `not-applicable`。
 
 `package` 不提供任意附件目录递归打包，以免把不相关的本地内容混入发布。大文件留在 Release Assets，源码目录不提交 `.science` / MP4。
@@ -54,6 +62,8 @@
 ### benchmark 检查
 
 核对报告填写完整、每个必须通过的步骤有非空证据文件、包哈希／源码提交／工作台版本匹配。不会代替你执行截图中的操作，也不能自动认证证据或数学结论的真实性。
+
+历史通过记录继续绑定原源码和原输入包。N20 报告中的 N40 再导出/再导入证据，不能直接成为以 N40 为输入的新发行报告；后续文档提交也不能只替换旧报告的 sourceCommit。
 
 ### 原生应用验收
 

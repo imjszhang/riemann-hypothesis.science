@@ -38,6 +38,12 @@ npm run benchmark -- check --file .local/case.science --report .local/run/report
 
 `check` 校验报告与输入包、源码提交、产品基线和证据文件是否一致，并检查必需项目状态。它不打开桌面、不重跑 Notebook、不审查证明，也不能判断一段人工填写的证据是否诚实。原生操作与科学审阅仍须先真实完成。准备发行时保持源码提交固定；将原生包和执行证据保存在被忽略的 `.local/` 中，避免仅为纳入运行文件又改变 `sourceCommit`。
 
+## 展示交付的检查边界
+
+按 [产品与项目边界](../architecture/open-science-boundary.md) 分别检查 Artifact 和 Notebook 支持文件；未注册为 Artifact 不等于不在包内，已发布为 Artifact 也不等于必需输入完整或预览可用。带展示页的 `inspect` / `reimport` 应核对最新产物版本、MIME、真实 producer 关系及实际页面，不能只看导入成功或文件哈希。页面、图表或元数据修正后，保存失败尝试、新产物版本、新包与新目标的关系，再判断最终状态；无需因此增加第十个检查项。
+
+报告输入仍是 `package.sha256` 对应的包；后续再导出子包的通过证据不自动变成子包作为新输入的完整验收。后续项目文档更新不能覆盖旧报告的源码身份。
+
 ## 状态语义
 
 | 状态 | 含义 |

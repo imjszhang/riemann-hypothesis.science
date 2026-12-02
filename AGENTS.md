@@ -20,6 +20,10 @@
 
 v0.1.0 是仓库初始化版本。出现脚本、模板或操作说明不意味着已经产生原生包。不要把尚未执行的导入、Fork、续做、影片生成或复核标为通过。
 
+项目执行边界见 `architecture/open-science-boundary.md`。需要续做的代码、来源和资产明确保存到真实 Session Notebook data，主要读者成果使用原生 Artifact 发布；不要求所有包内文件先注册为 Artifact，不用 Git 跟踪状态推断入包。主要成果按 `presentation/README.md` 显式填写 MIME（本项目约定，上游字段可选）；Notebook 产物保留真实 producerRunId。核对产品存储元数据、实际预览及导入结果，不能仅凭提交参数宣告通过。
+
+历史验收始终绑定原案例提交与输入包；后续文档或实现更新不能回填旧报告的 sourceCommit，也不能把输入包的报告直接套到续做子包上。
+
 ## Benchmark 与验证
 
 按 `benchmark/specification.md` 填写真实运行记录；`benchmark/run.template.json` 仅是模板。一个运行记录绑定一个输入包的 SHA-256、案例仓库提交、产品版本、环境和执行者。

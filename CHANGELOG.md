@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 1.4.0 边界与交付说明
+
+- 依据固定 v1.4.0 源码区分 Git、Session、原生包及包外发行材料，明确 Notebook 支持文件无需全部注册为 Artifact。
+- 固化主要产物显式 MIME、真实 producer、版本与实际预览的项目约定；区分上游可选字段与项目要求。
+- 更新 N20→N40 已完成事实、MIME 修正及包身份；历史验收继续绑定 `0fc99e3803e58d043c094baebc68a6063fcd30a8`，不声称本次文档已进入旧包。
+
 ## 0.2.0-alpha.1 — Research presentation implementation（开发中）
 
 - 引入通用研究展示内容与独立教室实现，自包含 HTML 和可携带源码身份记录。
