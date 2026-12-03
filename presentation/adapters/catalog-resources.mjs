@@ -15,11 +15,19 @@ export const DELIVERABLE_KINDS = new Set([
 ]);
 
 export const REFERENCE_KINDS = new Set([
+  'guide',
+  'book',
   'literature',
   'knowledge',
   'course-video',
   'html-video',
   'source-snapshot'
+]);
+
+export const RESOURCE_LEVELS = new Set([
+  'beginner',
+  'intermediate',
+  'research'
 ]);
 
 export const DECLARED_ACCESS_MODES = new Set([
@@ -73,6 +81,9 @@ export function validateSemanticCatalog(catalog, { studies, resources }) {
       assert(allowedKinds.has(item.kind), `Unknown ${expectedCategory} kind "${item.kind}" on ${item.id}`);
       assert(item.scope === 'global' || studyIds.has(item.scope), `Unknown scope "${item.scope}" on ${item.id}`);
       assert(item.title && item.attribution, `Title and attribution required on ${item.id}`);
+      if (item.meta?.level !== undefined) {
+        assert(RESOURCE_LEVELS.has(item.meta.level), `Unknown resource level "${item.meta.level}" on ${item.id}`);
+      }
 
       if (item.content?.resourceId) checkRes(item.content.resourceId);
       if (item.content?.embeddedMediaId) checkRes(item.content.embeddedMediaId);
@@ -104,6 +115,9 @@ async function adaptDeclaredResource({ item, projectRoot, studyIds, mediaFiles =
   assert(DECLARED_ACCESS_MODES.has(item.access), `Unknown resource access mode: ${item.access}`);
   if (item.mediaSha256 !== undefined) {
     assert(/^[a-f0-9]{64}$/.test(item.mediaSha256), `Invalid mediaSha256 on ${item.id}`);
+  }
+  if (item.meta?.level !== undefined) {
+    assert(RESOURCE_LEVELS.has(item.meta.level), `Unknown resource level "${item.meta.level}" on ${item.id}`);
   }
 
   let resourceId = null;

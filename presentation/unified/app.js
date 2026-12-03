@@ -141,9 +141,38 @@
     'native-film': '原生短片',
     'html-video': 'HTML 视频',
     'course-video': '课程视频',
+    guide: '学习指引',
+    book: '推荐书籍',
     literature: '文献论文',
     knowledge: '知识库',
     'source-snapshot': '来源快照'
+  };
+  const LEVEL_LABELS = {
+    beginner: '零基础',
+    intermediate: '进阶',
+    research: '前沿'
+  };
+  const addLevelBadge = (item, parent) => {
+    const lv = item?.meta?.level;
+    if (!lv || !LEVEL_LABELS[lv]) return;
+    add('span', LEVEL_LABELS[lv], parent, `badge is-level-${lv}`);
+  };
+  const renderLearningMetadata = (item, parent) => {
+    const meta = item?.meta || {};
+    if (meta.prerequisite || meta.howToUse) {
+      const box = add('div', null, parent, 'guide-callout');
+      if (meta.prerequisite) {
+        const p1 = add('div', null, box);
+        add('strong', '适合基础：', p1);
+        p1.append(document.createTextNode(meta.prerequisite));
+      }
+      if (meta.howToUse) {
+        const p2 = add('div', null, box);
+        if (meta.prerequisite) p2.style.marginTop = '4px';
+        add('strong', '在 Open-Science 中怎么用：', p2);
+        p2.append(document.createTextNode(meta.howToUse));
+      }
+    }
   };
   const CHAPTER_SUBTITLES = {
     'critical-strip': '临界带与非平凡零点',
@@ -201,7 +230,7 @@
   let proofSubTab = 'reader';
   let selectedFigureId = null, allFiguresChecked = false, figureFilterChapter = '';
   let selectedProcessRecordId = null, selectedDocId = null;
-  let dirFilter = 'all', dirQuery = '', edFilter = 'all', refShelfFilter = 'all';
+  let dirFilter = 'all', dirLevel = 'all', dirQuery = '', edFilter = 'all', edRefLevel = 'all', refShelfFilter = 'all';
 
   let renderPassToken = 0;
   let mediaLoadToken = 0;
@@ -300,6 +329,9 @@
       }
       const h = line.match(/^(#{1,6})\s+(.+)$/);
       if (h) { flush(); prose('h' + Math.min(4, h[1].length), h[2]); continue; }
+      if (/^\s*---+\s*$/.test(line)) { flush(); add('hr', null, parent); continue; }
+      const bq = line.match(/^>\s?(.*)$/);
+      if (bq) { flush(); prose('blockquote', bq[1]); continue; }
       const li = line.match(/^\s*(?:[-*+]|\d+\.)\s+(.+)$/);
       if (li) {
         if (para.length) { prose('p', para.join('\n')); para = []; }
@@ -509,13 +541,14 @@
     const q = dirQuery.trim().toLowerCase();
     const match = item => {
       if (dirFilter !== 'all' && item.category !== dirFilter) return false;
+      if (dirLevel !== 'all' && item.meta?.level !== dirLevel) return false;
       if (!q) return true;
-      return `${item.title} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[item.kind] || ''} ${(item.meta?.tags || []).join(' ')}`.toLowerCase().includes(q);
+      return `${item.title} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[item.kind] || ''} ${LEVEL_LABELS[item.meta?.level] || ''} ${(item.meta?.tags || []).join(' ')} ${(item.meta?.authors || []).join(' ')}`.toLowerCase().includes(q);
     };
 
     const groups = [
       { key: 'deliverable', title: '研究成果交付物 · Deliverables', items: catalog.deliverables.filter(match) },
-      { key: 'reference', title: '参考资源（文献 · 知识库 · 视频） · References', items: catalog.references.filter(match) }
+      { key: 'reference', title: '配套与参考资源（指引 · 书籍 · 课程 · 论文 · 知识库） · References', items: catalog.references.filter(match) }
     ].filter(g => g.items.length);
 
     if (!groups.length) {
@@ -540,10 +573,22 @@
         b.setAttribute('aria-current', String(item.id === activeItemId));
         const top = add('div', null, b, 'dir-item-top');
         add('strong', item.title, top);
-        add('span', KIND_LABELS[item.kind] || item.kind, top, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
+        const badgeWrap = add('span', null, top);
+        badgeWrap.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:wrap;flex:none';
+        addLevelBadge(item, badgeWrap);
+        add('span', KIND_LABELS[item.kind] || item.kind, badgeWrap, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
         if (item.subtitle || item.summary) add('small', item.subtitle || item.summary, b);
       }
     }
+  }
+  const guideItems = catalog.references.filter(x => x.kind === 'guide');
+  const primaryGuide = itemById.get('guide:beginner-start') || guideItems[0] || null;
+  if ($('startGuideBtn')) {
+    if (!primaryGuide) $('startGuideBtn').hidden = true;
+    else $('startGuideBtn').addEventListener('click', () => {
+      if (activePresentation === 'classroom') classroomDriver?.focusItem(primaryGuide);
+      openItem(primaryGuide.id, { theater: false });
+    });
   }
   $('brandPill').addEventListener('click', () => catalogOpen ? closeDrawers(false) : openCatalogDrawer());
   $('catalogToggle').addEventListener('click', () => catalogOpen ? closeDrawers(false) : openCatalogDrawer());
@@ -554,6 +599,11 @@
   document.querySelectorAll('[data-dir-filter]').forEach(b => b.addEventListener('click', () => {
     dirFilter = b.dataset.dirFilter;
     document.querySelectorAll('[data-dir-filter]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.dirFilter === dirFilter)));
+    renderCatalogDirectory();
+  }));
+  document.querySelectorAll('[data-dir-level]').forEach(b => b.addEventListener('click', () => {
+    dirLevel = b.dataset.dirLevel;
+    document.querySelectorAll('[data-dir-level]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.dirLevel === dirLevel)));
     renderCatalogDirectory();
   }));
   $('toggleDrawerMode').addEventListener('click', () => {
@@ -631,6 +681,7 @@
     badges.replaceChildren();
     add('span', item.category === 'deliverable' ? '交付物' : '参考资源', badges, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
     add('span', KIND_LABELS[item.kind] || item.kind, badges, 'badge');
+    addLevelBadge(item, badges);
     if (item.scope !== 'global') {
       const s = studyById.get(item.scope);
       if (s) add('span', shortDeckName(s), badges, 'badge is-snapshot');
@@ -1072,26 +1123,44 @@
         add('div', '当前构建未注入离线短片载荷；在 Open-Science 1.4.0 中导入含片版 .science 包后，点击 View research film 即可播放（或在构建时传入 --media-file 启用教室内直接播放）。', parent, 'notice');
       }
     } else if (item.content.access === 'external-link') {
+      if (item.meta?.authors?.length || item.meta?.duration || item.meta?.language || item.meta?.venue || item.meta?.tags?.length) {
+        const tags = add('div', null, parent, 'meta-tags');
+        if (item.meta.authors?.length) add('span', `主讲/发布：${item.meta.authors.join(', ')}`, tags, 'meta-tag');
+        if (item.meta.duration) add('span', `时长：${item.meta.duration}`, tags, 'meta-tag');
+        if (item.meta.language) add('span', item.meta.language, tags, 'meta-tag');
+        if (item.meta.venue) add('span', item.meta.venue, tags, 'meta-tag');
+        for (const t of item.meta.tags || []) add('span', `# ${t}`, tags, 'meta-tag');
+      }
+      renderLearningMetadata(item, parent);
       add('p', item.summary, parent);
       const actions = add('div', null, parent, 'actions');
       const a = add('a', '打开外部课程视频（需联网） ↗', actions);
       a.href = item.content.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
       a.style.cssText = 'display:inline-block;padding:8px 14px;border-radius:8px;background:var(--dark);color:#fff;text-decoration:none';
-      add('p', item.attribution, parent, 'muted');
+      add('p', item.content.url, parent, 'hash');
+      add('div', item.attribution, parent, 'notice');
     } else {
       add('p', item.summary, parent);
       add('p', `包内路径：${item.content.storagePath || '见科研包记录'}`, parent, 'hash');
     }
   }
 
-  // Compact Bookshelf Reference Viewer (replaces 14 wrapped buttons with sleek category filter + dropdown!)
+  // Compact Bookshelf Reference Viewer (replaces wrapped buttons with sleek category filter + dropdown!)
   function renderReferenceContent(item, parent) {
-    const shelfKinds = new Set(['literature', 'knowledge', 'source-snapshot']);
+    const shelfKinds = new Set(['guide', 'book', 'literature', 'knowledge', 'source-snapshot']);
     if (shelfKinds.has(item.kind)) {
       const shelfItems = catalog.references.filter(x => shelfKinds.has(x.kind));
       const filterBar = add('div', null, parent, 'dir-filters');
       filterBar.style.margin = '0 0 8px';
-      for (const [k, label] of [['all', `全部 (${shelfItems.length})`], ['literature', '文献'], ['knowledge', '知识库'], ['source-snapshot', '来源快照']]) {
+      const tabs = [
+        ['all', `全部 (${shelfItems.length})`],
+        ['guide', '指引'],
+        ['book', '书籍'],
+        ['literature', '论文'],
+        ['knowledge', '知识库'],
+        ['source-snapshot', '来源快照']
+      ].filter(([k]) => k === 'all' || shelfItems.some(x => x.kind === k));
+      for (const [k, label] of tabs) {
         const b = button(label, filterBar, () => {
           refShelfFilter = k;
           const nextList = shelfItems.filter(x => k === 'all' || x.kind === k);
@@ -1113,14 +1182,16 @@
       next.disabled = curIdx >= visibleRefs.length - 1; next.title = '下一本参考资料';
     }
 
-    if (item.meta?.authors?.length || item.meta?.year || item.meta?.venue || item.meta?.tags?.length) {
+    if (item.meta?.authors?.length || item.meta?.year || item.meta?.venue || item.meta?.isbn || item.meta?.tags?.length) {
       const tags = add('div', null, parent, 'meta-tags');
       if (item.meta.authors?.length) add('span', `作者：${item.meta.authors.join(', ')}`, tags, 'meta-tag');
       if (item.meta.year) add('span', `年份：${item.meta.year}`, tags, 'meta-tag');
       if (item.meta.venue) add('span', item.meta.venue, tags, 'meta-tag');
+      if (item.meta.isbn) add('span', `ISBN ${item.meta.isbn}`, tags, 'meta-tag');
       for (const t of item.meta.tags || []) add('span', `# ${t}`, tags, 'meta-tag');
     }
 
+    renderLearningMetadata(item, parent);
     add('div', item.attribution, parent, 'notice');
     if (item.summary) add('p', item.summary, parent);
 
@@ -1150,7 +1221,8 @@
       renderMediaContent(item, parent);
     } else if (item.content.access === 'external-link') {
       const actions = add('div', null, parent, 'actions');
-      const a = add('a', '访问外部参考链接（需联网） ↗', actions);
+      const linkText = item.kind === 'book' ? '打开官方书籍页面（需联网） ↗' : '访问外部参考链接（需联网） ↗';
+      const a = add('a', linkText, actions);
       a.href = item.content.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
       a.style.cssText = 'display:inline-block;padding:8px 14px;border-radius:8px;background:var(--dark);color:#fff;text-decoration:none';
       add('p', item.content.url, parent, 'hash');
@@ -1168,6 +1240,28 @@
       if (item.content.url) {
         const a = add('a', `原始外部链接（需联网）：${item.content.url}`, parent);
         a.href = item.content.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      }
+    }
+
+    if (item.process?.records?.length) {
+      add('h3', '附带离线脚本与参考文件', parent);
+      for (const rec of item.process.records) {
+        const det = add('details', null, parent);
+        det.style.margin = '8px 0';
+        const sum = add('summary', rec.title, det);
+        sum.style.cursor = 'pointer';
+        sum.style.fontWeight = '600';
+        const r = resourceMeta(rec.resourceId);
+        const pre = add('pre', '正在读取文件内容…', det);
+        pre.style.maxHeight = '320px';
+        pre.style.overflow = 'auto';
+        applyTextResource(
+          rec.resourceId,
+          pre,
+          text => { pre.textContent = text; },
+          () => { pre.textContent = '当前宿主未提供该附带文件内容。'; }
+        );
+        add('p', `Notebook data/${r?.storagePath || r?.path || rec.resourceId} · SHA-256 ${r?.sha256 || '—'}`, det, 'hash');
       }
     }
   }
@@ -1360,6 +1454,20 @@
 
   // ── Presentation Driver 2: Peer 2D Editorial Presentation ──
   function renderEditorialPresentation() {
+    const startBar = $('edStartBar');
+    const startActions = $('edStartActions');
+    if (startBar && startActions) {
+      startActions.replaceChildren();
+      if (guideItems.length) {
+        startBar.hidden = false;
+        for (const g of guideItems) {
+          button(g.title, startActions, () => openItem(g.id, { tab: 'content', theater: true }), g.id === primaryGuide?.id ? 'primary' : '');
+        }
+      } else {
+        startBar.hidden = true;
+      }
+    }
+
     const delGrid = $('edDeliverablesGrid');
     const refGrid = $('edReferencesGrid');
     delGrid.replaceChildren();
@@ -1371,6 +1479,7 @@
       const card = add('article', null, parent, 'res-card');
       const top = add('div', null, card, 'res-card-top');
       add('span', KIND_LABELS[item.kind] || item.kind, top, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
+      addLevelBadge(item, top);
       if (item.content?.access === 'external-link') add('span', '需联网', top, 'badge is-network');
       else if (item.meta?.duration) add('span', item.meta.duration, top, 'badge is-media');
       add('h3', item.title, card);
@@ -1384,12 +1493,19 @@
     };
 
     for (const d of catalog.deliverables) makeCard(d, delGrid);
-    for (const r of catalog.references) makeCard(r, refGrid);
+    const filteredRefs = catalog.references.filter(r => edRefLevel === 'all' || r.meta?.level === edRefLevel);
+    if (!filteredRefs.length) add('p', '当前学习阶段下没有匹配的参考资源。', refGrid, 'muted');
+    for (const r of filteredRefs) makeCard(r, refGrid);
   }
 
   document.querySelectorAll('[data-ed-filter]').forEach(b => b.addEventListener('click', () => {
     edFilter = b.dataset.edFilter;
     document.querySelectorAll('[data-ed-filter]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.edFilter === edFilter)));
+    renderEditorialPresentation();
+  }));
+  document.querySelectorAll('[data-ed-level]').forEach(b => b.addEventListener('click', () => {
+    edRefLevel = b.dataset.edLevel;
+    document.querySelectorAll('[data-ed-level]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.edLevel === edRefLevel)));
     renderEditorialPresentation();
   }));
 

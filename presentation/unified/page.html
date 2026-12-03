@@ -81,6 +81,31 @@ p{margin:8px 0 12px}
 .badge.is-snapshot{background:#f1eadc;border-color:rgba(128,96,52,.28);color:#5d4421}
 .badge.is-media{background:#e7edf5;border-color:rgba(46,79,115,.26);color:#204060}
 .badge.is-network{background:#f8ece6;border-color:rgba(168,80,48,.3);color:#7a361a}
+.badge.is-level-beginner{background:#e2f2e7;border-color:rgba(36,118,74,.32);color:#145232}
+.badge.is-level-intermediate{background:#eef0f8;border-color:rgba(56,78,136,.28);color:#263c73}
+.badge.is-level-research{background:#f4ebe2;border-color:rgba(136,78,42,.3);color:#6e3919}
+button.hud-pill.is-accent{
+  background:rgba(168,80,48,.92);color:#faf7ef;border-color:rgba(255,255,255,.22);
+}
+button.hud-pill.is-accent:hover:not(:disabled){
+  background:#8f4124;color:#fff;
+}
+.guide-callout{
+  margin:10px 0 12px;padding:10px 12px;border-radius:var(--radius-sm);
+  background:var(--soft);border-left:3.5px solid var(--dark);font-size:13px;
+}
+.guide-callout strong{color:var(--ink-strong)}
+.document-box blockquote{
+  margin:10px 0;padding:8px 12px;border-left:3px solid var(--ochre);
+  background:var(--soft-warm);border-radius:0 8px 8px 0;color:var(--ink);font-size:13.5px;
+}
+.document-box hr{border:0;border-top:1px solid var(--line-strong);margin:14px 0}
+.ed-start-bar{
+  margin-top:14px;padding:12px 14px;border-radius:var(--radius-md);
+  background:var(--surface);border:1px solid var(--line-strong);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.ed-start-actions{display:flex;gap:8px;flex-wrap:wrap}
 
 /* ── Presentation 1: 100% Full-Viewport Immersive Classroom ── */
 .classroom-stage{
@@ -515,6 +540,9 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
     </div>
 
     <div class="hud-tr">
+      <button type="button" id="startGuideBtn" class="hud-pill is-accent" title="零基础入门与 Open-Science 互动研究指引">
+        <span>新手指引</span>
+      </button>
       <button type="button" id="catalogToggle" class="hud-pill is-primary">
         <span>资源目录</span>
         <span id="catalogCount" class="hud-count" style="background:rgba(255,255,255,.18);color:#fff"></span>
@@ -586,9 +614,16 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
     </div>
 
     <div class="ed-hero">
-      <div class="eyebrow">OPEN-SCIENCE PRESENTATION · DELIVERABLES &amp; REFERENCES</div>
-      <h2>全项目交付物与参考资源</h2>
+      <div class="eyebrow">OPEN-SCIENCE PRESENTATION · DELIVERABLES &amp; LEARNING RESOURCES</div>
+      <h2>全项目交付物与分层学习研究资源</h2>
       <p id="edProjectSummary" class="muted" style="font-size:14px"></p>
+      <div id="edStartBar" class="ed-start-bar" hidden>
+        <div>
+          <strong>没有高等数学基础？从这里起步</strong>
+          <div class="muted">先看学习地图和配套书课，再在 Open-Science 中 Fork 后边对话边开展研究</div>
+        </div>
+        <div id="edStartActions" class="ed-start-actions"></div>
+      </div>
     </div>
 
     <section class="ed-section" id="edDeliverablesSection">
@@ -601,8 +636,14 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
 
     <section class="ed-section" id="edReferencesSection">
       <div class="ed-section-head">
-        <h2>参考资源（文献 · 知识库 · 课程与交互视频）</h2>
-        <span class="muted">独立归因，明确区分离线归档与需联网外部参考，不冒充本项目新实验</span>
+        <h2>配套与参考资源（指引 · 书籍 · 视频课程 · 论文 · 知识库）</h2>
+        <span class="muted">按阶段筛选；独立归因，明确区分离线自带指引与需联网外部书课论文，不冒充本项目新实验</span>
+      </div>
+      <div class="dir-filters" id="edRefLevelFilters" role="group" aria-label="按学习阶段筛选参考资源" style="margin:0 0 12px">
+        <button type="button" data-ed-level="all" aria-pressed="true">全部阶段</button>
+        <button type="button" data-ed-level="beginner" aria-pressed="false">零基础</button>
+        <button type="button" data-ed-level="intermediate" aria-pressed="false">进阶</button>
+        <button type="button" data-ed-level="research" aria-pressed="false">前沿</button>
       </div>
       <div id="edReferencesGrid" class="ed-grid"></div>
     </section>
@@ -632,11 +673,17 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
         <button type="button" id="closeCatalog">收起</button>
       </div>
     </div>
-    <input type="search" id="dirSearch" class="dir-search" placeholder="搜索交付物、文献、知识库或视频…" aria-label="搜索项目资源">
+    <input type="search" id="dirSearch" class="dir-search" placeholder="搜索交付物、指引、书籍、视频课程、论文或知识库…" aria-label="搜索项目资源">
     <div class="dir-filters" id="dirFilters" role="group" aria-label="按分类筛选">
       <button type="button" data-dir-filter="all" aria-pressed="true">全部</button>
       <button type="button" data-dir-filter="deliverable" aria-pressed="false">交付物</button>
       <button type="button" data-dir-filter="reference" aria-pressed="false">参考资源</button>
+    </div>
+    <div class="dir-filters" id="dirLevelFilters" role="group" aria-label="按学习阶段筛选" style="margin-top:6px">
+      <button type="button" data-dir-level="all" aria-pressed="true">全部阶段</button>
+      <button type="button" data-dir-level="beginner" aria-pressed="false">零基础</button>
+      <button type="button" data-dir-level="intermediate" aria-pressed="false">进阶</button>
+      <button type="button" data-dir-level="research" aria-pressed="false">前沿</button>
     </div>
   </div>
   <div class="drawer-body" id="dirBody"></div>

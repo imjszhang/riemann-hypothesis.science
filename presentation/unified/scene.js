@@ -8,7 +8,7 @@
     const deliverables = catalog.deliverables || [];
     const references = catalog.references || [];
     const mediaKinds = new Set(['native-film', 'html-video', 'course-video']);
-    const shelfKinds = new Set(['literature', 'knowledge', 'source-snapshot']);
+    const shelfKinds = new Set(['guide', 'book', 'literature', 'knowledge', 'source-snapshot']);
 
     const narratives = deliverables.filter(d => d.kind === 'study-narrative');
     const legacyExperiment = deliverables.find(d => d.kind === 'experiment' && d.meta?.studyKind === 'legacy') || null;
@@ -627,8 +627,8 @@
         itemId: firstRef?.id || '__shelf__',
         groupKind: 'shelf',
         category: 'reference',
-        label: `东墙文献与知识书架（共 ${items.length} 份参考资料）`,
-        hint: '点击浏览文献、知识库与来源快照'
+        label: `东墙指引、书目与文献知识架（共 ${items.length} 份参考资料）`,
+        hint: '点击浏览学习指引、书籍、论文、知识库与来源快照'
       };
 
       const oakMat = new THREE.MeshStandardMaterial({ color: 0x7b5a38, roughness: 0.74 });
@@ -664,9 +664,9 @@
       const hctx = hCanvas.getContext('2d');
       hctx.fillStyle = '#18392f'; hctx.fillRect(0, 0, 640, 96);
       hctx.strokeStyle = '#d4b370'; hctx.lineWidth = 4; hctx.strokeRect(4, 4, 632, 88);
-      hctx.fillStyle = '#f5efdb'; hctx.font = 'bold 30px Georgia, "Songti SC", serif';
+      hctx.fillStyle = '#f5efdb'; hctx.font = 'bold 28px Georgia, "Songti SC", serif';
       hctx.textAlign = 'center';
-      hctx.fillText(`文献 · 知识库参考架（${items.length}）`, 320, 60);
+      hctx.fillText(`指引 · 书目 · 文献知识架（${items.length}）`, 320, 60);
       const hTex = new THREE.CanvasTexture(hCanvas); hTex.colorSpace = THREE.SRGBColorSpace;
       const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.24), new THREE.MeshStandardMaterial({ map: hTex, roughness: 0.6 }));
       plaque.position.set(0, H + 0.2, 0.07);
@@ -674,21 +674,33 @@
       shelfGroup.add(plaque);
 
       const palette = {
+        guide: [0xb56b2d, 0x9a5422, 0xc37b3b],
+        book: [0x2c4969, 0x473c61, 0x28546b],
         literature: [0x8b3e28, 0x6f3020, 0x9c4d32],
         knowledge: [0x215041, 0x2d6653, 0x3b6e58],
         'source-snapshot': [0x3d4f63, 0x5d503a, 0x4b5c54]
       };
+      const kindLabels = {
+        guide: '指引',
+        book: '书籍',
+        literature: '文献',
+        knowledge: '知识库',
+        'source-snapshot': '来源快照'
+      };
       const usableRows = [2.27, 1.67, 1.07];
-      const perRow = Math.max(6, Math.ceil(items.length / 3));
+      const perRow = Math.max(6, Math.ceil(items.length / usableRows.length));
+      const innerSpan = W - 0.44;
+      const step = perRow > 1 ? Math.min(0.28, innerSpan / (perRow - 1)) : 0;
+      const baseBw = Math.min(0.105, Math.max(0.055, step * 0.62));
       items.forEach((item, idx) => {
         const row = Math.min(usableRows.length - 1, Math.floor(idx / perRow));
         const col = idx % perRow;
         const colors = palette[item.kind] || [0x3d544c];
         const color = colors[idx % colors.length];
-        const bw = 0.09 + (idx % 3) * 0.016;
+        const bw = baseBw + (idx % 3) * 0.008;
         const bh = 0.35 + ((idx * 7) % 5) * 0.032;
         const bd = 0.24 + (idx % 2) * 0.025;
-        const bx = -W / 2 + 0.28 + col * 0.29;
+        const bx = -innerSpan / 2 + col * step;
         const by = usableRows[row] + bh / 2;
         const book = new THREE.Mesh(
           new THREE.BoxGeometry(bw, bh, bd),
@@ -696,7 +708,7 @@
         );
         book.position.set(bx, by, 0.02);
         book.castShadow = true;
-        const kindLabel = item.kind === 'literature' ? '文献' : item.kind === 'knowledge' ? '知识库' : '来源快照';
+        const kindLabel = kindLabels[item.kind] || '参考';
         book.userData = {
           itemId: item.id,
           groupKind: 'shelf',
@@ -778,7 +790,7 @@
         onVistaChange('');
       } else if (['native-film', 'html-video', 'course-video'].includes(item.kind)) {
         focusVista('media');
-      } else if (['literature', 'knowledge', 'source-snapshot'].includes(item.kind)) {
+      } else if (['guide', 'book', 'literature', 'knowledge', 'source-snapshot'].includes(item.kind)) {
         focusVista('shelf');
       }
     }

@@ -192,3 +192,30 @@ test('mock OpenScienceHostBridge serves unembedded package assets and gates capa
  assert.equal(deniedRes.supported,false);
  assert.equal(invoked.length,1);
 });
+
+test('semantic catalog accepts guide and book kinds with level tiers and rejects unknown levels',async()=>{
+ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+ const catalog=JSON.parse(await readFile(join(root,'presentation/catalog.json'),'utf8'));
+ const d=minimalData();
+ d.studies.push({id:'legacy-rh',kind:'reading',title:'Legacy stub',attribution:'Stub',chapters:[],sources:[],documents:[],records:[],figures:[],runs:[],history:[]});
+ d.studies.push({id:'openai-7-8',kind:'reading',title:'OpenAI stub',attribution:'Stub',chapters:[],sources:[],documents:[],records:[],figures:[],runs:[],history:[]});
+ const store=createResources();
+ const {catalog:compiled}=await compileResourceCatalog({studies:d.studies,declaredResources:catalog.resources,projectRoot:root,store,inputs:[],coverage:[]});
+ validateSemanticCatalog(compiled,{studies:d.studies,resources:{...d.resources,...store.resources}});
+ assert(compiled.references.some(x=>x.id==='guide:beginner-start'&&x.kind==='guide'&&x.meta.level==='beginner'));
+ assert(compiled.references.some(x=>x.id==='guide:interactive-research'&&x.kind==='guide'));
+ assert(compiled.references.some(x=>x.id==='book:derbyshire-prime-obsession'&&x.kind==='book'&&x.meta.level==='beginner'));
+ assert(compiled.references.some(x=>x.id==='course:3b1b-zeta-analytic'&&x.kind==='course-video'&&x.meta.level==='beginner'));
+ const starterGuide=compiled.references.find(x=>x.id==='guide:starter-templates');
+ assert(starterGuide&&starterGuide.process.records.length===2);
+ const sourcePaths=await getUnifiedSourcePaths(join(root,'presentation/catalog.json'));
+ assert(sourcePaths.includes('research/guides/beginner-start.md'));
+ assert(sourcePaths.includes('research/guides/interactive-research-guide.md'));
+ assert(sourcePaths.includes('research/starters/explore_prime_waves.py'));
+ assert(sourcePaths.includes('research/starters/explore_critical_strip_map.py'));
+ await assert.rejects(compileResourceCatalog({
+  studies:d.studies,
+  declaredResources:[{id:'bad:level',category:'reference',kind:'book',scope:'global',title:'Bad level',attribution:'Test',access:'external-link',url:'https://example.org/book',meta:{level:'phd-only'}}],
+  projectRoot:root,store:createResources(),inputs:[],coverage:[]
+ }),/Unknown resource level/);
+});
