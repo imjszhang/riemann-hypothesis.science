@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": {
-    "summary": "同一研究项目中的两条来源线：保留原研究历史，独立呈现 OpenAI/math 来源与本项目实际数值实验。"
+    "summary": "同一研究项目中的两条独立来源线与参考知识库：原研究 RH 2026 历史档案、OpenAI/math 7/8 精度实算、原生讲解短片及文献资料共处一室。"
   },
   "studies": [
     {
@@ -20,6 +20,182 @@
         "n40"
       ],
       "defaultRunKey": "n40"
+    }
+  ],
+  "resources": [
+    {
+      "id": "film:riemann-zeros-residuals",
+      "category": "deliverable",
+      "kind": "native-film",
+      "scope": "global",
+      "title": "Riemann zeros: What smaller residuals show",
+      "subtitle": "89.5 秒原生研究讲解短片 · 英文旁白 · 七章导览",
+      "summary": "通过 Open-Science 1.4.0 Research explanation 原生生成的研究导览短片，串联研究问题、RH 与 7/8 区域、旧归档审计、数值方法、残差对比与采样局限。",
+      "attribution": "Open-Science 1.4.0 原生 Research Film（ID 8ad5af46-8d41-4dbb-b6e2-482363156efd，绑定既有会话快照 revision 284）；属于研究传播交付物，不代表数学证明或 Lean 复核通过。",
+      "access": "native-film",
+      "storagePath": ".research-films/8ad5af46-8d41-4dbb-b6e2-482363156efd/player.html",
+      "mediaSha256": "e4dd06c2af8c6eb6acedbcf3e1645ee59c1af9c01844bab764bccf94b5582b6a",
+      "meta": {
+        "duration": "89.525s",
+        "language": "English narration + captions",
+        "nativeFilmId": "8ad5af46-8d41-4dbb-b6e2-482363156efd",
+        "snapshotRevision": 284,
+        "narrationScore": "5/9 (product self-check)",
+        "chapters": [
+          "01 · Research Question",
+          "02 · RH vs 7/8 Zero-Free Region",
+          "03 · Legacy Archive Audit",
+          "04 · Numerical Precision Method",
+          "05 · Residual Reduction Results",
+          "06 · Finite Sampling Limitations",
+          "07 · Closing & Reproducibility"
+        ]
+      },
+      "process": {
+        "note": "影片由产品单独管理并随含片版原生 .science 包携带 player.html 与 sources.zip。在 Open-Science 中导入该包后，点击 View research film → Play research film 即可直接播放。",
+        "records": [
+          {
+            "title": "research/film/README.md（原生影片交付与验收说明）",
+            "path": "research/film/README.md",
+            "sha256": "1dafaa1fb0cb1c0ed97d5863f92a1be33d30a27a777939848065ca197850cce4"
+          },
+          {
+            "title": "research/film/brief.md（会话导读原稿）",
+            "path": "research/film/brief.md",
+            "sha256": "5567fd6fb1d4057e09da644d7fd064f37cd0b550271f17eedb80263fe66aea40"
+          }
+        ],
+        "continuation": "如需基于最新展示与新实验重制短片，请在 Fork 后的可写会话中重新生成 Research explanation，并在导出时选择 Full export + Include research films。",
+        "limitations": [
+          "当前离线 presentation.html 保持轻量与自包含，不重复内嵌 24MB 原生视频播放器载荷。",
+          "原生短片冻结于既有会话 revision 284，未宣称录制最新交互界面。"
+        ]
+      }
+    },
+    {
+      "id": "lit:openai-quasi-rh-2026",
+      "category": "reference",
+      "kind": "literature",
+      "scope": "openai-7-8",
+      "title": "The Quasi-Riemann Hypothesis (2026-09-30)",
+      "subtitle": "OpenAI/math Family 003 主稿 · Re(s) > 7/8 无零半平面",
+      "summary": "本项目 OpenAI/math 研究主线所指向的唯一固定主稿与形式化范围文档（固定提交 3344da59991ed94f9ba711217b29c1d760badfa6）。",
+      "attribution": "外部上游原始文献（OpenAI/math 固定提交 3344da59991ed94f9ba711217b29c1d760badfa6）；不代表本项目已完成学界审阅或本地 Lean 重放。",
+      "access": "external-link",
+      "url": "https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026",
+      "meta": {
+        "authors": [
+          "OpenAI/math"
+        ],
+        "year": 2026,
+        "venue": "Upstream Preprint & Lean Family 003",
+        "tags": [
+          "7/8 zero-free",
+          "Dirichlet L-functions",
+          "Lean v4.34.1"
+        ]
+      }
+    },
+    {
+      "id": "lit:alpoge-remark-2026",
+      "category": "reference",
+      "kind": "literature",
+      "scope": "legacy-rh",
+      "title": "Alpöge (2026) — Author Remark on Riemann Hypothesis",
+      "subtitle": "独立来源线 · Alpöge 与 Lean 社区完整 RH 声明参考",
+      "summary": "原研究快照所对应的作者说明文档；与 OpenAI/math 7/8 结果严格分界，不得混用验证日志或机构背书。",
+      "attribution": "外部参考文献（独立来源线）；仅用于核对原研究快照背景，不作为 OpenAI 7/8 的证明依据。",
+      "access": "external-link",
+      "url": "https://alpo.ge/remark.pdf",
+      "meta": {
+        "authors": [
+          "Levent Alpöge"
+        ],
+        "year": 2026,
+        "venue": "Author Remark (PDF)",
+        "tags": [
+          "Full RH",
+          "Lean Formalization"
+        ]
+      }
+    },
+    {
+      "id": "kb:source-guide",
+      "category": "reference",
+      "kind": "knowledge",
+      "scope": "openai-7-8",
+      "title": "7/8 无零半平面与临界线零点实验导读",
+      "subtitle": "核心概念辨析 · Re(s)=1/2 与 Re(s)>7/8 的区别",
+      "summary": "解释 OpenAI Family 003 的 7/8 边界含义、mpmath.zetazero 的构造前提，以及工作精度残差与 80 位重评估残差的区别。",
+      "attribution": "本项目知识库导读（research/experiment/source-guide.md）；不是新的数学证明执行。",
+      "access": "embedded-markdown",
+      "path": "research/experiment/source-guide.md",
+      "sha256": "294544f8010d920432f8b9e801b652330e033a5395229a8deeb466b39b55b122",
+      "meta": {
+        "tags": [
+          "概念导读",
+          "7/8 边界",
+          "数值残差"
+        ]
+      }
+    },
+    {
+      "id": "kb:sources",
+      "category": "reference",
+      "kind": "knowledge",
+      "scope": "global",
+      "title": "项目来源注册表（Source Register）",
+      "subtitle": "OpenAI/math、Open-Science 1.4.0 与 Alpöge 独立来源分界",
+      "summary": "完整列出本项目涉及的原始文献提交、工具链版本、验证入口与两条研究线的严格分界规则。",
+      "attribution": "本项目来源登记文档（research/SOURCES.md）；记录资料存在与用途，不代替本地证明复核。",
+      "access": "embedded-markdown",
+      "path": "research/SOURCES.md",
+      "sha256": "11f5e64e8fcb1d228da6f8b6a66066c15d8f72fa56868247a88bd41eef145b71",
+      "meta": {
+        "tags": [
+          "来源分界",
+          "固定提交",
+          "工具版本"
+        ]
+      }
+    },
+    {
+      "id": "kb:claims",
+      "category": "reference",
+      "kind": "knowledge",
+      "scope": "global",
+      "title": "研究主张与核验边界（Claims Register）",
+      "subtitle": "区分原始声明、外部核验、本机实算与未执行项目",
+      "summary": "逐条界定本项目可以宣称和明确不能宣称的数学与产品结论。",
+      "attribution": "本项目边界文档（research/CLAIMS.md）；用于约束科学表述与验收判定。",
+      "access": "embedded-markdown",
+      "path": "research/CLAIMS.md",
+      "sha256": "8457a5d25f1b4f728dfd466a9c5c991c9a0a8102a70b0d2e8a6545231418eb18",
+      "meta": {
+        "tags": [
+          "边界声明",
+          "科学真实性"
+        ]
+      }
+    },
+    {
+      "id": "kb:questions",
+      "category": "reference",
+      "kind": "knowledge",
+      "scope": "global",
+      "title": "研究问题与进阶探索清单",
+      "subtitle": "从有限数值精度到 Lean 形式化复核的问题路线",
+      "summary": "记录面向后续 Fork 续做与进阶形式化验证的开放问题清单。",
+      "attribution": "本项目知识库文档（research/questions.md）。",
+      "access": "embedded-markdown",
+      "path": "research/questions.md",
+      "sha256": "261589fa9de46fd51b43e408be27a2057ed18d9816c215aa517e455487d9f2d2",
+      "meta": {
+        "tags": [
+          "开放问题",
+          "续做方向"
+        ]
+      }
     }
   ],
   "storage": {

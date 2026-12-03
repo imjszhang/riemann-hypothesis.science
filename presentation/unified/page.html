@@ -1,27 +1,678 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Riemann · 研究教室</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riemann Hypothesis.science · 研究教室</title>
 <style>
-:root{--paper:#f7f5ed;--ink:#203d36;--muted:#64756d;--line:#d1d8ca;--soft:#e8eddf;--dark:#173b31;--ochre:#a45132;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}button,select,input{font:inherit}button,select{color:inherit}button{cursor:pointer;border:1px solid var(--line);background:#fffdf6;border-radius:6px;padding:8px 13px}button:hover{background:var(--soft)}button:disabled{opacity:.5;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #bc7b48;outline-offset:3px}select{border:1px solid var(--line);background:#fffdf6;padding:7px 10px;border-radius:5px;max-width:100%}a{color:#2c6e59}h1,h2{font-family:Georgia,"Songti SC",serif;font-weight:400;line-height:1.2}h1{font-size:clamp(27px,3vw,42px);margin:3px 0 8px}h2{font-size:28px;margin:4px 0 16px}h3{font-size:17px;margin:15px 0 9px}p{margin:8px 0 14px}.eyebrow{font:700 10px/1.6 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}.muted{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.wrap{max-width:1480px;margin:auto;padding:28px 32px}header{border-top:5px solid var(--dark);border-bottom:1px solid var(--line)}header .wrap{display:flex;justify-content:space-between;gap:24px;align-items:center;padding-top:22px;padding-bottom:19px}.identity{font-size:12px;color:var(--muted);text-align:right;max-width:300px;overflow-wrap:anywhere}.toolbar{border-bottom:1px solid var(--line);background:#f0f2e8}.toolbar .wrap{padding-top:12px;padding-bottom:12px;display:flex;gap:18px;align-items:end;flex-wrap:wrap}.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}.field{min-width:0}.field select{max-width:min(75vw,470px)}nav.tabs{display:flex;gap:5px;flex-wrap:wrap;padding:10px 32px;max-width:1480px;margin:auto}nav.tabs button{border-color:transparent;background:transparent}nav.tabs button[aria-selected=true]{background:var(--dark);color:white}.context{padding:10px 32px;border-bottom:1px solid var(--line);background:#ececde;font-size:12px;overflow-wrap:anywhere}.context strong{margin-right:10px}.panel{max-width:1480px;margin:auto;padding:28px 32px}.hero{max-width:900px;margin:12px 0 30px}.hero h2{font-size:clamp(30px,4vw,46px)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}.card{border:1px solid var(--line);padding:24px;background:#fffdf6;border-radius:9px;min-width:0}.card .count{font:22px Georgia,serif;color:var(--ochre)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.primary{background:var(--dark);color:#fff}.primary:hover{background:#2f5746}.notice{padding:13px 17px;border-left:3px solid #b2804e;background:#f0e8d9;font-size:13px;margin:16px 0}.study-intro{max-width:900px}.room-layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;border:1px solid var(--line);border-radius:9px;overflow:hidden}.stage-wrap{position:relative;min-height:500px;background:#dce1d4}#sceneStage{position:absolute;inset:0}#sceneStage canvas{display:block;width:100%;height:100%;touch-action:none}.scene-top,.scene-bottom{position:absolute;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;z-index:2}.scene-top{top:14px}.scene-bottom{bottom:14px;align-items:end}.scene-top button,.scene-bottom button{pointer-events:auto;background:#faf9f0ed}.scene-status,.scene-help{font-size:11px;background:#faf9f0ed;padding:8px 10px;max-width:70%;border-radius:5px}.scene-help{max-width:330px}.inspector{background:#fcfaf3;padding:23px;max-height:590px;overflow:auto;border-left:1px solid var(--line)}.inspector h2{font-size:25px}.inspector p{font-size:14px}.metric{background:var(--soft);padding:12px;border-left:3px solid #8fa27d;font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}.mini-chart{display:block;width:100%;height:100px;background:var(--soft);border:1px solid var(--line);border-radius:4px;margin:8px 0}.widget label{display:block;font-size:12px;margin:12px 0 6px}.widget input[type=range]{width:100%;accent-color:var(--ochre)}.widget select{width:100%}.widget button{margin:6px 5px 5px 0}.rail{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.rail button{flex:1 1 155px;text-align:left;font-size:12px}.rail button[aria-pressed=true]{background:var(--soft);border-color:#78927c}.rail b{display:block;color:var(--ochre);font-size:10px}.pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}.pagination span{font-size:12px;color:var(--muted)}#readingFallback{position:absolute;inset:95px 28px 85px;background:#fbfaf1f0;border:1px solid var(--line);padding:30px;overflow:auto;border-radius:8px}.prose{max-width:1040px}.prose pre{max-height:none}.prose p{white-space:pre-wrap}.document-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:30px;padding-top:20px;border-top:1px solid var(--line)}.document{padding:24px;background:#fffdf6;border:1px solid var(--line);border-radius:7px;margin:12px 0;overflow-wrap:anywhere}.document h1{font-size:29px}.document h2{font-size:24px;margin-top:25px}.document h3{font-size:18px}.document ul{padding-left:22px}.document code{font-family:ui-monospace,monospace}.document th,.document td{white-space:normal;overflow-wrap:anywhere;vertical-align:top;font-family:inherit}.document table{table-layout:fixed}.proof-wrap{margin-top:28px}#proofFrame{border:1px solid var(--line);width:100%;height:820px;background:#f6f1e6}.page-head{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:20px}.page-head p{font-size:13px;color:var(--muted);max-width:600px}.gallery{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px}.list{display:flex;flex-direction:column;gap:5px;max-height:62vh;overflow:auto}.list button{text-align:left;font-size:12px;overflow-wrap:anywhere}.list button[aria-pressed=true]{background:var(--soft);border-color:#8a9d7f}.figure{border:1px solid var(--line);background:#fffdf7;border-radius:8px;padding:20px;min-width:0}.figure img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:white}.figure p{font-size:13px;overflow-wrap:anywhere}.figure .source{font-size:11px;color:var(--muted)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:7px;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:12px;background:#fffdf6}th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{background:var(--soft)}td{font-family:ui-monospace,monospace}caption{text-align:left;padding:12px;color:var(--muted);white-space:normal}.evidence-grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px}.evidence-grid>*{min-width:0}#recordTitle{overflow-wrap:anywhere}pre{font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;background:#ecefe4;padding:17px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:70vh;overflow:auto}.hash{font:11px/1.5 ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}.source-list{padding-left:20px}.source-list li{margin:8px 0;font-size:13px}.timeline{list-style:none;margin:0;padding:0;border-left:1px solid #b2c0aa;margin-left:8px}.timeline li{position:relative;padding:0 0 24px 25px;overflow-wrap:anywhere}.timeline li:before{content:'';position:absolute;left:-5px;top:6px;width:9px;height:9px;border-radius:50%;background:#8da080}.timeline h3{margin:4px 0}.timeline time{font:11px ui-monospace,monospace;color:var(--muted)}.timeline p{font-size:13px}.checkline{font-size:12px;display:inline-flex;gap:7px;align-items:center}.inventory{max-height:420px;overflow:auto}.inventory table td{white-space:normal}.statuspill{display:inline-block;border:1px solid #b5c2a8;border-radius:20px;padding:3px 10px;font-size:11px;background:#edf1e5}.empty{padding:30px;border:1px dashed var(--line);color:var(--muted)}footer{border-top:1px solid var(--line);font-size:11px;color:var(--muted);padding:18px 32px;display:flex;justify-content:space-between;gap:20px;overflow-wrap:anywhere}.fatal{margin:25px;padding:20px;background:#f4ddd3;color:#6e3525}details{margin:15px 0}summary{cursor:pointer}#runContext{font-size:11px;color:var(--muted);max-width:500px;overflow-wrap:anywhere}
-@media(max-width:1000px){.room-layout{grid-template-columns:minmax(0,1fr) 300px}.inspector{padding:18px}.gallery{grid-template-columns:210px minmax(0,1fr)}}@media(max-width:720px){header .wrap{display:block}.identity{text-align:left;margin-top:12px;max-width:none}.wrap,.panel{padding:20px 16px}.toolbar .wrap{padding:12px 16px;gap:10px}.field select{max-width:calc(100vw - 32px)}.field{width:100%}nav.tabs{padding:8px 10px;gap:2px}nav.tabs button{padding:8px 10px;font-size:12px}.context{padding:10px 16px}.room-layout{display:block}.stage-wrap{min-height:380px;height:380px}.inspector{max-height:none;border-left:0;border-top:1px solid var(--line)}.page-head{display:block}.gallery,.evidence-grid{grid-template-columns:1fr}.list{max-height:220px}.gallery .list{flex-direction:row;overflow:auto}.gallery .list button{min-width:155px}.figure{padding:12px}.document{padding:16px}#proofFrame{height:1000px}.scene-status{max-width:60%}.scene-help{max-width:220px;font-size:10px}footer{display:block;padding:18px 16px}#readingFallback{inset:70px 15px 75px;padding:18px}.cards{grid-template-columns:1fr}}
+:root{
+  --paper:#f8f5ec;
+  --canvas:#eae6da;
+  --surface:#fcfaf3;
+  --soft:#e6ede0;
+  --soft-warm:#f3ebda;
+  --ink:#1b332c;
+  --ink-strong:#10251f;
+  --muted:#5a6c64;
+  --line:rgba(22,54,45,.14);
+  --line-strong:rgba(22,54,45,.26);
+  --dark:#16392f;
+  --dark-hover:#235143;
+  --ochre:#a85030;
+  --ochre-soft:#f6e7dc;
+  --sage:#446e5d;
+  --glass:rgba(250,247,239,.88);
+  --glass-strong:rgba(252,250,243,.95);
+  --shadow-sm:0 2px 10px rgba(14,34,28,.08);
+  --shadow-md:0 14px 36px rgba(14,34,28,.16);
+  --shadow-lg:0 22px 68px rgba(11,28,23,.26);
+  --radius-sm:8px;
+  --radius-md:12px;
+  --radius-lg:16px;
+  font:14.5px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;
+  color:var(--ink);
+  background:var(--canvas);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--canvas);color:var(--ink)}
+body.mode-classroom{overflow:hidden;height:100vh}
+button,select,input{font:inherit;color:inherit}
+button{
+  cursor:pointer;
+  border:1px solid var(--line-strong);
+  background:var(--surface);
+  border-radius:var(--radius-sm);
+  padding:7px 12px;
+  transition:background .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .15s ease;
+}
+button:hover:not(:disabled){background:var(--soft);border-color:rgba(22,54,45,.36)}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{
+  outline:2.5px solid var(--ochre);outline-offset:2px;
+}
+select,input[type=search]{
+  border:1px solid var(--line-strong);
+  background:var(--surface);
+  padding:6px 10px;border-radius:var(--radius-sm);max-width:100%;
+}
+a{color:#1f624e;text-underline-offset:3px}
+a:hover{color:var(--ochre)}
+h1,h2{font-family:Georgia,"Songti SC","Noto Serif SC",serif;font-weight:400;line-height:1.22;letter-spacing:-.01em;color:var(--ink-strong)}
+h2{font-size:24px;margin:4px 0 10px}
+h3{font-size:15.5px;font-weight:600;margin:14px 0 8px;color:var(--ink-strong)}
+p{margin:8px 0 12px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.eyebrow{font:700 10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.primary{background:var(--dark);border-color:var(--dark);color:#fff}
+.primary:hover:not(:disabled){background:var(--dark-hover);border-color:var(--dark-hover);color:#fff}
 
-/* The research room remains the spatial context while reading a detail. */
-body{background:#e8e5dc}header .wrap{padding:12px 24px;max-width:none}header h1{font-size:26px}.identity{display:none}header .eyebrow{display:none}#projectSummary{font-size:12px;margin:0;max-width:850px}.toolbar .wrap{padding:9px 24px}.toolbar .field label{font-size:11px}nav.tabs{max-width:none;padding:8px 24px;background:#f7f5ed}.context{padding:7px 24px}.panel{max-width:none;padding:16px 24px}.study-intro{display:none}.room-layout{grid-template-columns:minmax(0,1fr) 315px;background:#e6e2d2}.stage-wrap{height:clamp(480px,67vh,900px);min-height:480px}.inspector{max-height:67vh}.scene-help{max-width:410px}.room-welcome{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:0 0 12px}.room-welcome p{margin:0;font-size:13px}.room-welcome strong{display:block;font-size:18px}.room-welcome .actions{margin:0}.room-dock{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.room-dock button{flex:1 1 140px;text-align:left}.room-dock small{display:block;color:var(--muted);font-size:11px}.room-dock button[aria-pressed=true]{border-color:#426d59;background:#e1e9db}.detail-dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(1160px,94vw);max-height:88vh;color:var(--ink);background:var(--paper);box-shadow:0 20px 100px #0005}.detail-dialog::backdrop{background:#112d2590;backdrop-filter:blur(3px)}.detail-bar{position:sticky;top:0;z-index:4;background:var(--paper);padding:12px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:14px}.detail-dialog .panel{padding:20px}.detail-dialog .list{max-height:55vh}.detail-dialog .hero{margin-top:0}.detail-dialog .document-toolbar{margin-top:0;padding-top:0}body.reading-mode .stage-wrap{display:none}body.reading-mode .room-layout{display:block}body.reading-mode .inspector{max-height:none;border-left:0}body.reading-mode .scene-help{display:none}.mode-switch{white-space:nowrap}.room-note{font-size:12px;color:var(--muted);margin:5px 0}footer{padding:12px 24px}
-@media(max-width:760px){header .wrap{padding:10px 14px}header h1{font-size:23px}#projectSummary{display:none}.toolbar .wrap{padding:8px 14px;gap:9px}.context{padding:7px 14px}nav.tabs{padding:7px 14px}nav.tabs button{font-size:12px;padding:5px 8px}.panel{padding:12px}.room-layout{grid-template-columns:1fr}.stage-wrap{height:52vh;min-height:360px}.inspector{max-height:none;border-left:0;border-top:1px solid var(--line);padding:18px}.room-welcome{align-items:flex-start}.room-welcome strong{font-size:16px}.room-welcome p{font-size:12px}.scene-help{display:none}.room-dock button{flex-basis:100px;padding:8px}.detail-dialog{width:96vw;max-height:92vh}.detail-bar{padding:10px}.detail-dialog .panel{padding:12px}.detail-dialog .gallery,.detail-dialog .evidence-grid{grid-template-columns:1fr}.detail-dialog .list{max-height:190px}.detail-dialog h2{font-size:24px}}
+/* ── Badges & Pills ── */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:2px 9px;border-radius:999px;
+  font-size:11px;font-weight:600;white-space:nowrap;
+  border:1px solid rgba(22,54,45,.2);
+  background:var(--soft);color:var(--ink-strong);
+}
+.badge.is-deliverable{background:#e0efe8;border-color:rgba(22,57,47,.28);color:#12382c}
+.badge.is-reference{background:#f5ead7;border-color:rgba(168,80,48,.32);color:#74371c}
+.badge.is-snapshot{background:#f1eadc;border-color:rgba(128,96,52,.28);color:#5d4421}
+.badge.is-media{background:#e7edf5;border-color:rgba(46,79,115,.26);color:#204060}
+.badge.is-network{background:#f8ece6;border-color:rgba(168,80,48,.3);color:#7a361a}
 
-header .wrap{padding:8px 24px}#projectSummary{display:none}.toolbar .wrap{padding:5px 24px}nav.tabs{padding:4px 24px}nav.tabs button{padding:6px 12px}.context{font-size:11px}.room-note{display:none}.room-welcome{margin-bottom:6px}.room-dock{margin:8px 0}.room-welcome p{font-size:12px}.room-layout{min-height:480px}
-</style></head><body>
-<header><div class="wrap"><div><div class="eyebrow">Research archive · one presentation</div><h1 id="projectTitle"></h1><p class="muted" id="projectSummary"></p></div><div class="identity" id="projectIdentity"></div></div></header>
-<div class="toolbar"><div class="wrap"><div class="field"><label for="studySelect">研究专题</label><select id="studySelect"></select></div><div class="field" id="runField" hidden><label for="runSelect">该专题的实验记录</label><select id="runSelect"></select></div><div id="runContext"></div></div></div>
-<nav class="tabs" aria-label="研究展示视图"><button data-view="overview" aria-selected="true">研究导览</button><button data-view="room" aria-selected="false">返回教室</button><button data-view="figures" aria-selected="false">图表与数据</button><button data-view="evidence" aria-selected="false">来源与证据</button><button data-view="history" aria-selected="false">历史与续做</button></nav>
-<div class="context" role="status"><strong id="contextTitle"></strong><span id="contextAttribution"></span></div>
-<main>
-<section id="view-overview" class="panel"><div class="hero"><div class="eyebrow">The complete research, in context</div><h2>沿着内容，回到证据</h2><p>在同一个展示页中阅读原研究与新增研究，比较实验记录，并追溯每一项内容的来源。切换研究专题或实验只读取已保存的内容，不会执行新的计算。</p></div><div class="cards" id="overview"></div><div class="notice">原包内容作为发送方历史快照保留。OpenAI/math 来源、本项目的有限数值实验、外部证明记录及页面构建分别归因；产品迁移通过不代表数学证明已被本项目复核。</div><details><summary>当前页面与历史档案</summary><p class="muted">本页是唯一指定当前入口。旧教室与旧展示文件保留为历史材料；当前阅读和实验切换均在本页内完成。完整原件和支持文件保存在科研包中。</p><pre id="buildIdentity"></pre></details></section>
-<section id="view-room" class="panel" hidden><div class="room-welcome"><p><strong>走进黎曼研究教室</strong>从两条研究线开始，走近展板与展品，打开图表、来源和实验记录。</p><button id="readingMode" class="mode-switch">切换阅读模式</button></div><div id="roomStations" class="room-dock" aria-label="教室空间导航"></div><p class="room-note">空间中的标牌与下方章节均可点击；也可使用键盘聚焦导航。阅读后返回，保留当前专题、实验和观察位置。</p><div class="study-intro"><h2 id="studyTitle"></h2><p id="studySummary"></p></div><div class="room-layout"><div class="stage-wrap"><div id="sceneStage"></div><div class="scene-top"><span id="sceneState" class="scene-status">打开教室后载入场景</span><button id="sceneHome">教室总览</button></div><div id="readingFallback" hidden><div class="eyebrow">Reading mode</div><h2>内容仍完整可读</h2><p id="fallbackReason"></p><p>使用章节目录阅读正文与记录；图集、证明阅读器、实验数据和来源证据仍可访问。</p></div><div class="scene-bottom"><span class="scene-help">拖动转向 · W/A/S/D 移动 · 点击展板或展品阅读</span><button id="toggle3d">使用阅读模式</button></div></div><aside class="inspector" aria-live="polite"><div class="eyebrow" id="chapterEyebrow"></div><h2 id="chapterTitle"></h2><p id="chapterBody"></p><div id="chapterWidgets" class="widget"></div><div id="chapterActions" class="actions"></div></aside></div><div class="pagination"><button id="prevChapterPage">上一组</button><span id="chapterPageLabel"></span><button id="nextChapterPage">下一组</button></div><nav id="chapterList" class="rail" aria-label="全部研究章节"></nav>
+/* ── Presentation 1: 100% Full-Viewport Immersive Classroom ── */
+.classroom-stage{
+  position:fixed;inset:0;z-index:1;
+  background:#dcd8ca;
+}
+#sceneStage{position:absolute;inset:0}
+#sceneStage canvas{display:block;width:100%;height:100%;touch-action:none}
+
+/* Minimal Floating Glass HUD */
+.hud-top{
+  position:fixed;top:14px;left:16px;right:16px;z-index:10;
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  pointer-events:none;
+}
+.hud-tl,.hud-tr{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  pointer-events:none;
+}
+.hud-pill{
+  pointer-events:auto;
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--glass);
+  backdrop-filter:blur(12px);
+  border:1px solid rgba(22,54,45,.18);
+  border-radius:11px;
+  padding:6px 12px;
+  box-shadow:var(--shadow-sm);
+  font-size:12.5px;color:var(--ink-strong);
+}
+button.hud-pill:hover:not(:disabled){
+  background:var(--glass-strong);
+  border-color:rgba(22,54,45,.36);
+  box-shadow:var(--shadow-md);
+}
+button.hud-pill.is-primary{
+  background:rgba(22,57,47,.92);color:#faf7ef;border-color:rgba(255,255,255,.16);
+}
+button.hud-pill.is-primary:hover:not(:disabled){
+  background:var(--dark-hover);color:#fff;
+}
+.brand-mark{width:22px;height:22px;flex:none}
+.brand-title{font-family:Georgia,"Songti SC",serif;font-size:16px;line-height:1.1;white-space:nowrap}
+.hud-count{
+  font:600 10.5px/1 ui-monospace,monospace;
+  padding:3px 6px;border-radius:999px;
+  background:rgba(22,57,47,.1);color:var(--dark);
+}
+.hover-pill{
+  pointer-events:none;
+  display:inline-flex;align-items:center;gap:7px;
+  background:rgba(20,51,42,.92);color:#faf7ef;
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:10px;padding:6px 12px;
+  font-size:12px;box-shadow:var(--shadow-md);
+  max-width:min(460px,56vw);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.hover-pill .tag{
+  font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;
+  background:rgba(229,184,109,.24);color:#f2d295;flex:none;
+}
+.hover-pill .tag.is-ref{background:rgba(138,209,187,.22);color:#aee3d2}
+
+/* Bottom Floating Spatial Bar (Board Deck Switch + Room Vistas) */
+.hud-bottom{
+  position:fixed;left:16px;right:16px;bottom:14px;z-index:18;
+  display:flex;justify-content:center;align-items:flex-end;gap:10px;
+  pointer-events:none;
+  transition:right .24s cubic-bezier(.22,1,.36,1);
+}
+body.has-companion .hud-bottom{right:486px}
+.hud-dock{
+  pointer-events:auto;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+  background:var(--glass);
+  backdrop-filter:blur(12px);
+  border:1px solid rgba(22,54,45,.18);
+  border-radius:13px;
+  padding:5px 8px;
+  box-shadow:var(--shadow-md);
+  max-width:calc(100vw - 32px);
+}
+.dock-group{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:2px;background:rgba(22,54,45,.06);border-radius:9px;
+}
+.dock-label{
+  font-size:11px;color:var(--muted);padding:0 6px;white-space:nowrap;font-weight:500;
+}
+.dock-group button{
+  border:0;background:transparent;padding:5px 10px;border-radius:7px;
+  font-size:12px;font-weight:500;white-space:nowrap;color:var(--ink);
+}
+.dock-group button:hover:not(:disabled){background:rgba(255,255,255,.72)}
+.dock-group button[aria-pressed=true],
+.dock-group button[aria-pressed=true]:hover{
+  background:var(--dark);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14);
+}
+.dock-group button[aria-pressed=true]:hover{background:var(--dark-hover)}
+.dock-sep{width:1px;height:20px;background:var(--line-strong)}
+.hud-hint{
+  position:fixed;left:16px;bottom:16px;z-index:9;
+  font-size:11px;color:var(--muted);
+  background:rgba(250,247,239,.78);backdrop-filter:blur(8px);
+  border:1px solid rgba(22,54,45,.12);border-radius:8px;padding:4px 9px;
+  pointer-events:none;
+  transition:opacity .18s ease;
+}
+body.has-companion .hud-hint{opacity:0}
+
+/* ── Presentation 2: Built-in Peer 2D Editorial Presentation ── */
+.editorial-shell{
+  min-height:100vh;display:flex;flex-direction:column;background:var(--canvas);overflow-x:clip;
+}
+.ed-header{
+  position:sticky;top:0;z-index:15;
+  background:rgba(248,245,236,.95);backdrop-filter:blur(10px);
+  border-top:3px solid var(--dark);border-bottom:1px solid var(--line);
+}
+.ed-header-inner{
+  max-width:1320px;margin:0 auto;padding:10px 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.ed-brand{display:flex;align-items:center;gap:10px}
+.ed-brand h1{font-size:20px;margin:0}
+.ed-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ed-main{max-width:1320px;width:100%;margin:0 auto;padding:22px 22px 40px;flex:1}
+.ed-notice{
+  margin-bottom:18px;padding:12px 16px;
+  background:var(--paper);border:1px solid var(--line-strong);border-left:3px solid var(--ochre);
+  border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.ed-hero{max-width:860px;margin-bottom:24px}
+.ed-hero h2{font-size:clamp(26px,3.2vw,38px);margin:4px 0 8px}
+.ed-section{margin-top:26px}
+.ed-section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.ed-section-head h2{font-size:22px;margin:0}
+.ed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:15px}
+.res-card{
+  background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:var(--radius-md);padding:18px 20px;
+  display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere;
+  box-shadow:0 1px 3px rgba(17,39,33,.04);
+  transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease;
+}
+.res-card:hover{border-color:var(--dark);box-shadow:var(--shadow-sm)}
+.res-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.res-card h3{margin:2px 0 0;font-family:Georgia,"Songti SC",serif;font-weight:400;font-size:18px;line-height:1.3}
+.res-card .sub{font-size:12.5px;color:var(--ochre);margin:0;font-weight:500}
+.res-card p{margin:0;font-size:13px;color:var(--muted);line-height:1.55}
+.res-card-foot{margin-top:auto;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ed-footer{
+  border-top:1px solid var(--line);background:var(--paper);
+  padding:12px 22px;font-size:11.5px;color:var(--muted);
+}
+.ed-footer-inner{max-width:1320px;margin:0 auto;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* ── Layer 2 Surfaces: Companion Side Panel (live 3D beside) + Centered Theater Stage ── */
+.drawer-backdrop{
+  position:fixed;inset:0;z-index:24;
+  background:rgba(12,30,24,.48);
+  backdrop-filter:blur(4px);
+  opacity:0;pointer-events:none;
+  transition:opacity .22s ease;
+}
+.drawer-backdrop.is-visible{opacity:1;pointer-events:auto}
+
+.drawer{
+  position:fixed;top:62px;right:14px;bottom:14px;z-index:26;
+  width:min(458px,calc(100vw - 28px));
+  background:rgba(248,245,236,.96);
+  backdrop-filter:blur(14px);
+  border:1px solid var(--line-strong);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-lg);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:translateX(22px);opacity:0;pointer-events:none;
+  transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .2s ease,width .22s ease;
+}
+.drawer.is-open{transform:translateX(0);opacity:1;pointer-events:auto}
+.drawer.is-theater{
+  top:50%;left:50%;right:auto;bottom:auto;z-index:30;
+  width:min(1160px,94vw);
+  height:min(88vh,850px);
+  transform:translate(-50%,-48%) scale(.98);
+  background:var(--paper);
+}
+.drawer.is-theater.is-open{transform:translate(-50%,-50%) scale(1)}
+.drawer-head{
+  flex:none;
+  padding:13px 17px 11px;
+  background:var(--glass-strong);
+  border-bottom:1px solid var(--line);
+}
+.drawer-head-top{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+}
+.drawer-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.drawer-head h2{font-size:19.5px;margin:0;line-height:1.25}
+.drawer.is-theater .drawer-head h2{font-size:22px}
+.drawer-sub{font-size:12px;color:var(--muted);margin:3px 0 0}
+.drawer-win-btns{display:flex;align-items:center;gap:5px;flex:none}
+.drawer-win-btns button{padding:5px 9px;font-size:12px;white-space:nowrap}
+
+/* Compact internal sub-tabs & navigation rows inside panels */
+.sub-tabs{
+  display:inline-flex;gap:3px;padding:3px;
+  background:rgba(22,54,45,.07);border-radius:9px;
+  margin:0 0 12px;flex-wrap:wrap;
+}
+.sub-tabs button{
+  border:0;background:transparent;padding:5px 11px;border-radius:7px;
+  font-size:12px;font-weight:600;color:var(--ink);
+}
+.sub-tabs button:hover:not(:disabled){background:rgba(255,255,255,.7)}
+.sub-tabs button[aria-selected=true],
+.sub-tabs button[aria-selected=true]:hover{
+  background:var(--dark);color:#fff;
+}
+.compact-nav{
+  display:flex;align-items:center;gap:6px;margin:0 0 12px;
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.compact-nav select{flex:1;min-width:0;font-size:12.5px;padding:6px 8px}
+.compact-nav button{flex:none;padding:5px 9px;font-size:12px}
+.compact-foot-nav{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  margin-top:14px;padding-top:11px;border-top:1px solid var(--line);
+}
+
+/* Two-Tier Switch inside Deliverable Drawer (Outcome vs Process) */
+.drawer-tier-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-top:11px;padding-top:10px;border-top:1px solid var(--line);
+}
+.tier-switch{
+  display:inline-flex;gap:3px;padding:3px;
+  background:rgba(22,54,45,.07);border-radius:9px;
+}
+.tier-switch button{
+  border:0;background:transparent;padding:5px 12px;border-radius:7px;
+  font-size:12.5px;font-weight:600;color:var(--ink);
+}
+.tier-switch button:hover:not(:disabled){background:rgba(255,255,255,.65)}
+.tier-switch button[aria-selected=true],
+.tier-switch button[aria-selected=true]:hover{
+  background:var(--dark);color:#fff;
+}
+.drawer-body{
+  flex:1;min-height:0;overflow:auto;
+  padding:16px 20px 24px;
+}
+
+/* Resource Directory Drawer Specifics */
+.dir-search{width:100%;margin-top:10px;font-size:13px}
+.dir-filters{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.dir-filters button{padding:4px 10px;font-size:12px;border-radius:999px}
+.dir-filters button[aria-pressed=true],
+.dir-filters button[aria-pressed=true]:hover{background:var(--dark);color:#fff;border-color:var(--dark)}
+.dir-group{margin:14px 0 18px}
+.dir-group-title{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:8px;
+}
+.dir-list{display:flex;flex-direction:column;gap:6px}
+.dir-item{
+  width:100%;text-align:left;padding:10px 12px;border-radius:10px;
+  background:var(--surface);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:3px;
+}
+.dir-item:hover{background:var(--soft);border-color:var(--dark)}
+.dir-item[aria-current=true]{background:var(--soft);border-color:var(--dark);box-shadow:inset 0 0 0 1px var(--dark)}
+.dir-item-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dir-item strong{font-size:13.5px;color:var(--ink-strong)}
+.dir-item small{font-size:11.5px;color:var(--muted);line-height:1.4}
+
+/* Shared Viewer Elements inside Drawer */
+.sub-strip{
+  display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.sub-strip button{
+  text-align:left;padding:6px 10px;font-size:12px;border-radius:8px;
+  background:var(--surface);border:1px solid var(--line);
+}
+.sub-strip button[aria-pressed=true],
+.sub-strip button[aria-pressed=true]:hover{
+  background:var(--dark);color:#fff;border-color:var(--dark);
+}
+.sub-strip button small{display:block;font-size:10.5px;opacity:.8}
+.notice{
+  padding:11px 14px;border-left:3px solid #b57e4a;background:#f1e8d8;
+  border-radius:0 8px 8px 0;font-size:12.5px;margin:12px 0;
+}
+.metric{
+  background:var(--soft);padding:10px 12px;border-left:3px solid var(--sage);
+  border-radius:0 7px 7px 0;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
+  overflow-wrap:anywhere;margin:10px 0;
+}
+.mini-chart{
+  display:block;width:100%;height:104px;background:var(--surface);
+  border:1px solid var(--line);border-radius:8px;margin:8px 0;
+}
+.widget label{display:block;font-size:12px;font-weight:600;margin:10px 0 4px}
+.widget input[type=range]{width:100%;accent-color:var(--ochre)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.figure-card{
+  border:1px solid var(--line-strong);background:var(--surface);
+  border-radius:var(--radius-md);padding:14px;margin:12px 0;
+}
+.figure-card h4{margin:0 0 8px;font-size:14.5px}
+.figure-card img{
+  display:block;width:100%;height:auto;max-height:54vh;object-fit:contain;
+  background:#fff;border-radius:6px;border:1px solid var(--line);
+}
+.gallery-split{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;margin-top:10px}
+.list-col{display:flex;flex-direction:column;gap:4px;max-height:52vh;overflow:auto}
+.list-col button{text-align:left;font-size:12px;padding:7px 9px;overflow-wrap:anywhere}
+.list-col button[aria-pressed=true]{background:var(--soft);border-color:var(--dark);font-weight:600}
+.table-wrap{overflow:auto;max-height:42vh;border:1px solid var(--line);border-radius:9px;margin:14px 0;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:11.5px;background:var(--surface)}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--soft);position:sticky;top:0;z-index:1;font-weight:600}
+td{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+caption{text-align:left;padding:9px 11px;color:var(--muted);white-space:normal;background:var(--paper);border-bottom:1px solid var(--line)}
+.document-box{
+  padding:18px 20px;background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;margin:10px 0;overflow-wrap:anywhere;
+}
+.document-box h1{font-size:23px}.document-box h2{font-size:19px;margin-top:18px}.document-box h3{font-size:16px}
+.document-box code{font-family:ui-monospace,monospace;background:var(--soft);padding:1px 4px;border-radius:4px}
+.document-box th,.document-box td{white-space:normal;font-family:inherit}
+.proof-frame{border:1px solid var(--line-strong);border-radius:10px;width:100%;height:min(66vh,620px);min-height:460px;background:#f6f1e6;margin-top:6px;display:block}
+.video-frame{border:1px solid var(--line-strong);border-radius:11px;width:100%;height:min(60vh,550px);min-height:420px;background:#0e221c;margin:4px 0 8px;display:block}
+.video-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+.video-loading{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  min-height:360px;border-radius:11px;
+  background:linear-gradient(135deg,#133128 0%,#1a4236 100%);
+  color:#f5efdb;border:1px solid rgba(229,184,109,.3);padding:24px;text-align:center;
+}
+.play-cta{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 18px;border-radius:9px;font-size:14px;font-weight:600;
+  background:#e5b86d;border:1px solid #f0cb88;color:#142f26;
+  margin-top:12px;box-shadow:0 6px 20px rgba(0,0,0,.22);
+}
+.play-cta:hover:not(:disabled){background:#f0c780;border-color:#fae0a8;color:#0f261e}
+.film-poster{
+  background:linear-gradient(135deg,#15382e 0%,#1f4f40 55%,#2b5d4c 100%);
+  color:#f7f2df;border-radius:12px;padding:22px;margin:10px 0;
+  border:1px solid rgba(229,184,109,.35);
+}
+.film-poster h3{color:#f7f2df;font-family:Georgia,serif;font-weight:400;font-size:22px;margin:4px 0 8px}
+.film-poster p{color:#d5e2d5;font-size:13px;margin:6px 0}
+.chapter-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;margin-top:12px}
+.chapter-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:7px;padding:6px 9px;font-size:11.5px;color:#f5eed8}
+.meta-tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.meta-tag{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--soft-warm);color:var(--ink);border:1px solid var(--line)}
+pre{
+  font:11.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  background:#eaece2;border:1px solid var(--line);
+  padding:12px 14px;border-radius:8px;
+  white-space:pre-wrap;overflow-wrap:anywhere;max-height:46vh;overflow:auto;
+}
+.hash{font:11px/1.45 ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+.timeline{list-style:none;margin:8px 0;padding:0 0 0 8px;border-left:2px solid #b4c2ac}
+.timeline li{position:relative;padding:0 0 14px 18px;overflow-wrap:anywhere}
+.timeline li:before{content:'';position:absolute;left:-6px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--sage);border:2px solid var(--paper)}
+.timeline time{font:11px ui-monospace,monospace;color:var(--muted)}
+.run-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
+.run-box{
+  border:1px solid var(--line-strong);background:var(--surface);border-radius:10px;padding:12px;
+}
+.run-box.is-active{border-color:var(--dark);background:var(--soft)}
+details{margin:12px 0;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--surface)}
+summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
+.inventory{max-height:300px;overflow:auto;margin-top:8px}
+.inventory table td{white-space:normal}
+.fatal{margin:24px;padding:20px;background:#f4ddd3;color:#6e3525;border-radius:10px}
+
+@media(max-width:960px){
+  body.has-companion .hud-bottom{right:10px}
+  .hud-hint{display:none}
+  .hud-top{top:10px;left:10px;right:10px;gap:8px}
+  .hud-pill{padding:5px 9px;font-size:12px}
+  .brand-title{font-size:14px}
+  .hud-bottom{left:10px;right:10px;bottom:10px}
+  .hud-dock{padding:4px 6px;gap:5px}
+  .dock-label,.dock-sep{display:none}
+  .dock-group button{padding:4px 8px;font-size:11.5px}
+  .drawer,.drawer.is-theater{
+    top:54px;left:8px;right:8px;bottom:8px;
+    width:auto;height:auto;
+    transform:translateY(16px);
+  }
+  .drawer.is-open,.drawer.is-theater.is-open{transform:translateY(0)}
+  .gallery-split{grid-template-columns:1fr}
+  .list-col{flex-direction:row;max-height:none;overflow:auto;padding-bottom:4px}
+  .list-col button{min-width:155px;flex:none}
+  .ed-header-inner{padding:8px 14px}
+  .ed-main{padding:14px 14px 28px}
+}
+</style>
+</head>
+<body class="mode-classroom">
+
+<!-- Presentation Driver 1: 100% Full-Viewport Coexisting 3D Classroom -->
+<section id="presentation-classroom" class="classroom-stage" aria-label="3D 研究教室">
+  <div id="sceneStage"></div>
+
+  <header class="hud-top">
+    <div class="hud-tl">
+      <button type="button" id="brandPill" class="hud-pill" title="打开项目资源目录">
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="#16392f"/>
+          <rect x="18" y="3" width="7" height="22" rx="2" fill="rgba(168,80,48,.38)"/>
+          <line x1="12" y1="4" x2="12" y2="24" stroke="#e9dfc4" stroke-width="1.3" stroke-dasharray="2.2 2"/>
+          <circle cx="12" cy="8.5" r="2" fill="#e6b86a"/>
+          <circle cx="12" cy="14" r="2" fill="#e6b86a"/>
+          <circle cx="12" cy="19.5" r="2" fill="#e6b86a"/>
+        </svg>
+        <span class="brand-title" id="projectTitle">Riemann Hypothesis.science</span>
+      </button>
+      <div id="hoverPill" class="hover-pill" hidden aria-live="polite">
+        <span id="hoverTag" class="tag">交付物</span>
+        <span id="hoverText"></span>
+      </div>
+    </div>
+
+    <div class="hud-tr">
+      <button type="button" id="catalogToggle" class="hud-pill is-primary">
+        <span>资源目录</span>
+        <span id="catalogCount" class="hud-count" style="background:rgba(255,255,255,.18);color:#fff"></span>
+      </button>
+      <button type="button" id="cameraReset" class="hud-pill">总览</button>
+      <button type="button" id="switchToEditorial" class="hud-pill">阅读视图</button>
+    </div>
+  </header>
+
+  <div class="hud-hint">拖动环顾 · WASD 移动 · 点击展品或黑板打开 · 1–6 切板 · Esc 返回</div>
+
+  <nav class="hud-bottom" aria-label="教室空间与黑板切换">
+    <div class="hud-dock">
+      <div class="dock-group" id="boardDeckGroup" role="group" aria-label="推拉黑板组">
+        <span class="dock-label">黑板墙</span>
+      </div>
+      <div class="dock-group" id="boardPageGroup" hidden>
+        <button type="button" id="prevBoardPage" title="上一组黑板">‹</button>
+        <span id="boardPageText" class="dock-label"></span>
+        <button type="button" id="nextBoardPage" title="下一组黑板">›</button>
+      </div>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <div class="dock-group" id="vistaGroup" role="group" aria-label="教室空间视点">
+        <button type="button" data-vista="overview" aria-pressed="true">全景</button>
+        <button type="button" data-vista="labs" aria-pressed="false">实验台</button>
+        <button type="button" data-vista="media" aria-pressed="false">放映幕</button>
+        <button type="button" data-vista="shelf" aria-pressed="false">文献书架</button>
+      </div>
+    </div>
+  </nav>
 </section>
-<section id="view-figures" class="panel" hidden><div class="page-head"><div><div class="eyebrow">Figures and recorded data</div><h2>图表与数据</h2></div><p id="figureSummary"></p></div><div class="actions"><label for="figureFilter">章节</label><select id="figureFilter"></select><label class="checkline"><input id="allFigures" type="checkbox">查看全项目图集</label></div><div class="gallery" style="margin-top:18px"><div id="figureList" class="list"></div><article id="figureCard" class="figure"><h3 id="figureTitle"></h3><img id="figureImage" alt=""><p id="figureNote"></p><p id="figureData" class="source"></p><p id="figureAttribution" class="source"></p><div id="figureSourceLinks" class="actions"></div></article></div><div class="table-wrap" id="zeroTableWrap"><table><caption id="tableCaption"></caption><thead id="zeroHead"></thead><tbody id="zeroRows"></tbody></table></div></section>
-<section id="view-evidence" class="panel" hidden><div class="page-head"><div><div class="eyebrow">Sources and evidence</div><h2>来源与证据</h2></div><p id="evidenceSummary"></p></div><div class="notice" id="evidenceAttribution"></div><div class="actions"><label class="checkline"><input type="checkbox" id="allEvidence">浏览全项目资源</label></div><div class="evidence-grid" style="margin-top:16px"><div id="evidenceList" class="list"></div><div><h3 id="recordTitle"></h3><p id="recordHash" class="hash"></p><div id="recordScope" class="muted"></div><pre id="recordText"></pre><img id="recordImage" alt="" hidden style="max-width:100%;max-height:65vh"></div></div><h3>专题来源</h3><ul id="sourceList" class="source-list"></ul><h3>原研究结论与说明</h3><div id="conclusions"></div><details><summary>资源与内容覆盖目录</summary><p class="muted">页面阅读内容、支持附件、制作源文件和历史证据分别保存。二进制制作文件无需在浏览器中编辑；其身份与包内位置保留。</p><div class="inventory"><table><thead><tr><th>路径 / 内容</th><th>角色</th><th>定位 / 身份</th></tr></thead><tbody id="inventoryRows"></tbody></table></div></details></section>
-<section id="view-history" class="panel" hidden><div class="page-head"><div><div class="eyebrow">Recorded history and continuation</div><h2>实验历史与续做</h2></div><p>记录时间、前序关系与执行性质按原记录保留。没有记录的字段不会推断补写。</p></div><ol id="historyList" class="timeline"></ol><article class="card prose"><h3>继续这个研究专题</h3><div id="continueBody"></div><p class="notice">页面交互只读取记录或演示既有关系。真正续做需要在 Open-Science 中 Fork，执行新的 Notebook 任务，保留输入、输出和真实执行记录，再更新同一个 presentation.html 产物的版本。</p></article><details><summary>展示构建身份（与科学运行历史分开）</summary><pre id="historyBuild"></pre></details></section>
-<section id="view-reading" class="panel" hidden><h2>研究阅读台</h2><div class="document-toolbar"><label for="documentSelect">完整研究文档</label><select id="documentSelect"></select></div><div id="documentAttribution" class="muted"></div><article id="documentBody" class="document prose"></article>
-<section id="proofSection" class="proof-wrap" hidden><div class="page-head"><div><div class="eyebrow">Historical proof reader</div><h2>五条声明的阅读器</h2></div><p>原作者历史快照 · 2026-11-23。阅读器中“本地”与“本次审计”指原作者当时的记录；本项目本次未执行 Lean 复核。</p></div><iframe id="proofFrame" title="五条 Lean 声明的历史交互阅读器" sandbox="allow-scripts"></iframe></section></section></main><dialog id="researchDetail" class="detail-dialog" aria-labelledby="detailTitle"><div class="detail-bar"><div><strong id="detailTitle">研究内容</strong><div id="detailContext" class="muted"></div></div><button id="closeDetail">返回教室</button></div><div id="detailBody"></div></dialog><footer><span>一个研究展示入口 · 原研究、新研究与本机执行分别归因 · 未执行的验证保持未执行</span><span id="footerContext"></span></footer>
-<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script><script>/*SCENE*/</script><script>/*APP*/</script>
-</body></html>
+
+<!-- Presentation Driver 2: Built-in Peer 2D Editorial Presentation (No-WebGL / ?view=2d) -->
+<section id="presentation-editorial" class="editorial-shell" hidden aria-label="出版阅读视图">
+  <header class="ed-header">
+    <div class="ed-header-inner">
+      <div class="ed-brand">
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="#16392f"/>
+          <rect x="18" y="3" width="7" height="22" rx="2" fill="rgba(168,80,48,.38)"/>
+          <line x1="12" y1="4" x2="12" y2="24" stroke="#e9dfc4" stroke-width="1.3" stroke-dasharray="2.2 2"/>
+          <circle cx="12" cy="8.5" r="2" fill="#e6b86a"/>
+          <circle cx="12" cy="14" r="2" fill="#e6b86a"/>
+          <circle cx="12" cy="19.5" r="2" fill="#e6b86a"/>
+        </svg>
+        <div>
+          <h1 id="edProjectTitle">Riemann Hypothesis.science</h1>
+          <div class="muted" id="edProjectIdentity"></div>
+        </div>
+      </div>
+      <div class="ed-controls">
+        <div class="dock-group" id="edFilterGroup" role="group" aria-label="资源筛选">
+          <button type="button" data-ed-filter="all" aria-pressed="true">全部</button>
+          <button type="button" data-ed-filter="deliverable" aria-pressed="false">交付物</button>
+          <button type="button" data-ed-filter="reference" aria-pressed="false">参考资源</button>
+        </div>
+        <button type="button" id="switchToClassroom" class="primary">进入 3D 教室</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ed-main">
+    <div id="editorialNotice" class="ed-notice" hidden>
+      <div>
+        <strong>当前为同源 2D 阅读视图 · 与 3D 教室共享同一语义资源图谱</strong>
+        <p id="editorialNoticeReason" class="muted" style="margin:2px 0 0"></p>
+      </div>
+      <button type="button" id="retryClassroom" class="primary">尝试进入 3D 教室</button>
+    </div>
+
+    <div class="ed-hero">
+      <div class="eyebrow">OPEN-SCIENCE PRESENTATION · DELIVERABLES &amp; REFERENCES</div>
+      <h2>全项目交付物与参考资源</h2>
+      <p id="edProjectSummary" class="muted" style="font-size:14px"></p>
+    </div>
+
+    <section class="ed-section" id="edDeliverablesSection">
+      <div class="ed-section-head">
+        <h2>研究成果交付物</h2>
+        <span class="muted">点击任意交付物先阅读成果本体，内部可进一步钻取源码、数据哈希与演进过程</span>
+      </div>
+      <div id="edDeliverablesGrid" class="ed-grid"></div>
+    </section>
+
+    <section class="ed-section" id="edReferencesSection">
+      <div class="ed-section-head">
+        <h2>参考资源（文献 · 知识库 · 课程与交互视频）</h2>
+        <span class="muted">独立归因，明确区分离线归档与需联网外部参考，不冒充本项目新实验</span>
+      </div>
+      <div id="edReferencesGrid" class="ed-grid"></div>
+    </section>
+  </main>
+
+  <footer class="ed-footer">
+    <div class="ed-footer-inner">
+      <span>Riemann Hypothesis.science · 唯一当前展示入口 · 教室与阅读视图共享同一语义资源模型</span>
+      <span id="edFooterContext"></span>
+    </div>
+  </footer>
+</section>
+
+<!-- Shared Layer 2 Backdrop (only shown in Theater Mode) + Companion / Theater Drawers -->
+<div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+<!-- Resource Directory Companion Panel -->
+<aside id="catalogDrawer" class="drawer" aria-hidden="true" aria-label="全项目资源目录">
+  <div class="drawer-head">
+    <div class="drawer-head-top">
+      <div>
+        <div class="eyebrow">PACKAGE RESOURCE DIRECTORY</div>
+        <h2>全项目资源目录</h2>
+        <p class="drawer-sub" id="dirSummary">全项目交付物与参考资源共处一室 · 点击即定位并打开</p>
+      </div>
+      <div class="drawer-win-btns">
+        <button type="button" id="closeCatalog">收起</button>
+      </div>
+    </div>
+    <input type="search" id="dirSearch" class="dir-search" placeholder="搜索交付物、文献、知识库或视频…" aria-label="搜索项目资源">
+    <div class="dir-filters" id="dirFilters" role="group" aria-label="按分类筛选">
+      <button type="button" data-dir-filter="all" aria-pressed="true">全部</button>
+      <button type="button" data-dir-filter="deliverable" aria-pressed="false">交付物</button>
+      <button type="button" data-dir-filter="reference" aria-pressed="false">参考资源</button>
+    </div>
+  </div>
+  <div class="drawer-body" id="dirBody"></div>
+</aside>
+
+<!-- Unified Focus Surface (Companion Side Panel OR Centered Theater Stage) -->
+<aside id="focusDrawer" class="drawer" aria-hidden="true" aria-label="资源详情">
+  <div class="drawer-head">
+    <div class="drawer-head-top">
+      <div style="min-width:0">
+        <div class="drawer-badges" id="drawerBadges"></div>
+        <h2 id="drawerTitle">资源详情</h2>
+        <p class="drawer-sub" id="drawerSubtitle"></p>
+      </div>
+      <div class="drawer-win-btns">
+        <button type="button" id="toggleDrawerMode" title="在伴随侧栏与居中影院模式间切换">⤢ 放大</button>
+        <button type="button" id="closeFocus" class="primary">关闭</button>
+      </div>
+    </div>
+    <div class="drawer-tier-bar" id="drawerTierBar" hidden>
+      <div class="tier-switch" role="tablist" aria-label="成果与过程切换">
+        <button type="button" role="tab" data-drawer-tab="content" aria-selected="true">成果本体</button>
+        <button type="button" role="tab" data-drawer-tab="process" aria-selected="false">过程与溯源</button>
+      </div>
+      <span id="drawerContextMeta" class="muted"></span>
+    </div>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- Hidden accessible compatibility hooks -->
+<div class="sr-only" aria-hidden="true">
+  <select id="studySelect" tabindex="-1"></select>
+  <select id="runSelect" tabindex="-1"></select>
+</div>
+
+<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*SCENE*/</script><script>/*APP*/</script>
+</body>
+</html>

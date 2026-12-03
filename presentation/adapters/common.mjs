@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,realpath,lstat} from 'node:fs/promises';
 import {resolve,isAbsolute,sep,extname,basename} from 'node:path';
 import {createHash} from 'node:crypto';
+import {validateSemanticCatalog} from './catalog-resources.mjs';
 export const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 export async function inputWithin(base,path){
   assert(typeof path==='string'&&path&&!isAbsolute(path)&&!path.split(/[\\/]/).includes('..'),'Input path must be relative');
@@ -62,7 +63,9 @@ export function validateData(data){
     if(study.readerResourceId)resource(study.readerResourceId);
   }
   resource(data.scene.glbResourceId);resource(data.scene.libraryResourceId);
-  assert(data.resources[data.scene.glbResourceId].base64,'Embedded room missing');return data;
+  assert(data.resources[data.scene.glbResourceId].base64,'Embedded room missing');
+  if(data.catalog)validateSemanticCatalog(data.catalog,{studies:data.studies,resources:data.resources});
+  return data;
 }
 export function parseCsv(text){
   const rows=[];let row=[],field='',quoted=false;

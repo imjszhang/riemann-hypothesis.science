@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,mkdir,rm,symlink} from 'node:fs/promises';
+import {mkdtemp,writeFile,mkdir,rm,symlink,readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import {gunzipSync} from 'node:zlib';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {getUnifiedSourcePaths} from '../scripts/build-unified-presentation.mjs';
 import {hash,createResources,inputWithin,parseEmbeddedStudy,parseStringArray,parseCsv,validateData,mimeType} from '../presentation/adapters/common.mjs';
+import {compileResourceCatalog,validateSemanticCatalog} from '../presentation/adapters/catalog-resources.mjs';
 import {readPrecisionRun} from '../presentation/adapters/zero-precision.mjs';
 
 function minimalData(){return {schemaVersion:2,project:{id:'test',name:'Test'},resources:{glb:{base64:'AA=='},library:{},document:{text:'Recorded source'}},scene:{glbResourceId:'glb',libraryResourceId:'library'},studies:[{id:'reading',kind:'reading',title:'A source-only study',attribution:'Reading of an existing source; no experimental execution',chapters:Array.from({length:8},(_,i)=>({id:'reading:'+i,title:'Chapter '+i,body:'Content',sourceIds:['source'],figureIds:[]})),sources:[{id:'source',title:'Source',resourceId:'document'}],documents:[{resourceId:'document'}],records:[],figures:[],runs:[],history:[]}]};}
@@ -36,3 +39,156 @@ test('mutually inconsistent CSV and run JSON fail even when each file matches it
 test('extensionless license and toolchain snapshots remain readable text',()=>{for(const name of ['sources/LICENSE','sources/SHA256SUMS','sources/lean-toolchain']){assert.equal(mimeType(name),'text/plain');const store=createResources(),id=store.add(name,Buffer.from('original text'));assert.equal(store.resources[id].text,'original text');}});
 
 test('a source-only study input is included in the transport source file set',async()=>{const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');await mkdir(join(root,'.local'),{recursive:true});const dir=await mkdtemp(join(root,'.local','source-catalog-test-'));try{const path=join(dir,'catalog.json');await writeFile(path,JSON.stringify({schemaVersion:1,studies:[{kind:'reading',resources:[{path:'README.md'}]}]}));assert((await getUnifiedSourcePaths(path)).includes('README.md'));await writeFile(path,JSON.stringify({studies:[{kind:'reading',resources:[{path:'../outside.md'}]}]}));await assert.rejects(getUnifiedSourcePaths(path),/source tree/);}finally{await rm(dir,{recursive:true,force:true});}});
+
+test('semantic catalog accepts extensible literature, knowledge, embedded html-video, and course-video without presentation fields',async()=>{
+ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');await mkdir(join(root,'.local'),{recursive:true});
+ const dir=await mkdtemp(join(root,'.local','extensible-catalog-test-'));
+ try{
+  const litBytes=Buffer.from('# Riemann 1859 Notes\nReading notes only.\n');
+  const vidBytes=Buffer.from('<!doctype html><html><body><h1>Offline Demo</h1></body></html>');
+  await writeFile(join(dir,'note.md'),litBytes);await writeFile(join(dir,'demo.html'),vidBytes);
+  const relDir='.local/'+dir.split('/').at(-1);
+  const declared=[
+   {id:'lit:test',category:'reference',kind:'literature',scope:'global',title:'Riemann 1859 Note',attribution:'External reading note',access:'embedded-markdown',path:relDir+'/note.md',sha256:hash(litBytes)},
+   {id:'vid:demo',category:'deliverable',kind:'html-video',scope:'global',title:'Interactive Visual Explainer',attribution:'Local offline explainer',access:'embedded-html',path:relDir+'/demo.html',sha256:hash(vidBytes)},
+   {id:'course:lec1',category:'reference',kind:'course-video',scope:'global',title:'Analytic Number Theory Lecture',attribution:'External course video (requires network)',access:'external-link',url:'https://example.org/lecture-1'}
+  ];
+  const d=minimalData();const store=createResources();
+  const {catalog:compiled}=await compileResourceCatalog({studies:d.studies,declaredResources:declared,projectRoot:root,store,inputs:[],coverage:[]});
+  const mergedResources={...d.resources,...store.resources};
+  validateSemanticCatalog(compiled,{studies:d.studies,resources:mergedResources});
+  assert(compiled.deliverables.some(x=>x.id==='vid:demo'&&x.content.access==='embedded-html'));
+  assert(compiled.references.some(x=>x.id==='lit:test'&&x.kind==='literature'));
+  assert(compiled.references.some(x=>x.id==='course:lec1'&&x.kind==='course-video'));
+  const catPath=join(dir,'catalog.json');
+  await writeFile(catPath,JSON.stringify({schemaVersion:1,studies:[],resources:declared}));
+  const paths=await getUnifiedSourcePaths(catPath);
+  assert(paths.includes(relDir+'/note.md'));assert(paths.includes(relDir+'/demo.html'));
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('external html media injection verifies sha256, gzip-compresses payload, and rejects mismatches or unknown ids',async()=>{
+ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');const dir=await mkdtemp(join(tmpdir(),'media-inject-test-'));
+ try{
+  const filmHtml=Buffer.from('<!doctype html><html><body><video>fake film fixture</video></body></html>');
+  const filmPath=join(dir,'player.html');const badTxtPath=join(dir,'not-html.txt');
+  await writeFile(filmPath,filmHtml);await writeFile(badTxtPath,'not html');
+  const declared=[{id:'film:test',category:'deliverable',kind:'native-film',scope:'global',title:'Test Film',attribution:'Fixture film',access:'native-film',storagePath:'.research-films/test/player.html',mediaSha256:hash(filmHtml)}];
+  const d=minimalData();const store=createResources();
+  const {catalog:compiled,mediaPayloads}=await compileResourceCatalog({studies:d.studies,declaredResources:declared,mediaFiles:{'film:test':filmPath},projectRoot:root,store,inputs:[],coverage:[]});
+  const item=compiled.deliverables.find(x=>x.id==='film:test');
+  assert.equal(item.content.inlinePlayable,true);
+  const payload=mediaPayloads[item.content.embeddedMediaId];
+  assert(payload&&payload.gzipBase64);
+  assert.equal(gunzipSync(Buffer.from(payload.gzipBase64,'base64')).toString('utf8'),filmHtml.toString('utf8'));
+  await assert.rejects(compileResourceCatalog({studies:d.studies,declaredResources:[{...declared[0],mediaSha256:'0'.repeat(64)}],mediaFiles:{'film:test':filmPath},projectRoot:root,store:createResources(),inputs:[],coverage:[]}),/hash mismatch/);
+  await assert.rejects(compileResourceCatalog({studies:d.studies,declaredResources:declared,mediaFiles:{'film:test':badTxtPath},projectRoot:root,store:createResources(),inputs:[],coverage:[]}),/\.html/);
+  await assert.rejects(compileResourceCatalog({studies:d.studies,declaredResources:declared,mediaFiles:{'film:missing':filmPath},projectRoot:root,store:createResources(),inputs:[],coverage:[]}),/Unknown --media-file/);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('semantic catalog rejects presentation-specific spatial keys, mismatched hashes, non-html videos, and missing attribution',async()=>{
+ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');await mkdir(join(root,'.local'),{recursive:true});
+ const dir=await mkdtemp(join(root,'.local','invalid-catalog-test-'));
+ try{
+  const txt=Buffer.from('plain text');await writeFile(join(dir,'bad.md'),txt);
+  const rel='.local/'+dir.split('/').at(-1)+'/bad.md';
+  const d=minimalData();
+  const badItems=[
+   {id:'bad:zone',category:'reference',kind:'literature',scope:'global',zone:'reference-shelf',title:'Leaked zone',attribution:'Test',access:'external-link',url:'https://example.org/a'},
+   {id:'bad:hash',category:'reference',kind:'knowledge',scope:'global',title:'Bad hash',attribution:'Test',access:'embedded-markdown',path:rel,sha256:'0'.repeat(64)},
+   {id:'bad:mime',category:'deliverable',kind:'html-video',scope:'global',title:'Not HTML',attribution:'Test',access:'embedded-html',path:rel,sha256:hash(txt)},
+   {id:'bad:url',category:'reference',kind:'course-video',scope:'global',title:'Insecure URL',attribution:'Test',access:'external-link',url:'http://example.org/insecure'},
+   {id:'bad:attr',category:'reference',kind:'literature',scope:'global',title:'No attribution',attribution:'',access:'external-link',url:'https://example.org/b'}
+  ];
+  for(const item of badItems){
+   await assert.rejects(compileResourceCatalog({studies:d.studies,declaredResources:[item],projectRoot:root,store:createResources(),inputs:[],coverage:[]}));
+  }
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+async function loadHostBridgeModule(){
+ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+ const source=await readFile(join(root,'presentation/unified/host-bridge.js'),'utf8');
+ const sandbox={globalThis:{},atob:b64=>Buffer.from(b64,'base64').toString('binary'),Uint8Array,ArrayBuffer,Map,Object,Number,String,Boolean,Error};
+ sandbox.window=sandbox.globalThis;
+ runInNewContext(source,sandbox,{filename:'host-bridge.js'});
+ return sandbox.window.PresentationHostBridge;
+}
+
+test('standalone HostBridge reads embedded resources, caches decoded media, and rejects host-only actions',async()=>{
+ const bridgeApi=await loadHostBridgeModule();
+ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+ assert((await getUnifiedSourcePaths(join(root,'presentation/catalog.json'))).includes('presentation/unified/host-bridge.js'));
+ let decodeCalls=0;
+ const sampleData={resources:{
+  doc:{id:'doc',path:'docs/a.md',storagePath:'docs/a.md',mimeType:'text/markdown',sha256:'abc',bytes:5,text:'# Hi\n'},
+  bin:{id:'bin',path:'scene/room.glb',mimeType:'model/gltf-binary',base64:Buffer.from([1,2,3,4]).toString('base64')}
+ }};
+ const filmItem={id:'film:1',content:{access:'native-film',inlinePlayable:true,embeddedMediaId:'media:film:1'}};
+ const standalone=bridgeApi.createStandaloneHostBridge({
+  data:sampleData,
+  findMediaScript:id=>id==='media:film:1'?{textContent:'FAKE_GZIP_B64'}:null,
+  decodeGzipBase64:async b64=>{decodeCalls++;return `<html>${b64}</html>`;}
+ });
+ assert.equal(standalone.id,'standalone-offline');
+ assert.equal(standalone.capabilities.readResource,true);
+ assert.equal(standalone.capabilities.forkSession,false);
+ assert.equal(await standalone.readText('doc'),'# Hi\n');
+ assert.deepEqual([...await standalone.readBinary('bin')],[1,2,3,4]);
+ assert(standalone.getAssetUrlSync('bin').startsWith('data:model/gltf-binary;base64,'));
+ assert.equal(standalone.hasInlineMedia(filmItem),true);
+ assert.equal(await standalone.loadMediaHtml(filmItem),'<html>FAKE_GZIP_B64</html>');
+ assert.equal(await standalone.loadMediaHtml(filmItem),'<html>FAKE_GZIP_B64</html>');
+ assert.equal(decodeCalls,1);
+ const actionRes=await standalone.invokeAction('forkSession',{itemId:'film:1'});
+ assert.equal(actionRes.ok,false);
+ assert.equal(actionRes.supported,false);
+});
+
+test('mock OpenScienceHostBridge serves unembedded package assets and gates capabilities cleanly',async()=>{
+ const bridgeApi=await loadHostBridgeModule();
+ const slimData={resources:{
+  doc:{id:'doc',path:'research/guide.md',storagePath:'research/guide.md',mimeType:'text/markdown',sha256:'111',bytes:12},
+  fallbackDoc:{id:'fallbackDoc',path:'docs/embedded.md',mimeType:'text/markdown',text:'embedded fallback'},
+  glb:{id:'glb',path:'scene/classroom.glb',mimeType:'model/gltf-binary'}
+ }};
+ const filmItem={id:'film:native',content:{access:'native-film',inlinePlayable:false,storagePath:'.research-films/film-1/player.html'}};
+ const standalone=bridgeApi.createStandaloneHostBridge({data:slimData,findMediaScript:()=>null,decodeGzipBase64:async()=>''});
+ assert.equal(standalone.hasInlineMedia(filmItem),false);
+ assert.equal(await standalone.readText('doc'),null);
+
+ const invoked=[];
+ const mockHost={
+  version:1,
+  id:'open-science-desktop-mock',
+  capabilities:{readResource:true,readMedia:true,openFilm:true,openFile:true,openRun:false,forkSession:true,mutateCatalog:false},
+  readText:async id=>id==='doc'?'# Streamed from .science archive':null,
+  readBinary:async id=>id==='glb'?new Uint8Array([0x67,0x6c,0x54,0x46]):null,
+  getAssetUrl:async id=>id==='fig'?'open-science://session/figures/residuals.svg':'',
+  loadMediaHtml:async item=>item.id==='film:native'?'<!doctype html><html><body>Host Film</body></html>':null,
+  invokeAction:async(type,payload)=>{invoked.push({type,payload});return {message:`dispatched ${type}`};}
+ };
+
+ const resolved=bridgeApi.resolveHostBridge({externalHost:mockHost,fallback:standalone});
+ assert.equal(resolved.id,'open-science-desktop-mock');
+ assert.equal(resolved.capabilities.forkSession,true);
+ assert.equal(resolved.capabilities.openRun,false);
+ assert.equal(await resolved.readText('doc'),'# Streamed from .science archive');
+ assert.equal(await resolved.readText('fallbackDoc'),'embedded fallback');
+ assert.deepEqual([...await resolved.readBinary('glb')],[0x67,0x6c,0x54,0x46]);
+ assert.equal(await resolved.getAssetUrl('fig'),'open-science://session/figures/residuals.svg');
+ assert.equal(resolved.hasInlineMedia(filmItem),true);
+ assert.equal(await resolved.loadMediaHtml(filmItem),'<!doctype html><html><body>Host Film</body></html>');
+
+ const forkRes=await resolved.invokeAction('forkSession',{itemId:'deliverable:experiment:openai-7-8'});
+ assert.equal(forkRes.ok,true);
+ assert.equal(forkRes.supported,true);
+ assert.equal(forkRes.message,'dispatched forkSession');
+ assert.equal(invoked.length,1);
+
+ const deniedRes=await resolved.invokeAction('openRun',{runId:'run-n40'});
+ assert.equal(deniedRes.ok,false);
+ assert.equal(deniedRes.supported,false);
+ assert.equal(invoked.length,1);
+});

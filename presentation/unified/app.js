@@ -1,300 +1,1763 @@
-/* One project page. Scientific records are read, never recomputed or relabelled. */
+/* Presentation Core Runtime (Layer 2) + Built-in Editorial Presentation Driver (Layer 3).
+ * Consumes presentation-agnostic semantic data.catalog (deliverables + references) via HostBridge
+ * and renders through pluggable Presentation Drivers (Classroom 3D / Editorial 2D / future themes). */
 (() => {
   'use strict';
-  const data=JSON.parse(document.getElementById('presentation-data').textContent);
-  const $=id=>document.getElementById(id);
-  const diagnostics={studyId:null,runId:null,n:null,rows:0,figures:0,chapterId:null,readingMode:false,scene:null,errors:[]};
-  window.presentationDiagnostics=diagnostics;
-  const add=(tag,text,parent,className)=>{const e=document.createElement(tag);if(text!==null&&text!==undefined)e.textContent=String(text);if(className)e.className=className;parent?.append(e);return e;};
-  const button=(label,parent,fn)=>{const b=add('button',label,parent);b.type='button';b.addEventListener('click',fn);return b;};
-  const option=(label,value,parent)=>{const o=add('option',label,parent);o.value=value;return o;};
-  const resource=id=>data.resources?.[id];
-  const path=id=>resource(id)?.storagePath??resource(id)?.path??id;
-  const src=id=>{const r=resource(id);if(!r)return '';if(r.base64)return `data:${r.mimeType||'application/octet-stream'};base64,${r.base64}`;if(r.text!==undefined)return `data:${r.mimeType||'text/plain'};charset=utf-8,${encodeURIComponent(r.text)}`;return '';};
-  const plain=v=>typeof v==='string'?v:JSON.stringify(v,null,2);
-  const attr=s=>s.attribution||'来源性质未记录';
-  let study,run=null,view='room',chapterId=null,chapterPage=0,zeroIndex=1,precision=null;
-  let scene=null,scenePromise=null,sceneRevision=0,readingMode=new URLSearchParams(location.search).get('view')==='2d';
-  let displayedFigures=[],selectedFigureId=null,currentRecordId=null,readerLoaded=null;
-  if(!Array.isArray(data.studies)||!data.studies.length){add('div','展示内容没有研究专题。',document.body,'fatal');return;}
-  $('projectTitle').textContent=data.project.name;document.title=data.project.name+' · 研究教室';
-  $('projectSummary').textContent=data.project.summary||'原研究与新增研究的统一阅读、证据和实验历史。';
-  $('projectIdentity').textContent=`${data.project.id} · ${data.project.version}\n一个当前 presentation.html`;
-  $('buildIdentity').textContent=$('historyBuild').textContent=JSON.stringify(data.buildIdentity,null,2);
-  for(const s of data.studies)option(s.title,s.id,$('studySelect'));
-  function currentFigures(s=study,r=run){return [...(s.figures||[]),...(r?.figures||[])];}
-  const detail=$('researchDetail');
-  const detailTitles={overview:'研究导览',figures:'图表展台',evidence:'来源档案柜',history:'实验历史台',reading:'研究阅读台'};
-  for(const name of Object.keys(detailTitles))$('detailBody').append($('view-'+name));
-  function closeDetail(){if(detail.open)detail.close();view='room';diagnostics.view='room';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view==='room')));}
-  function setView(next){
-    if(next==='room'){closeDetail();$('view-room').hidden=false;ensureScene();scene?.resize();return;}
-    if(!detailTitles[next])return;
-    view=next;diagnostics.view=next;$('view-room').hidden=false;
-    for(const name of Object.keys(detailTitles))$('view-'+name).hidden=name!==next;
-    $('detailTitle').textContent=detailTitles[next];
-    $('detailContext').textContent=next==='overview'?'本项目的两条研究线，分别保留来源与历史':study.title+(run?' · '+run.label:' · 原作者历史记录');
-    document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===next)));
-    if(!detail.open)detail.showModal();detail.scrollTop=0;
+  const embeddedData = JSON.parse(document.getElementById('presentation-data').textContent);
+  const $ = id => document.getElementById(id);
+
+  function findMediaScript(mediaId) {
+    if (!mediaId) return null;
+    for (const el of document.querySelectorAll('script[type="application/x-media-gzip"]')) {
+      if (el.dataset.mediaId === mediaId) return el;
+    }
+    return null;
   }
-  $('closeDetail').addEventListener('click',closeDetail);
-  detail.addEventListener('close',closeDetail);
-  detail.addEventListener('cancel',()=>{view='room';diagnostics.view='room';});
-  const stations=[...data.studies.map(s=>({id:'study:'+s.id,label:s.kind==='legacy'?'原研究展区':s.kind==='zero-precision'?'新增研究展区':s.title,note:s.kind==='legacy'?'六章 · 图集 · 历史声明':s.kind==='zero-precision'?'7/8 来源 · N20 / N40':s.summary})),{id:'figures',label:'图表展台',note:'查看图像与真实数据'},{id:'evidence',label:'来源档案柜',note:'追溯原文与证据'},{id:'history',label:'实验历史台',note:'查看运行与续做'},{id:'reading',label:'研究阅读台',note:'全文与声明阅读器'}];
-  function visitStation(id){
-    if(id.startsWith('study:')){closeDetail();selectStudy(id.slice(6));scene?.home();}
-    else setView(id);
-    diagnostics.stationId=id;
+
+  async function decodeGzipBase64(b64) {
+    if (typeof DecompressionStream !== 'function') {
+      throw new Error('当前浏览器不支持原生 gzip 解压，请改用 Open-Science 原生播放器查看');
+    }
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const ds = new DecompressionStream('gzip');
+    const stream = new Response(bytes).body.pipeThrough(ds);
+    return new Response(stream).text();
   }
-  for(const station of stations){const b=button(station.label,$('roomStations'),()=>visitStation(station.id));b.dataset.station=station.id;add('small',station.note,b);}
-  $('readingMode').addEventListener('click',()=>{if(readingMode)restore();else fallback('已选择阅读模式；使用相同的专题、章节和研究材料。');});
-  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
-  function updateContext(){
-    $('contextTitle').textContent=study.title;
-    $('contextAttribution').textContent=attr(study)+(run?` · ${run.label}`:'');
-    $('runContext').textContent=run?`${run.id} · ${run.completedAt||'完成时间未记录'}`:'历史记录 / 文献内容 · 未创建新的科学运行';
-    $('footerContext').textContent=run?`${study.title} · ${run.label} · ${run.id}`:study.title;
-    diagnostics.studyId=study.id;diagnostics.runId=run?.id??null;diagnostics.n=run?.parameters?.n??(study.legacyData?.zeros?.length||null);
-    diagnostics.rows=run?.rows?.length??study.legacyData?.zeros?.length??0;diagnostics.figures=currentFigures().length;
-    diagnostics.readingMode=readingMode;document.body.classList.toggle('reading-mode',readingMode);$('readingMode').textContent=readingMode?'进入3D教室':'切换阅读模式';
-    document.querySelectorAll('[data-station]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.station==='study:'+study.id)));
-  }
-  function selectStudy(id){
-    study=data.studies.find(s=>s.id===id);if(!study)return;
-    $('studySelect').value=id;
-    run=(study.runs||[]).find(r=>r.id===study.defaultRunId)||(study.runs||[]).at(-1)||null;
-    $('runSelect').replaceChildren();for(const r of study.runs||[])option(r.label,r.id,$('runSelect'));
-    $('runField').hidden=!(study.runs||[]).length;if(run)$('runSelect').value=run.id;
-    chapterId=study.chapters?.[0]?.id??null;chapterPage=0;zeroIndex=1;precision=run?.parameters?.precisions?.[0]??null;
-    $('allFigures').checked=false;$('allEvidence').checked=false;selectedFigureId=null;
-    renderStudy();
-  }
-  $('studySelect').addEventListener('change',e=>selectStudy(e.target.value));
-  $('runSelect').addEventListener('change',e=>{
-    run=study.runs.find(r=>r.id===e.target.value);zeroIndex=1;precision=run.parameters?.precisions?.[0]??null;selectedFigureId=null;
-    renderStudy();
+
+  const bridgeFactory = window.PresentationHostBridge;
+  const standaloneHost = bridgeFactory.createStandaloneHostBridge({
+    data: embeddedData,
+    findMediaScript,
+    decodeGzipBase64
   });
-  function renderOverview(){
-    $('overview').replaceChildren();
-    data.studies.forEach((s,i)=>{const card=add('article',null,$('overview'),'card');add('div',`RESEARCH ${String(i+1).padStart(2,'0')}`,card,'eyebrow');add('h2',s.title,card);add('p',s.summary,card);add('p',attr(s),card,'muted');
-      const allF=[...(s.figures||[]),...(s.runs||[]).flatMap(r=>r.figures||[])];
-      const historyLabel=s.kind==='legacy'?'原研究实验与审计历史':s.runs?.length?`${s.runs.length} 次本机实验记录`:'来源阅读';
-      add('p',`${s.chapters?.length||0} 章节 · ${allF.length} 图表记录 · ${historyLabel}`,card,'count');
-      const actions=add('div',null,card,'actions');button('进入专题',actions,()=>{selectStudy(s.id);setView('room');}).className='primary';button('查看来源',actions,()=>{selectStudy(s.id);setView('evidence');});
-    });
+  const host = bridgeFactory.resolveHostBridge({
+    externalHost: window.__OPEN_SCIENCE_HOST__,
+    fallback: standaloneHost
+  });
+  const data = host.getData() || embeddedData;
+
+  const catalog = data.catalog || { deliverables: [], references: [] };
+  const allItems = [...catalog.deliverables, ...catalog.references];
+  const itemById = new Map(allItems.map(item => [item.id, item]));
+  const studyById = new Map((data.studies || []).map(s => [s.id, s]));
+
+  const diagnostics = {
+    hostId: host.id,
+    hostVersion: host.version,
+    capabilities: { ...host.capabilities },
+    activePresentation: null,
+    availablePresentations: ['classroom', 'editorial'],
+    deliverableCount: catalog.deliverables.length,
+    referenceCount: catalog.references.length,
+    activeItemId: null,
+    drawerMode: null,
+    drawerTab: 'content',
+    studyId: null,
+    runId: null,
+    n: null,
+    rows: 0,
+    figures: 0,
+    chapterId: null,
+    readingMode: false,
+    scene: null,
+    errors: []
+  };
+  window.presentationDiagnostics = diagnostics;
+
+  const add = (tag, text, parent, className) => {
+    const el = document.createElement(tag);
+    if (text !== null && text !== undefined) el.textContent = String(text);
+    if (className) el.className = className;
+    parent?.append(el);
+    return el;
+  };
+  const button = (label, parent, fn, className) => {
+    const b = add('button', label, parent, className);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const option = (label, value, parent) => {
+    const o = add('option', label, parent);
+    o.value = value;
+    return o;
+  };
+  const resourceMeta = id => host.getResourceMeta(id) || data.resources?.[id] || null;
+  const resPath = id => resourceMeta(id)?.storagePath ?? resourceMeta(id)?.path ?? id;
+  function applyImageResource(img, resourceId) {
+    const syncUrl = host.getAssetUrlSync(resourceId);
+    if (syncUrl) { img.src = syncUrl; return; }
+    const pass = renderPassToken;
+    host.getAssetUrl(resourceId).then(url => {
+      if (pass === renderPassToken && url && img.isConnected) img.src = url;
+    }).catch(() => {});
   }
-  function renderStudy(){
-    updateContext();$('studyTitle').textContent=study.title;$('studySummary').textContent=study.summary;
-    renderChapters();renderDocuments();renderProof();renderFigureFilter();renderFigures();renderTable();renderEvidence();renderHistory();syncScene();
+  function applyTextResource(resourceId, targetEl, onText, onEmpty) {
+    const syncText = host.readTextSync(resourceId);
+    if (syncText !== null && syncText !== undefined) { onText(syncText); return; }
+    if (!host.capabilities.readResource) { onEmpty?.(); return; }
+    const pass = renderPassToken;
+    host.readText(resourceId).then(text => {
+      if (pass !== renderPassToken || !targetEl.isConnected) return;
+      if (text !== null && text !== undefined) onText(text);
+      else onEmpty?.();
+    }).catch(() => { if (pass === renderPassToken && targetEl.isConnected) onEmpty?.(); });
   }
-  function renderChapters(){
-    const chapters=study.chapters||[];$('chapterList').replaceChildren();
-    chapters.forEach((c,i)=>{const b=button('', $('chapterList'),()=>selectChapter(c.id,true));b.dataset.chapter=c.id;add('b',String(i+1).padStart(2,'0'),b);b.append(c.title);b.setAttribute('aria-pressed',String(c.id===chapterId));});
-    const pages=Math.max(1,Math.ceil(chapters.length/6));chapterPage=Math.min(chapterPage,pages-1);
-    $('prevChapterPage').disabled=chapterPage===0;$('nextChapterPage').disabled=chapterPage===pages-1;
-    $('chapterPageLabel').textContent=`教室展板 第 ${chapterPage+1} / ${pages} 组 · 完整目录 ${chapters.length} 章`;
-    renderChapter();
+  async function triggerHostAction(btn, feedbackParent, type, payload) {
+    const orig = btn.textContent;
+    btn.disabled = true;
+    try {
+      const res = await host.invokeAction(type, payload);
+      const noteText = res?.message || (res?.ok ? `已由宿主 ${host.id} 执行：${type}` : (res?.reason || `宿主未执行操作：${type}`));
+      let statusEl = feedbackParent.querySelector(`.host-action-status[data-action="${type}"]`);
+      if (!statusEl) {
+        statusEl = add('p', noteText, feedbackParent, 'muted host-action-status');
+        statusEl.dataset.action = type;
+      } else {
+        statusEl.textContent = noteText;
+      }
+      return res;
+    } catch (err) {
+      add('p', `宿主操作失败：${err?.message || err}`, feedbackParent, 'notice');
+      return { ok: false, supported: true, action: type, error: String(err?.message || err) };
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
   }
-  function selectChapter(id,focus=false){
-    const index=study.chapters.findIndex(c=>c.id===id);if(index<0)return;
-    const oldPage=chapterPage;chapterPage=Math.floor(index/6);chapterId=id;renderChapters();
-    if(oldPage!==chapterPage)syncScene().then(()=>{if(focus)scene?.selectChapter(id);});else if(focus)scene?.selectChapter(id);
+  const shortTime = iso => {
+    if (!iso) return '时间未记录';
+    const m = String(iso).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+    return m ? `${m[1]} ${m[2]} UTC` : String(iso);
+  };
+  const KIND_LABELS = {
+    'study-narrative': '研究叙事',
+    experiment: '数值实验',
+    gallery: '模型与图集',
+    document: '研究文档',
+    'proof-reader': '报告与证明',
+    'native-film': '原生短片',
+    'html-video': 'HTML 视频',
+    'course-video': '课程视频',
+    literature: '文献论文',
+    knowledge: '知识库',
+    'source-snapshot': '来源快照'
+  };
+  const CHAPTER_SUBTITLES = {
+    'critical-strip': '临界带与非平凡零点',
+    'zeta-function': 'ζ 函数的解析延拓与函数方程',
+    'zero-ordinates': '前 100 个零点的纵坐标分布',
+    'prime-counts': '素数计数与零点振荡',
+    'proof-structure': '形式化证明结构与链长平衡',
+    'verification': '五条声明与历史核查记录',
+    'question': 'Re(s) > 7/8 与 RH 的区别',
+    'zeros': '本机实算零点坐标浏览',
+    'precision': '30 位与 60 位求根残差对比',
+    'evidence': '运行参数、源码与文件哈希',
+    'limits': '有限数值实验的明确边界',
+    'continue': '在 Open-Science 中 Fork 续做'
+  };
+  const chapterSub = c => CHAPTER_SUBTITLES[String(c?.id || '').split(':').at(-1)] || '';
+  const shortDeckName = s => s.kind === 'legacy' ? '原研究 · RH 2026' : s.kind === 'zero-precision' ? 'OpenAI · 7/8' : s.title;
+
+  if (!Array.isArray(data.studies) || !data.studies.length) {
+    add('div', '展示内容没有研究专题。', document.body, 'fatal');
+    return;
   }
-  $('prevChapterPage').addEventListener('click',()=>{chapterPage--;chapterId=study.chapters[chapterPage*6].id;renderChapters();syncScene();});
-  $('nextChapterPage').addEventListener('click',()=>{chapterPage++;chapterId=study.chapters[chapterPage*6].id;renderChapters();syncScene();});
-  function renderChapter(){
-    const c=(study.chapters||[]).find(c=>c.id===chapterId);diagnostics.chapterId=chapterId;
-    $('chapterEyebrow').textContent=c?.eyebrow||'Research chapter';$('chapterTitle').textContent=c?.title||'研究内容';$('chapterBody').textContent=c?.body||study.summary;
-    $('chapterWidgets').replaceChildren();$('chapterActions').replaceChildren();
-    if(c){renderWidget(c);for(const id of c.sourceIds||[]){const source=(study.sources||[]).find(s=>s.id===id);if(!source)continue;const row=add('p',null,$('chapterWidgets'),'muted');if(source.url&&/^https?:\/\//.test(source.url)){const a=add('a',source.title,row);a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';}else add('span',source.title,row);if(source.resourceId)button('来源原件',row,()=>openEvidence(source.resourceId,true));}}
-    button('关联图表',$('chapterActions'),()=>{ $('allFigures').checked=false;renderFigureFilter();$('figureFilter').value=c?.id||'';renderFigures();setView('figures');});
-    button('来源与证据',$('chapterActions'),()=>setView('evidence'));
-    if(!readingMode)button('重播黑板',$('chapterActions'),()=>scene?.replay(chapterId));
+
+  // Application State
+  const activeRuns = new Map();
+  const zeroIndices = new Map();
+  const activePrecisions = new Map();
+  for (const s of data.studies) {
+    const defRun = (s.runs || []).find(r => r.id === s.defaultRunId) || (s.runs || []).at(-1) || null;
+    if (defRun) {
+      activeRuns.set(s.id, defRun.id);
+      activePrecisions.set(s.id, defRun.parameters?.precisions?.[0] ?? null);
+    }
+    zeroIndices.set(s.id, 1);
   }
-  function rangeControl(id,label,max,value,parent,onChange,min=0){
-    const l=add('label',label,parent);l.htmlFor=id;const input=add('input',null,parent);input.id=id;input.type='range';input.min=min;input.max=max;input.value=value;input.addEventListener('input',()=>onChange(Number(input.value)));return input;
+  const currentRun = studyId => {
+    const s = studyById.get(studyId);
+    const rid = activeRuns.get(studyId);
+    return (s?.runs || []).find(r => r.id === rid) || null;
+  };
+
+  let activePresentation = null;
+  let classroomDriver = null, classroomPromise = null;
+  let boardStudyId = data.studies[0].id;
+  let boardPage = 0;
+  let activeVista = 'overview';
+  let activeItemId = null;
+  let drawerTab = 'content';
+  let theaterMode = false;
+  let catalogOpen = false;
+  let focusOpen = false;
+  let activeChapterId = data.studies[0].chapters?.[0]?.id ?? null;
+  let precisionSubTab = 'lab';
+  let legacySubTab = 'zeros';
+  let proofSubTab = 'reader';
+  let selectedFigureId = null, allFiguresChecked = false, figureFilterChapter = '';
+  let selectedProcessRecordId = null, selectedDocId = null;
+  let dirFilter = 'all', dirQuery = '', edFilter = 'all', refShelfFilter = 'all';
+
+  let renderPassToken = 0;
+  let mediaLoadToken = 0;
+  const eventListeners = new Map();
+  function onEvent(event, fn) {
+    if (typeof fn !== 'function') return () => {};
+    let set = eventListeners.get(event);
+    if (!set) { set = new Set(); eventListeners.set(event, set); }
+    set.add(fn);
+    return () => set.delete(fn);
   }
-  function miniChart(parent,id,label){
-    const canvas=add('canvas',null,parent,'mini-chart');canvas.id=id;canvas.width=620;canvas.height=180;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',label);
-    return (points,index)=>{const ctx=canvas.getContext('2d');ctx.clearRect(0,0,620,180);if(!points.length)return;
-      const xs=points.map(p=>Number(p[0])),ys=points.map(p=>Number(p[1]));const lo=Math.min(...ys),hi=Math.max(...ys),left=16,top=15,w=588,h=150;
-      const x=i=>left+w*(xs[i]-xs[0])/(xs.at(-1)-xs[0]||1),y=i=>top+h*(1-(ys[i]-lo)/(hi-lo||1));
-      ctx.strokeStyle='#a8b9a1';ctx.lineWidth=1;ctx.strokeRect(left,top,w,h);ctx.beginPath();points.forEach((_,i)=>i?ctx.lineTo(x(i),y(i)):ctx.moveTo(x(i),y(i)));ctx.strokeStyle='#2b6d59';ctx.lineWidth=3;ctx.stroke();
-      const selected=Math.max(0,Math.min(points.length-1,index));ctx.beginPath();ctx.arc(x(selected),y(selected),6,0,Math.PI*2);ctx.fillStyle='#a45132';ctx.fill();canvas.dataset.selectedIndex=String(selected);canvas.setAttribute('aria-label',`${label}；当前第 ${selected+1} 个记录，共 ${points.length} 个。`);
+  function offEvent(event, fn) {
+    eventListeners.get(event)?.delete(fn);
+  }
+  function emitEvent(event, detail) {
+    const set = eventListeners.get(event);
+    if (set) {
+      for (const fn of [...set]) {
+        try { fn(detail); } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); }
+      }
+    }
+    if (window.parent && window.parent !== window && event === 'statechange') {
+      try {
+        window.parent.postMessage({ namespace: 'open-science-presentation', version: 1, event, state: detail }, '*');
+      } catch {
+        // Ignore cross-origin postMessage restrictions
+      }
+    }
+  }
+
+  // Static project identity
+  $('projectTitle').textContent = data.project.name;
+  $('edProjectTitle').textContent = data.project.name;
+  document.title = `${data.project.name} · 研究教室`;
+  $('edProjectSummary').textContent = data.project.summary || '';
+  $('edProjectIdentity').textContent = `${data.project.id} · ${data.project.version}`;
+  $('edFooterContext').textContent = `${catalog.deliverables.length} 交付物 · ${catalog.references.length} 参考资源`;
+  $('catalogCount').textContent = `${catalog.deliverables.length}+${catalog.references.length}`;
+
+  for (const s of data.studies) option(s.title, s.id, $('studySelect'));
+  function syncCompatSelectors(studyId) {
+    const s = studyById.get(studyId);
+    if (!s) return;
+    $('studySelect').value = s.id;
+    const r = currentRun(s.id);
+    $('runSelect').replaceChildren();
+    for (const run of s.runs || []) option(run.label, run.id, $('runSelect'));
+    if (r) $('runSelect').value = r.id;
+    diagnostics.studyId = s.id;
+    diagnostics.runId = r?.id ?? null;
+    diagnostics.n = r?.parameters?.n ?? (s.legacyData?.zeros?.length || null);
+    diagnostics.rows = r?.rows?.length ?? s.legacyData?.zeros?.length ?? 0;
+    diagnostics.figures = (s.figures?.length ?? 0) + (r?.figures?.length ?? 0);
+  }
+  syncCompatSelectors(boardStudyId);
+
+  // Markdown renderer
+  function inlineText(parent, text) {
+    const token = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
+    let last = 0;
+    for (const m of String(text).matchAll(token)) {
+      parent.append(text.slice(last, m.index));
+      const v = m[0];
+      if (v.startsWith('**')) add('strong', v.slice(2, -2), parent);
+      else if (v.startsWith('`')) add('code', v.slice(1, -1), parent);
+      else {
+        const link = v.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+        const a = add('a', link[1], parent);
+        a.href = link[2]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      }
+      last = m.index + v.length;
+    }
+    parent.append(text.slice(last));
+  }
+  function renderMarkdown(text, parent) {
+    parent.replaceChildren();
+    let code = null, list = null, para = [];
+    const lines = String(text || '').split(/\r?\n/);
+    const prose = (tag, val, target = parent) => { const e = add(tag, null, target); inlineText(e, val); return e; };
+    const flush = () => { if (para.length) { prose('p', para.join('\n')); para = []; } list = null; };
+    const cells = line => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(x => x.trim());
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (/^```/.test(line)) { flush(); if (code) code = null; else code = add('pre', '', parent); continue; }
+      if (code) { code.textContent += line + '\n'; continue; }
+      if (line.includes('|') && /^\s*\|?\s*:?-{3,}/.test(lines[i + 1] || '')) {
+        flush();
+        const wrap = add('div', null, parent, 'table-wrap'), table = add('table', null, wrap), head = add('thead', null, table), tr = add('tr', null, head);
+        cells(line).forEach(c => prose('th', c, tr));
+        const body = add('tbody', null, table);
+        i++;
+        while (i + 1 < lines.length && lines[i + 1].includes('|') && lines[i + 1].trim()) {
+          i++; const row = add('tr', null, body); cells(lines[i]).forEach(c => prose('td', c, row));
+        }
+        continue;
+      }
+      const h = line.match(/^(#{1,6})\s+(.+)$/);
+      if (h) { flush(); prose('h' + Math.min(4, h[1].length), h[2]); continue; }
+      const li = line.match(/^\s*(?:[-*+]|\d+\.)\s+(.+)$/);
+      if (li) {
+        if (para.length) { prose('p', para.join('\n')); para = []; }
+        if (!list) list = add(/^\s*\d/.test(line) ? 'ol' : 'ul', null, parent);
+        prose('li', li[1], list); continue;
+      }
+      if (!line.trim()) { flush(); continue; }
+      para.push(line);
+    }
+    flush();
+  }
+
+  function miniChart(parent, id, label) {
+    const canvas = add('canvas', null, parent, 'mini-chart');
+    canvas.id = id; canvas.width = 640; canvas.height = 184;
+    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', label);
+    return (points, index) => {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 640, 184);
+      if (!points.length) return;
+      const xs = points.map(p => Number(p[0])), ys = points.map(p => Number(p[1]));
+      const lo = Math.min(...ys), hi = Math.max(...ys);
+      const left = 18, top = 16, w = 604, h = 148;
+      const x = i => left + w * (xs[i] - xs[0]) / (xs.at(-1) - xs[0] || 1);
+      const y = i => top + h * (1 - (ys[i] - lo) / (hi - lo || 1));
+      ctx.strokeStyle = 'rgba(22,54,45,0.1)'; ctx.lineWidth = 1;
+      for (let g = 0; g <= 3; g++) {
+        const gy = top + (h * g) / 3;
+        ctx.beginPath(); ctx.moveTo(left, gy); ctx.lineTo(left + w, gy); ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(x(0), top + h);
+      points.forEach((_, i) => ctx.lineTo(x(i), y(i)));
+      ctx.lineTo(x(points.length - 1), top + h); ctx.closePath();
+      ctx.fillStyle = 'rgba(43,109,89,0.13)'; ctx.fill();
+      ctx.beginPath();
+      points.forEach((_, i) => i ? ctx.lineTo(x(i), y(i)) : ctx.moveTo(x(i), y(i)));
+      ctx.strokeStyle = '#1f5e4b'; ctx.lineWidth = 3; ctx.stroke();
+      const sel = Math.max(0, Math.min(points.length - 1, index));
+      const sx = x(sel), sy = y(sel);
+      ctx.beginPath(); ctx.arc(sx, sy, 10, 0, Math.PI * 2); ctx.fillStyle = 'rgba(168,80,48,0.22)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#a85030'; ctx.fill();
+      ctx.strokeStyle = '#fcfaf3'; ctx.lineWidth = 2; ctx.stroke();
+      canvas.dataset.selectedIndex = String(sel);
     };
   }
-  function renderWidget(chapter){
-    const parent=$('chapterWidgets'),kind=chapter.widget;
-    if(kind==='zeros'||kind==='precision'){
-      const legacy=study.legacyData?.zeros;const rows=run?.rows||[];
-      const count=run?.parameters?.n||legacy?.length||0;if(!count)return;
-      zeroIndex=Math.min(count,Math.max(1,zeroIndex));
-      if(run?.parameters?.precisions?.length){const l=add('label','记录中的求根精度',parent);l.htmlFor='rootPrecision';const select=add('select',null,parent);select.id='rootPrecision';for(const d of run.parameters.precisions)option(`${d} 位`,d,select);select.value=precision;select.addEventListener('change',()=>{precision=Number(select.value);paint();});}
-      rangeControl('zeroIndex','选择已记录的零点',count,zeroIndex,parent,n=>{zeroIndex=n;paint();scene?.selectZero(n,true);},1);
-      const value=add('p',null,parent,'metric');value.id='zeroValue';const chart=miniChart(parent,'zeroPlot','记录的零点索引与高度');
-      function paint(){const r=run?rows.find(r=>r.index===zeroIndex&&r.rootDps===precision):null;const z=legacy?.find(z=>Number(z[0])===zeroIndex);value.textContent=r?`#${r.index}\nIm(ρ) = ${r.height}\nReevaluated |ζ(ρ)| = ${r.evaluationResidual}\nRoot ${r.rootDps} dps · evaluation ${r.evaluationDps} dps`:z?`#${z[0]} · Im(ρ) = ${z[1]}`:'该索引无记录';diagnostics.selectedZero=zeroIndex;diagnostics.selectedPrecision=precision;chart(run?rows.filter(r=>r.rootDps===precision).sort((a,b)=>a.index-b.index).map(r=>[r.index,r.height]):legacy,zeroIndex-1);}
-      paint();add('p','读取既有数据；不执行求根。临界线上的构造不能证明全部零点均在临界线上。',parent,'muted');
-      if(kind==='precision'&&run){for(const d of run.parameters.precisions||[]){const residuals=rows.filter(r=>r.rootDps===d).map(r=>Number(r.evaluationResidual));add('p',`${d} 位求根 · 记录中的最大重评估残差 ${Math.max(...residuals).toExponential(4)}`,parent,'metric');}}
-    }
-    if(kind==='primes'){
-      const values=study.legacyData?.primes||[];if(!values.length)return;
-      const value=add('p',null,parent,'metric');value.id='primeValue';const chart=miniChart(parent,'primePlot','原素数计数记录；横轴为 log10(x)');const paint=i=>{const p=values[i];value.textContent=`x = ${Number(p[0]).toLocaleString()} · π(x) = ${Number(p[1]).toLocaleString()}`;diagnostics.primeIndex=i;chart(values.map(v=>[Math.log10(Number(v[0])),v[1]]),i);};
-      rangeControl('primeIndex','选择历史素数计数上界',values.length-1,values.length-1,parent,paint);paint(values.length-1);add('p','原作者记录的有限计算；滑块只选取已有记录。',parent,'muted');
-    }
-    if(kind==='surface'){
-      add('p','原研究 ζ 网格：49 个实部 × 131 个高度；σ ∈ [0,1]，t ∈ [10,36]。',parent,'metric');const b=button('旋转 ζ 曲面',parent,()=>{scene?.rotateSurface();diagnostics.surfaceTurns=(diagnostics.surfaceTurns||0)+1;});b.id='rotateSurface';b.disabled=readingMode;add('p',readingMode?'阅读模式中可在图集中查看曲面与相位图。':'旋转原研究模型，不生成新的网格数据。',parent,'muted');
-    }
-    if(kind==='chain'){
-      const value=add('p',null,parent,'metric');value.id='chainValue';const paint=m=>{value.textContent=`m = ${m} · X/m + m = ${(10000/m+m).toFixed(2)} · X = 10,000`;diagnostics.chainLength=m;};
-      rangeControl('chainLength','链长 m · 原阅读演示',500,100,parent,paint,20);paint(100);add('p','保留原演示中的两项平衡关系；它不重跑证明，也不替代完整不等式的条件。',parent,'muted');
-    }
-    if((kind==='proof'||kind==='chain')&&study.readerResourceId)button('阅读五条声明',parent,()=>{setView('reading');$('proofSection').scrollIntoView({behavior:'smooth',block:'start'});});
-  }
-  function inlineText(parent,text){
-    const token=/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;let last=0;
-    for(const m of text.matchAll(token)){parent.append(text.slice(last,m.index));const value=m[0];
-      if(value.startsWith('**'))add('strong',value.slice(2,-2),parent);
-      else if(value.startsWith('`'))add('code',value.slice(1,-1),parent);
-      else{const link=value.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);const a=add('a',link[1],parent);a.href=link[2];a.target='_blank';a.rel='noopener noreferrer';}
-      last=m.index+value.length;
-    }parent.append(text.slice(last));
-  }
-  function renderMarkdown(text,parent){
-    parent.replaceChildren();let code=null,list=null,paragraph=[];const lines=text.split(/\r?\n/);
-    const prose=(tag,value,target=parent)=>{const e=add(tag,null,target);inlineText(e,value);return e;};
-    const flush=()=>{if(paragraph.length){prose('p',paragraph.join('\n'));paragraph=[];}list=null;};
-    const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
-    for(let i=0;i<lines.length;i++){const line=lines[i];
-      if(/^```/.test(line)){flush();if(code)code=null;else code=add('pre','',parent);continue;}
-      if(code){code.textContent+=line+'\n';continue;}
-      if(line.includes('|')&&/^\s*\|?\s*:?-{3,}/.test(lines[i+1]||'')){
-        flush();const wrap=add('div',null,parent,'table-wrap'),table=add('table',null,wrap),head=add('thead',null,table),tr=add('tr',null,head);cells(line).forEach(c=>prose('th',c,tr));const body=add('tbody',null,table);i++;
-        while(i+1<lines.length&&lines[i+1].includes('|')&&lines[i+1].trim()){i++;const row=add('tr',null,body);cells(lines[i]).forEach(c=>prose('td',c,row));}continue;
-      }
-      const h=line.match(/^(#{1,6})\s+(.+)$/);if(h){flush();prose('h'+Math.min(4,h[1].length),h[2]);continue;}
-      const li=line.match(/^\s*(?:[-*+]|\d+\.)\s+(.+)$/);if(li){if(paragraph.length){prose('p',paragraph.join('\n'));paragraph=[];}if(!list)list=add(/^\s*\d/.test(line)?'ol':'ul',null,parent);prose('li',li[1],list);continue;}
-      if(!line.trim()){flush();continue;}paragraph.push(line);
-    }flush();
-  }
-  function renderDocuments(){
-    const documents=study.documents||[];$('documentSelect').replaceChildren();
-    for(const d of documents)option(d.title,d.id||d.resourceId,$('documentSelect'));
-    $('documentSelect').disabled=!documents.length;
-    if(documents.length)showDocument(documents[0]);else{$('documentAttribution').textContent=attr(study);$('documentBody').replaceChildren();add('p','本专题正文见上方章节；相关原始记录见来源与证据。',$('documentBody'));}
-  }
-  function showDocument(d){const r=resource(d.resourceId);$('documentAttribution').textContent=`${attr(study)} · ${r?.storagePath||r?.path||d.resourceId} · SHA-256 ${r?.sha256||'未记录'}`;renderMarkdown(r?.text??'该资料为支持附件，请按资源目录中的路径查看原件。',$('documentBody'));diagnostics.documentId=d.id||d.resourceId;}
-  button('查看原文与哈希',$('documentSelect').parentElement,()=>{const d=(study.documents||[]).find(d=>(d.id||d.resourceId)===$('documentSelect').value);if(d)openEvidence(d.resourceId,true);}).id='documentSource';
-  $('documentSelect').addEventListener('change',e=>{const d=(study.documents||[]).find(d=>(d.id||d.resourceId)===e.target.value);if(d)showDocument(d);});
-  function renderProof(){
-    $('proofSection').hidden=!study.readerResourceId;
-    if(study.readerResourceId&&readerLoaded!==study.readerResourceId){const r=resource(study.readerResourceId);$('proofFrame').srcdoc=r?.text||'';readerLoaded=study.readerResourceId;}
-  }
-  function renderFigureFilter(){
-    const old=$('figureFilter').value;$('figureFilter').replaceChildren();option('全部章节','',$('figureFilter'));for(const c of study.chapters||[])option(c.title,c.id,$('figureFilter'));$('figureFilter').value=(study.chapters||[]).some(c=>c.id===old)?old:'';
-  }
-  function figureEntries(){
-    if($('allFigures').checked)return data.studies.flatMap(s=>[
-      ...(s.figures||[]).map(f=>({figure:f,study:s,run:null})),
-      ...(s.runs||[]).flatMap(r=>(r.figures||[]).map(f=>({figure:f,study:s,run:r})))
-    ]);
-    return currentFigures().map(f=>({figure:f,study,run:f.runId?(study.runs||[]).find(r=>r.id===f.runId)||run:(run?.figures||[]).includes(f)?run:null}));
-  }
-  function renderFigures(){
-    const filter=$('allFigures').checked?'':$('figureFilter').value;$('figureFilter').disabled=$('allFigures').checked;
-    displayedFigures=figureEntries().filter(e=>!filter||e.figure.chapterId===filter||(study.chapters.find(c=>c.id===filter)?.figureIds||[]).includes(e.figure.id));
-    $('figureList').replaceChildren();for(const e of displayedFigures){const b=button(e.figure.title,$('figureList'),()=>showFigure(e));b.dataset.figure=e.figure.id;}
-    $('figureSummary').textContent=`${$ ('allFigures').checked?'全项目':study.title} · 当前筛选 ${displayedFigures.length} 幅图。图像来自记录，不在页面中重算。`;
-    $('figureCard').hidden=!displayedFigures.length;
-    if(displayedFigures.length)showFigure(displayedFigures.find(e=>e.figure.id===selectedFigureId)||displayedFigures[0]);
-    diagnostics.displayedFigureCount=displayedFigures.length;
-  }
-  function showFigure(e){
-    const {figure:f,study:s,run:r}=e;selectedFigureId=f.id;$('figureTitle').textContent=f.title;$('figureImage').src=src(f.resourceId);$('figureImage').alt=f.title;$('figureNote').textContent=f.note||'';
-    $('figureData').textContent=`${f.id} · 数据：${f.data||'见来源记录'} · ${path(f.resourceId)}`;
-    $('figureAttribution').textContent=`${s.title} · ${attr(s)}${r?` · ${r.label} · ${r.id}`:''}`;
-    $('figureSourceLinks').replaceChildren();for(const id of f.sourceResourceIds||[])button(`查看 ${path(id)}`,$('figureSourceLinks'),()=>openEvidence(id,true));
-    document.querySelectorAll('[data-figure]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.figure===f.id)));diagnostics.figureId=f.id;
-  }
-  $('figureFilter').addEventListener('change',()=>{selectedFigureId=null;renderFigures();});$('allFigures').addEventListener('change',()=>{selectedFigureId=null;renderFigures();});
-  function renderTable(){
-    $('zeroHead').replaceChildren();$('zeroRows').replaceChildren();const legacy=study.legacyData?.zeros;
-    const rows=run?.rows||legacy||[];$('zeroTableWrap').hidden=!rows.length;
-    if(!rows.length)return;
-    const headers=run?['索引','求根精度','重评估精度','Im(ρ) · 保存的小数','工作精度残差','重评估残差']:['索引','原研究保存的零点高度'];
-    const tr=add('tr',null,$('zeroHead'));headers.forEach(h=>add('th',h,tr));
-    for(const row of rows){const tr=add('tr',null,$('zeroRows'));const values=run?['index','rootDps','evaluationDps','height','workingResidual','evaluationResidual'].map(k=>row[k]):row;values.forEach(v=>add('td',v,tr));}
-    $('tableCaption').textContent=run?`${study.title} · ${run.label} · ${run.id} · ${rows.length} 行。保存的小数不改写；这些有限结果不证明 RH 或7/8定理。`:`原作者历史记录 · ${rows.length} 个零点。原数据与本项目N20/N40分别保存。`;
-  }
-  function evidenceEntries(){
-    const entries=[];const seen=new Set();const put=(id,title)=>{if(!id||seen.has(id))return;seen.add(id);entries.push({id,title:title||path(id)});};
-    for(const d of [...(study.documents||[]),...(study.records||[])])put(d.resourceId,d.title);
-    for(const id of run?.evidenceIds||[])put(id);put(run?.recordResourceId);
-    for(const s of study.sources||[])put(s.resourceId,s.title);
-    for(const f of currentFigures())for(const id of f.sourceResourceIds||[])put(id);
-    if($('allEvidence').checked)for(const [id,r] of Object.entries(data.resources||{}))put(id,r.storagePath||r.path||id);
-    return entries;
-  }
-  function renderEvidence(){
-    $('evidenceSummary').textContent=run?`${run.label} · ${run.id}`:'历史来源和记录；打开页面不会重新执行研究。';$('evidenceAttribution').textContent=attr(study)+(run?` · ${run.attribution||'执行性质见原运行记录'}`:'');
-    $('evidenceList').replaceChildren();const entries=evidenceEntries();for(const e of entries){const b=button(e.title,$('evidenceList'),()=>showResource(e.id));b.dataset.record=e.id;}
-    if(entries.length)showResource(entries.some(e=>e.id===currentRecordId)?currentRecordId:entries[0].id);else{$('recordTitle').textContent='没有记录';$('recordHash').textContent='';$('recordText').textContent='本专题未附记录。';$('recordImage').hidden=true;}
-    $('sourceList').replaceChildren();for(const s of study.sources||[]){const li=add('li',null,$('sourceList'));if(s.url&&/^https?:\/\//.test(s.url)){const a=add('a',s.title,li);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';add('span',' · 外部链接，需联网',li,'muted');}else add('span',s.title,li);if(s.resourceId)button('查看保存的来源',li,()=>openEvidence(s.resourceId,true));}
-    $('conclusions').replaceChildren();if(study.conclusions?.length){add('p',study.kind==='legacy'?'以下保留原研究的结论原文；其中状态、时间与“本地”均指原作者历史记录。':`本专题的范围与局限 · ${attr(study)}`,$('conclusions'),'notice');study.conclusions.forEach(c=>add('p',c,$('conclusions')));}else add('p','本专题的研究范围、主张与局限见章节及来源说明。',$('conclusions'),'muted');
-  }
-  function showResource(id){
-    const r=resource(id);if(!r)return;currentRecordId=id;$('recordTitle').textContent=r.storagePath||r.path||id;$('recordHash').textContent=`SHA-256 ${r.sha256||'未记录'} · ${r.bytes??'未知'} bytes · ${r.mimeType||'类型未记录'}`;
-    $('recordScope').replaceChildren();
-    const origins=r.origins?.length?r.origins:[{path:r.path,storagePath:r.storagePath,attribution:r.attribution||($('allEvidence').checked?'来源性质见原件和关联专题。':attr(study)),role:r.role}];
-    if(origins.length>1)add('p',`相同内容由 ${origins.length} 个来源位置引用；以下逐项保留归因。`,$('recordScope'));
-    for(const origin of origins){const item=add('p',null,$('recordScope'));add('strong',origin.attribution||'来源性质未记录',item);add('span',` · ${origin.role||'研究资源'}`,item);add('br',null,item);add('span',`Notebook data/${origin.storagePath||origin.path||'路径未记录'}`,item);if(origin.path&&origin.path!==origin.storagePath)add('span',` · 内容索引：${origin.path}`,item);}
 
-    $('recordImage').hidden=true;$('recordText').hidden=false;
-    if(r.text!==undefined)$('recordText').textContent=r.text;
-    else if(r.base64&&/^image\//.test(r.mimeType||'')){$('recordText').hidden=true;$('recordImage').hidden=false;$('recordImage').src=src(id);$('recordImage').alt=r.path||id;}
-    else $('recordText').textContent=`此资源是${r.base64?'随页嵌入的二进制':'保留在科研包中的支持'}附件。\n路径：${r.storagePath||r.path||id}\n用途与内容覆盖见资源目录。\n页面不会执行或编辑该附件。`;
-    document.querySelectorAll('[data-record]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.record===id)));diagnostics.recordId=id;
+  function rangeControl(id, label, max, value, parent, onChange, min = 0) {
+    const l = add('label', label, parent); l.htmlFor = id;
+    const input = add('input', null, parent);
+    input.id = id; input.type = 'range'; input.min = min; input.max = max; input.value = value;
+    input.addEventListener('input', () => onChange(Number(input.value)));
+    return input;
   }
-  function openEvidence(id,all=false){if(all)$('allEvidence').checked=true;renderEvidence();showResource(id);setView('evidence');}
-  $('allEvidence').addEventListener('change',renderEvidence);
-  function renderInventory(){
-    $('inventoryRows').replaceChildren();const c=Array.isArray(data.coverage)?data.coverage:Object.values(data.coverage||{}).flat();
-    for(const item of c){const tr=add('tr',null,$('inventoryRows'));add('td',item.storagePath||item.path||item.sourcePath||item.id||'记录',tr);add('td',item.classification||item.category||item.role||item.kind||'内容映射',tr);add('td',item.destination||item.target||item.location||item.resourceId||plain(item),tr);}
-    if(!c.length)for(const r of Object.values(data.resources||{})){const tr=add('tr',null,$('inventoryRows'));add('td',r.path||r.id,tr);add('td',r.text!==undefined?'可阅读原文':r.base64?'嵌入资源':'支持附件',tr);add('td',r.sha256,tr);}
-    diagnostics.coverageCount=c.length;
+
+  function renderSubTabs(parent, items, activeKey, onSelect) {
+    const bar = add('div', null, parent, 'sub-tabs');
+    bar.setAttribute('role', 'tablist');
+    for (const [key, label] of items) {
+      const b = button(label, bar, () => onSelect(key));
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(key === activeKey));
+    }
+    return bar;
   }
-  function renderHistory(){
-    $('historyList').replaceChildren();for(const h of study.history||[]){const li=add('li',null,$('historyList'));add('time',h.time||'时间未记录',li);add('h3',h.title||'历史记录',li);add('p',h.body||'',li);add('p',attr(study),li,'muted');if(h.resourceId)button('查看原始记录',li,()=>openEvidence(h.resourceId,true));}
-    for(const r of study.runs||[]){const li=add('li',null,$('historyList'));li.dataset.run=r.id;add('time',r.completedAt||'完成时间未记录',li);add('h3',r.label,li);add('p',r.id,li,'hash');add('p',JSON.stringify(r.parameters),li);add('p',r.attribution||attr(study),li,'muted');if(r.previousRunId)add('p',`前序运行：${r.previousRunId}`,li,'hash');const a=add('div',null,li,'actions');button('查看该次实验',a,()=>{$('runSelect').value=r.id;run=r;zeroIndex=1;precision=r.parameters?.precisions?.[0]??null;renderStudy();setView('figures');});if(r.recordResourceId)button('运行原始记录',a,()=>openEvidence(r.recordResourceId,true));}
-    if(!(study.history||[]).length&&!(study.runs||[]).length)add('li','本专题未附实验或时间记录。',$('historyList'));
-    $('continueBody').replaceChildren();const c=(study.chapters||[]).find(c=>/continue|续做/.test(c.id+' '+c.title));
-    if(c)add('p',c.body,$('continueBody'));
-    add('p',study.kind==='legacy'?'继续原研究前，先核对原脚本的固定输出路径、来源日期与运行环境。在新的隔离目录中执行；保留发送方记录，新的验证使用新的真实运行身份。':run?`当前查看 ${run.label}。后续选择新的参数或研究问题，保存独立运行目录；将新记录加入该专题，再构建统一展示页的新版本。`:'增加来源或研究解读时，保存原件、日期、引用和局限；没有进行计算就不创建虚构的实验运行。',$('continueBody'));
+
+  // ── Surface Mode Controller: Live Companion Side Panel vs Centered Theater Stage ──
+  function syncSurfaceLayout() {
+    const cat = $('catalogDrawer');
+    const foc = $('focusDrawer');
+    const bg = $('drawerBackdrop');
+
+    cat.classList.toggle('is-open', catalogOpen);
+    cat.setAttribute('aria-hidden', String(!catalogOpen));
+
+    foc.classList.toggle('is-theater', theaterMode);
+    foc.classList.toggle('is-open', focusOpen);
+    foc.setAttribute('aria-hidden', String(!focusOpen));
+
+    const showBackdrop = focusOpen && theaterMode;
+    bg.classList.toggle('is-visible', showBackdrop);
+
+    const hasCompanion = (catalogOpen || (focusOpen && !theaterMode)) && activePresentation === 'classroom';
+    document.body.classList.toggle('has-companion', hasCompanion);
+
+    // Smoothly offset the 3D classroom projection so focused exhibits stay dead-center in the unobstructed left viewport!
+    if (activePresentation === 'classroom') {
+      classroomDriver?.setPanelOffset(hasCompanion ? 472 : 0);
+    }
+
+    $('toggleDrawerMode').textContent = theaterMode ? '⤡ 侧栏' : '⤢ 放大';
+    $('toggleDrawerMode').title = theaterMode ? '收为右侧伴随面板（保留左侧 3D 教室联动）' : '展开为居中影院/精读舞台';
+    diagnostics.drawerMode = focusOpen ? (theaterMode ? 'theater' : 'companion') : (catalogOpen ? 'directory' : null);
   }
-  function fallback(reason){readingMode=true;document.body.classList.add('reading-mode');$('readingMode').textContent='进入3D教室';diagnostics.readingMode=true;$('readingFallback').hidden=false;$('fallbackReason').textContent=reason;$('sceneStage').hidden=true;$('sceneState').textContent='阅读模式 · 正文、图集和证据保持可用';$('toggle3d').textContent=scene?'返回3D教室':'尝试3D教室';scene?.setVisible(false);renderChapter();}
-  function restore(){readingMode=false;document.body.classList.remove('reading-mode');$('readingMode').textContent='切换阅读模式';diagnostics.readingMode=false;$('readingFallback').hidden=true;$('sceneStage').hidden=false;$('toggle3d').textContent='使用阅读模式';renderChapter();ensureScene();scene?.setVisible(view==='room');requestAnimationFrame(()=>scene?.resize());}
-  $('toggle3d').addEventListener('click',()=>readingMode?restore():fallback('你选择了阅读模式。研究内容和来源没有改变。'));
-  $('sceneHome').addEventListener('click',()=>scene?.home());
-  async function ensureScene(){
-    if(readingMode){fallback('当前使用阅读模式，未请求WebGL。');return;}
-    if(scene){$('sceneState').textContent='共用教室 · 展板和展品随专题切换';scene.setVisible(view==='room');scene.resize();return;}
-    if(scenePromise)return scenePromise;
-    $('sceneState').textContent='正在载入共用研究教室…';
-    scenePromise=(async()=>{
-      try{
-        if(typeof window.createUnifiedScene!=='function')throw Error('教室组件未提供');
-        scene=await window.createUnifiedScene({element:$('sceneStage'),data,stations,onStation:visitStation,onChapter:id=>selectChapter(id,false),onZero:index=>{zeroIndex=index;const c=study.chapters.find(c=>c.widget==='zeros');if(c)selectChapter(c.id,false);else renderChapter();},onError:message=>{diagnostics.errors.push(String(message));fallback('3D场景不可用；可继续阅读完整内容。');}});
-        diagnostics.scene=scene.diagnostics;await syncScene();scene.setVisible(view==='room'&&!readingMode);scene.resize();
-        if(!readingMode)$('sceneState').textContent='共用教室 · 展板和展品随专题切换';
-      }catch(error){diagnostics.errors.push(error.message);fallback('无法载入3D场景；正文、图集、数据和证明阅读器仍可访问。');}
-    })();return scenePromise;
+
+  function openCatalogDrawer(opts = {}) {
+    renderPassToken++;
+    mediaLoadToken++;
+    if (opts.filter && ['all', 'deliverable', 'reference'].includes(opts.filter)) {
+      dirFilter = opts.filter;
+      document.querySelectorAll('[data-dir-filter]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.dirFilter === dirFilter)));
+    }
+    if (typeof opts.query === 'string') {
+      dirQuery = opts.query;
+      $('dirSearch').value = dirQuery;
+    }
+    focusOpen = false;
+    theaterMode = false;
+    activeItemId = null;
+    diagnostics.activeItemId = null;
+    catalogOpen = true;
+    renderCatalogDirectory();
+    syncSurfaceLayout();
+    emitEvent('statechange', getPublicState());
   }
-  async function syncScene(){
-    const revision=++sceneRevision;if(!scene)return;
-    try{await scene.setStudy(study,run,(study.chapters||[]).slice(chapterPage*6,chapterPage*6+6));if(revision!==sceneRevision)return;scene.selectZero(zeroIndex);diagnostics.scene=scene.diagnostics;scene.setVisible(view==='room'&&!readingMode);scene.resize();}catch(error){diagnostics.errors.push(error.message);fallback('场景切换失败；请通过阅读视图检查相同的研究内容。');}
+
+  function closeDrawers(easeCameraHome = false) {
+    renderPassToken++;
+    mediaLoadToken++;
+    const wasFocus = focusOpen;
+    const prevItemId = activeItemId;
+    catalogOpen = false;
+    focusOpen = false;
+    theaterMode = false;
+    activeItemId = null;
+    diagnostics.activeItemId = null;
+    syncSurfaceLayout();
+    // Unload heavy iframes cleanly after fade-out
+    setTimeout(() => { if (!focusOpen) $('drawerBody').replaceChildren(); }, 220);
+    if (easeCameraHome && wasFocus && activePresentation === 'classroom') {
+      classroomDriver?.home();
+    }
+    if (wasFocus) emitEvent('itemclose', { itemId: prevItemId });
+    emitEvent('statechange', getPublicState());
   }
-  window.addEventListener('resize',()=>scene?.resize());
-  window.addEventListener('message',e=>{if(e.source===$('proofFrame').contentWindow&&e.data==='proof-reader:home'){setView('room');$('chapterList').scrollIntoView({behavior:'smooth',block:'nearest'});}});
-  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!detail.open&&view==='room')scene?.home();});
-  renderOverview();renderInventory();selectStudy(data.studies[0].id);setView('room');
-  if(readingMode)fallback('通过 ?view=2d 打开：核心内容离线可读，无需WebGL。');
+
+  // ── Board Deck Switcher (North Wall sliding chalkboards) ──
+  function renderBoardControls() {
+    const grp = $('boardDeckGroup');
+    grp.querySelectorAll('button').forEach(b => b.remove());
+    for (const s of data.studies) {
+      const b = button(shortDeckName(s), grp, () => switchBoardDeck(s.id, 0));
+      b.dataset.boardDeck = s.id;
+      b.setAttribute('aria-pressed', String(s.id === boardStudyId));
+    }
+    const s = studyById.get(boardStudyId);
+    const pages = Math.max(1, Math.ceil((s?.chapters?.length || 0) / 6));
+    boardPage = Math.min(boardPage, pages - 1);
+    $('boardPageGroup').hidden = pages <= 1;
+    $('prevBoardPage').disabled = boardPage === 0;
+    $('nextBoardPage').disabled = boardPage === pages - 1;
+    $('boardPageText').textContent = `${boardPage + 1}/${pages}`;
+  }
+  function switchBoardDeck(studyId, page = 0) {
+    const s = studyById.get(studyId);
+    if (!s) return false;
+    boardStudyId = studyId;
+    boardPage = Math.max(0, Number(page) || 0);
+    renderBoardControls();
+    const slice = s.chapters.slice(boardPage * 6, boardPage * 6 + 6);
+    classroomDriver?.setBoardDeck(s, currentRun(s.id), slice);
+    // If a study-narrative companion drawer is open, keep it smoothly synced to the newly slid board deck!
+    if (focusOpen && itemById.get(activeItemId)?.kind === 'study-narrative') {
+      const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === studyId);
+      if (nar) openItem(nar.id, { tab: 'content', chapterId: slice[0]?.id, focusScene: false });
+    }
+    emitEvent('statechange', getPublicState());
+    return true;
+  }
+  function selectRun(studyId, runId, opts = {}) {
+    const study = studyById.get(studyId);
+    const run = (study?.runs || []).find(r => r.id === runId || r.label?.toLowerCase() === String(runId).toLowerCase());
+    if (!study || !run) return false;
+    activeRuns.set(study.id, run.id);
+    activePrecisions.set(study.id, run.parameters?.precisions?.[0] ?? null);
+    zeroIndices.set(study.id, 1);
+    syncCompatSelectors(study.id);
+    classroomDriver?.updateModernRun(study, run);
+    if (boardStudyId === study.id) switchBoardDeck(study.id, boardPage);
+    if (focusOpen && activeItemId) {
+      const cur = itemById.get(activeItemId);
+      if (cur && (cur.scope === study.id || cur.content?.studyId === study.id)) {
+        openItem(cur.id, { tab: opts.tab ?? drawerTab, focusScene: false });
+      }
+    }
+    emitEvent('runchange', { studyId: study.id, runId: run.id, label: run.label });
+    emitEvent('statechange', getPublicState());
+    return true;
+  }
+  $('prevBoardPage').addEventListener('click', () => switchBoardDeck(boardStudyId, Math.max(0, boardPage - 1)));
+  $('nextBoardPage').addEventListener('click', () => switchBoardDeck(boardStudyId, boardPage + 1));
+
+  function setActiveVistaButton(name) {
+    activeVista = name || 'overview';
+    document.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === activeVista)));
+  }
+  document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
+    closeDrawers(false);
+    classroomDriver?.focusVista(b.dataset.vista);
+  }));
+  $('cameraReset').addEventListener('click', () => { closeDrawers(false); classroomDriver?.home(); });
+
+  // ── Resource Directory Companion Panel ──
+  function renderCatalogDirectory() {
+    const body = $('dirBody');
+    body.replaceChildren();
+    const q = dirQuery.trim().toLowerCase();
+    const match = item => {
+      if (dirFilter !== 'all' && item.category !== dirFilter) return false;
+      if (!q) return true;
+      return `${item.title} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[item.kind] || ''} ${(item.meta?.tags || []).join(' ')}`.toLowerCase().includes(q);
+    };
+
+    const groups = [
+      { key: 'deliverable', title: '研究成果交付物 · Deliverables', items: catalog.deliverables.filter(match) },
+      { key: 'reference', title: '参考资源（文献 · 知识库 · 视频） · References', items: catalog.references.filter(match) }
+    ].filter(g => g.items.length);
+
+    if (!groups.length) {
+      add('p', '没有匹配的资源条目。', body, 'muted');
+      return;
+    }
+
+    for (const group of groups) {
+      const wrap = add('div', null, body, 'dir-group');
+      const head = add('div', null, wrap, 'dir-group-title');
+      add('span', group.title, head);
+      add('span', `${group.items.length} 项`, head);
+      const list = add('div', null, wrap, 'dir-list');
+      for (const item of group.items) {
+        const b = button('', list, () => {
+          if (activePresentation === 'classroom') {
+            if (item.kind === 'study-narrative') switchBoardDeck(item.content.studyId, 0);
+            classroomDriver?.focusItem(item);
+          }
+          openItem(item.id);
+        }, 'dir-item');
+        b.setAttribute('aria-current', String(item.id === activeItemId));
+        const top = add('div', null, b, 'dir-item-top');
+        add('strong', item.title, top);
+        add('span', KIND_LABELS[item.kind] || item.kind, top, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
+        if (item.subtitle || item.summary) add('small', item.subtitle || item.summary, b);
+      }
+    }
+  }
+  $('brandPill').addEventListener('click', () => catalogOpen ? closeDrawers(false) : openCatalogDrawer());
+  $('catalogToggle').addEventListener('click', () => catalogOpen ? closeDrawers(false) : openCatalogDrawer());
+  $('closeCatalog').addEventListener('click', () => closeDrawers(false));
+  $('closeFocus').addEventListener('click', () => closeDrawers(true));
+  $('drawerBackdrop').addEventListener('click', () => closeDrawers(true));
+  $('dirSearch').addEventListener('input', e => { dirQuery = e.target.value; renderCatalogDirectory(); });
+  document.querySelectorAll('[data-dir-filter]').forEach(b => b.addEventListener('click', () => {
+    dirFilter = b.dataset.dirFilter;
+    document.querySelectorAll('[data-dir-filter]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.dirFilter === dirFilter)));
+    renderCatalogDirectory();
+  }));
+  $('toggleDrawerMode').addEventListener('click', () => {
+    theaterMode = !theaterMode;
+    syncSurfaceLayout();
+    const cur = itemById.get(activeItemId);
+    if (cur && (drawerTab === 'process' || cur.kind === 'gallery')) renderFocusBody();
+  });
+
+  // ── Unified Focus Surface (Companion Panel OR Centered Theater Stage) ──
+  function setDrawerTab(tab) {
+    drawerTab = tab === 'process' ? 'process' : 'content';
+    diagnostics.drawerTab = drawerTab;
+    document.querySelectorAll('[data-drawer-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.drawerTab === drawerTab)));
+    renderFocusBody();
+    emitEvent('statechange', getPublicState());
+  }
+  document.querySelectorAll('[data-drawer-tab]').forEach(b => b.addEventListener('click', () => setDrawerTab(b.dataset.drawerTab)));
+
+  function defaultTheaterForItem(item, tab) {
+    if (activePresentation === 'editorial') return true; // In 2D editorial view, centered modal reads best.
+    if (tab === 'process') return false;
+    // Cinema videos & 5-theorem interactive proof reader shine in Centered Theater Stage;
+    // chalkboards, experiments, 3D ζ surface & oak bookshelf open in Live Companion Side Panel!
+    return ['native-film', 'html-video', 'proof-reader'].includes(item.kind);
+  }
+
+  function openItem(itemId, opts = {}) {
+    const item = itemById.get(itemId);
+    if (!item) return false;
+    const switchedItem = activeItemId !== item.id;
+    activeItemId = item.id;
+    diagnostics.activeItemId = item.id;
+    drawerTab = item.category === 'deliverable' && opts.tab === 'process' ? 'process' : 'content';
+    diagnostics.drawerTab = drawerTab;
+
+    if (switchedItem) {
+      precisionSubTab = 'lab';
+      legacySubTab = 'zeros';
+      proofSubTab = 'reader';
+    }
+    if (opts.chapterId) activeChapterId = opts.chapterId;
+    else if (item.kind === 'study-narrative') {
+      const s = studyById.get(item.content.studyId);
+      if (s && !s.chapters.some(c => c.id === activeChapterId)) activeChapterId = s.chapters[0]?.id ?? null;
+    }
+    if (item.content?.studyId) syncCompatSelectors(item.content.studyId);
+
+    const requestedTheater = typeof opts.mode === 'string'
+      ? (opts.mode === 'theater' ? true : opts.mode === 'companion' ? false : undefined)
+      : opts.theater;
+    theaterMode = requestedTheater ?? defaultTheaterForItem(item, drawerTab);
+    catalogOpen = false;
+    focusOpen = true;
+
+    if (activePresentation === 'classroom' && opts.focusScene === true) {
+      if (item.kind === 'study-narrative') {
+        const s = studyById.get(item.content.studyId);
+        const chIdx = Math.max(0, (s?.chapters || []).findIndex(c => c.id === activeChapterId));
+        const targetPage = Math.floor(chIdx / 6);
+        if (boardStudyId !== item.content.studyId || boardPage !== targetPage) {
+          boardStudyId = item.content.studyId;
+          boardPage = targetPage;
+          renderBoardControls();
+          classroomDriver?.setBoardDeck(s, currentRun(s.id), s.chapters.slice(boardPage * 6, boardPage * 6 + 6));
+        }
+        if (activeChapterId) classroomDriver?.focusBoard(activeChapterId);
+        else classroomDriver?.focusItem(item);
+      } else {
+        classroomDriver?.focusItem(item);
+      }
+    }
+
+    const badges = $('drawerBadges');
+    badges.replaceChildren();
+    add('span', item.category === 'deliverable' ? '交付物' : '参考资源', badges, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
+    add('span', KIND_LABELS[item.kind] || item.kind, badges, 'badge');
+    if (item.scope !== 'global') {
+      const s = studyById.get(item.scope);
+      if (s) add('span', shortDeckName(s), badges, 'badge is-snapshot');
+    }
+    if (item.content?.access === 'external-link') add('span', '需联网', badges, 'badge is-network');
+
+    $('drawerTitle').textContent = item.title;
+    $('drawerSubtitle').textContent = item.subtitle || item.summary || '';
+    $('drawerTierBar').hidden = item.category !== 'deliverable';
+    $('drawerContextMeta').textContent = item.kind === 'experiment' && item.meta?.studyKind === 'zero-precision'
+      ? `当前展示 ${currentRun(item.content.studyId)?.label ?? 'N40'}`
+      : (item.meta?.duration ? `时长 ${item.meta.duration}` : '');
+
+    syncSurfaceLayout();
+    setDrawerTab(drawerTab);
+    emitEvent('itemopen', { itemId: item.id, tab: drawerTab, mode: theaterMode ? 'theater' : 'companion' });
+    return true;
+  }
+
+  // ── Deliverable Outcome Viewers (Clean, Focused Sub-Tabs — Zero Endless Walls!) ──
+  function renderStudyNarrativeContent(item, parent) {
+    const study = studyById.get(item.content.studyId);
+    if (!study) return;
+    const run = currentRun(study.id);
+    const chapters = study.chapters || [];
+    let idx = chapters.findIndex(c => c.id === activeChapterId);
+    if (idx < 0) idx = 0;
+    const chapter = chapters[idx];
+    if (!chapter) return;
+    activeChapterId = chapter.id;
+    diagnostics.chapterId = chapter.id;
+
+    const jumpToChapter = nextIdx => {
+      const target = chapters[nextIdx];
+      if (!target) return;
+      activeChapterId = target.id;
+      diagnostics.chapterId = target.id;
+      if (activePresentation === 'classroom') {
+        const page = Math.floor(nextIdx / 6);
+        if (boardStudyId !== study.id || boardPage !== page) switchBoardDeck(study.id, page);
+        classroomDriver?.focusBoard(target.id);
+      }
+      renderFocusBody();
+    };
+
+    // Compact single-row chapter navigator
+    const nav = add('div', null, parent, 'compact-nav');
+    const prev = button('←', nav, () => jumpToChapter(idx - 1));
+    prev.disabled = idx === 0; prev.title = '上一块黑板';
+    const sel = add('select', null, nav);
+    chapters.forEach((c, i) => {
+      const sub = chapterSub(c);
+      option(`${String(i + 1).padStart(2, '0')} · ${c.title}${sub ? '（' + sub + '）' : ''}`, c.id, sel);
+    });
+    sel.value = chapter.id;
+    sel.addEventListener('change', () => jumpToChapter(chapters.findIndex(c => c.id === sel.value)));
+    const next = button('→', nav, () => jumpToChapter(idx + 1));
+    next.disabled = idx === chapters.length - 1; next.title = '下一块黑板';
+
+    add('div', chapter.eyebrow || study.title, parent, 'eyebrow');
+    add('h2', chapter.title, parent);
+    const sub = chapterSub(chapter);
+    if (sub) add('p', sub, parent, 'muted');
+    add('p', chapter.body, parent);
+
+    const wBox = add('div', null, parent, 'widget');
+    renderChapterWidget(study, run, chapter, wBox);
+
+    const actions = add('div', null, parent, 'actions');
+    if (study.kind === 'legacy') {
+      const gal = catalog.deliverables.find(d => d.kind === 'gallery' && d.scope === study.id);
+      const prf = catalog.deliverables.find(d => d.kind === 'proof-reader' && d.scope === study.id);
+      if (gal) button('查看关联图集', actions, () => { figureFilterChapter = chapter.id; allFiguresChecked = false; classroomDriver?.focusItem(gal); openItem(gal.id); });
+      if (prf && (chapter.widget === 'proof' || chapter.widget === 'chain')) {
+        button('打开五条声明阅读器', actions, () => openItem(prf.id, { theater: true }), 'primary');
+      }
+    } else if (study.kind === 'zero-precision') {
+      const exp = catalog.deliverables.find(d => d.kind === 'experiment' && d.scope === study.id);
+      if (exp) button('走近 N40 实验仪台', actions, () => { classroomDriver?.focusItem(exp); openItem(exp.id); }, 'primary');
+    }
+    if (activePresentation === 'classroom') {
+      button('重播黑板', actions, () => classroomDriver?.replayBoard(chapter.id));
+    }
+
+    const foot = add('div', null, parent, 'compact-foot-nav');
+    const bPrev = button(idx > 0 ? `← ${String(idx).padStart(2, '0')} 上一板` : '已是首板', foot, () => jumpToChapter(idx - 1));
+    bPrev.disabled = idx === 0;
+    const bNext = button(idx < chapters.length - 1 ? `下一板 ${String(idx + 2).padStart(2, '0')} →` : '已是末板', foot, () => jumpToChapter(idx + 1));
+    bNext.disabled = idx === chapters.length - 1;
+  }
+
+  function renderChapterWidget(study, run, chapter, parent) {
+    const kind = chapter.widget;
+    if (kind === 'zeros' || kind === 'precision') {
+      const legacy = study.legacyData?.zeros;
+      const rows = run?.rows || [];
+      const count = run?.parameters?.n || legacy?.length || 0;
+      if (!count) return;
+      let idx = Math.min(count, Math.max(1, zeroIndices.get(study.id) || 1));
+      let prec = activePrecisions.get(study.id) ?? run?.parameters?.precisions?.[0] ?? null;
+      if (run?.parameters?.precisions?.length) {
+        const l = add('label', '求根精度', parent); l.htmlFor = 'rootPrecision';
+        const sel = add('select', null, parent); sel.id = 'rootPrecision';
+        for (const d of run.parameters.precisions) option(`${d} 位求根`, d, sel);
+        sel.value = prec;
+        sel.addEventListener('change', () => { prec = Number(sel.value); activePrecisions.set(study.id, prec); paint(); });
+      }
+      rangeControl('zeroIndex', `选择已记录零点（1 – ${count}）`, count, idx, parent, n => {
+        idx = n; zeroIndices.set(study.id, n); paint();
+        classroomDriver?.selectZero(study.id, n, false);
+      }, 1);
+      const val = add('p', null, parent, 'metric'); val.id = 'zeroValue';
+      const chart = miniChart(parent, 'zeroPlot', '记录的零点索引与高度');
+      function paint() {
+        const r = run ? rows.find(x => x.index === idx && x.rootDps === prec) : null;
+        const z = legacy?.find(x => Number(x[0]) === idx);
+        val.textContent = r
+          ? `#${r.index} · Im(ρ) = ${r.height}\n80 位重评估 |ζ(ρ)| = ${r.evaluationResidual}\n求根 ${r.rootDps} dps · 重评估 ${r.evaluationDps} dps`
+          : z ? `#${z[0]} · Im(ρ) = ${z[1]}` : '无记录';
+        chart(run ? rows.filter(x => x.rootDps === prec).sort((a, b) => a.index - b.index).map(x => [x.index, x.height]) : legacy, idx - 1);
+      }
+      paint();
+      if (kind === 'precision' && run) {
+        for (const d of run.parameters.precisions || []) {
+          const rs = rows.filter(x => x.rootDps === d).map(x => Number(x.evaluationResidual));
+          add('p', `${d} 位求根 · 最大 80 位重评估残差 ${Math.max(...rs).toExponential(4)}`, parent, 'metric');
+        }
+      }
+      add('p', '拖动滑块将同步移动左侧 3D 零点仪游标（仅读取已保存数据，不执行新求根）。', parent, 'muted');
+    } else if (kind === 'primes') {
+      const vals = study.legacyData?.primes || [];
+      if (!vals.length) return;
+      const out = add('p', null, parent, 'metric'); out.id = 'primeValue';
+      const chart = miniChart(parent, 'primePlot', '历史素数计数记录');
+      const paint = i => {
+        const p = vals[i];
+        out.textContent = `x = ${Number(p[0]).toLocaleString()} · π(x) = ${Number(p[1]).toLocaleString()}`;
+        chart(vals.map(v => [Math.log10(Number(v[0])), v[1]]), i);
+      };
+      rangeControl('primeIndex', '历史素数计数上界', vals.length - 1, vals.length - 1, parent, paint);
+      paint(vals.length - 1);
+    } else if (kind === 'surface') {
+      add('p', '原研究 ζ(s) 网格：49 个实部 × 131 个高度；σ ∈ [0, 1]，t ∈ [10, 36]。', parent, 'metric');
+      const b = button('旋转左侧 3D ζ 曲面模型', parent, () => classroomDriver?.rotateSurface(), 'primary');
+      b.id = 'rotateSurface';
+      b.disabled = activePresentation !== 'classroom';
+    } else if (kind === 'chain') {
+      const out = add('p', null, parent, 'metric'); out.id = 'chainValue';
+      const paint = m => { out.textContent = `m = ${m} · X/m + m = ${(10000 / m + m).toFixed(2)} · X = 10,000`; };
+      rangeControl('chainLength', '链长 m · 原阅读平衡演示', 500, 100, parent, paint, 20);
+      paint(100);
+    }
+  }
+
+  function renderLegacyExperimentContent(item, parent) {
+    const study = studyById.get(item.content.studyId);
+    if (!study) return;
+    renderSubTabs(parent, [
+      ['zeros', '100 零点尺'],
+      ['primes', '素数计数 π(x)'],
+      ['table', `零点表 (${study.legacyData?.zeros?.length ?? 0}行)`]
+    ], legacySubTab, k => { legacySubTab = k; renderFocusBody(); });
+
+    if (legacySubTab === 'zeros') {
+      const w = add('div', null, parent, 'widget');
+      renderChapterWidget(study, null, { widget: 'zeros' }, w);
+    } else if (legacySubTab === 'primes') {
+      const w = add('div', null, parent, 'widget');
+      renderChapterWidget(study, null, { widget: 'primes' }, w);
+    } else {
+      renderZeroTable(study, null, parent);
+    }
+  }
+
+  function renderPrecisionExperimentContent(item, parent) {
+    const study = studyById.get(item.content.studyId);
+    const run = currentRun(study.id);
+    if (!study || !run) return;
+
+    renderSubTabs(parent, [
+      ['lab', '交互仪台'],
+      ['figures', `实算图表 (${run.figures?.length ?? 0})`],
+      ['table', `数据表 (${run.rows.length}行)`]
+    ], precisionSubTab, k => {
+      precisionSubTab = k;
+      renderFocusBody();
+    });
+
+    if (precisionSubTab === 'lab') {
+      const w = add('div', null, parent, 'widget');
+      renderChapterWidget(study, run, { widget: 'precision' }, w);
+      const acts = add('div', null, parent, 'actions');
+      button('查看实算 SVG 图表', acts, () => { precisionSubTab = 'figures'; renderFocusBody(); });
+      button('对比 N20 ↔ N40 与源码 →', acts, () => setDrawerTab('process'));
+    } else if (precisionSubTab === 'figures') {
+      for (const f of run.figures || []) {
+        const card = add('article', null, parent, 'figure-card');
+        add('h4', f.title, card);
+        const img = add('img', null, card);
+        img.alt = f.title;
+        applyImageResource(img, f.resourceId);
+        add('p', `${f.data} · ${run.label}`, card, 'muted');
+      }
+      if (!theaterMode) {
+        const acts = add('div', null, parent, 'actions');
+        button('⤢ 放大到居中视图看高清图', acts, () => { theaterMode = true; syncSurfaceLayout(); });
+      }
+    } else {
+      renderZeroTable(study, run, parent);
+      if (!theaterMode) {
+        const acts = add('div', null, parent, 'actions');
+        button('⤢ 展开宽表视图', acts, () => { theaterMode = true; syncSurfaceLayout(); });
+      }
+    }
+  }
+
+  function renderZeroTable(study, run, parent) {
+    const rows = run?.rows || study.legacyData?.zeros || [];
+    if (!rows.length) return;
+    const wrap = add('div', null, parent, 'table-wrap');
+    const table = add('table', null, wrap);
+    add('caption', run
+      ? `${study.title} · ${run.label} · ${run.id} · ${rows.length} 行（原样读取，不证明 RH 或 7/8 定理）`
+      : `原作者历史记录 · ${rows.length} 个零点`, table);
+    const head = add('thead', null, table), tr = add('tr', null, head);
+    const headers = run
+      ? ['索引', '求根精度', '重评估精度', 'Im(ρ) · 保存的小数', '工作精度残差', '重评估残差']
+      : ['索引', '原研究保存的零点高度'];
+    headers.forEach(h => add('th', h, tr));
+    const body = add('tbody', null, table);
+    for (const row of rows) {
+      const rtr = add('tr', null, body);
+      const vals = run ? ['index', 'rootDps', 'evaluationDps', 'height', 'workingResidual', 'evaluationResidual'].map(k => row[k]) : row;
+      vals.forEach(v => add('td', v, rtr));
+    }
+  }
+
+  function renderGalleryContent(item, parent) {
+    const study = studyById.get(item.content.studyId);
+    if (!study) return;
+
+    const topActs = add('div', null, parent, 'actions');
+    topActs.style.marginTop = '0';
+    if (item.content.hasSurfaceModel) {
+      const rot = button('↻ 旋转左侧 3D ζ 曲面', topActs, () => classroomDriver?.rotateSurface(), 'primary');
+      rot.id = 'rotateSurface';
+      rot.disabled = activePresentation !== 'classroom' || theaterMode;
+    }
+    if (!theaterMode) button('⤢ 影院大图', topActs, () => { theaterMode = true; syncSurfaceLayout(); });
+
+    const filterRow = add('div', null, parent, 'actions');
+    filterRow.style.margin = '6px 0 10px';
+    const sel = add('select', null, filterRow);
+    option('全部章节', '', sel);
+    for (const c of study.chapters) option(c.title, c.id, sel);
+    sel.value = figureFilterChapter;
+    sel.disabled = allFiguresChecked;
+    sel.addEventListener('change', () => { figureFilterChapter = sel.value; selectedFigureId = null; renderFocusBody(); });
+
+    const lbl = add('label', null, filterRow, 'muted');
+    lbl.style.display = 'inline-flex'; lbl.style.alignItems = 'center'; lbl.style.gap = '6px';
+    const chk = add('input', null, lbl); chk.type = 'checkbox'; chk.checked = allFiguresChecked;
+    lbl.append('含 OpenAI 实算图');
+    chk.addEventListener('change', () => { allFiguresChecked = chk.checked; selectedFigureId = null; renderFocusBody(); });
+
+    const entries = allFiguresChecked
+      ? data.studies.flatMap(s => [
+          ...(s.figures || []).map(f => ({ f, s, r: null })),
+          ...(s.runs || []).flatMap(r => (r.figures || []).map(f => ({ f, s, r })))
+        ])
+      : (study.figures || []).map(f => ({ f, s: study, r: null }));
+    const filtered = allFiguresChecked || !figureFilterChapter
+      ? entries
+      : entries.filter(e => e.f.chapterId === figureFilterChapter || (study.chapters.find(c => c.id === figureFilterChapter)?.figureIds || []).includes(e.f.id));
+
+    let fIdx = filtered.findIndex(e => e.f.id === selectedFigureId);
+    if (fIdx < 0) fIdx = 0;
+    const active = filtered[fIdx];
+
+    if (theaterMode) {
+      // Wide Theater view: two-column gallery browser
+      const split = add('div', null, parent, 'gallery-split');
+      const list = add('div', null, split, 'list-col');
+      for (const e of filtered) {
+        const b = button(e.f.title, list, () => { selectedFigureId = e.f.id; renderFocusBody(); });
+        b.setAttribute('aria-pressed', String(active && e.f.id === active.f.id));
+      }
+      const viewBox = add('div', null, split);
+      if (active) renderSingleFigureCard(active, viewBox);
+    } else {
+      // Companion view: compact dropdown + prev/next right beside the live 3D ζ surface!
+      if (filtered.length) {
+        const nav = add('div', null, parent, 'compact-nav');
+        const p = button('←', nav, () => { selectedFigureId = filtered[Math.max(0, fIdx - 1)].f.id; renderFocusBody(); });
+        p.disabled = fIdx === 0;
+        const figSel = add('select', null, nav);
+        filtered.forEach((e, i) => option(`${i + 1}/${filtered.length} · ${e.f.title}`, e.f.id, figSel));
+        figSel.value = active.f.id;
+        figSel.addEventListener('change', () => { selectedFigureId = figSel.value; renderFocusBody(); });
+        const n = button('→', nav, () => { selectedFigureId = filtered[Math.min(filtered.length - 1, fIdx + 1)].f.id; renderFocusBody(); });
+        n.disabled = fIdx === filtered.length - 1;
+        renderSingleFigureCard(active, parent);
+      }
+    }
+  }
+
+  function renderSingleFigureCard(entry, parent) {
+    selectedFigureId = entry.f.id;
+    const card = add('article', null, parent, 'figure-card');
+    card.style.marginTop = '0';
+    add('h4', entry.f.title, card);
+    const img = add('img', null, card);
+    img.alt = entry.f.title;
+    applyImageResource(img, entry.f.resourceId);
+    if (entry.f.note) add('p', entry.f.note, card);
+    add('p', `数据：${entry.f.data || '见来源记录'} · ${resPath(entry.f.resourceId)}`, card, 'muted');
+    add('p', `归因：${entry.s.title}${entry.r ? ' · ' + entry.r.label : ''} · ${entry.s.attribution}`, card, 'muted');
+  }
+
+  function renderProofAndDocsContent(item, parent) {
+    const docs = item.content.documents || [];
+    const hasReader = Boolean(item.content.readerResourceId);
+    if (hasReader && docs.length) {
+      renderSubTabs(parent, [
+        ['reader', '五条声明交互阅读器'],
+        ['docs', `研究报告文档 (${docs.length}篇)`]
+      ], proofSubTab, k => {
+        proofSubTab = k;
+        renderFocusBody();
+      });
+    } else if (!hasReader) {
+      proofSubTab = 'docs';
+    }
+
+    if (proofSubTab === 'reader' && hasReader) {
+      add('p', '原作者历史快照（2026-11-23）· 阅读器中“本地”与“本次审计”指原作者当时记录；本项目本轮未执行 Lean 复核。', parent, 'muted');
+      const iframe = add('iframe', null, parent, 'proof-frame');
+      iframe.id = 'proofFrame';
+      iframe.title = '五条 Lean 声明的历史交互阅读器';
+      iframe.setAttribute('sandbox', 'allow-scripts');
+      applyTextResource(item.content.readerResourceId, iframe, html => { iframe.srcdoc = html; });
+      return;
+    }
+
+    if (docs.length) {
+      const nav = add('div', null, parent, 'compact-nav');
+      const sel = add('select', null, nav);
+      for (const d of docs) option(d.title, d.id || d.resourceId, sel);
+      const activeDoc = docs.find(d => (d.id || d.resourceId) === selectedDocId) || docs[0];
+      selectedDocId = activeDoc.id || activeDoc.resourceId;
+      sel.value = selectedDocId;
+      sel.addEventListener('change', () => { selectedDocId = sel.value; renderFocusBody(); });
+      const r = resourceMeta(activeDoc.resourceId);
+      add('p', `${resPath(activeDoc.resourceId)} · SHA-256 ${r?.sha256?.slice(0, 16) || '—'}…`, parent, 'hash');
+      const box = add('article', null, parent, 'document-box');
+      add('p', '正在读取研究文档…', box, 'muted');
+      applyTextResource(
+        activeDoc.resourceId,
+        box,
+        text => renderMarkdown(text, box),
+        () => renderMarkdown('支持附件，请按包内路径查阅原件。', box)
+      );
+    }
+  }
+
+  // Instant one-click Cinema Playback (via HostBridge: supports standalone gzip OR future Open-Science host stream)
+  function renderMediaContent(item, parent) {
+    const mediaKinds = new Set(['native-film', 'html-video', 'course-video']);
+    const mediaList = allItems.filter(x => mediaKinds.has(x.kind));
+    if (mediaList.length > 1) {
+      const nav = add('div', null, parent, 'compact-nav');
+      const sel = add('select', null, nav);
+      for (const m of mediaList) {
+        option(`${m.category === 'deliverable' ? '[交付物]' : '[参考]'} ${m.title}${m.meta?.duration ? ' · ' + m.meta.duration : ''}`, m.id, sel);
+      }
+      sel.value = item.id;
+      sel.addEventListener('change', () => openItem(sel.value, { theater: true }));
+    }
+
+    const renderNativeFilmHostAction = container => {
+      if (!host.capabilities.openFilm) return;
+      const acts = add('div', null, container, 'actions');
+      const btn = button('在 Open-Science 原生播放器打开 ↗', acts, () => triggerHostAction(btn, container, 'openFilm', {
+        filmId: item.meta?.nativeFilmId || null,
+        itemId: item.id,
+        storagePath: item.content?.storagePath || null
+      }), 'primary');
+    };
+
+    if (host.hasInlineMedia(item)) {
+      if (item.content.access === 'embedded-html' && item.content.resourceId) {
+        const frame = add('iframe', null, parent, 'video-frame');
+        frame.id = 'mediaFrame';
+        frame.title = item.title;
+        frame.setAttribute('sandbox', 'allow-scripts');
+        applyTextResource(item.content.resourceId, frame, html => { frame.srcdoc = html; });
+        add('p', item.attribution, parent, 'muted');
+        renderNativeFilmHostAction(parent);
+        return;
+      }
+
+      const token = ++mediaLoadToken;
+      const stage = add('div', null, parent);
+      const loading = add('div', null, stage, 'video-loading');
+      add('div', `NATIVE RESEARCH FILM · ${item.meta?.duration || ''}`, loading, 'eyebrow').style.color = '#e5b86d';
+      add('strong', `正在准备放映：${item.title}…`, loading);
+      add('span', host.id === 'standalone-offline' ? '正在实时解压已校验的离线 HTML 影片，马上开始放映' : `正在通过宿主 ${host.id} 载入影片，马上开始放映`, loading, 'muted').style.color = '#c7dac7';
+
+      host.loadMediaHtml(item).then(html => {
+        if (token !== mediaLoadToken || !focusOpen || activeItemId !== item.id || drawerTab !== 'content') return;
+        if (!html) throw new Error('宿主未返回影片内容');
+        diagnostics.decodedMediaId = item.content.embeddedMediaId || item.id;
+        stage.replaceChildren();
+        const frame = add('iframe', null, stage, 'video-frame');
+        frame.id = 'mediaFrame';
+        frame.title = item.title;
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.srcdoc = html;
+      }).catch(err => {
+        if (token !== mediaLoadToken) return;
+        stage.replaceChildren();
+        add('div', `无法加载内嵌影片：${err.message}`, stage, 'notice');
+      });
+
+      const metaFoot = add('p', `${host.id === 'standalone-offline' ? '100% 离线沙盒放映' : `宿主 ${host.id} 沙盒放映`} · 原生 Film ID ${item.meta?.nativeFilmId || '—'} · 快照 revision ${item.meta?.snapshotRevision ?? '—'} · 源码与导读见「过程与溯源」`, parent, 'hash');
+      metaFoot.style.marginTop = '4px';
+      renderNativeFilmHostAction(parent);
+    } else if (item.content.access === 'native-film') {
+      const poster = add('div', null, parent, 'film-poster');
+      add('div', `NATIVE RESEARCH FILM · ${item.meta?.duration || ''}`, poster, 'eyebrow').style.color = '#e5b86d';
+      add('h3', item.title, poster);
+      add('p', item.summary, poster);
+      if (item.meta?.chapters?.length) {
+        const grid = add('div', null, poster, 'chapter-chips');
+        for (const ch of item.meta.chapters) add('div', ch, grid, 'chapter-chip');
+      }
+      renderNativeFilmHostAction(parent);
+      if (!host.capabilities.openFilm) {
+        add('div', '当前构建未注入离线短片载荷；在 Open-Science 1.4.0 中导入含片版 .science 包后，点击 View research film 即可播放（或在构建时传入 --media-file 启用教室内直接播放）。', parent, 'notice');
+      }
+    } else if (item.content.access === 'external-link') {
+      add('p', item.summary, parent);
+      const actions = add('div', null, parent, 'actions');
+      const a = add('a', '打开外部课程视频（需联网） ↗', actions);
+      a.href = item.content.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.style.cssText = 'display:inline-block;padding:8px 14px;border-radius:8px;background:var(--dark);color:#fff;text-decoration:none';
+      add('p', item.attribution, parent, 'muted');
+    } else {
+      add('p', item.summary, parent);
+      add('p', `包内路径：${item.content.storagePath || '见科研包记录'}`, parent, 'hash');
+    }
+  }
+
+  // Compact Bookshelf Reference Viewer (replaces 14 wrapped buttons with sleek category filter + dropdown!)
+  function renderReferenceContent(item, parent) {
+    const shelfKinds = new Set(['literature', 'knowledge', 'source-snapshot']);
+    if (shelfKinds.has(item.kind)) {
+      const shelfItems = catalog.references.filter(x => shelfKinds.has(x.kind));
+      const filterBar = add('div', null, parent, 'dir-filters');
+      filterBar.style.margin = '0 0 8px';
+      for (const [k, label] of [['all', `全部 (${shelfItems.length})`], ['literature', '文献'], ['knowledge', '知识库'], ['source-snapshot', '来源快照']]) {
+        const b = button(label, filterBar, () => {
+          refShelfFilter = k;
+          const nextList = shelfItems.filter(x => k === 'all' || x.kind === k);
+          if (nextList.length && !nextList.some(x => x.id === item.id)) openItem(nextList[0].id);
+          else renderFocusBody();
+        });
+        b.setAttribute('aria-pressed', String(refShelfFilter === k));
+      }
+      const visibleRefs = shelfItems.filter(x => refShelfFilter === 'all' || x.kind === refShelfFilter);
+      const curIdx = Math.max(0, visibleRefs.findIndex(x => x.id === item.id));
+      const nav = add('div', null, parent, 'compact-nav');
+      const prev = button('←', nav, () => openItem(visibleRefs[curIdx - 1].id));
+      prev.disabled = curIdx <= 0; prev.title = '上一本参考资料';
+      const sel = add('select', null, nav);
+      visibleRefs.forEach((r, i) => option(`${i + 1}/${visibleRefs.length} · [${KIND_LABELS[r.kind] || r.kind}] ${r.title}`, r.id, sel));
+      sel.value = item.id;
+      sel.addEventListener('change', () => openItem(sel.value));
+      const next = button('→', nav, () => openItem(visibleRefs[curIdx + 1].id));
+      next.disabled = curIdx >= visibleRefs.length - 1; next.title = '下一本参考资料';
+    }
+
+    if (item.meta?.authors?.length || item.meta?.year || item.meta?.venue || item.meta?.tags?.length) {
+      const tags = add('div', null, parent, 'meta-tags');
+      if (item.meta.authors?.length) add('span', `作者：${item.meta.authors.join(', ')}`, tags, 'meta-tag');
+      if (item.meta.year) add('span', `年份：${item.meta.year}`, tags, 'meta-tag');
+      if (item.meta.venue) add('span', item.meta.venue, tags, 'meta-tag');
+      for (const t of item.meta.tags || []) add('span', `# ${t}`, tags, 'meta-tag');
+    }
+
+    add('div', item.attribution, parent, 'notice');
+    if (item.summary) add('p', item.summary, parent);
+
+    if (item.content.access === 'embedded-markdown' && item.content.resourceId) {
+      const r = resourceMeta(item.content.resourceId);
+      const box = add('article', null, parent, 'document-box');
+      add('p', '正在读取参考文档…', box, 'muted');
+      applyTextResource(
+        item.content.resourceId,
+        box,
+        text => {
+          if (r?.mimeType === 'text/markdown' || /\.md$/i.test(r?.path || '')) renderMarkdown(text, box);
+          else { box.replaceChildren(); add('pre', text, box); }
+        },
+        () => { box.replaceChildren(); add('p', '当前宿主未提供该文档正文。', box, 'muted'); }
+      );
+      add('p', `Notebook data/${r?.storagePath || r?.path || item.content.resourceId} · SHA-256 ${r?.sha256 || '—'}`, parent, 'hash');
+      if (host.capabilities.openFile && r) {
+        const acts = add('div', null, parent, 'actions');
+        const btn = button('在 Open-Science 中打开原文件 ↗', acts, () => triggerHostAction(btn, parent, 'openFile', {
+          resourceId: item.content.resourceId,
+          storagePath: r.storagePath || r.path,
+          sha256: r.sha256 || null
+        }));
+      }
+    } else if (item.content.access === 'embedded-html' && item.content.resourceId) {
+      renderMediaContent(item, parent);
+    } else if (item.content.access === 'external-link') {
+      const actions = add('div', null, parent, 'actions');
+      const a = add('a', '访问外部参考链接（需联网） ↗', actions);
+      a.href = item.content.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.style.cssText = 'display:inline-block;padding:8px 14px;border-radius:8px;background:var(--dark);color:#fff;text-decoration:none';
+      add('p', item.content.url, parent, 'hash');
+    } else if (item.content.resourceId) {
+      const r = resourceMeta(item.content.resourceId);
+      add('p', `支持附件：Notebook data/${r?.storagePath || r?.path} · ${r?.bytes ?? '?'} bytes · SHA-256 ${r?.sha256 || '未记录'}`, parent, 'hash');
+      if (host.capabilities.openFile && r) {
+        const acts = add('div', null, parent, 'actions');
+        const btn = button('在 Open-Science 中打开原文件 ↗', acts, () => triggerHostAction(btn, parent, 'openFile', {
+          resourceId: item.content.resourceId,
+          storagePath: r.storagePath || r.path,
+          sha256: r.sha256 || null
+        }));
+      }
+      if (item.content.url) {
+        const a = add('a', `原始外部链接（需联网）：${item.content.url}`, parent);
+        a.href = item.content.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      }
+    }
+  }
+
+  // ── Deliverable Process & Provenance Tab (Hidden until clicked!) ──
+  function renderDeliverableProcess(item, parent) {
+    const proc = item.process || {};
+    add('div', proc.note || item.attribution, parent, 'notice');
+
+    if (proc.runs?.length) {
+      const study = studyById.get(item.scope);
+      add('h3', '实验演进历史（切换历史运行对比）', parent);
+      const grid = add('div', null, parent, 'run-compare');
+      for (const rid of proc.runs) {
+        const r = (study?.runs || []).find(x => x.id === rid);
+        if (!r) continue;
+        const isCurrent = activeRuns.get(study.id) === r.id;
+        const box = add('div', null, grid, isCurrent ? 'run-box is-active' : 'run-box');
+        add('strong', `${r.label}${isCurrent ? '（当前展示）' : ''}`, box);
+        add('div', shortTime(r.completedAt), box, 'muted');
+        add('p', `N = ${r.parameters.n} · 求根 ${r.parameters.precisions.join('/')} 位 · ${r.parameters.evaluationDps} 位重评估 · ${r.rows.length} 行`, box, 'muted');
+        add('div', r.id, box, 'hash');
+        if (r.previousRunId) add('div', `前序运行：${r.previousRunId}`, box, 'hash');
+        const acts = add('div', null, box, 'actions');
+        if (!isCurrent) {
+          button(`切换到 ${r.label} 查看成果`, acts, () => {
+            selectRun(study.id, r.id, { tab: 'content' });
+          }, 'primary');
+        }
+        if (host.capabilities.openRun) {
+          const runBtn = button('跳转到 Notebook 运行单元格 ↗', acts, () => triggerHostAction(runBtn, box, 'openRun', {
+            studyId: study.id,
+            runId: r.id,
+            label: r.label
+          }));
+        }
+      }
+    }
+
+    if (proc.history?.length && !proc.runs?.length) {
+      add('h3', '历史执行与审计时间线', parent);
+      const ol = add('ol', null, parent, 'timeline');
+      for (const h of proc.history) {
+        const li = add('li', null, ol);
+        add('time', h.time || '时间未记录', li);
+        add('div', h.title || '历史记录', li).style.fontWeight = '600';
+      }
+    }
+
+    const evidenceEntries = [];
+    const seen = new Set();
+    const put = (rid, title) => { if (!rid || seen.has(rid)) return; seen.add(rid); evidenceEntries.push({ id: rid, title: title || resPath(rid) }); };
+    for (const rec of proc.records || []) put(rec.resourceId, rec.title);
+    for (const rid of proc.evidenceIds || []) put(rid);
+
+    if (evidenceEntries.length) {
+      add('h3', `过程文件、源码与数据核验（${evidenceEntries.length} 项）`, parent);
+      const activeId = evidenceEntries.some(e => e.id === selectedProcessRecordId) ? selectedProcessRecordId : evidenceEntries[0].id;
+      selectedProcessRecordId = activeId;
+
+      if (theaterMode) {
+        const split = add('div', null, parent, 'gallery-split');
+        const list = add('div', null, split, 'list-col');
+        for (const e of evidenceEntries) {
+          const b = button(e.title, list, () => { selectedProcessRecordId = e.id; renderFocusBody(); });
+          b.setAttribute('aria-pressed', String(e.id === activeId));
+        }
+        renderEvidenceDetail(activeId, item, add('div', null, split));
+      } else {
+        const nav = add('div', null, parent, 'compact-nav');
+        const sel = add('select', null, nav);
+        for (const e of evidenceEntries) option(e.title, e.id, sel);
+        sel.value = activeId;
+        sel.addEventListener('change', () => { selectedProcessRecordId = sel.value; renderFocusBody(); });
+        button('⤢', nav, () => { theaterMode = true; syncSurfaceLayout(); renderFocusBody(); }).title = '宽屏查看代码与日志';
+        renderEvidenceDetail(activeId, item, add('div', null, parent));
+      }
+    }
+
+    if (proc.limitations?.length) {
+      add('h3', '明确边界与局限', parent);
+      const ul = add('ul', null, parent);
+      for (const lim of proc.limitations) add('li', lim, ul);
+    }
+    if (proc.continuation) {
+      add('h3', '如何基于本交付物 Fork 续做', parent);
+      add('p', proc.continuation, parent);
+      if (host.capabilities.forkSession) {
+        const acts = add('div', null, parent, 'actions');
+        const forkBtn = button('在 Open-Science 中一键 Fork 续做 ↗', acts, () => triggerHostAction(forkBtn, parent, 'forkSession', {
+          itemId: item.id,
+          scope: item.scope,
+          runId: activeRuns.get(item.scope) || null,
+          continuation: proc.continuation
+        }), 'primary');
+      }
+    }
+
+    const deep = add('details', null, parent);
+    add('summary', `包级构建身份与全包覆盖核对（${data.coverage?.length ?? 0} 条记录）`, deep);
+    add('p', '以下为本展示页构建身份与全包支持文件映射（与科学实验运行分开记录）。', deep, 'muted');
+    add('pre', JSON.stringify({ ...data.buildIdentity, hostId: host.id, hostVersion: host.version }, null, 2), deep);
+    if (data.coverage?.length) {
+      const inv = add('div', null, deep, 'inventory');
+      const table = add('table', null, inv);
+      const trh = add('tr', null, add('thead', null, table));
+      ['路径 / 条目', '角色', '位置'].forEach(h => add('th', h, trh));
+      const tb = add('tbody', null, table);
+      for (const c of data.coverage) {
+        const tr = add('tr', null, tb);
+        add('td', c.storagePath || c.path || c.sourcePath || c.id, tr);
+        add('td', c.classification || c.type || 'mapping', tr);
+        add('td', c.destination || c.resourceId || '', tr);
+      }
+    }
+  }
+
+  function renderEvidenceDetail(activeId, item, viewer) {
+    const r = resourceMeta(activeId);
+    if (!r) return;
+    add('strong', r.storagePath || r.path || activeId, viewer);
+    add('p', `SHA-256 ${r.sha256 || '未记录'} · ${r.bytes ?? '?'} bytes · ${r.mimeType || '未知类型'}`, viewer, 'hash');
+    for (const o of r.origins || []) {
+      add('p', `${o.attribution || item.attribution} · ${o.externalStorage ? '' : 'Notebook data/'}${o.storagePath || o.path}`, viewer, 'muted');
+    }
+    if (host.capabilities.openFile) {
+      const acts = add('div', null, viewer, 'actions');
+      const openBtn = button('在 Open-Science 中打开原文件 ↗', acts, () => triggerHostAction(openBtn, viewer, 'openFile', {
+        resourceId: activeId,
+        storagePath: r.storagePath || r.path,
+        sha256: r.sha256 || null
+      }));
+    }
+    const isImage = /^image\//.test(r.mimeType || '');
+    const isTextLike = /^(text\/|application\/(json|javascript|xml))/.test(r.mimeType || '') || host.readTextSync(activeId) !== null;
+    if (isImage) {
+      const img = add('img', null, viewer);
+      img.alt = r.path || activeId; img.style.maxWidth = '100%';
+      applyImageResource(img, activeId);
+    } else if (r.role === 'embedded-media-gzip') {
+      add('pre', `离线 HTML 影像载荷（gzip 独立存储，点开放映幕后自动解压至 sandbox iframe 播放）。\n路径：${r.storagePath || r.path}\n原始大小：${r.bytes ?? '?'} bytes\nSHA-256：${r.sha256}`, viewer);
+    } else if (isTextLike) {
+      const pre = add('pre', '正在读取文件内容…', viewer);
+      applyTextResource(
+        activeId,
+        pre,
+        text => { pre.textContent = text; },
+        () => { pre.textContent = `包内支持附件：${r.storagePath || r.path}\n页面不会执行或原地编辑该附件。`; }
+      );
+    } else {
+      add('pre', `包内支持附件：${r.storagePath || r.path}\n页面不会执行或原地编辑该二进制附件。`, viewer);
+    }
+  }
+
+  function renderFocusBody() {
+    renderPassToken++;
+    mediaLoadToken++;
+    const body = $('drawerBody');
+    body.replaceChildren();
+    body.scrollTop = 0;
+    const item = itemById.get(activeItemId);
+    if (!item) return;
+
+    if (item.category === 'deliverable' && drawerTab === 'process') {
+      renderDeliverableProcess(item, body);
+      return;
+    }
+
+    if (item.category === 'reference') {
+      if (item.kind === 'course-video' || item.kind === 'html-video') renderMediaContent(item, body);
+      else renderReferenceContent(item, body);
+      return;
+    }
+
+    switch (item.content?.access) {
+      case 'study-chapters': renderStudyNarrativeContent(item, body); break;
+      case 'legacy-experiment': renderLegacyExperimentContent(item, body); break;
+      case 'precision-experiment': renderPrecisionExperimentContent(item, body); break;
+      case 'figure-gallery': renderGalleryContent(item, body); break;
+      case 'proof-and-documents': renderProofAndDocsContent(item, body); break;
+      case 'study-documents': renderProofAndDocsContent(item, body); break;
+      case 'native-film':
+      case 'embedded-html':
+      case 'package-ref':
+      case 'external-link': renderMediaContent(item, body); break;
+      default:
+        add('p', item.summary || item.attribution, body);
+    }
+  }
+
+  // ── Presentation Driver 2: Peer 2D Editorial Presentation ──
+  function renderEditorialPresentation() {
+    const delGrid = $('edDeliverablesGrid');
+    const refGrid = $('edReferencesGrid');
+    delGrid.replaceChildren();
+    refGrid.replaceChildren();
+    $('edDeliverablesSection').hidden = edFilter === 'reference';
+    $('edReferencesSection').hidden = edFilter === 'deliverable';
+
+    const makeCard = (item, parent) => {
+      const card = add('article', null, parent, 'res-card');
+      const top = add('div', null, card, 'res-card-top');
+      add('span', KIND_LABELS[item.kind] || item.kind, top, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
+      if (item.content?.access === 'external-link') add('span', '需联网', top, 'badge is-network');
+      else if (item.meta?.duration) add('span', item.meta.duration, top, 'badge is-media');
+      add('h3', item.title, card);
+      if (item.subtitle) add('p', item.subtitle, card, 'sub');
+      add('p', item.summary || item.attribution, card);
+      const foot = add('div', null, card, 'res-card-foot');
+      button(item.category === 'deliverable' ? '打开成果' : '查阅参考', foot, () => openItem(item.id, { tab: 'content', theater: true }), 'primary');
+      if (item.category === 'deliverable') {
+        button('过程与溯源', foot, () => openItem(item.id, { tab: 'process', theater: true }));
+      }
+    };
+
+    for (const d of catalog.deliverables) makeCard(d, delGrid);
+    for (const r of catalog.references) makeCard(r, refGrid);
+  }
+
+  document.querySelectorAll('[data-ed-filter]').forEach(b => b.addEventListener('click', () => {
+    edFilter = b.dataset.edFilter;
+    document.querySelectorAll('[data-ed-filter]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.edFilter === edFilter)));
+    renderEditorialPresentation();
+  }));
+
+  // ── Presentation Registry & Switcher ──
+  const registry = new Map();
+  window.PresentationRegistry = {
+    register(id, driverDef) { registry.set(id, driverDef); diagnostics.availablePresentations = [...registry.keys()]; },
+    activate: activatePresentation,
+    list: () => [...registry.keys()]
+  };
+
+  registry.set('classroom', {
+    id: 'classroom',
+    label: '3D 教室',
+    async activate() {
+      $('presentation-editorial').hidden = true;
+      $('presentation-classroom').hidden = false;
+      document.body.classList.add('mode-classroom');
+      diagnostics.readingMode = false;
+      if (!classroomDriver) {
+        if (!classroomPromise) {
+          classroomPromise = (async () => {
+            if (typeof window.createClassroomPresentation !== 'function') throw new Error('教室展示组件未提供');
+            classroomDriver = await window.createClassroomPresentation({
+              element: $('sceneStage'),
+              data,
+              hostBridge: host,
+              onOpenItem: id => openItem(id, { tab: 'content' }),
+              onOpenChapter: (studyId, chapterId) => {
+                const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === studyId);
+                if (nar) openItem(nar.id, { tab: 'content', chapterId });
+              },
+              onZeroPick: (studyId, idx) => { zeroIndices.set(studyId, idx); },
+              onHover: info => {
+                const pill = $('hoverPill');
+                if (!info) { pill.hidden = true; return; }
+                pill.hidden = false;
+                $('hoverTag').textContent = info.category === 'reference' ? '参考资源' : '交付物';
+                $('hoverTag').className = info.category === 'reference' ? 'tag is-ref' : 'tag';
+                $('hoverText').textContent = `${info.label} · ${info.hint}`;
+              },
+              onVistaChange: name => setActiveVistaButton(name),
+              onError: msg => {
+                diagnostics.errors.push(String(msg));
+                activatePresentation('editorial', { notice: '3D 教室渲染不可用；已自动切换至同源 2D 阅读视图。' });
+              }
+            });
+            diagnostics.scene = classroomDriver.diagnostics;
+            switchBoardDeck(boardStudyId, boardPage);
+          })();
+        }
+        await classroomPromise;
+      }
+      classroomDriver?.setVisible(true);
+      syncSurfaceLayout();
+      requestAnimationFrame(() => classroomDriver?.resize());
+    },
+    deactivate() {
+      classroomDriver?.setPanelOffset(0);
+      classroomDriver?.setVisible(false);
+      $('presentation-classroom').hidden = true;
+      document.body.classList.remove('mode-classroom', 'has-companion');
+    }
+  });
+
+  registry.set('editorial', {
+    id: 'editorial',
+    label: '阅读视图',
+    async activate(opts = {}) {
+      $('presentation-classroom').hidden = true;
+      $('presentation-editorial').hidden = false;
+      document.body.classList.remove('mode-classroom', 'has-companion');
+      diagnostics.readingMode = true;
+      if (opts.notice) {
+        $('editorialNotice').hidden = false;
+        $('editorialNoticeReason').textContent = opts.notice;
+      } else {
+        $('editorialNotice').hidden = true;
+      }
+      renderEditorialPresentation();
+    },
+    deactivate() {
+      $('presentation-editorial').hidden = true;
+    }
+  });
+
+  async function activatePresentation(id, opts = {}) {
+    const next = registry.get(id);
+    if (!next) return false;
+    if (activePresentation && activePresentation !== id) {
+      registry.get(activePresentation)?.deactivate?.();
+    }
+    activePresentation = id;
+    diagnostics.activePresentation = id;
+    try {
+      await next.activate(opts);
+    } catch (err) {
+      diagnostics.errors.push(String(err?.message ?? err));
+      if (id !== 'editorial') {
+        await activatePresentation('editorial', { notice: '无法载入 3D 教室；核心交付物、图集、证明阅读器与参考资源在 2D 视图中完整可用。' });
+      }
+    }
+    emitEvent('presentationchange', { presentation: activePresentation });
+    emitEvent('statechange', getPublicState());
+    return true;
+  }
+
+  $('switchToEditorial').addEventListener('click', () => { closeDrawers(false); activatePresentation('editorial'); });
+  $('switchToClassroom').addEventListener('click', () => { closeDrawers(false); activatePresentation('classroom'); });
+  $('retryClassroom').addEventListener('click', () => { closeDrawers(false); classroomPromise = null; activatePresentation('classroom'); });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (focusOpen || catalogOpen) { closeDrawers(true); return; }
+      if (activePresentation === 'classroom') classroomDriver?.home();
+      return;
+    }
+    if (focusOpen && theaterMode) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
+    if (activePresentation === 'classroom' && e.key >= '1' && e.key <= '6') {
+      const s = studyById.get(boardStudyId);
+      const ch = s?.chapters?.slice(boardPage * 6, boardPage * 6 + 6)?.[Number(e.key) - 1];
+      if (ch) {
+        classroomDriver?.focusBoard(ch.id);
+        const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === s.id);
+        if (nar) openItem(nar.id, { tab: 'content', chapterId: ch.id });
+      }
+    }
+  });
+
+  // ── Public Runtime Control API (window.PresentationApp) & Allowlisted Host postMessage Bridge ──
+  const VALID_VISTAS = new Set(['overview', 'labs', 'media', 'shelf']);
+
+  function getPublicState() {
+    return {
+      version: 1,
+      hostId: host.id,
+      capabilities: { ...host.capabilities },
+      activePresentation,
+      availablePresentations: [...registry.keys()],
+      catalogOpen,
+      focusOpen,
+      activeItemId,
+      drawerTab,
+      drawerMode: focusOpen ? (theaterMode ? 'theater' : 'companion') : (catalogOpen ? 'directory' : null),
+      boardStudyId,
+      boardPage,
+      activeChapterId,
+      activeVista,
+      activeRuns: Object.fromEntries(activeRuns),
+      deliverableCount: catalog.deliverables.length,
+      referenceCount: catalog.references.length
+    };
+  }
+
+  function listItems(filter = {}) {
+    const q = String(filter.query || '').trim().toLowerCase();
+    return allItems
+      .filter(item => {
+        if (filter.category && item.category !== filter.category) return false;
+        if (filter.kind && item.kind !== filter.kind) return false;
+        if (filter.scope && item.scope !== filter.scope) return false;
+        if (q) {
+          const hay = `${item.id} ${item.title} ${item.subtitle || ''} ${item.summary || ''} ${(item.meta?.tags || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .map(item => ({
+        id: item.id,
+        category: item.category,
+        kind: item.kind,
+        scope: item.scope,
+        title: item.title,
+        subtitle: item.subtitle || '',
+        summary: item.summary || '',
+        access: item.content?.access || null,
+        inlinePlayable: host.hasInlineMedia(item),
+        hasProcess: item.category === 'deliverable'
+      }));
+  }
+
+  function focusVista(name) {
+    if (!VALID_VISTAS.has(name)) return false;
+    activeVista = name;
+    setActiveVistaButton(name);
+    if (activePresentation === 'classroom') {
+      classroomDriver?.focusVista(name);
+    }
+    emitEvent('statechange', getPublicState());
+    return true;
+  }
+
+  function getDeepLink(overrides = {}) {
+    const params = new URLSearchParams();
+    const pres = overrides.presentation ?? activePresentation;
+    if (pres && pres !== 'classroom') params.set('presentation', pres);
+    const vista = overrides.vista ?? (pres === 'classroom' && activeVista !== 'overview' ? activeVista : null);
+    if (vista && VALID_VISTAS.has(vista)) params.set('vista', vista);
+    const bStudy = overrides.board ?? (boardStudyId !== data.studies[0]?.id ? boardStudyId : null);
+    if (bStudy) params.set('board', bStudy);
+    const bPage = overrides.boardPage ?? (boardPage > 0 ? boardPage : null);
+    if (bPage) params.set('boardPage', String(bPage));
+    const itemId = overrides.item !== undefined ? overrides.item : activeItemId;
+    if (itemId) {
+      params.set('item', itemId);
+      const tab = overrides.tab ?? drawerTab;
+      if (tab && tab !== 'content') params.set('tab', tab);
+      const mode = overrides.mode ?? (focusOpen ? (theaterMode ? 'theater' : 'companion') : null);
+      if (mode) params.set('mode', mode);
+      const item = itemById.get(itemId);
+      const ch = overrides.chapter ?? (item?.kind === 'study-narrative' ? activeChapterId : null);
+      if (ch) params.set('chapter', ch);
+    } else if (overrides.directory || catalogOpen) {
+      params.set('directory', '1');
+    }
+    const qs = params.toString();
+    const base = `${location.origin && location.origin !== 'null' ? location.origin : ''}${location.pathname || ''}`;
+    return qs ? `${base}?${qs}` : (base || '?');
+  }
+
+  const PresentationApp = Object.freeze({
+    version: 1,
+    hostId: host.id,
+    capabilities: Object.freeze({ ...host.capabilities }),
+    getState: getPublicState,
+    listItems,
+    openItem: (id, opts = {}) => openItem(id, { focusScene: true, ...opts }),
+    closePanel: (opts = {}) => { closeDrawers(Boolean(opts.easeCameraHome)); return true; },
+    openDirectory: (opts = {}) => { openCatalogDrawer(opts); return true; },
+    setPresentation: async (id, opts = {}) => {
+      if (!registry.has(id)) return null;
+      await activatePresentation(id, opts);
+      return getPublicState();
+    },
+    focusVista,
+    setBoardDeck: (studyId, page = 0) => switchBoardDeck(studyId, page),
+    selectRun: (studyId, runId, opts = {}) => selectRun(studyId, runId, opts),
+    getDeepLink,
+    invokeHostAction: (type, payload = {}) => host.invokeAction(type, payload),
+    on: onEvent,
+    off: offEvent
+  });
+  window.PresentationApp = PresentationApp;
+
+  const POST_MESSAGE_ACTIONS = {
+    ping: () => ({ version: 1, hostId: host.id, capabilities: { ...host.capabilities } }),
+    getState: () => getPublicState(),
+    listItems: payload => listItems(payload || {}),
+    openItem: payload => PresentationApp.openItem(payload?.itemId ?? payload?.id, payload || {}),
+    closePanel: payload => PresentationApp.closePanel(payload || {}),
+    openDirectory: payload => PresentationApp.openDirectory(payload || {}),
+    setPresentation: payload => PresentationApp.setPresentation(payload?.id ?? payload?.presentation, payload || {}),
+    focusVista: payload => PresentationApp.focusVista(payload?.vista ?? payload?.name),
+    setBoardDeck: payload => PresentationApp.setBoardDeck(payload?.studyId ?? payload?.board, payload?.page ?? 0),
+    selectRun: payload => PresentationApp.selectRun(payload?.studyId, payload?.runId, payload || {}),
+    getDeepLink: payload => PresentationApp.getDeepLink(payload || {})
+  };
+
+  window.addEventListener('message', async e => {
+    if (e.source === $('proofFrame')?.contentWindow && e.data === 'proof-reader:home') {
+      closeDrawers(true);
+      return;
+    }
+    const msg = e.data;
+    if (!msg || typeof msg !== 'object' || msg.namespace !== 'open-science-presentation') return;
+    if (typeof msg.action !== 'string' || 'ok' in msg || 'event' in msg) return;
+    // Security boundary: only accept control commands from parent/opener/self, never sandboxed child iframes!
+    const trustedSource = e.source === window.parent || e.source === window.opener || e.source === window;
+    if (!trustedSource) return;
+    const replyTarget = e.source;
+    const replyOrigin = e.origin && e.origin !== 'null' ? e.origin : '*';
+    const reply = body => {
+      try {
+        replyTarget?.postMessage({ namespace: 'open-science-presentation', version: 1, requestId: msg.requestId ?? null, action: msg.action, ...body }, replyOrigin);
+      } catch {
+        // Ignore postMessage target errors
+      }
+    };
+    if (msg.version !== undefined && msg.version !== 1) {
+      reply({ ok: false, error: `Unsupported protocol version: ${msg.version}` });
+      return;
+    }
+    const handler = Object.prototype.hasOwnProperty.call(POST_MESSAGE_ACTIONS, msg.action) ? POST_MESSAGE_ACTIONS[msg.action] : null;
+    if (!handler) {
+      reply({ ok: false, error: `Unsupported action: ${String(msg.action)}` });
+      return;
+    }
+    try {
+      const result = await handler(msg.payload);
+      reply({ ok: true, result });
+    } catch (err) {
+      reply({ ok: false, error: String(err?.message ?? err) });
+    }
+  });
+
+  // ── URL Deep-Link Boot Sequence ──
+  function parseDeepLink(search) {
+    const params = new URLSearchParams(search);
+    const viewParam = params.get('view');
+    const presParam = params.get('presentation');
+    let presentation = 'classroom';
+    let notice = '';
+    if (viewParam === '2d' || presParam === 'editorial') {
+      presentation = 'editorial';
+      if (viewParam === '2d') notice = '通过 ?view=2d 打开：同源 2D 阅读视图，无需 WebGL，离线完整可用。';
+    } else if (presParam && registry.has(presParam)) {
+      presentation = presParam;
+    }
+    const vistaParam = params.get('vista');
+    const vista = vistaParam && VALID_VISTAS.has(vistaParam) ? vistaParam : null;
+    const board = params.get('board');
+    const boardPageParam = Number(params.get('boardPage') || 0);
+    const run = params.get('run');
+    const item = params.get('item');
+    const tab = params.get('tab') === 'process' ? 'process' : 'content';
+    const modeParam = params.get('mode');
+    const mode = modeParam === 'companion' || modeParam === 'theater' ? modeParam : undefined;
+    const chapter = params.get('chapter') || undefined;
+    const directory = params.get('directory') === '1' || params.get('directory') === 'true';
+    return { presentation, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory };
+  }
+
+  async function boot() {
+    const link = parseDeepLink(location.search);
+    if (link.run) {
+      const [explicitStudy, explicitRun] = link.run.includes(':') ? link.run.split(':') : [null, link.run];
+      if (explicitStudy && explicitRun) {
+        selectRun(explicitStudy, explicitRun);
+      } else {
+        for (const s of data.studies) {
+          if ((s.runs || []).some(r => r.id === link.run || r.label?.toLowerCase() === link.run.toLowerCase())) {
+            selectRun(s.id, link.run);
+            break;
+          }
+        }
+      }
+    }
+    if (link.board && studyById.has(link.board)) {
+      boardStudyId = link.board;
+      boardPage = link.boardPage;
+    }
+    renderBoardControls();
+
+    await activatePresentation(link.presentation, link.notice ? { notice: link.notice } : {});
+
+    if (link.presentation === 'classroom' && link.vista) {
+      focusVista(link.vista);
+    }
+    if (link.item && itemById.has(link.item)) {
+      openItem(link.item, {
+        tab: link.tab,
+        mode: link.mode,
+        chapterId: link.chapter,
+        focusScene: link.presentation === 'classroom' && !link.vista
+      });
+    } else if (link.directory) {
+      openCatalogDrawer();
+    }
+
+    if (window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ namespace: 'open-science-presentation', version: 1, event: 'ready', state: getPublicState() }, '*');
+      } catch {
+        // Ignore cross-origin postMessage restrictions
+      }
+    }
+  }
+
+  boot();
 })();

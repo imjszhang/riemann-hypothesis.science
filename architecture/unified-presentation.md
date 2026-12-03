@@ -132,3 +132,21 @@ Session 内源码实际放在 `presentation/implementation/`，数值输入继�
 场景是展示入口的主体。研究专题自动生成场景标牌及对应的键盘导航；图表、来源、历史与全文共享既有内容组件，不复制正文。3D 场景与阅读模式共享专题、实验及章节状态。未来场景可替换，研究内容索引与来源关系保持独立；教室不是原生 `.science` 格式要求。
 
 本轮只改展示与导航。原研究和 N20/N40 字节、声明归因及旧原生影片保留；影片仍绑定原会话快照，不宣称由新场景重新生成。本轮导出与导入结果单独记录，不回填旧验收。
+
+## 三层解耦与共处一室演进（待新一轮原生交付验收）
+
+为满足“教室只是 presentation 形态之一、全项目交付物与参考资源共处一室、前台呈现资源而过程内容在交付物内部按需钻取、未来可声明式扩展文献/知识库/HTML 视频”的架构目标，展示层进一步拆分为严格解耦的三层：
+
+1. **层 1 · 语义资源模型（`presentation/adapters/catalog-resources.mjs`）**：由 `catalog.json` 与研究适配器共同编译为与具体展示形态完全无关的 `data.catalog`（`deliverables[]` + `references[]`），构建校验强制禁止 `zone`、`slot`、`camera`、`coords` 等展示字段进入语义层。
+   - **交付物（`deliverable`）**：区分为 `content`（面向读者的交付物本体）与 `process`（仅绑定该交付物的源码、原始数据、审计日志、历史演进如 `N20 → N40`、SHA-256、边界说明及 Fork 续做，加上深层包级覆盖核查）。
+   - **参考资源（`reference`）**：支持声明式接入文献（`literature`）、知识库（`knowledge`）、课程视频（`course-video`）、离线自包含 HTML 视频（`html-video`，受控 `sandbox` 播放）与归档来源快照（`source-snapshot`），独立归因且明确标注离线/需联网属性。
+2. **层 2 · 通用展示内核与查看器（`presentation/unified/app.js`）**：提供 `PresentationRegistry` 驱动接口、统一全项目资源目录、统一双层聚焦抽屉（「成果本体」↔「过程与溯源」）与按语义分发的查看器。
+3. **层 3 · 可替换 Presentation 驱动**：
+   - **`classroom`（`presentation/unified/scene.js`，默认形态）**：100% 全屏沉浸教室，自行将语义资源映射到真实建筑空间（北墙 6 块推拉黑板、左前原研究 100 零点尺、前左 OpenAI N40 精度仪台、中央 ζ 曲面与全项目图集、右前讲台报告与五条声明阅读器、东墙放映幕、东墙动态文献与知识书架），全项目资源共处一室。
+   - **`editorial`（内置同源 2D 出版阅读形态）**：通过同一套驱动接口消费同一份 `data.catalog`，在 `?view=2d`、无 WebGL 或主动切换时提供零 3D 依赖的完整阅读体验。
+4. **宿主边界与对外控制接口（面向未来 Open-Science 内置主界面）**：
+   - **`HostBridge`（`presentation/unified/host-bridge.js`）**：默认提供 `StandaloneHostBridge` 离线实现，并支持通过 `window.__OPEN_SCIENCE_HOST__` 注入宿主实现（按需读取单副本包内文本/二进制/图片/影片，并按 `capabilities` 渐进启用 `openFilm`、`openFile`、`openRun`、`forkSession` 等原生动作）。
+   - **`window.PresentationApp` + 深链 + 受控 `postMessage`**：暴露 `getState`、`listItems`、`openItem`、`closePanel`、`openDirectory`、`setPresentation`、`focusVista`、`setBoardDeck`、`selectRun`、`getDeepLink` 与事件订阅；支持 `?presentation=` / `?view=2d` / `?vista=` / `?board=` / `?run=` / `?item=&tab=&mode=` 深链直达；`postMessage`（`namespace: 'open-science-presentation'`）仅接受父窗口/打开者/自身消息，拒绝沙盒内子 iframe 调用。
+   - 向上游提出的宿主内置架构提案与实测体积分析见 [presentation-host-rfc.md](../upstream/contributions/presentation-host-rfc.md)。
+
+本节架构改造当前已完成源码实现、单元测试与本地预览构建；尚未执行新一轮 Open-Science 1.4.0 原生打包与再导入验收，不回填此前 v5 验收记录。
