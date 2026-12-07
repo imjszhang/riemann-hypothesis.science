@@ -25,6 +25,7 @@
     element,
     data,
     hostBridge = null,
+    initialBoardDeck = null,
     onOpenItem = () => {},
     onOpenChapter = () => {},
     onZeroPick = () => {},
@@ -171,6 +172,13 @@
       onVistaChange(name);
     }
 
+    function focusEastWall() {
+      keys.clear();
+      overviewActive = false;
+      fly([0.95, 2.38, 3.12], [7.42, 2.12, 3.10], 54);
+      onVistaChange('');
+    }
+
     function home() { focusVista('overview'); }
 
     function applyViewOffset() {
@@ -228,7 +236,7 @@
 
     function drawChalkDiagram(ctx, chapter, index, study, run) {
       const x0 = 835, y0 = 96, w = 545, h = 326;
-      const key = String(chapter.id || '').split(':').at(-1);
+      const key = chapter.diagram || String(chapter.id || '').split(':').at(-1);
       ctx.save();
       ctx.strokeStyle = 'rgba(232,226,204,0.22)';
       ctx.fillStyle = 'rgba(13,34,27,0.34)';
@@ -236,7 +244,168 @@
       ctx.fillRect(x0, y0, w, h);
       ctx.strokeRect(x0, y0, w, h);
 
-      if (key === 'question') {
+      if (key === 'intro-primes') {
+        const px = x0 + 48, py = y0 + 36, pw = w - 92, ph = h - 118;
+        ctx.strokeStyle = 'rgba(215,224,207,0.5)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
+        // Smooth curve Li(x)
+        ctx.strokeStyle = 'rgba(229,184,109,0.75)'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const u = i / 40;
+          const x = px + u * pw;
+          const y = py + ph - Math.pow(u, 0.72) * (ph - 18) - 4;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        // Prime staircase π(x)
+        ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 3;
+        const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31];
+        ctx.beginPath();
+        let prevX = px, prevY = py + ph;
+        ctx.moveTo(prevX, prevY);
+        primes.forEach((p, idx) => {
+          const nx = px + (p / 33) * pw;
+          const ny = py + ph - ((idx + 1) / primes.length) * (ph - 18) - 2;
+          ctx.lineTo(nx, prevY);
+          ctx.lineTo(nx, ny);
+          prevX = nx; prevY = ny;
+        });
+        ctx.lineTo(px + pw, prevY);
+        ctx.stroke();
+        // Zero frequency wave underneath
+        const wy = y0 + h - 40;
+        ctx.strokeStyle = 'rgba(138,209,187,0.68)'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i <= 90; i++) {
+          const u = i / 90;
+          const x = px + u * pw;
+          const y = wy + Math.sin(u * 19) * 11 * Math.cos(u * 5);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px sans-serif';
+        ctx.fillText('素数阶梯 π(x)', px + 14, py + 28);
+        ctx.fillStyle = '#e5b86d'; ctx.font = '18px sans-serif';
+        ctx.fillText('光滑主趋势 Li(x)', px + 14, py + 54);
+        ctx.fillStyle = '#9dd8c4'; ctx.font = '18px sans-serif';
+        ctx.fillText('零点频率波叠加 → 阶梯起伏', px + 88, y0 + h - 12);
+      } else if (key === 'intro-strip') {
+        const px = x0 + 52, py = y0 + 44, pw = w - 104, ph = h - 118;
+        const sx = v => px + v * pw;
+        ctx.fillStyle = 'rgba(229,184,109,0.24)';
+        ctx.fillRect(sx(7 / 8), py, sx(1) - sx(7 / 8), ph);
+        ctx.strokeStyle = 'rgba(229,184,109,0.45)'; ctx.lineWidth = 1.5;
+        for (let d = 0; d < ph + 70; d += 22) {
+          ctx.beginPath();
+          ctx.moveTo(sx(7 / 8), py + Math.min(ph, d));
+          ctx.lineTo(sx(1), py + Math.max(0, d - 65));
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#d7e0cf'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(px, py, pw, ph);
+        ctx.strokeStyle = '#8ad1bb'; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(sx(0.5), py); ctx.lineTo(sx(0.5), py + ph); ctx.stroke();
+        ctx.strokeStyle = '#e5b86d'; ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(sx(7 / 8), py); ctx.lineTo(sx(7 / 8), py + ph); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#f2ebd4';
+        for (let k = 0; k < 6; k++) {
+          ctx.beginPath(); ctx.arc(sx(0.5), py + 28 + k * 30, 5.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px Georgia, serif';
+        ctx.fillText('0', sx(0) - 6, py + ph + 30);
+        ctx.fillStyle = '#8ad1bb'; ctx.fillText('1/2 · RH', sx(0.5) - 42, py + ph + 30);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText('7/8', sx(7 / 8) - 18, py + ph + 30);
+        ctx.fillStyle = '#f2ebd4'; ctx.fillText('1', sx(1) - 6, py + ph + 30);
+        ctx.fillStyle = '#8ad1bb'; ctx.font = '18px sans-serif';
+        ctx.fillText('完整 RH 猜想线', sx(0.11), py + 34);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText('OpenAI 无零区', sx(0.56), py + 34);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = '17px sans-serif';
+        ctx.fillText('只推进半宽 1/4，≠ 87.5%', sx(0.45), py + 62);
+      } else if (key === 'intro-honesty') {
+        const cy = y0 + h / 2;
+        ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(x0 + 28, cy - 86, 200, 172);
+        ctx.strokeStyle = '#e5b86d';
+        ctx.strokeRect(x0 + w - 228, cy - 86, 200, 172);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px sans-serif';
+        ctx.fillText('有限数值实验', x0 + 48, cy - 42);
+        ctx.font = '18px sans-serif'; ctx.fillStyle = '#c9dac8';
+        ctx.fillText('N = 40 / 100 零点', x0 + 48, cy + 0);
+        ctx.fillText('看懂直觉与残差', x0 + 48, cy + 32);
+        ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 58px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⇏', x0 + w / 2, cy + 16);
+        ctx.font = '18px sans-serif'; ctx.fillText('不等于证明', x0 + w / 2, cy + 52);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px sans-serif';
+        ctx.fillText('全平面定理', x0 + w - 208, cy - 42);
+        ctx.font = '18px sans-serif'; ctx.fillStyle = '#e5b86d';
+        ctx.fillText('无穷多个零点 ∀ρ', x0 + w - 208, cy + 0);
+        ctx.fillText('本地 Lean 未运行', x0 + w - 208, cy + 32);
+      } else if (key === 'intro-route-labs') {
+        const px = x0 + 40, py = y0 + 44, pw = w - 80;
+        ctx.strokeStyle = '#c9dac8'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(px, py, pw, 92);
+        ctx.fillStyle = '#e5b86d';
+        for (let i = 0; i < 14; i++) {
+          const tx = px + 26 + i * ((pw - 52) / 13);
+          ctx.fillRect(tx - 2, py + 22, 4, 46);
+        }
+        ctx.fillStyle = '#b65430';
+        ctx.beginPath(); ctx.arc(px + 26 + 5 * ((pw - 52) / 13), py + 20, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 19px sans-serif';
+        ctx.fillText('OpenAI N40 仪台 · 原研究 100 零点尺 · ζ(s) 曲面', px + 4, py + 132);
+        ctx.fillStyle = '#8ad1bb'; ctx.font = '19px sans-serif';
+        ctx.fillText('↙ 点击此板：飞往左侧实验台拖动零点滑块', px + 4, py + 186);
+      } else if (key === 'intro-route-east') {
+        // Cinema play icon + 3-tier bookshelf sketch
+        const cx = x0 + 132, cy = y0 + 124;
+        ctx.strokeStyle = '#e5b86d'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(cx, cy, 52, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(229,184,109,0.18)'; ctx.fill();
+        ctx.fillStyle = '#f2ebd4';
+        ctx.beginPath(); ctx.moveTo(cx - 15, cy - 24); ctx.lineTo(cx - 15, cy + 24); ctx.lineTo(cx + 26, cy); ctx.closePath(); ctx.fill();
+        ctx.font = '17px sans-serif'; ctx.fillStyle = '#c9dac8';
+        ctx.fillText('放映幕自动循环播放', cx - 76, cy + 82);
+        const bx = x0 + 278, by = y0 + 36;
+        ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(bx, by, 224, 144);
+        for (let r = 0; r < 3; r++) {
+          const sy = by + 48 * (r + 1);
+          if (r < 2) {
+            ctx.beginPath(); ctx.moveTo(bx, sy); ctx.lineTo(bx + 224, sy); ctx.stroke();
+          }
+          for (let b = 0; b < 6; b++) {
+            ctx.fillStyle = ['#d4844a', '#8ad1bb', '#e5b86d'][r];
+            ctx.fillRect(bx + 18 + b * 32, sy - 32, 18, 28);
+          }
+        }
+        ctx.fillStyle = '#f2ebd4'; ctx.font = '17px sans-serif';
+        ctx.fillText('零基础 / 进阶 / 前沿书架', bx + 14, by + 170);
+        ctx.fillStyle = '#8ad1bb'; ctx.font = 'bold 19px sans-serif';
+        ctx.fillText('点击转向东墙放映幕与书架 →', x0 + 136, y0 + h - 18);
+      } else if (key === 'intro-route-archive') {
+        const steps = [
+          ['1. 看懂概念', '入门导览 · 书课选读'],
+          ['2. 核对严谨档案', '底部切「原研究」或「OpenAI 7/8」'],
+          ['3. Fork 亲手续做', 'Open-Science 内改参数复算']
+        ];
+        steps.forEach(([t, sub], i) => {
+          const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
+          ctx.strokeStyle = i === 2 ? '#e5b86d' : '#8ad1bb'; ctx.lineWidth = 2.5;
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px sans-serif';
+          ctx.fillText(t, bx + 20, by + 32);
+          ctx.fillStyle = '#c5d6c5'; ctx.font = '18px sans-serif';
+          ctx.fillText(sub, bx + 20, by + 58);
+          if (i < 2) {
+            ctx.strokeStyle = '#d7e0cf';
+            ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + bh + 4); ctx.lineTo(bx + bw / 2, by + bh + 22); ctx.stroke();
+          }
+        });
+      } else if (key === 'question') {
         const px = x0 + 55, py = y0 + 36, pw = w - 105, ph = h - 92;
         const sx = v => px + v * pw;
         ctx.fillStyle = 'rgba(223,186,120,0.22)';
@@ -394,7 +563,7 @@
       ctx.fillStyle = '#d3dfd0'; ctx.font = '25px -apple-system, BlinkMacSystemFont, sans-serif';
       wrap(ctx, chapter.body, 56, 168 + titleLines * 58, 740, 38, 4);
       ctx.fillStyle = '#dfba78'; ctx.font = '21px ui-monospace, SFMono-Regular, monospace';
-      const foot = run ? `RUN ${run.label ?? run.id} · N=${run.parameters?.n ?? '—'} · 30/60 → 80 dps` : `${study.title} · Source reading`;
+      const foot = chapter.footer || (run ? `RUN ${run.label ?? run.id} · N=${run.parameters?.n ?? '—'} · 30/60 → 80 dps` : `${study.title} · Source reading`);
       ctx.fillText(foot.slice(0, 68), 56, 452);
       drawChalkDiagram(ctx, chapter, index, study, run);
       const texture = new THREE.CanvasTexture(canvas);
@@ -548,7 +717,7 @@
         groupKind: 'media',
         category: primary?.category || 'deliverable',
         label: primary ? `东墙放映幕 · ${primary.title}` : '东墙放映幕（待挂载视频资源）',
-        hint: count > 1 ? `共 ${count} 部影片/视频 · 点击打开放映架` : '点击打开研究讲解短片'
+        hint: count > 1 ? `点击立即自动循环放映（共 ${count} 部影片/视频可切换）` : '点击立即自动循环放映研究讲解短片'
       };
 
       const frameMat = new THREE.MeshStandardMaterial({ color: 0x523c26, roughness: 0.72 });
@@ -803,15 +972,16 @@
       fly([0.75, 2.15, 3.25], [0, 1.42, 1.47], 50);
     }
 
-    function replayBoard(id = diagnostics.chapterId) {
+    function replayBoard(id = diagnostics.chapterId, durationMs = 2500) {
       const i = boardChapters.findIndex(c => c.id === id);
       if (i < 0) return;
       clearChalk();
+      const duration = Math.max(400, Number(durationMs) || 2500);
       const p = boards[i].getWorldPosition(vec(0, 0, 0));
-      chalk = new THREE.Mesh(new THREE.PlaneGeometry(4.08, 1.397), new THREE.MeshBasicMaterial({ color: 0x1a392f }));
+      chalk = new THREE.Mesh(new THREE.PlaneGeometry(4.08, 1.397), new THREE.MeshBasicMaterial({ color: 0x15372d }));
       chalk.position.copy(p);
       chalk.position.z += 0.006;
-      chalk.userData = { left: p.x - 2.04, end: performance.now() + 2500 };
+      chalk.userData = { left: p.x - 2.04, duration, end: performance.now() + duration };
       world.add(chalk);
     }
 
@@ -830,9 +1000,9 @@
         const ch = boardChapters[idx];
         return ch ? {
           key: 'board:' + ch.id,
-          category: 'deliverable',
+          category: ch.category || 'deliverable',
           label: `黑板 ${String(idx + 1).padStart(2, '0')} · ${ch.title}`,
-          hint: '点击拉近并打开章节'
+          hint: ch.hoverHint || '点击拉近并打开章节'
         } : null;
       }
       if (obj.userData.itemId) {
@@ -951,7 +1121,7 @@
         );
       }
       if (chalk) {
-        const k = Math.max(0, (chalk.userData.end - time) / 2500);
+        const k = Math.max(0, (chalk.userData.end - time) / (chalk.userData.duration || 2500));
         chalk.scale.x = k;
         chalk.position.x = chalk.userData.left + 4.08 - 2.04 * k;
         if (!k) clearChalk();
@@ -1086,10 +1256,10 @@
       buildMediaScreen();
       buildReferenceShelf();
 
-      // Default boards to first study
-      const firstStudy = data.studies[0];
-      const firstRun = (firstStudy.runs || []).find(r => r.id === firstStudy.defaultRunId) || (firstStudy.runs || []).at(-1) || null;
-      setBoardDeck(firstStudy, firstRun, firstStudy.chapters.slice(0, 6));
+      // Default boards (use initialBoardDeck when supplied to avoid redundant initial texture draws)
+      const initDeck = initialBoardDeck || data.studies[0];
+      const initRun = initDeck.kind === 'intro' ? null : ((initDeck.runs || []).find(r => r.id === initDeck.defaultRunId) || (initDeck.runs || []).at(-1) || null);
+      setBoardDeck(initDeck, initRun, initDeck.chapters.slice(0, 6));
 
       fitOverview(true);
 
@@ -1155,6 +1325,7 @@
         focusBoard,
         focusItem,
         focusVista,
+        focusEastWall,
         selectZero,
         rotateSurface,
         replayBoard,

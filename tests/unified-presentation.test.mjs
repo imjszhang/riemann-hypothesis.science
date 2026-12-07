@@ -213,9 +213,90 @@ test('semantic catalog accepts guide and book kinds with level tiers and rejects
  assert(sourcePaths.includes('research/guides/interactive-research-guide.md'));
  assert(sourcePaths.includes('research/starters/explore_prime_waves.py'));
  assert(sourcePaths.includes('research/starters/explore_critical_strip_map.py'));
- await assert.rejects(compileResourceCatalog({
-  studies:d.studies,
-  declaredResources:[{id:'bad:level',category:'reference',kind:'book',scope:'global',title:'Bad level',attribution:'Test',access:'external-link',url:'https://example.org/book',meta:{level:'phd-only'}}],
-  projectRoot:root,store:createResources(),inputs:[],coverage:[]
- }),/Unknown resource level/);
+  await assert.rejects(compileResourceCatalog({
+   studies:d.studies,
+   declaredResources:[{id:'bad:level',category:'reference',kind:'book',scope:'global',title:'Bad level',attribution:'Test',access:'external-link',url:'https://example.org/book',meta:{level:'phd-only'}}],
+   projectRoot:root,store:createResources(),inputs:[],coverage:[]
+  }),/Unknown resource level/);
+});
+
+test('unified presentation scripts stay inline-safe and media auto-loop hook enforces loop and muted fallback',async()=>{
+  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+  for(const rel of ['presentation/unified/app.js','presentation/unified/scene.js','presentation/unified/host-bridge.js']){
+    const text=await readFile(join(root,rel),'utf8');
+    assert(!/<\/script>/i.test(text),`Inline template script must not contain literal </script>: ${rel}`);
+  }
+  const appText=await readFile(join(root,'presentation/unified/app.js'),'utf8');
+  const hookStart=appText.indexOf('const MEDIA_AUTOLOOP_HOOK = [');
+  const fnEnd=appText.indexOf('function renderMediaContent',hookStart);
+  assert(hookStart>0&&fnEnd>hookStart,'MEDIA_AUTOLOOP_HOOK and enhanceMediaHtmlForAutoLoop must exist');
+  const snippet=appText.slice(hookStart,fnEnd)+'\nwindow.enhanceMediaHtmlForAutoLoop = enhanceMediaHtmlForAutoLoop;';
+  const harness={window:{},globalThis:{}};
+  harness.window=harness;
+  runInNewContext(snippet,harness,{filename:'auto-loop-helper.js'});
+  const rawFilm='<!doctype html><meta http-equiv="Content-Security-Policy" content="script-src \'unsafe-inline\'"><div id="controls"></div><script>window.DATA={};<\/script>';
+  const enhanced=harness.enhanceMediaHtmlForAutoLoop(rawFilm);
+  const firstScriptIdx=enhanced.indexOf('<script>');
+  const origScriptIdx=enhanced.indexOf('<script>window.DATA=');
+  assert(firstScriptIdx>0&&firstScriptIdx<origScriptIdx,'Auto-loop hook must be injected before the player script');
+
+  const hookCode=enhanced.slice(firstScriptIdx+8,enhanced.indexOf('</script>',firstScriptIdx));
+  const playCalls=[];
+  const createdButtons=[];
+  const controlsChildren=[];
+  const playBtn={
+    textContent:'Play',
+    _clickListeners:[],
+    onclick:null,
+    addEventListener(t,fn){if(t==='click')this._clickListeners.push(fn);},
+    click(){
+      for(const fn of this._clickListeners)fn();
+      if(this.onclick)this.onclick();
+    }
+  };
+  controlsChildren.push(playBtn);
+  const controlsEl={
+    querySelectorAll:sel=>sel==='button'?controlsChildren:[],
+    appendChild:el=>{createdButtons.push(el);controlsChildren.push(el);}
+  };
+  class FakeAudio{
+    constructor(src){this.src=src;this.loop=false;this.autoplay=false;this.muted=false;this.paused=true;this.currentTime=0;}
+    addEventListener(){}
+    play(){
+      playCalls.push({muted:this.muted,loop:this.loop});
+      if(!this.muted){
+        const err=new Error('play() failed because the user did not interact');
+        err.name='NotAllowedError';
+        return Promise.reject(err);
+      }
+      this.paused=false;
+      return Promise.resolve();
+    }
+  }
+  const listeners={};
+  const vmCtx={
+    Audio:FakeAudio,
+    Promise,
+    queueMicrotask,
+    __ready:Promise.resolve(),
+    document:{
+      readyState:'complete',
+      querySelectorAll:()=>[],
+      getElementById:id=>id==='controls'?controlsEl:null,
+      createElement:()=>({style:{},dataset:{},addEventListener(){},remove(){}}),
+      addEventListener:(t,fn)=>{listeners[t]=fn;}
+    }
+  };
+  vmCtx.window=vmCtx;
+  runInNewContext(hookCode,vmCtx,{filename:'hook-runtime.js'});
+  const audio=new vmCtx.Audio('mix.wav');
+  playBtn.onclick=()=>{playBtn.textContent='Pause';void audio.play();};
+  await new Promise(r=>setTimeout(r,20));
+  assert.equal(audio.loop,true);
+  assert.equal(playCalls.length,2);
+  assert.equal(playCalls[0].muted,false);
+  assert.equal(playCalls[1].muted,true);
+  assert.equal(audio.paused,false);
+  assert.equal(playBtn.textContent,'Pause');
+  assert.equal(createdButtons.length,1);
 });

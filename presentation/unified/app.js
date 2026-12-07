@@ -189,12 +189,102 @@
     'continue': '在 Open-Science 中 Fork 续做'
   };
   const chapterSub = c => CHAPTER_SUBTITLES[String(c?.id || '').split(':').at(-1)] || '';
-  const shortDeckName = s => s.kind === 'legacy' ? '原研究 · RH 2026' : s.kind === 'zero-precision' ? 'OpenAI · 7/8' : s.title;
+  const shortDeckName = s => s.kind === 'intro' ? '入门导览' : s.kind === 'legacy' ? '原研究 · RH 2026' : s.kind === 'zero-precision' ? 'OpenAI · 7/8' : s.title;
 
   if (!Array.isArray(data.studies) || !data.studies.length) {
     add('div', '展示内容没有研究专题。', document.body, 'fatal');
     return;
   }
+
+  const pickFirstItemId = (...ids) => ids.find(id => id && itemById.has(id)) || allItems[0]?.id || null;
+  function buildIntroBoardDeck() {
+    const hasBeginnerGuide = itemById.has('guide:beginner-start');
+    const hasPrecisionStudy = data.studies.some(s => s.kind === 'zero-precision');
+    if (!hasBeginnerGuide && !hasPrecisionStudy) return null;
+    return {
+      id: 'intro',
+      kind: 'intro',
+      title: '入门导览',
+      chapters: [
+        {
+          id: 'intro:primes',
+          category: 'guide',
+          diagram: 'intro-primes',
+          eyebrow: '3 分钟看懂起点',
+          title: '素数像台阶，零点像乐谱频率',
+          body: '素数 2, 3, 5, 7, 11… 看似随机跳出，远处看却紧贴光滑曲线。黎曼发现 ζ(s) 的零点就像藏在素数背后的声波频率，决定波动有多规律。',
+          footer: '点击此板：阅读《零基础入门与学习地图》 · 按 1–6 可切板',
+          hoverHint: '点击打开《零基础入门与学习地图》（无需高数基础）',
+          targetAction: 'board',
+          targetItemId: pickFirstItemId('guide:beginner-start', `deliverable:narrative:${data.studies[0].id}`)
+        },
+        {
+          id: 'intro:strip',
+          category: 'guide',
+          diagram: 'intro-strip',
+          eyebrow: '一眼分清核心边界',
+          title: '1/2 完整猜想 vs 7/8 无零区',
+          body: '非平凡零点全在 0 到 1 的临界带内。完整 RH 认为它们全在正中线 1/2；OpenAI 主稿则声明 7/8 往右无零点——并非证明了 87.5%。',
+          footer: '点击此板：查看 7/8 边界与数值实验导读',
+          hoverHint: '点击查看《7/8 无零半平面与临界线零点实验导读》',
+          targetAction: 'board',
+          targetItemId: pickFirstItemId('kb:source-guide', 'deliverable:narrative:openai-7-8', 'guide:beginner-start')
+        },
+        {
+          id: 'intro:honesty',
+          category: 'guide',
+          diagram: 'intro-honesty',
+          eyebrow: '科学诚实准则',
+          title: '看到数值实验 ≠ 完成数学证明',
+          body: '算前 40 或 100 个零点能直观观察波动，但永远不能证明无穷多个零点。本包保留真实计算与明确边界，本地 Lean 证明检查未运行。',
+          footer: '点击此板：核对《研究主张与核验边界》',
+          hoverHint: '点击查看《研究主张与核验边界》（区分观察与证明）',
+          targetAction: 'board',
+          targetItemId: pickFirstItemId('kb:claims', 'guide:interactive-research', 'guide:beginner-start')
+        },
+        {
+          id: 'intro:route-labs',
+          category: 'guide',
+          diagram: 'intro-route-labs',
+          eyebrow: '路线 A · 亲手看真实数据',
+          title: '去实验台：摸一摸算出来的零点',
+          body: '左前是 OpenAI N40 精度仪，左后是原研究 100 零点尺，中间是立体地形。点此板飞去实验台，拖滑块就能看图与残差。',
+          footer: '点击飞往实验台 · 查看 3D 零点仪与高精度残差',
+          hoverHint: '点击飞往实验台并打开 N40 零点精度实验',
+          targetAction: 'labs',
+          targetItemId: pickFirstItemId('deliverable:experiment:openai-7-8', 'deliverable:experiment:legacy-rh')
+        },
+        {
+          id: 'intro:route-east',
+          category: 'guide',
+          diagram: 'intro-route-east',
+          eyebrow: '路线 B · 视频、书单与模板',
+          title: '去东墙：看短片、选书与跑代码',
+          body: '转身看右侧东墙：放映幕点开即自动循环播放研究短片；书架摆着零基础书单和 2 份只需改 1 个参数就能跑的新手 Python 模板。',
+          footer: '点击转向东墙 · 观看自动循环短片与分层书单',
+          hoverHint: '点击转向东墙放映幕与书架，并打开选读路线',
+          targetAction: 'east',
+          targetItemId: pickFirstItemId('guide:resource-roadmap', 'guide:starter-templates')
+        },
+        {
+          id: 'intro:route-archive',
+          category: 'guide',
+          diagram: 'intro-route-archive',
+          eyebrow: '路线 C · 严谨档案与 Fork',
+          title: '查原始档案，或 Fork 亲手续做',
+          body: '想核对原文、哈希或五条声明？随时切换底部「原研究 · RH 2026」或「OpenAI · 7/8」黑板墙，或在 Open-Science Fork 续做。',
+          footer: '点击打开互动研究指引 · 附 AI 对话起手话术',
+          hoverHint: '点击打开《Open-Science 互动学习与开展研究指引》',
+          targetAction: 'board',
+          targetItemId: pickFirstItemId('guide:interactive-research', 'guide:beginner-start')
+        }
+      ]
+    };
+  }
+  const introBoardDeck = buildIntroBoardDeck();
+  const getBoardDecks = () => introBoardDeck ? [introBoardDeck, ...data.studies] : [...data.studies];
+  const findBoardDeck = id => (introBoardDeck && id === introBoardDeck.id ? introBoardDeck : studyById.get(id) || null);
+  const getDefaultBoardDeckId = () => introBoardDeck ? introBoardDeck.id : data.studies[0].id;
 
   // Application State
   const activeRuns = new Map();
@@ -216,9 +306,11 @@
 
   let activePresentation = null;
   let classroomDriver = null, classroomPromise = null;
-  let boardStudyId = data.studies[0].id;
+  let boardStudyId = getDefaultBoardDeckId();
   let boardPage = 0;
   let activeVista = 'overview';
+  let introRevealPlayed = false;
+  let hasExplicitBootFocus = false;
   let activeItemId = null;
   let drawerTab = 'content';
   let theaterMode = false;
@@ -285,7 +377,7 @@
     diagnostics.rows = r?.rows?.length ?? s.legacyData?.zeros?.length ?? 0;
     diagnostics.figures = (s.figures?.length ?? 0) + (r?.figures?.length ?? 0);
   }
-  syncCompatSelectors(boardStudyId);
+  syncCompatSelectors(data.studies[0].id);
 
   // Markdown renderer
   function inlineText(parent, text) {
@@ -458,6 +550,12 @@
     theaterMode = false;
     activeItemId = null;
     diagnostics.activeItemId = null;
+    // Immediately stop any active sandboxed film/video audio instead of waiting for fade-out cleanup.
+    const activeMediaFrame = $('mediaFrame');
+    if (activeMediaFrame) {
+      activeMediaFrame.srcdoc = '';
+      activeMediaFrame.remove();
+    }
     syncSurfaceLayout();
     // Unload heavy iframes cleanly after fade-out
     setTimeout(() => { if (!focusOpen) $('drawerBody').replaceChildren(); }, 220);
@@ -472,12 +570,12 @@
   function renderBoardControls() {
     const grp = $('boardDeckGroup');
     grp.querySelectorAll('button').forEach(b => b.remove());
-    for (const s of data.studies) {
+    for (const s of getBoardDecks()) {
       const b = button(shortDeckName(s), grp, () => switchBoardDeck(s.id, 0));
       b.dataset.boardDeck = s.id;
       b.setAttribute('aria-pressed', String(s.id === boardStudyId));
     }
-    const s = studyById.get(boardStudyId);
+    const s = findBoardDeck(boardStudyId);
     const pages = Math.max(1, Math.ceil((s?.chapters?.length || 0) / 6));
     boardPage = Math.min(boardPage, pages - 1);
     $('boardPageGroup').hidden = pages <= 1;
@@ -486,20 +584,42 @@
     $('boardPageText').textContent = `${boardPage + 1}/${pages}`;
   }
   function switchBoardDeck(studyId, page = 0) {
-    const s = studyById.get(studyId);
+    const s = findBoardDeck(studyId);
     if (!s) return false;
     boardStudyId = studyId;
     boardPage = Math.max(0, Number(page) || 0);
     renderBoardControls();
     const slice = s.chapters.slice(boardPage * 6, boardPage * 6 + 6);
-    classroomDriver?.setBoardDeck(s, currentRun(s.id), slice);
+    classroomDriver?.setBoardDeck(s, s.kind === 'intro' ? null : currentRun(s.id), slice);
     // If a study-narrative companion drawer is open, keep it smoothly synced to the newly slid board deck!
-    if (focusOpen && itemById.get(activeItemId)?.kind === 'study-narrative') {
+    if (s.kind !== 'intro' && focusOpen && itemById.get(activeItemId)?.kind === 'study-narrative') {
       const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === studyId);
       if (nar) openItem(nar.id, { tab: 'content', chapterId: slice[0]?.id, focusScene: false });
     }
     emitEvent('statechange', getPublicState());
     return true;
+  }
+  function openIntroBoardAction(ch) {
+    if (!ch) return false;
+    if (activePresentation === 'classroom') {
+      if (ch.targetAction === 'labs') {
+        activeVista = 'labs';
+        setActiveVistaButton('labs');
+        classroomDriver?.focusVista('labs');
+      } else if (ch.targetAction === 'east') {
+        activeVista = '';
+        setActiveVistaButton('');
+        classroomDriver?.focusEastWall?.();
+      } else {
+        activeVista = '';
+        setActiveVistaButton('');
+        classroomDriver?.focusBoard(ch.id);
+      }
+    }
+    if (ch.targetItemId && itemById.has(ch.targetItemId)) {
+      return openItem(ch.targetItemId, { tab: 'content', mode: 'companion', focusScene: false });
+    }
+    return false;
   }
   function selectRun(studyId, runId, opts = {}) {
     const study = studyById.get(studyId);
@@ -525,7 +645,7 @@
   $('nextBoardPage').addEventListener('click', () => switchBoardDeck(boardStudyId, boardPage + 1));
 
   function setActiveVistaButton(name) {
-    activeVista = name || 'overview';
+    activeVista = name ?? 'overview';
     document.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === activeVista)));
   }
   document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
@@ -644,6 +764,9 @@
       precisionSubTab = 'lab';
       legacySubTab = 'zeros';
       proofSubTab = 'reader';
+    }
+    if (item.category === 'reference' && refShelfFilter !== 'all' && item.kind !== refShelfFilter) {
+      refShelfFilter = 'all';
     }
     if (opts.chapterId) activeChapterId = opts.chapterId;
     else if (item.kind === 'study-narrative') {
@@ -1047,7 +1170,130 @@
     }
   }
 
-  // Instant one-click Cinema Playback (via HostBridge: supports standalone gzip OR future Open-Science host stream)
+  // Instant one-click Auto-Loop Cinema Playback (via HostBridge: supports standalone gzip OR future Open-Science host stream)
+  const MEDIA_AUTOLOOP_HOOK = [
+    '(() => {',
+    '  if (window.__OPEN_SCIENCE_AUTOLOOP_HOOKED__) return;',
+    '  window.__OPEN_SCIENCE_AUTOLOOP_HOOKED__ = true;',
+    '  const OrigAudio = window.Audio;',
+    '  const trackedMedia = new Set();',
+    '  let mutedByPolicy = false;',
+    '  let userPaused = false;',
+    '  let isAutoTrigger = false;',
+    '  let unmuteChip = null;',
+    '  function hideUnmuteChip() { if (unmuteChip) { unmuteChip.remove(); unmuteChip = null; } }',
+    '  function unmuteAll() {',
+    '    mutedByPolicy = false;',
+    '    for (const m of trackedMedia) {',
+    '      m.muted = false;',
+    '      if (m.paused && !userPaused) { try { void m.play(); } catch {} }',
+    '    }',
+    '    hideUnmuteChip();',
+    '  }',
+    '  function showUnmuteChip() {',
+    '    if (unmuteChip) return;',
+    '    const btn = document.createElement("button");',
+    '    btn.type = "button";',
+    '    btn.dataset.autoloopUnmute = "true";',
+    '    btn.textContent = "🔇 已静音循环 · 点击开启声音";',
+    '    btn.style.cssText = "background:#a85030;color:#fff;border:0;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600;margin-left:6px;";',
+    '    btn.addEventListener("click", e => { e.stopPropagation(); unmuteAll(); });',
+    '    const controls = document.getElementById("controls");',
+    '    if (controls) controls.appendChild(btn);',
+    '    else {',
+    '      btn.style.position = "fixed"; btn.style.top = "12px"; btn.style.right = "12px"; btn.style.zIndex = "9999";',
+    '      document.body?.appendChild(btn);',
+    '    }',
+    '    unmuteChip = btn;',
+    '    const unlockOnGesture = e => {',
+    '      if (!mutedByPolicy) return;',
+    '      if (e.target?.closest?.("#controls") && e.target !== unmuteChip) {',
+    '        mutedByPolicy = false;',
+    '        for (const m of trackedMedia) m.muted = false;',
+    '        hideUnmuteChip();',
+    '        return;',
+    '      }',
+    '      unmuteAll();',
+    '    };',
+    '    document.addEventListener("pointerdown", unlockOnGesture, { once: true, capture: true });',
+    '  }',
+    '  function attachMedia(m) {',
+    '    if (!m || trackedMedia.has(m)) return m;',
+    '    trackedMedia.add(m);',
+    '    m.loop = true;',
+    '    m.autoplay = true;',
+    '    if ("playsInline" in m) m.playsInline = true;',
+    '    const origPlay = m.play.bind(m);',
+    '    m.play = function () {',
+    '      m.loop = true;',
+    '      const res = origPlay();',
+    '      if (res && typeof res.catch === "function") {',
+    '        return res.catch(err => {',
+    '          const msg = String(err?.message || "");',
+    '          if (!userPaused && !m.muted && (err?.name === "NotAllowedError" || /not allowed|gesture|interact|autoplay/i.test(msg))) {',
+    '            m.muted = true;',
+    '            mutedByPolicy = true;',
+    '            showUnmuteChip();',
+    '            return origPlay();',
+    '          }',
+    '          throw err;',
+    '        });',
+    '      }',
+    '      return res;',
+    '    };',
+    '    m.addEventListener("ended", () => {',
+    '      if (!userPaused && m.loop) {',
+    '        try {',
+    '          m.currentTime = 0;',
+    '          const p = m.play();',
+    '          if (p && typeof p.catch === "function") p.catch(() => {});',
+    '        } catch {}',
+    '      }',
+    '    });',
+    '    return m;',
+    '  }',
+    '  if (typeof OrigAudio === "function") {',
+    '    window.Audio = function AudioAutoLoop(src) {',
+    '      return attachMedia(new OrigAudio(src));',
+    '    };',
+    '    window.Audio.prototype = OrigAudio.prototype;',
+    '  }',
+    '  async function autoStartPlayback() {',
+    '    for (const el of document.querySelectorAll("video, audio")) attachMedia(el);',
+    '    try { if (window.__ready && typeof window.__ready.then === "function") await window.__ready; } catch {}',
+    '    const controls = document.getElementById("controls");',
+    '    const playBtn = controls ? [...controls.querySelectorAll("button")].find(b => b.textContent.trim() === "Play" || b.textContent.trim() === "Pause") : null;',
+    '    if (playBtn) {',
+    '      playBtn.addEventListener("click", () => {',
+    '        if (isAutoTrigger) return;',
+    '        userPaused = playBtn.textContent.trim() === "Pause";',
+    '        if (!userPaused && mutedByPolicy) unmuteAll();',
+    '      }, true);',
+    '      if (playBtn.textContent.trim() === "Play" && !userPaused) {',
+    '        isAutoTrigger = true;',
+    '        try { playBtn.click(); } finally { isAutoTrigger = false; }',
+    '      }',
+    '      return;',
+    '    }',
+    '    for (const el of trackedMedia) {',
+    '      if (el.paused && !userPaused) { try { await el.play(); } catch {} }',
+    '    }',
+    '  }',
+    '  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { void autoStartPlayback(); });',
+    '  else queueMicrotask(() => { void autoStartPlayback(); });',
+    '})();'
+  ].join('\n');
+
+  function enhanceMediaHtmlForAutoLoop(html) {
+    if (typeof html !== 'string' || !html.trim()) return html;
+    const tag = '\x3cscript>' + MEDIA_AUTOLOOP_HOOK + '\x3c/script>';
+    const firstScript = html.search(/<script\b/i);
+    if (firstScript >= 0) return html.slice(0, firstScript) + tag + html.slice(firstScript);
+    if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, tag + '</body>');
+    if (/<\/html>/i.test(html)) return html.replace(/<\/html>/i, tag + '</html>');
+    return html + tag;
+  }
+
   function renderMediaContent(item, parent) {
     const mediaKinds = new Set(['native-film', 'html-video', 'course-video']);
     const mediaList = allItems.filter(x => mediaKinds.has(x.kind));
@@ -1076,8 +1322,9 @@
         const frame = add('iframe', null, parent, 'video-frame');
         frame.id = 'mediaFrame';
         frame.title = item.title;
+        frame.setAttribute('allow', 'autoplay');
         frame.setAttribute('sandbox', 'allow-scripts');
-        applyTextResource(item.content.resourceId, frame, html => { frame.srcdoc = html; });
+        applyTextResource(item.content.resourceId, frame, html => { frame.srcdoc = enhanceMediaHtmlForAutoLoop(html); });
         add('p', item.attribution, parent, 'muted');
         renderNativeFilmHostAction(parent);
         return;
@@ -1088,7 +1335,7 @@
       const loading = add('div', null, stage, 'video-loading');
       add('div', `NATIVE RESEARCH FILM · ${item.meta?.duration || ''}`, loading, 'eyebrow').style.color = '#e5b86d';
       add('strong', `正在准备放映：${item.title}…`, loading);
-      add('span', host.id === 'standalone-offline' ? '正在实时解压已校验的离线 HTML 影片，马上开始放映' : `正在通过宿主 ${host.id} 载入影片，马上开始放映`, loading, 'muted').style.color = '#c7dac7';
+      add('span', host.id === 'standalone-offline' ? '正在实时解压已校验的离线 HTML 影片，马上自动循环放映' : `正在通过宿主 ${host.id} 载入影片，马上自动循环放映`, loading, 'muted').style.color = '#c7dac7';
 
       host.loadMediaHtml(item).then(html => {
         if (token !== mediaLoadToken || !focusOpen || activeItemId !== item.id || drawerTab !== 'content') return;
@@ -1098,8 +1345,9 @@
         const frame = add('iframe', null, stage, 'video-frame');
         frame.id = 'mediaFrame';
         frame.title = item.title;
+        frame.setAttribute('allow', 'autoplay');
         frame.setAttribute('sandbox', 'allow-scripts');
-        frame.srcdoc = html;
+        frame.srcdoc = enhanceMediaHtmlForAutoLoop(html);
       }).catch(err => {
         if (token !== mediaLoadToken) return;
         stage.replaceChildren();
@@ -1529,12 +1777,19 @@
         if (!classroomPromise) {
           classroomPromise = (async () => {
             if (typeof window.createClassroomPresentation !== 'function') throw new Error('教室展示组件未提供');
+            const initialDeck = findBoardDeck(boardStudyId) || data.studies[0];
             classroomDriver = await window.createClassroomPresentation({
               element: $('sceneStage'),
               data,
               hostBridge: host,
+              initialBoardDeck: initialDeck,
               onOpenItem: id => openItem(id, { tab: 'content' }),
               onOpenChapter: (studyId, chapterId) => {
+                if (introBoardDeck && studyId === introBoardDeck.id) {
+                  const ch = introBoardDeck.chapters.find(c => c.id === chapterId);
+                  if (ch) openIntroBoardAction(ch);
+                  return;
+                }
                 const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === studyId);
                 if (nar) openItem(nar.id, { tab: 'content', chapterId });
               },
@@ -1543,8 +1798,8 @@
                 const pill = $('hoverPill');
                 if (!info) { pill.hidden = true; return; }
                 pill.hidden = false;
-                $('hoverTag').textContent = info.category === 'reference' ? '参考资源' : '交付物';
-                $('hoverTag').className = info.category === 'reference' ? 'tag is-ref' : 'tag';
+                $('hoverTag').textContent = info.category === 'reference' ? '参考资源' : info.category === 'guide' ? '教室导览' : '交付物';
+                $('hoverTag').className = info.category === 'reference' || info.category === 'guide' ? 'tag is-ref' : 'tag';
                 $('hoverText').textContent = `${info.label} · ${info.hint}`;
               },
               onVistaChange: name => setActiveVistaButton(name),
@@ -1555,6 +1810,17 @@
             });
             diagnostics.scene = classroomDriver.diagnostics;
             switchBoardDeck(boardStudyId, boardPage);
+            if (!introRevealPlayed && !hasExplicitBootFocus && introBoardDeck && boardStudyId === introBoardDeck.id) {
+              introRevealPlayed = true;
+              const firstIntroId = introBoardDeck.chapters[0]?.id;
+              if (firstIntroId) {
+                setTimeout(() => {
+                  if (activePresentation === 'classroom' && !focusOpen && !catalogOpen && boardStudyId === introBoardDeck.id) {
+                    classroomDriver?.replayBoard(firstIntroId, 1350);
+                  }
+                }, 120);
+              }
+            }
           })();
         }
         await classroomPromise;
@@ -1626,9 +1892,13 @@
     if (focusOpen && theaterMode) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
     if (activePresentation === 'classroom' && e.key >= '1' && e.key <= '6') {
-      const s = studyById.get(boardStudyId);
+      const s = findBoardDeck(boardStudyId);
       const ch = s?.chapters?.slice(boardPage * 6, boardPage * 6 + 6)?.[Number(e.key) - 1];
       if (ch) {
+        if (s.kind === 'intro') {
+          openIntroBoardAction(ch);
+          return;
+        }
         classroomDriver?.focusBoard(ch.id);
         const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === s.id);
         if (nar) openItem(nar.id, { tab: 'content', chapterId: ch.id });
@@ -1705,7 +1975,8 @@
     if (pres && pres !== 'classroom') params.set('presentation', pres);
     const vista = overrides.vista ?? (pres === 'classroom' && activeVista !== 'overview' ? activeVista : null);
     if (vista && VALID_VISTAS.has(vista)) params.set('vista', vista);
-    const bStudy = overrides.board ?? (boardStudyId !== data.studies[0]?.id ? boardStudyId : null);
+    const defaultDeckId = getDefaultBoardDeckId();
+    const bStudy = overrides.board ?? (boardStudyId !== defaultDeckId ? boardStudyId : null);
     if (bStudy) params.set('board', bStudy);
     const bPage = overrides.boardPage ?? (boardPage > 0 ? boardPage : null);
     if (bPage) params.set('boardPage', String(bPage));
@@ -1844,10 +2115,11 @@
         }
       }
     }
-    if (link.board && studyById.has(link.board)) {
+    if (link.board && findBoardDeck(link.board)) {
       boardStudyId = link.board;
       boardPage = link.boardPage;
     }
+    hasExplicitBootFocus = Boolean(link.item || link.vista || link.board || link.directory || link.presentation !== 'classroom');
     renderBoardControls();
 
     await activatePresentation(link.presentation, link.notice ? { notice: link.notice } : {});
