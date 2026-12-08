@@ -6,7 +6,8 @@ import {gunzipSync} from 'node:zlib';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {getUnifiedSourcePaths} from '../scripts/build-unified-presentation.mjs';
+import {assembleUnifiedData, getUnifiedSourcePaths} from '../scripts/build-unified-presentation.mjs';
+import {getCheckedInDataPaths} from '../scripts/local-presentation.mjs';
 import {hash,createResources,inputWithin,parseEmbeddedStudy,parseStringArray,parseCsv,validateData,mimeType} from '../presentation/adapters/common.mjs';
 import {compileResourceCatalog,validateSemanticCatalog} from '../presentation/adapters/catalog-resources.mjs';
 import {readPrecisionRun} from '../presentation/adapters/zero-precision.mjs';
@@ -299,4 +300,20 @@ test('unified presentation scripts stay inline-safe and media auto-loop hook enf
   assert.equal(audio.paused,false);
   assert.equal(playBtn.textContent,'Pause');
   assert.equal(createdButtons.length,1);
+});
+
+test('checked-in data/ directory assembles complete unified presentation with verified hashes',async()=>{
+  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+  const inputs=getCheckedInDataPaths(root);
+  const {data,mediaPayloads}=await assembleUnifiedData({
+    legacyDir:inputs.legacyDir,
+    runDirectories:inputs.runDirectories,
+    mediaFiles:inputs.mediaFiles,
+    projectRoot:root
+  });
+  assert.equal(data.studies.length,2);
+  assert.equal(data.coverage.filter(x=>x.id.startsWith('legacy-file:')).length,127);
+  const film=data.catalog.deliverables.find(x=>x.id==='film:riemann-zeros-residuals');
+  assert(film&&film.content.inlinePlayable===true);
+  assert(mediaPayloads[film.content.embeddedMediaId]?.gzipBase64);
 });

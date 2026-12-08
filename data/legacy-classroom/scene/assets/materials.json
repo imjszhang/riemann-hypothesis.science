@@ -1,0 +1,37 @@
+[
+  {
+    "id": "plywood_Diffuse",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plywood/plywood_diff_1k.jpg",
+    "asset_page": "https://polyhaven.com/a/plywood",
+    "license": "CC0",
+    "sha256": "800905650fc6cab2fe7c77c41851f8ea89669f1287ad5ce67c48f435654c0af8"
+  },
+  {
+    "id": "plywood_nor_gl",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plywood/plywood_nor_gl_1k.jpg",
+    "asset_page": "https://polyhaven.com/a/plywood",
+    "license": "CC0",
+    "sha256": "a0d8459eb2586435790225440319586775c9b7dff8441062e077501fd0811e53"
+  },
+  {
+    "id": "terrazzo_tiles_Diffuse",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terrazzo_tiles/terrazzo_tiles_diff_1k.jpg",
+    "asset_page": "https://polyhaven.com/a/terrazzo_tiles",
+    "license": "CC0",
+    "sha256": "462e3e719cda0472a33152523cf5ca2fc660e1c5869348be1609ba3dca12a2ef"
+  },
+  {
+    "id": "terrazzo_tiles_nor_gl",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terrazzo_tiles/terrazzo_tiles_nor_gl_1k.jpg",
+    "asset_page": "https://polyhaven.com/a/terrazzo_tiles",
+    "license": "CC0",
+    "sha256": "56bbe2d960b47ddb2dc538be2953a1ad07083b017cdada1cdc7958421a6cfcd9"
+  },
+  {
+    "id": "kloofendal_48d_partly_cloudy_puresky_sky",
+    "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kloofendal_48d_partly_cloudy_puresky.jpg",
+    "asset_page": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "license": "CC0",
+    "sha256": "e6e37b0b72a92f269a90fab29ac1de2866e06b07734322623d9709623ef0184d"
+  }
+]

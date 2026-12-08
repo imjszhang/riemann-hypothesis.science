@@ -1,0 +1,46 @@
+[
+  {
+    "utc": "2026-11-23T06:06:26.911706+00:00",
+    "stage": "First archived primary record"
+  },
+  {
+    "utc": "2026-11-23T06:08:53.882857+00:00",
+    "stage": "Numerical run started"
+  },
+  {
+    "utc": "2026-11-23T06:09:05.092145+00:00",
+    "stage": "100 indexed roots compared with the archived LMFDB decimal table"
+  },
+  {
+    "utc": "2026-11-23T06:09:11.525626+00:00",
+    "stage": "Critical strip grid and independent bracketed crossings evaluated"
+  },
+  {
+    "utc": "2026-11-23T06:09:11.664813+00:00",
+    "stage": "Prime sieve, Chebyshev sum and Euler products complete"
+  },
+  {
+    "utc": "2026-11-23T06:09:11.982622+00:00",
+    "stage": "Numerical assertions passed"
+  },
+  {
+    "utc": "2026-11-23T06:10:39.509000+00:00",
+    "stage": "Formal audit session opened"
+  },
+  {
+    "utc": "2026-11-23T06:24:32.263876+00:00",
+    "stage": "Blender MCP model exported"
+  },
+  {
+    "utc": "2026-11-23T06:26:02.835000+00:00",
+    "stage": "Formal audit session completed"
+  },
+  {
+    "utc": "2026-11-23T06:26:26.746066+00:00",
+    "stage": "Executed notebook saved"
+  },
+  {
+    "utc": "2026-11-23T06:28:27.690000+00:00",
+    "stage": "Open Science built the offline classroom"
+  }
+]

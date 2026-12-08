@@ -1,0 +1,156 @@
+[
+  {
+    "file": "announcement.pdf",
+    "url": "https://alpo.ge/remark.pdf",
+    "sha256": "3fc97784b71ddd44ff8aa0a177e99622a1c61b13cfa843a0989ee4a7a0cfeb8d",
+    "bytes": 245114,
+    "retrieved": "2026-11-23T06:06:27.552398+00:00"
+  },
+  {
+    "file": "lean-community.html",
+    "url": "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+    "sha256": "404384e4dfeb6b238a91fe5caef9cdb6445f4796b0c911d3f86f8a0db60c011a",
+    "bytes": 8101,
+    "retrieved": "2026-11-23T06:06:26.911706+00:00"
+  },
+  {
+    "file": "mit.html",
+    "url": "https://math.mit.edu/~drew/grh/",
+    "sha256": "020ef13ef25ccabe796b4ec7da9bb4242c3e71fb5a5e5d5019526ca3feb4dc78",
+    "bytes": 27863,
+    "retrieved": "2026-11-23T06:06:27.601046+00:00"
+  },
+  {
+    "file": "clay.html",
+    "url": "https://www.claymath.org/millennium/riemann-hypothesis/",
+    "sha256": "f8f6352fcf7cff07966bf00addff1a360780d3c05dea9cf945a1297b70f2eb35",
+    "bytes": 107201,
+    "retrieved": "2026-11-23T06:06:27.970116+00:00"
+  },
+  {
+    "file": "waterloo.html",
+    "url": "https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/",
+    "sha256": "2f794883c01548a5abdd1f0ee5d4f86fd92ed6508b8d7cb3a2ad7260086ff3b6",
+    "bytes": 5486,
+    "retrieved": "2026-11-23T06:06:27.581132+00:00"
+  },
+  {
+    "file": "dlmf.html",
+    "url": "https://dlmf.nist.gov/25.10",
+    "sha256": "55c6f5ce8ea4e7b980a3794f9e941f1367de3876a3fce315073c4cb842d34998",
+    "bytes": 70055,
+    "retrieved": "2026-11-23T06:06:29.314731+00:00"
+  },
+  {
+    "file": "lmfdb.txt",
+    "url": "https://www.lmfdb.org/zeros/zeta/list?N=1&limit=100",
+    "sha256": "9997fe4904a14d99b709d1853e3355bdf8fcab519a608dde4417c77db76bc594",
+    "bytes": 3863,
+    "retrieved": "2026-11-23T06:06:28.675524+00:00"
+  },
+  {
+    "file": "Main.lean",
+    "url": "https://raw.githubusercontent.com/leanprover-community/riemann-hypothesis/40e56bab026552e089d7afcfeff08d2defb9c005/src/Main.lean",
+    "sha256": "017645ca448f2fd1f6fd5c4c2cb2c6e96e472725be13f6e180ca6e1574360939",
+    "bytes": 433,
+    "retrieved": "2026-11-23T06:06:28.636923+00:00"
+  },
+  {
+    "file": "Statements.lean",
+    "url": "https://raw.githubusercontent.com/leanprover-community/riemann-hypothesis/40e56bab026552e089d7afcfeff08d2defb9c005/src/Statements.lean",
+    "sha256": "79ef7ca776e42abe1f46caee13ea09bd19f1e2d0b1620d8d5d200258f33b47bf",
+    "bytes": 783,
+    "retrieved": "2026-11-23T06:06:28.402021+00:00"
+  },
+  {
+    "file": "lean-toolchain",
+    "url": "https://raw.githubusercontent.com/leanprover-community/riemann-hypothesis/40e56bab026552e089d7afcfeff08d2defb9c005/lean-toolchain",
+    "sha256": "3aac669c7a910ec2389f4e4f921b605adf6ebf2d1e0c9b9cd0be4d33f3f5db71",
+    "bytes": 25,
+    "retrieved": "2026-11-23T06:06:28.954900+00:00"
+  },
+  {
+    "file": "lake-manifest.json",
+    "url": "https://raw.githubusercontent.com/leanprover-community/riemann-hypothesis/40e56bab026552e089d7afcfeff08d2defb9c005/lake-manifest.json",
+    "sha256": "fee57ee9ed399d0a638ca955e5ad40a37a36eeb9b6dfd9f5964114fa7bbe4774",
+    "bytes": 3221,
+    "retrieved": "2026-11-23T06:06:29.648761+00:00"
+  },
+  {
+    "file": "SHA256SUMS",
+    "url": "https://math.mit.edu/~drew/grh/SHA256SUMS",
+    "sha256": "01bbf80af15751e4973cda7d19bd7368981150475b661a32b730550fd1b16795",
+    "bytes": 3078,
+    "retrieved": "2026-11-23T06:06:29.987949+00:00"
+  },
+  {
+    "file": "audit.log",
+    "url": "https://math.mit.edu/~drew/grh/audit.log",
+    "sha256": "0a1473fce6eed840011f4a76b1c51558fc6f03edd1e6bd1ee542e6c738d87a62",
+    "bytes": 2062,
+    "retrieved": "2026-11-23T06:06:29.956140+00:00"
+  },
+  {
+    "file": "nanoda.log",
+    "url": "https://math.mit.edu/~drew/grh/nanoda.log",
+    "sha256": "d4c5360b02d8dd885150c1cc28b616cb6fb5bf5b20d142558d79a7b15ae9d9df",
+    "bytes": 852,
+    "retrieved": "2026-11-23T06:06:29.878761+00:00"
+  },
+  {
+    "file": "con-leche-compare.log",
+    "url": "https://math.mit.edu/~drew/grh/con-leche-compare.log",
+    "sha256": "5a068bf55f24904eea9f05eda947c63d43bdee3c6ab0490e43943a3bd9af1f6e",
+    "bytes": 5875,
+    "retrieved": "2026-11-23T06:06:30.432537+00:00"
+  },
+  {
+    "file": "sandbox-timeline.txt",
+    "url": "https://math.mit.edu/~drew/grh/sandbox-timeline.txt",
+    "sha256": "610dafdbc29c51433906d59b6e0c5ce8b48808770bf53cf7e2dc8fd93c63792c",
+    "bytes": 7376,
+    "retrieved": "2026-11-23T06:06:39.614648+00:00"
+  },
+  {
+    "file": "zeta_definition.lean",
+    "url": "https://raw.githubusercontent.com/leanprover-community/mathlib4/v4.33.1/Mathlib/NumberTheory/LSeries/RiemannZeta.lean",
+    "sha256": "db9f37f08bcce379c502549f604c0e98bf4a39b3a3440606861bbac847f2a1a9",
+    "bytes": 12306,
+    "retrieved": "2026-11-23T06:06:30.723275+00:00"
+  },
+  {
+    "file": "MainTheoremsAll.lean",
+    "url": "https://raw.githubusercontent.com/leanprover-community/riemann-hypothesis/40e56bab026552e089d7afcfeff08d2defb9c005/src/Supplements/Kernels/MainTheoremsAll.lean",
+    "sha256": "a209a6a2f6ea1cc4abe865996b909bfeef391adcb89d3a948858874cb5956fec",
+    "bytes": 136,
+    "retrieved": "2026-11-23T06:10:53.624505+00:00"
+  },
+  {
+    "file": "MainTheoremsCritical.lean",
+    "url": "https://raw.githubusercontent.com/leanprover-community/riemann-hypothesis/40e56bab026552e089d7afcfeff08d2defb9c005/src/Supplements/Kernels/MainTheoremsCritical.lean",
+    "sha256": "793147c70274844b23a7977b41390e404910653c963fcdd5c84918185d7ff2bd",
+    "bytes": 319,
+    "retrieved": "2026-11-23T06:10:54.509631+00:00"
+  },
+  {
+    "file": "CorGKOf.lean",
+    "url": "https://raw.githubusercontent.com/leanprover-community/riemann-hypothesis/40e56bab026552e089d7afcfeff08d2defb9c005/src/Development/AutomorphicArithmetic/AutomorphicVarieties/SmallClassNumbers/CorGKOf.lean",
+    "sha256": "dead7d59980802faa38ff894560be1f3635254f042cf389527937c588b445376",
+    "bytes": 2445,
+    "retrieved": "2026-11-23T06:10:55.660336+00:00"
+  },
+  {
+    "file": "riemann-1859.pdf",
+    "url": "https://www.claymath.org/library/historical/riemann/german/Zeta.pdf",
+    "sha256": "5a8382413a357723eeda1eb91cb4389ab0de0372dd982ce43f188361d23873a6",
+    "bytes": 193295,
+    "retrieved": "2026-11-23T06:22:32.144733+00:00"
+  },
+  {
+    "file": "reading-guide.tex",
+    "url": "https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/zeta-paper_v2.tex",
+    "sha256": "e0f49211daeb4156c80f912469c601091f7863418c7b93bea237bae90a9c0500",
+    "bytes": 1134046,
+    "retrieved": "2026-11-23T06:22:35.006737+00:00"
+  }
+]

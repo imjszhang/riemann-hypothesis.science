@@ -1,0 +1,53 @@
+{
+ "run": {
+  "date": "2026-11-23",
+  "script": "verification/audit_formal.py (function audit)",
+  "mode": "notebook run over transcribed copies of the sources; the notebook sandbox had no access to the project directory",
+  "kernel_run": false,
+  "byte_identical_inputs": ["Main.lean", "Statements.lean", "MainTheoremsAll.lean", "MainTheoremsCritical.lean", "lean-toolchain", "SHA256SUMS", "audit.log", "nanoda.log", "con-leche-compare.log", "sandbox-timeline.txt"],
+  "excerpt_inputs_not_hashed": ["mit.html", "zeta_definition.lean", "lake-manifest.json"],
+  "not_loaded": ["announcement.pdf", "lean-community.html", "waterloo.html", "clay.html", "dlmf.html", "lmfdb.txt", "CorGKOf.lean"],
+  "on_disk_entry_point_executed": false
+ },
+ "totals": {"checks": 24, "pass": 22, "note": 2, "fail": 0,
+  "by_tier": {"local-log-check": {"pass": 14, "note": 1}, "external-kernel (recorded)": {"pass": 7}, "finite-numerical": {"pass": 1, "note": 1}}},
+ "checks": [
+  {"id": "A1", "tier": "local-log-check", "status": "pass", "claim": "local snapshots are byte-identical to the index.json records (10 files re-hashed)"},
+  {"id": "B:audit.log", "tier": "local-log-check", "status": "pass", "claim": "recomputed sha256 = index.json record = MIT SHA256SUMS entry"},
+  {"id": "B:nanoda.log", "tier": "local-log-check", "status": "pass", "claim": "recomputed sha256 = index.json record = MIT SHA256SUMS entry"},
+  {"id": "B:con-leche-compare.log", "tier": "local-log-check", "status": "pass", "claim": "recomputed sha256 = index.json record = MIT SHA256SUMS entry"},
+  {"id": "B:sandbox-timeline.txt", "tier": "local-log-check", "status": "pass", "claim": "recomputed sha256 = index.json record = MIT SHA256SUMS entry"},
+  {"id": "C1", "tier": "local-log-check", "status": "pass", "claim": "Main.lean declares exactly five theorems"},
+  {"id": "C2", "tier": "local-log-check", "status": "pass", "claim": "every theorem type is a Prop defined in Statements.lean or pinned Mathlib"},
+  {"id": "D1", "tier": "local-log-check", "status": "pass", "claim": "Mathlib RiemannHypothesis, its logged printout and RiemannZetaZerosOnLine agree token-for-token modulo binder syntax and coercion display"},
+  {"id": "D2", "tier": "local-log-check", "status": "pass", "claim": "riemannHypothesis and riemannZeta_eq_zero_re are given the same proof term rhOfAll"},
+  {"id": "D3", "tier": "local-log-check", "status": "pass", "claim": "the five statements printed on the MIT page equal the local statements (page excerpt)"},
+  {"id": "D4", "tier": "external-kernel (recorded)", "status": "pass", "claim": "con-leche --compare log: each of the five theorems 'justified by the solution'"},
+  {"id": "D5", "tier": "external-kernel (recorded)", "status": "pass", "claim": "con-leche log: 51692 challenge and 1468418 solution declarations accepted, 5 placeholders justified, exit status 0"},
+  {"id": "E1", "tier": "external-kernel (recorded)", "status": "pass", "claim": "#print axioms log: all five depend only on propext, Classical.choice, Quot.sound"},
+  {"id": "E2", "tier": "external-kernel (recorded)", "status": "pass", "claim": "15 axioms in the environment, all declared in Init.Core or Init.Prelude"},
+  {"id": "E3", "tier": "external-kernel (recorded)", "status": "pass", "claim": "sorryAx and compiler-trust axioms exist in core but are in none of the five dependency lists"},
+  {"id": "E4", "tier": "external-kernel (recorded)", "status": "pass", "claim": "theorems declared in Main, written-out Props in Statements, analytic notions in Mathlib"},
+  {"id": "F1", "tier": "external-kernel (recorded)", "status": "pass", "claim": "nanoda log: exit status 0, wall 27:42.28; timing and exit status only"},
+  {"id": "F2", "tier": "local-log-check", "status": "pass", "claim": "sandboxed rebuild export sha256 5ea74b912147c5c93cc2b6d70cc727cf908df2f62ac6a20480a3fa02f6be244e equals SHA256SUMS entry for solution.ndjson"},
+  {"id": "F3", "tier": "local-log-check", "status": "pass", "claim": "olean manifest hash equals SHA256SUMS; 175186 of 175187 compiled files identical, 1 differing"},
+  {"id": "F4", "tier": "local-log-check", "status": "pass", "claim": "lean-toolchain v4.33.1, rebuild Lean 4.33.1, Mathlib rev 0df444a360eaa60ab8c11dca51a86af692955474 agree"},
+  {"id": "F5", "tier": "local-log-check", "status": "pass", "claim": "hashes printed on the MIT page equal SHA256SUMS entries for solution.ndjson, solution.ndjson.zst, challenge.ndjson (page excerpt)"},
+  {"id": "F6", "tier": "local-log-check", "status": "note", "claim": "3 rows on the MIT page snapshot are marked 'running'"},
+  {"id": "G1", "tier": "finite-numerical", "status": "pass", "claim": "pi(1000000) = 78498 recomputed by sieve equals results/summary.json prime_count"},
+  {"id": "G2", "tier": "finite-numerical", "status": "note", "claim": "100 zeros, max residual 4.61e-44, max reference difference 2.21e-31, 11 bracketed sign changes, mesh 131x49; no independent completeness certificate"}
+ ],
+ "theorems": [
+  {"theorem": "riemannHypothesis", "type": "RiemannHypothesis", "statement_source": "Mathlib (pinned)", "proof_term": "rhOfAll", "axioms": ["Classical.choice", "Quot.sound", "propext"], "compare_justified": true, "mit_statement_equal": true},
+  {"theorem": "riemannZeta_eq_zero_re", "type": "RiemannZetaZerosOnLine", "statement_source": "Statements.lean", "proof_term": "rhOfAll", "axioms": ["Classical.choice", "Quot.sound", "propext"], "compare_justified": true, "mit_statement_equal": true},
+  {"theorem": "LFunction_ne_zero_of_half_lt_re", "type": "DirichletLNonvanishingRightOfHalf", "statement_source": "Statements.lean", "proof_term": "allChi", "axioms": ["Classical.choice", "Quot.sound", "propext"], "compare_justified": true, "mit_statement_equal": true},
+  {"theorem": "LFunction_eq_zero_re", "type": "DirichletLZerosOnLine", "statement_source": "Statements.lean", "proof_term": "claimAll.2.1", "axioms": ["Classical.choice", "Quot.sound", "propext"], "compare_justified": true, "mit_statement_equal": true},
+  {"theorem": "LFunction_eq_zero_re_of_isPrimitive", "type": "PrimitiveDirichletLZerosOnLine", "statement_source": "Statements.lean", "proof_term": "critAll", "axioms": ["Classical.choice", "Quot.sound", "propext"], "compare_justified": true, "mit_statement_equal": true}
+ ],
+ "side_computation": {
+  "tier": "finite-numerical",
+  "what": "explicit formula for sum_{n<=X} Lambda(n)(X/n-1) - X log X + (1+gamma)X against log(2 pi) - sum_rho X^rho/(rho(rho-1)) - trivial-zero term",
+  "inputs": "first 6 zero ordinates from sources/lmfdb.txt; primes up to 10^6; mpmath not installed in the notebook",
+  "result": "difference within the omitted-zero bound 0.0231*sqrt(X) at X = 2, 10.5, 100.5, 1000.5, 10000.5, 100000.5, 1000000"
+ }
+}

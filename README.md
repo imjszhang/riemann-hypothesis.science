@@ -62,9 +62,10 @@ npm ci
 npm test
 npm run validate
 npm run status
+npm run preview
 ```
 
-上述命令不安装 Open-Science、不连接模型、不创建 GitHub 仓库、不发布科研包。
+上述命令不安装 Open-Science、不连接模型、不创建 GitHub 仓库、不发布科研包。其中 `npm run preview`（或单独执行 `npm run presentation:build:local`）会直接读取仓库随附的冻结数据目录 [data/](data/README.md)（旧包 127 份历史档案与教室模型、N20/N40 实算运行与原生讲解短片），在 `.local/build/presentation.html` 离线构建完整 3D 教室并在本机 `127.0.0.1` 打开预览。
 
 开始研究前，依次阅读：
 
@@ -151,6 +152,8 @@ npm run release:publish -- --dir dist/v0.2.0-alpha.1 --execute
 | 命令 | 实际作用 |
 |---|---|
 | `npm run status` | 显示项目阶段与固定基准 |
+| `npm run presentation:build:local` | 从仓库 `data/` 离线构建含短片的 `.local/build/presentation.html`（加 `-- --no-film` 可生成无片轻量版） |
+| `npm run preview` | 从仓库 `data/` 构建并启动 `127.0.0.1` 本地预览服务 |
 | `npm run version:set -- VERSION` | 同步项目版本，支持 alpha/beta/rc |
 | `npm run export -- ...` | 调用真实 v1.4.0 原生导出 |
 | `npm run validate` | 检查仓库上下文、配置与依赖锁 |
@@ -175,6 +178,7 @@ npm run release:publish -- --dir dist/v0.2.0-alpha.1 --execute
 | 目录 | 内容 |
 |---|---|
 | `research/` | 来源、问题、主张台账、首个任务 |
+| `data/` | 冻结研究数据与素材（旧教室 127 份历史档案、N20/N40 实算与原生讲解短片），支持新设备克隆即构建 |
 | `assets/` | 可视化与影片的复用／制作约定 |
 | `benchmark/` | 生命周期验收协议及空白运行模板 |
 | `upstream/` | 锁定基准、产品缺口、上游贡献 |

@@ -12,5 +12,6 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log
+!data/**/*.log
 __pycache__/
 *.pyc

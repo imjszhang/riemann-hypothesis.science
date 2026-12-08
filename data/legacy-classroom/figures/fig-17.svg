@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="576pt" height="334.8pt" viewBox="0 0 576 334.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-11-23T14:24:03.022327</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 334.8 
+L 576 334.8 
+L 576 0 
+L 0 0 
+z
+" style="fill: #fffef9"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 118.542577 161.926716 
+Q 185.727865 141.924754 251.305821 122.401317 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 246.901438 121.625809 
+L 251.305821 122.401317 
+L 248.042785 125.459519 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 118.656016 174.087706 
+Q 180.98183 191.389205 241.691701 208.242122 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 238.372416 205.245066 
+L 241.691701 208.242122 
+L 237.302485 209.099317 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 303.645373 112.4056 
+Q 374.495587 109.31881 443.67034 106.305017 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 439.587078 104.481019 
+L 443.67034 106.305017 
+L 439.761184 108.477228 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 293.78392 212.382147 
+Q 362.759068 198.521138 430.090035 184.990539 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 425.7744 183.817811 
+L 430.090035 184.990539 
+L 426.562471 187.73941 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 293.714372 221.398877 
+Q 365.134976 236.957076 434.916957 252.158319 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 431.43431 249.352758 
+L 434.916957 252.158319 
+L 430.58292 253.2611 
+" style="fill: none; stroke: #71817e; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_1">
+    <g id="patch_7">
+     <path d="M 86.716856 176.878676 
+L 108.201544 176.878676 
+Q 112.521544 176.878676 112.521544 172.558676 
+L 112.521544 163.848364 
+Q 112.521544 159.528364 108.201544 159.528364 
+L 86.716856 159.528364 
+Q 82.396856 159.528364 82.396856 163.848364 
+L 82.396856 172.558676 
+Q 82.396856 176.878676 86.716856 176.878676 
+z
+" style="fill: #e2eee7; stroke: #146c65; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle" x="97.4592" y="170.686958" transform="rotate(-0 97.4592 170.686958)">Main</text>
+   </g>
+   <g id="text_2">
+    <g id="patch_8">
+     <path d="M 255.639937 122.038436 
+L 307.688063 122.038436 
+Q 312.008062 122.038436 312.008062 117.718436 
+L 312.008062 109.008124 
+Q 312.008062 104.688124 307.688063 104.688124 
+L 255.639937 104.688124 
+Q 251.319937 104.688124 251.319937 109.008124 
+L 251.319937 117.718436 
+Q 251.319937 122.038436 255.639937 122.038436 
+z
+" style="fill: #e2eee7; stroke: #146c65; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle" x="281.664" y="115.846717" transform="rotate(-0 281.664 115.846717)">Statements</text>
+   </g>
+   <g id="text_3">
+    <g id="patch_9">
+     <path d="M 233.52885 225.391196 
+L 310.90635 225.391196 
+Q 315.22635 225.391196 315.22635 221.071196 
+L 315.22635 212.360884 
+Q 315.22635 208.040884 310.90635 208.040884 
+L 233.52885 208.040884 
+Q 229.20885 208.040884 229.20885 212.360884 
+L 229.20885 221.071196 
+Q 229.20885 225.391196 233.52885 225.391196 
+z
+" style="fill: #e2eee7; stroke: #146c65; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle" x="272.2176" y="219.199478" transform="rotate(-0 272.2176 219.199478)">MainTheoremsAll</text>
+   </g>
+   <g id="text_4">
+    <g id="patch_10">
+     <path d="M 458.701762 113.601476 
+L 491.928637 113.601476 
+Q 496.248637 113.601476 496.248637 109.281476 
+L 496.248637 100.571164 
+Q 496.248637 96.251164 491.928637 96.251164 
+L 458.701762 96.251164 
+Q 454.381762 96.251164 454.381762 100.571164 
+L 454.381762 109.281476 
+Q 454.381762 113.601476 458.701762 113.601476 
+z
+" style="fill: #e2eee7; stroke: #146c65; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle" x="475.3152" y="107.409758" transform="rotate(-0 475.3152 107.409758)">Mathlib</text>
+   </g>
+   <g id="text_5">
+    <g id="patch_11">
+     <path d="M 412.296694 187.424876 
+L 509.994506 187.424876 
+Q 514.314506 187.424876 514.314506 183.104876 
+L 514.314506 174.394564 
+Q 514.314506 170.074564 509.994506 170.074564 
+L 412.296694 170.074564 
+Q 407.976694 170.074564 407.976694 174.394564 
+L 407.976694 183.104876 
+Q 407.976694 187.424876 412.296694 187.424876 
+z
+" style="fill: #e2eee7; stroke: #146c65; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle" x="461.1456" y="181.233158" transform="rotate(-0 461.1456 181.233158)">MainTheoremsCritical</text>
+   </g>
+   <g id="text_6">
+    <g id="patch_12">
+     <path d="M 446.806378 267.575996 
+L 484.931222 267.575996 
+Q 489.251222 267.575996 489.251222 263.255996 
+L 489.251222 254.545684 
+Q 489.251222 250.225684 484.931222 250.225684 
+L 446.806378 250.225684 
+Q 442.486378 250.225684 442.486378 254.545684 
+L 442.486378 263.255996 
+Q 442.486378 267.575996 446.806378 267.575996 
+z
+" style="fill: #e2eee7; stroke: #146c65; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle" x="465.8688" y="261.384277" transform="rotate(-0 465.8688 261.384277)">CorGKOf</text>
+   </g>
+  </g>
+  <g id="text_7">
+   <text style="font-weight: 700; font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #146c65" x="46.08" y="18.414" transform="rotate(-0 46.08 18.414)">NUMBER THEORY    /    FIGURE  17</text>
+  </g>
+  <g id="text_8">
+   <text style="font-size: 17px; font-family: 'DejaVu Serif'; text-anchor: start; fill: #213734" x="46.08" y="45.8676" transform="rotate(-0 46.08 45.8676)">Imports at the theorem entry point</text>
+  </g>
+  <g id="text_9">
+   <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #71817e" x="46.08" y="319.734" transform="rotate(-0 46.08 319.734)">sources/Main.lean · MainTheoremsAll.lean · Statements.lean</text>
+  </g>
+ </g>
+</svg>

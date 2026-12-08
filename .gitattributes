@@ -8,3 +8,6 @@
 *.png binary
 *.mp4 binary
 *.zip binary
+
+# Preserve exact byte-for-byte SHA-256 hashes of frozen research datasets and assets across macOS/Linux/Windows.
+data/** -text

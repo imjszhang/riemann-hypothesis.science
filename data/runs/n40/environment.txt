@@ -1,0 +1,9 @@
+python=3.12.14
+implementation=CPython
+os=Darwin
+osRelease=25.6.0
+arch=arm64
+mpmath=1.3.0
+matplotlib=3.11.1
+plotBackend=Agg
+processId=78861

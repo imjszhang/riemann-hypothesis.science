@@ -1,0 +1,86 @@
+{
+  "repository": "https://github.com/openai/math",
+  "commit": "3344da59991ed94f9ba711217b29c1d760badfa6",
+  "files": [
+    {
+      "file": "README.md",
+      "repositoryPath": "README.md",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/README.md",
+      "retrievedAt": "2026-12-02T10:58:59.853378+00:00",
+      "sha256": "d87b51bfa10f1c42fe35746934a44b84e0608e556c9ca5ffeb0163914ac8761c",
+      "bytes": 4417
+    },
+    {
+      "file": "family-003.md",
+      "repositoryPath": "lean/docs/003.md",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/003.md",
+      "retrievedAt": "2026-12-02T10:59:01.716627+00:00",
+      "sha256": "41e52ed718260e6feb1db218f8e97287e703cb63c6f16e6c36f5563e6e2395ce",
+      "bytes": 1911
+    },
+    {
+      "file": "comparator-README.md",
+      "repositoryPath": "lean/ComparatorChallenges/README.md",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/ComparatorChallenges/README.md",
+      "retrievedAt": "2026-12-02T10:59:02.482023+00:00",
+      "sha256": "051459a45da1bedd1c0a6585a5b5e5425c7c40a369f2922d7b519e2fd02333b0",
+      "bytes": 287
+    },
+    {
+      "file": "QuasiRiemannHypothesis.json",
+      "repositoryPath": "lean/ComparatorChallenges/QuasiRiemannHypothesis.json",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/ComparatorChallenges/QuasiRiemannHypothesis.json",
+      "retrievedAt": "2026-12-02T10:59:03.547714+00:00",
+      "sha256": "46ebb7edc11f69536210f502b4bcbd36bbaf3f0872c16748b6c8ce43991bf320",
+      "bytes": 353
+    },
+    {
+      "file": "QuasiRiemannHypothesis.lean",
+      "repositoryPath": "lean/ComparatorChallenges/QuasiRiemannHypothesis.lean",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/ComparatorChallenges/QuasiRiemannHypothesis.lean",
+      "retrievedAt": "2026-12-02T10:59:04.257797+00:00",
+      "sha256": "065f8c9a01d28db78c8b1bfc5083b535082a2d2aac2230d563f98b8caa812cc5",
+      "bytes": 169
+    },
+    {
+      "file": "Nonvanishing.lean",
+      "repositoryPath": "lean/OAI/NumberTheory/DirichletL/Nonvanishing.lean",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/NumberTheory/DirichletL/Nonvanishing.lean",
+      "retrievedAt": "2026-12-02T10:59:04.973206+00:00",
+      "sha256": "d98c4a7e074469b429890e1c21b8cc76c410026525a776895293cdc0f9e6ae89",
+      "bytes": 1247
+    },
+    {
+      "file": "lean-toolchain",
+      "repositoryPath": "lean/lean-toolchain",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/lean-toolchain",
+      "retrievedAt": "2026-12-02T10:59:05.655486+00:00",
+      "sha256": "d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b",
+      "bytes": 25
+    },
+    {
+      "file": "paper-README.md",
+      "repositoryPath": "preprints/The-Quasi-Riemann-Hypothesis-September-30-2026/README.md",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026/README.md",
+      "retrievedAt": "2026-12-02T10:59:06.325796+00:00",
+      "sha256": "5a9c5ef1322c1e0051f58bee69ce422984eb523ba85d56529eae18f05771bd32",
+      "bytes": 590
+    },
+    {
+      "file": "paper.pdf",
+      "repositoryPath": "preprints/The-Quasi-Riemann-Hypothesis-September-30-2026/paper.pdf",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026/paper.pdf",
+      "retrievedAt": "2026-12-02T10:59:08.092038+00:00",
+      "sha256": "8fe93046f8cf5ef1ba5969c89addc02d76311adc4ee907509ff9cd96f7ec99e7",
+      "bytes": 1588969
+    },
+    {
+      "file": "LICENSE",
+      "repositoryPath": "LICENSE",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/LICENSE",
+      "retrievedAt": "2026-12-02T10:59:09.040757+00:00",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    }
+  ]
+}

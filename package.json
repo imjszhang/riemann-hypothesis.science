@@ -21,7 +21,9 @@
     "release:list": "node scripts/release.mjs list",
     "test": "node --test",
     "presentation:build": "node scripts/build-presentation.mjs",
-    "presentation:build:unified": "node scripts/build-unified-presentation.mjs"
+    "presentation:build:unified": "node scripts/build-unified-presentation.mjs",
+    "presentation:build:local": "node scripts/local-presentation.mjs",
+    "preview": "node scripts/local-presentation.mjs --serve"
   },
   "dependencies": {
     "ajv": "8.20.0",

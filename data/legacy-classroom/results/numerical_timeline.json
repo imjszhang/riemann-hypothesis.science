@@ -1,0 +1,22 @@
+[
+  {
+    "utc": "2026-11-23T06:08:53.882857+00:00",
+    "stage": "Numerical run started"
+  },
+  {
+    "utc": "2026-11-23T06:09:05.092145+00:00",
+    "stage": "100 indexed roots compared with the archived LMFDB decimal table"
+  },
+  {
+    "utc": "2026-11-23T06:09:11.525626+00:00",
+    "stage": "Critical strip grid and independent bracketed crossings evaluated"
+  },
+  {
+    "utc": "2026-11-23T06:09:11.664813+00:00",
+    "stage": "Prime sieve, Chebyshev sum and Euler products complete"
+  },
+  {
+    "utc": "2026-11-23T06:09:11.982622+00:00",
+    "stage": "Numerical assertions passed"
+  }
+]

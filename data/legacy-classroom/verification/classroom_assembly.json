@@ -1,0 +1,14 @@
+{
+  "runId": "notebook-run-1795418085019-1",
+  "status": "completed",
+  "startedAt": 1795418085043,
+  "endedAt": 1795418087149,
+  "file": {
+    "classroom": "Proof Classroom.html",
+    "sha256": "0adf170788d6ff032e2a7a99323165d64be86df7539b0fc8acf1633763ca481b",
+    "bytes": 5520940,
+    "figures": 21
+  },
+  "generation": "3da3c779-8d49-45b1-93be-10a04e22b6b1",
+  "embedded_sidebar_title": "Proof Classroom v3.html"
+}

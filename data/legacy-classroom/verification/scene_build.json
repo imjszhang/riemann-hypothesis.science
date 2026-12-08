@@ -1,0 +1,20 @@
+{
+  "method": "Local Blender MCP stdio tool execute_blender_code, dedicated Blender application scene",
+  "blender": "Khronos glTF Blender I/O v5.3.43",
+  "nodes": 507,
+  "meshes": 68,
+  "materials": 22,
+  "boards": [
+    "Board_1",
+    "Board_2",
+    "Board_3",
+    "Board_4",
+    "Board_5",
+    "Board_6"
+  ],
+  "glb_sha256": "e5b686269869f39bace8ad7c78ca96e6af394513fbaa64cd8e07b4f15a2086b3",
+  "threejs_revision": "160",
+  "source_mesh": "results/field.npz",
+  "indexed_zero_ticks": 100,
+  "cursor": "Exhibit_ZeroCursor"
+}

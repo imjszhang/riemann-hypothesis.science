@@ -1,0 +1,802 @@
+{
+  "schemaVersion": 1,
+  "experiment": "task-001-zero-precision",
+  "runId": "zero-precision-9ed68599-6bd4-4cca-81c3-0ca9adc337ae",
+  "status": "completed",
+  "startedAt": "2026-12-02T15:42:20.208655+00:00",
+  "completedAt": "2026-12-02T15:42:21.121585+00:00",
+  "previousRunId": null,
+  "execution": {
+    "context": "open-science-notebook",
+    "operator": "Codex legacy migration extension",
+    "sessionId": "db9de7c7-77f2-4f99-a195-00a7e72319b2",
+    "metadataIsCallerDeclared": true
+  },
+  "parameters": {
+    "n": 20,
+    "precisions": [
+      30,
+      60
+    ],
+    "evaluationDps": 80
+  },
+  "environment": {
+    "python": "3.12.14",
+    "implementation": "CPython",
+    "os": "Darwin",
+    "osRelease": "25.6.0",
+    "arch": "arm64",
+    "mpmath": "1.3.0",
+    "matplotlib": "3.11.1",
+    "plotBackend": "Agg",
+    "processId": 78861
+  },
+  "sourceCode": {
+    "path": "code/run_zero_precision.py",
+    "sha256": "298ceda93667f52ef8f3302bfafb612b99806f0c458709a862c1cda9dcaeda85"
+  },
+  "inputs": [
+    {
+      "path": "sources/README.md",
+      "sha256": "d87b51bfa10f1c42fe35746934a44b84e0608e556c9ca5ffeb0163914ac8761c",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/README.md"
+    },
+    {
+      "path": "sources/family-003.md",
+      "sha256": "41e52ed718260e6feb1db218f8e97287e703cb63c6f16e6c36f5563e6e2395ce",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/003.md"
+    },
+    {
+      "path": "sources/comparator-README.md",
+      "sha256": "051459a45da1bedd1c0a6585a5b5e5425c7c40a369f2922d7b519e2fd02333b0",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/ComparatorChallenges/README.md"
+    },
+    {
+      "path": "sources/QuasiRiemannHypothesis.json",
+      "sha256": "46ebb7edc11f69536210f502b4bcbd36bbaf3f0872c16748b6c8ce43991bf320",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/ComparatorChallenges/QuasiRiemannHypothesis.json"
+    },
+    {
+      "path": "sources/QuasiRiemannHypothesis.lean",
+      "sha256": "065f8c9a01d28db78c8b1bfc5083b535082a2d2aac2230d563f98b8caa812cc5",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/ComparatorChallenges/QuasiRiemannHypothesis.lean"
+    },
+    {
+      "path": "sources/Nonvanishing.lean",
+      "sha256": "d98c4a7e074469b429890e1c21b8cc76c410026525a776895293cdc0f9e6ae89",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/NumberTheory/DirichletL/Nonvanishing.lean"
+    },
+    {
+      "path": "sources/lean-toolchain",
+      "sha256": "d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/lean-toolchain"
+    },
+    {
+      "path": "sources/paper-README.md",
+      "sha256": "5a9c5ef1322c1e0051f58bee69ce422984eb523ba85d56529eae18f05771bd32",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026/README.md"
+    },
+    {
+      "path": "sources/paper.pdf",
+      "sha256": "8fe93046f8cf5ef1ba5969c89addc02d76311adc4ee907509ff9cd96f7ec99e7",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026/paper.pdf"
+    },
+    {
+      "path": "sources/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/LICENSE"
+    }
+  ],
+  "summary": {
+    "byPrecision": [
+      {
+        "rootDps": 30,
+        "maxWorkingResidual": "1.2760743663e-29",
+        "maxEvaluationResidual": "1.2760742488e-29"
+      },
+      {
+        "rootDps": 60,
+        "maxWorkingResidual": "1.111060987e-59",
+        "maxEvaluationResidual": "1.11106111112e-59"
+      }
+    ],
+    "rowCount": 40,
+    "maxHeightDifferenceLowestVsHighestPrecision": "5.8366547053404564505e-30"
+  },
+  "limitations": [
+    "mpmath.zetazero constructs approximations on Re(s)=1/2; observing that real part is not an independent search for off-line zeros.",
+    "This finite experiment proves neither RH nor the 7/8 zero-free theorem; it supplies no independent completeness certificate.",
+    "The 7/8 boundary is a statement from the pinned OpenAI/math source, not a boundary inferred from these samples.",
+    "Working-precision residuals include evaluation rounding. The 80-digit reevaluation retains the original binary root approximation; it does not recompute that root.",
+    "No Lean, Comparator or independent proof-kernel replay is performed by this script."
+  ],
+  "rows": [
+    {
+      "index": 1,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "14.134725141734693790457251983561687696104663090625554367927782517533330519654555",
+      "workingResidual": "6.2070719465015364207e-31",
+      "evaluationResidual": "6.2070727200062585117e-31",
+      "heightBinary": [
+        0,
+        "4479473202495257370926980575259",
+        -98,
+        102
+      ]
+    },
+    {
+      "index": 2,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "21.022039638771554992628479593896521766245250635713480750425136145409510390891228",
+      "workingResidual": "4.3314831722596110071e-31",
+      "evaluationResidual": "4.3314830621250356833e-31",
+      "heightBinary": [
+        0,
+        "3331075145763799059291911322277",
+        -97,
+        102
+      ]
+    },
+    {
+      "index": 3,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "25.010857580145688763213790992563956677867211715945531402697024625503274819493527",
+      "workingResidual": "1.5567111264559665459e-30",
+      "evaluationResidual": "1.556710533143255466e-30",
+      "heightBinary": [
+        0,
+        "7926257155923610876134288312105",
+        -98,
+        103
+      ]
+    },
+    {
+      "index": 4,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "30.424876125859513210311897530585140407614084437082933919192090366223624187114183",
+      "workingResidual": "1.3679479753274117106e-30",
+      "evaluationResidual": "1.3679480638223321959e-30",
+      "heightBinary": [
+        0,
+        "4821014060351917338197006737101",
+        -97,
+        102
+      ]
+    },
+    {
+      "index": 5,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "32.935061587739189690662368964076319498166906970746085501957484131807518679124769",
+      "workingResidual": "1.9570941292763095328e-30",
+      "evaluationResidual": "1.9570941927982064607e-30",
+      "heightBinary": [
+        0,
+        "5218768823781410731163592660243",
+        -97,
+        103
+      ]
+    },
+    {
+      "index": 6,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "37.586178158825671257217763480703720707255153642494617310595983461496416566660628",
+      "workingResidual": "3.1218695384085025566e-30",
+      "evaluationResidual": "3.1218718932951449221e-30",
+      "heightBinary": [
+        0,
+        "1488941915728766512823502912211",
+        -95,
+        101
+      ]
+    },
+    {
+      "index": 7,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "40.918719012147495187398126914634213563959084517637803312881117356880622537573799",
+      "workingResidual": "1.4297460968890813301e-30",
+      "evaluationResidual": "1.4297464900666134139e-30",
+      "heightBinary": [
+        0,
+        "1620957459884969822279891920803",
+        -95,
+        101
+      ]
+    },
+    {
+      "index": 8,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "43.327073280914999519496122165409606613079754688784224253474824939402765267004725",
+      "workingResidual": "5.1353541983028001199e-30",
+      "evaluationResidual": "5.1353537636241613248e-30",
+      "heightBinary": [
+        0,
+        "6865448806335547461674500276387",
+        -97,
+        103
+      ]
+    },
+    {
+      "index": 9,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "48.005150881167159727942472749429635715870007730005058338689644115149235403805505",
+      "workingResidual": "3.3237142980527253875e-30",
+      "evaluationResidual": "3.3237158372707755625e-30",
+      "heightBinary": [
+        0,
+        "7606719791069783197973728463639",
+        -97,
+        103
+      ]
+    },
+    {
+      "index": 10,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "49.773832477672302181916784678565414441387628664543924569396010637589711222972255",
+      "workingResidual": "2.3985379135636414901e-30",
+      "evaluationResidual": "2.3985398970875014729e-30",
+      "heightBinary": [
+        0,
+        "7886978576997579057608054848079",
+        -97,
+        103
+      ]
+    },
+    {
+      "index": 11,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "52.970321477714460644147296608881215996561469598197518116738935489706818771082908",
+      "workingResidual": "5.4824493267680623506e-31",
+      "evaluationResidual": "5.4824364901498531269e-31",
+      "heightBinary": [
+        0,
+        "1049185309617296991127756901629",
+        -94,
+        100
+      ]
+    },
+    {
+      "index": 12,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "56.446247697063394804367759476708793140091621550142698753808195855086182746163104",
+      "workingResidual": "6.3119372802184957606e-30",
+      "evaluationResidual": "6.3119372969126386293e-30",
+      "heightBinary": [
+        0,
+        "8944264971726715498803639142389",
+        -97,
+        103
+      ]
+    },
+    {
+      "index": 13,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "59.347044002602353079653648674993753653615325532233124863294021489323881723976228",
+      "workingResidual": "2.1358947525009237254e-30",
+      "evaluationResidual": "2.1358962381458678667e-30",
+      "heightBinary": [
+        0,
+        "9403914493958751847018405000661",
+        -97,
+        103
+      ]
+    },
+    {
+      "index": 14,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "60.831778524609809844259901824524870393255167575257854847056021574402961960004177",
+      "workingResidual": "1.4334662223425683061e-30",
+      "evaluationResidual": "1.4334688590367983604e-30",
+      "heightBinary": [
+        0,
+        "9639180069959042577451708893147",
+        -97,
+        103
+      ]
+    },
+    {
+      "index": 15,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "65.112544048081606660875054253185184892326301311540526673034279259155709951301105",
+      "workingResidual": "3.3855970524420127198e-30",
+      "evaluationResidual": "3.3855994650453982396e-30",
+      "heightBinary": [
+        0,
+        "5158747221558604655665228042205",
+        -96,
+        103
+      ]
+    },
+    {
+      "index": 16,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "67.079810529494173714478828896527197622015015945500421333871909901347407867433503",
+      "workingResidual": "8.8837443315031094167e-30",
+      "evaluationResidual": "8.8837456503452640377e-30",
+      "heightBinary": [
+        0,
+        "2657305065028412250478813160745",
+        -95,
+        102
+      ]
+    },
+    {
+      "index": 17,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "69.546401711173979252926857526560575097717814666052962846443108446692349389195442",
+      "workingResidual": "1.2760743662970368585e-29",
+      "evaluationResidual": "1.276074248800565871e-29",
+      "heightBinary": [
+        0,
+        "43047137633243776925366609201",
+        -89,
+        96
+      ]
+    },
+    {
+      "index": 18,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "72.067157674481907582522107969822962046822877718049799792947307519597188729676418",
+      "workingResidual": "9.5053088938818020265e-30",
+      "evaluationResidual": "9.5053147462344559322e-30",
+      "heightBinary": [
+        0,
+        "5709748480174964943734015415835",
+        -96,
+        103
+      ]
+    },
+    {
+      "index": 19,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "75.704690699083933168326916762031329250864068748187718765202403048419910192023963",
+      "workingResidual": "1.7498863434609781147e-30",
+      "evaluationResidual": "1.749887330586134487e-30",
+      "heightBinary": [
+        0,
+        "1499485884449784430936476201211",
+        -94,
+        101
+      ]
+    },
+    {
+      "index": 20,
+      "rootDps": 30,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "77.144840068874805372682664856309820070689062737516334127170491985481248775613494",
+      "workingResidual": "7.5545224406139795035e-30",
+      "evaluationResidual": "7.5545232554921565773e-30",
+      "heightBinary": [
+        0,
+        "6112043926113744314565161789333",
+        -96,
+        103
+      ]
+    },
+    {
+      "index": 1,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "14.134725141734693790457251983562470270784257115699243175685567140411046214574277",
+      "workingResidual": "2.5360399448961608207e-61",
+      "evaluationResidual": "2.5360425813937581006e-61",
+      "heightBinary": [
+        0,
+        "2839203446924690995718011237799260370831898595590454434178185",
+        -197,
+        201
+      ]
+    },
+    {
+      "index": 2,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "21.022039638771554992628479593896902777334340524902781754629519189070592073217414",
+      "workingResidual": "1.3807106173668035485e-60",
+      "evaluationResidual": "1.3807104289114557532e-60",
+      "heightBinary": [
+        0,
+        "8445278815865633245298084423734141549227312767053309918645137",
+        -198,
+        203
+      ]
+    },
+    {
+      "index": 3,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "25.010857580145688763213790992562821818659549672557996672496541990300171220472989",
+      "workingResidual": "2.2557144628523124839e-62",
+      "evaluationResidual": "2.2557848034894573519e-62",
+      "heightBinary": [
+        0,
+        "5023862320634931904051781453705681682950072232859905361097599",
+        -197,
+        202
+      ]
+    },
+    {
+      "index": 4,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "30.424876125859513210311897530584091320181560023715440180962145658183234068146509",
+      "workingResidual": "4.9394558888600289338e-61",
+      "evaluationResidual": "4.9394599571557793505e-61",
+      "heightBinary": [
+        0,
+        "12222722734627682757034295177455387014715968220214911046641023",
+        -198,
+        203
+      ]
+    },
+    {
+      "index": 5,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "32.935061587739189690662368964074903488812715603517039009280001010942774767996825",
+      "workingResidual": "3.3583314920072842158e-60",
+      "evaluationResidual": "3.3583321561189856091e-60",
+      "heightBinary": [
+        0,
+        "6615575431918876067407252062909353459074632104078992307951135",
+        -197,
+        203
+      ]
+    },
+    {
+      "index": 6,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "37.586178158825671257217763480705332821405597350830793218333000571565891859337231",
+      "workingResidual": "1.049696193099736524e-60",
+      "evaluationResidual": "1.0496962597631311712e-60",
+      "heightBinary": [
+        0,
+        "7549832452714162518123008970471318872568187813055431414956709",
+        -197,
+        203
+      ]
+    },
+    {
+      "index": 7,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "40.918719012147495187398126914633254395726165962777279536161305846316328455846956",
+      "workingResidual": "3.24813577142074774e-60",
+      "evaluationResidual": "3.2481348292028047822e-60",
+      "heightBinary": [
+        0,
+        "8219230787870432308464645275544187599313697838411306112850715",
+        -197,
+        203
+      ]
+    },
+    {
+      "index": 8,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "43.327073280914999519496122165406805782645668371836871446878895153166265118255366",
+      "workingResidual": "2.6909447864821560703e-60",
+      "evaluationResidual": "2.6909437610358589201e-60",
+      "heightBinary": [
+        0,
+        "543936893761714863324773419418645307684821111763460571058755",
+        -193,
+        199
+      ]
+    },
+    {
+      "index": 9,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "48.005150881167159727942472749427516041686844001144425117775311088001983223576638",
+      "workingResidual": "2.2451252196717513689e-60",
+      "evaluationResidual": "2.2451264509459505889e-60",
+      "heightBinary": [
+        0,
+        "4821331454458781209025149771131728777894061620983931516775349",
+        -196,
+        202
+      ]
+    },
+    {
+      "index": 10,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "49.773832477672302181916784678563724057723178299676662100781953409324464753398656",
+      "workingResidual": "3.3218734928535928284e-60",
+      "evaluationResidual": "3.3218751283588072827e-60",
+      "heightBinary": [
+        0,
+        "9997933127118167691169762679694485245530631471373016928255485",
+        -197,
+        203
+      ]
+    },
+    {
+      "index": 11,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "52.970321477714460644147296608880990063825017888821224779900748106957483950410629",
+      "workingResidual": "8.0949434069687688985e-62",
+      "evaluationResidual": "8.0950874256003590328e-62",
+      "heightBinary": [
+        0,
+        "5320001549948028945817538603394599368269725734587918410556069",
+        -196,
+        202
+      ]
+    },
+    {
+      "index": 12,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "56.446247697063394804367759476706127552782264471716631845450967894570206546033429",
+      "workingResidual": "4.6160234280355537931e-60",
+      "evaluationResidual": "4.6160245722941094675e-60",
+      "heightBinary": [
+        0,
+        "11338202860009698179412847736210674234028568953265327211355895",
+        -197,
+        203
+      ]
+    },
+    {
+      "index": 13,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "59.347044002602353079653648674992219031098772806466669698122452861441724013558806",
+      "workingResidual": "1.5403044205304284951e-60",
+      "evaluationResidual": "1.5403042110703469901e-60",
+      "heightBinary": [
+        0,
+        "11920877852761757930806367835114400030405288655471962254545689",
+        -197,
+        203
+      ]
+    },
+    {
+      "index": 14,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "60.831778524609809844259901824524003802910090451219178257101347882534860887275912",
+      "workingResidual": "1.5586588509740344617e-60",
+      "evaluationResidual": "1.5586602331248253163e-60",
+      "heightBinary": [
+        0,
+        "12219112401391566597017907269353368368941350869371446246436027",
+        -197,
+        203
+      ]
+    },
+    {
+      "index": 15,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "65.112544048081606660875054253183705029348149295166722405966505214294664927732179",
+      "workingResidual": "9.4430821525637935573e-60",
+      "evaluationResidual": "9.4430808620488062484e-60",
+      "heightBinary": [
+        0,
+        "3269744505917237958882960317234412090348116357488148101037377",
+        -195,
+        202
+      ]
+    },
+    {
+      "index": 16,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "67.079810529494173714478828896522216770107144951745558874196668275454106396432314",
+      "workingResidual": "2.2762770772051291149e-60",
+      "evaluationResidual": "2.276276994279074451e-60",
+      "heightBinary": [
+        0,
+        "6737068721345561901904820619750759101358567085731709115286597",
+        -196,
+        203
+      ]
+    },
+    {
+      "index": 17,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "69.54640171117397925292685752655473844301247420960251015732453995973500606411853",
+      "workingResidual": "8.7295226981530227057e-62",
+      "evaluationResidual": "8.7295860623432990091e-62",
+      "heightBinary": [
+        0,
+        "1746199355484437639164434352414612997093028836421622955192247",
+        -194,
+        201
+      ]
+    },
+    {
+      "index": 18,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "72.067157674481907582522107969826168390480906621456697086683302403644340719255497",
+      "workingResidual": "1.1110609869976436401e-59",
+      "evaluationResidual": "1.111061111123862798e-59",
+      "heightBinary": [
+        0,
+        "452372880502875930889402117411929487141709116072898017039599",
+        -192,
+        199
+      ]
+    },
+    {
+      "index": 19,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "75.704690699083933168326916762030345922811903530697400301647773066600703760288315",
+      "workingResidual": "3.9772605905438160692e-60",
+      "evaluationResidual": "3.9772604793007340367e-60",
+      "heightBinary": [
+        0,
+        "7603296725826106678832046315299409200842476113703255447184255",
+        -196,
+        203
+      ]
+    },
+    {
+      "index": 20,
+      "rootDps": 60,
+      "evaluationDps": 80,
+      "real": "0.5",
+      "height": "77.144840068874805372682664856304637015796032449234461041765228771523222825032564",
+      "workingResidual": "3.9085872337893201042e-60",
+      "evaluationResidual": "3.9085868999387495183e-60",
+      "heightBinary": [
+        0,
+        "3873968075779695887891808006812250729627776183160514488597811",
+        -195,
+        202
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "code/run_zero_precision.py",
+      "sha256": "298ceda93667f52ef8f3302bfafb612b99806f0c458709a862c1cda9dcaeda85",
+      "bytes": 13865
+    },
+    {
+      "path": "environment.txt",
+      "sha256": "2bbc50df7030d8a263897c3173fe45620bb4c57008c22ccc8ed736008577daf8",
+      "bytes": 139
+    },
+    {
+      "path": "figures/residuals.svg",
+      "sha256": "4ef7d8946c29fa1bf0e826acb2f8777d7d95a3677b913f4e27b720de104c89bd",
+      "bytes": 33098
+    },
+    {
+      "path": "figures/zero-locations.svg",
+      "sha256": "1e89f4cbf3fdfbfe854566f5b1aa27ebb12dfdfecd64b4dfabf23fae87ebaec1",
+      "bytes": 13211
+    },
+    {
+      "path": "run-report.md",
+      "sha256": "6670457e7701af9a2424ed5aeeb8b6c974126a3bc2656de9d840841eb2026585",
+      "bytes": 1671
+    },
+    {
+      "path": "sources/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    {
+      "path": "sources/Nonvanishing.lean",
+      "sha256": "d98c4a7e074469b429890e1c21b8cc76c410026525a776895293cdc0f9e6ae89",
+      "bytes": 1247
+    },
+    {
+      "path": "sources/QuasiRiemannHypothesis.json",
+      "sha256": "46ebb7edc11f69536210f502b4bcbd36bbaf3f0872c16748b6c8ce43991bf320",
+      "bytes": 353
+    },
+    {
+      "path": "sources/QuasiRiemannHypothesis.lean",
+      "sha256": "065f8c9a01d28db78c8b1bfc5083b535082a2d2aac2230d563f98b8caa812cc5",
+      "bytes": 169
+    },
+    {
+      "path": "sources/README.md",
+      "sha256": "d87b51bfa10f1c42fe35746934a44b84e0608e556c9ca5ffeb0163914ac8761c",
+      "bytes": 4417
+    },
+    {
+      "path": "sources/comparator-README.md",
+      "sha256": "051459a45da1bedd1c0a6585a5b5e5425c7c40a369f2922d7b519e2fd02333b0",
+      "bytes": 287
+    },
+    {
+      "path": "sources/family-003.md",
+      "sha256": "41e52ed718260e6feb1db218f8e97287e703cb63c6f16e6c36f5563e6e2395ce",
+      "bytes": 1911
+    },
+    {
+      "path": "sources/lean-toolchain",
+      "sha256": "d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b",
+      "bytes": 25
+    },
+    {
+      "path": "sources/paper-README.md",
+      "sha256": "5a9c5ef1322c1e0051f58bee69ce422984eb523ba85d56529eae18f05771bd32",
+      "bytes": 590
+    },
+    {
+      "path": "sources/paper.pdf",
+      "sha256": "8fe93046f8cf5ef1ba5969c89addc02d76311adc4ee907509ff9cd96f7ec99e7",
+      "bytes": 1588969
+    },
+    {
+      "path": "sources/source-index.json",
+      "sha256": "8e8b4e447e443ebbb8e0f9ee01426b4132e65a67e3116f201209c8908bbf095f",
+      "bytes": 4270
+    },
+    {
+      "path": "zeros.csv",
+      "sha256": "ecc2836e67a04b0bf3923e76d5b45e4ad2b14ba496400295420ab11e47de8000",
+      "bytes": 8721
+    }
+  ]
+}

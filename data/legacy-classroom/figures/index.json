@@ -1,0 +1,149 @@
+[
+  {
+    "id": "fig-01",
+    "title": "The first zeros in the critical strip",
+    "data": "results/zeros.csv",
+    "note": "The first eleven positive ordinates through t = 54 fall on the sampled line. Off-line space is shown for orientation.",
+    "board": 0
+  },
+  {
+    "id": "fig-02",
+    "title": "Two components of ζ on the line",
+    "data": "results/critical_line.csv",
+    "note": "Both coordinates vanish at a critical-line zero. A crossing of one component alone is insufficient.",
+    "board": 1
+  },
+  {
+    "id": "fig-03",
+    "title": "Hardy Z turns the search into a sign test",
+    "data": "results/critical_line.csv · results/brackets.csv",
+    "note": "Z(t) is real for real t and has the same modulus as ζ(½+it). Eleven sign brackets were refined independently.",
+    "board": 2
+  },
+  {
+    "id": "fig-04",
+    "title": "Relief of the zeta magnitude",
+    "data": "results/field.npz",
+    "note": "Height is log(1 + |ζ|) on the sampled strip. A finite mesh smooths sharp features near a zero.",
+    "board": 1
+  },
+  {
+    "id": "fig-05",
+    "title": "Phase across the critical strip",
+    "data": "results/field.npz",
+    "note": "Color encodes arg ζ in radians, with a cyclic scale. At a zero the phase itself is undefined.",
+    "board": 1
+  },
+  {
+    "id": "fig-06",
+    "title": "One hundred indexed ordinates",
+    "data": "results/zeros.csv · sources/lmfdb.txt",
+    "note": "The hundredth ordinate is 236.524229665816… . Heights were computed at 45 decimal places and compared by index.",
+    "board": 2
+  },
+  {
+    "id": "fig-07",
+    "title": "Reference precision sets the comparison scale",
+    "data": "results/zeros.csv",
+    "note": "Absolute differences compare local ordinates with finite LMFDB decimals. Function residuals are a separate diagnostic.",
+    "board": 2
+  },
+  {
+    "id": "fig-08",
+    "title": "Counting the indexed zeros",
+    "data": "results/count.csv",
+    "note": "Steps count the local list through t < γ₁₀₀. The smooth Riemann–von Mangoldt term omits the fluctuating remainder.",
+    "board": 2
+  },
+  {
+    "id": "fig-09",
+    "title": "The fluctuation around the smooth count",
+    "data": "results/count.csv",
+    "note": "The smooth term is T/(2π)·[log(T/(2π))−1] + 7/8. Sampling uses a 0.25 height step.",
+    "board": 2
+  },
+  {
+    "id": "fig-10",
+    "title": "Local spacing between adjacent zeros",
+    "data": "results/spacings.csv",
+    "note": "99 gaps are scaled by log(t̄/(2π))/(2π) at their midpoint. Sample size and height restrict any distributional inference.",
+    "board": 2
+  },
+  {
+    "id": "fig-11",
+    "title": "How primes accumulate",
+    "data": "results/primes.csv",
+    "note": "Each step counts one additional prime. Integer levels through 200 come directly from the sieve.",
+    "board": 3
+  },
+  {
+    "id": "fig-12",
+    "title": "Prime-counting approximations",
+    "data": "results/primes.csv",
+    "note": "Li(x) = Ei(log x) uses the conventional offset. At the upper endpoint the sieve gives exactly 78,498 primes.",
+    "board": 3
+  },
+  {
+    "id": "fig-13",
+    "title": "Errors against the exact prime count",
+    "data": "results/primes.csv",
+    "note": "Signed errors use estimate minus exact. The two approximations have different bias over the sampled range.",
+    "board": 3
+  },
+  {
+    "id": "fig-14",
+    "title": "Prime powers in the Chebyshev sum",
+    "data": "results/primes.csv",
+    "note": "ψ(x) adds log p at every prime power pᵏ. The curve is a finite sample of the error in a sum central to the author’s account.",
+    "board": 3
+  },
+  {
+    "id": "fig-15",
+    "title": "Convergence of the Euler product",
+    "data": "results/euler.csv",
+    "note": "Products use all primes through each cutoff. As σ approaches 1 from above, the omitted prime tail decays more slowly.",
+    "board": 1
+  },
+  {
+    "id": "fig-16",
+    "title": "Precision and the functional equation",
+    "data": "results/equation.csv",
+    "note": "Each side uses an Euler–Maclaurin sum (N=160, 18 correction terms). Residuals are absolute and finite-precision.",
+    "board": 1
+  },
+  {
+    "id": "fig-17",
+    "title": "Imports at the theorem entry point",
+    "data": "sources/Main.lean · MainTheoremsAll.lean · Statements.lean",
+    "note": "Arrows are parsed Lean imports from three named files. This local slice does not count transitive theorem dependencies.",
+    "board": 4
+  },
+  {
+    "id": "fig-18",
+    "title": "What the five exported theorems use",
+    "data": "sources/audit.log · sources/con-leche-compare.log",
+    "note": "The three axiom columns and statement checks are parsed from external logs. SHA-256 matching and row extraction ran locally.",
+    "board": 5
+  },
+  {
+    "id": "fig-19",
+    "title": "A reading route through the analytic argument",
+    "data": "sources/announcement.pdf · sources/waterloo.html",
+    "note": "Conceptual reduction in Rubinstein’s v2 working draft. Thirteen classical hypotheses supply (M); the guide flags their full exposition as open.",
+    "board": 4
+  },
+  {
+    "id": "fig-20",
+    "title": "From indexed roots to independent checks",
+    "data": "results/numerical_timeline.json",
+    "note": "The timestamps come from the local numerical pipeline. Elapsed time describes this machine and run.",
+    "board": 5
+  },
+  {
+    "id": "fig-21",
+    "title": "Balancing a chain of theta lifts",
+    "data": "results/chain_balance.csv · reading-guide.tex, § I.8",
+    "note": "At X = 10,000, the two-term quantity X/m + m reaches 200 at m = 100. The full inequality includes the additional rank and column parameters k and n.",
+    "board": 4
+  }
+]

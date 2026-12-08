@@ -1,0 +1,83 @@
+{
+  "utc": "2026-11-23T06:22:35.863186+00:00",
+  "local_source_hashes": 22,
+  "MIT_log_hash_matches": {
+    "audit.log": true,
+    "con-leche-compare.log": true,
+    "nanoda.log": true,
+    "sandbox-timeline.txt": true
+  },
+  "theorems": [
+    {
+      "theorem": "riemannHypothesis",
+      "type": "RiemannHypothesis",
+      "term": "rhOfAll",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparison": true
+    },
+    {
+      "theorem": "riemannZeta_eq_zero_re",
+      "type": "RiemannZetaZerosOnLine",
+      "term": "rhOfAll",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparison": true
+    },
+    {
+      "theorem": "LFunction_ne_zero_of_half_lt_re",
+      "type": "DirichletLNonvanishingRightOfHalf",
+      "term": "allChi",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparison": true
+    },
+    {
+      "theorem": "LFunction_eq_zero_re",
+      "type": "DirichletLZerosOnLine",
+      "term": "claimAll.2.1",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparison": true
+    },
+    {
+      "theorem": "LFunction_eq_zero_re_of_isPrimitive",
+      "type": "PrimitiveDirichletLZerosOnLine",
+      "term": "critAll",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "comparison": true
+    }
+  ],
+  "principal_target_definition": "Mathlib.NumberTheory.LSeries.RiemannZeta.RiemannHypothesis (definition name RiemannHypothesis, global namespace)",
+  "max_printed_height_difference": "2.213104705E-31",
+  "independent_prime_counts": {
+    "10": 4,
+    "100": 25,
+    "1000": 168,
+    "10000": 1229,
+    "100000": 9592,
+    "1000000": 78498
+  },
+  "li_max_quadrature_difference": 4.97384462505579e-08,
+  "local_full_kernel_replay": false,
+  "external_evidence": {
+    "solution_declarations": 1468418,
+    "nanoda_exit": 0
+  }
+}

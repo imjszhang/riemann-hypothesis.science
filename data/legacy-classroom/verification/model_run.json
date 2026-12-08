@@ -1,0 +1,20 @@
+{
+  "id": "88855355-9fb0-4caf-94c7-45a018865215",
+  "projectId": "cmwsv9wko0000eeobnop3m4pt",
+  "sessionId": "d83e6e6c-ac98-41cc-a868-c01971f24697",
+  "status": "completed",
+  "startedAt": 1795414239509,
+  "completedAt": 1795415162835,
+  "selected_model": "claude-fable-5-2",
+  "provider_type": "custom",
+  "framework": "claude-code",
+  "scientific_runs": 1,
+  "native_artifacts": [
+    "proof_reading.html",
+    "audit_formal.py",
+    "formal_reading.md",
+    "audit_results.json"
+  ],
+  "Fable_scope": "Formal evidence audit, locally executed numerical example, research narrative and embeddable theorem reader.",
+  "companion_work": "Independent numeric replication, editable Blender classroom via local MCP, Three.js integration and interactive validation."
+}

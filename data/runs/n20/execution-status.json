@@ -1,0 +1,15 @@
+{
+  "runId": "zero-precision-9ed68599-6bd4-4cca-81c3-0ca9adc337ae",
+  "status": "completed",
+  "startedAt": "2026-12-02T15:42:20.208655+00:00",
+  "parameters": {
+    "n": 20,
+    "precisions": [
+      30,
+      60
+    ],
+    "evaluationDps": 80
+  },
+  "completedAt": "2026-12-02T15:42:21.121585+00:00",
+  "runJsonSha256": "379d848b96f427a269a2d7359fd171824edbfcac11c57dfa82644efbf0188f51"
+}

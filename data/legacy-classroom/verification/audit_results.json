@@ -1,0 +1,277 @@
+{
+ "integrity": {
+  "announcement.pdf": "sha256+size match index.json",
+  "lean-community.html": "sha256+size match index.json",
+  "mit.html": "sha256+size match index.json",
+  "clay.html": "sha256+size match index.json",
+  "waterloo.html": "sha256+size match index.json",
+  "dlmf.html": "sha256+size match index.json",
+  "lmfdb.txt": "sha256+size match index.json",
+  "Main.lean": "sha256+size match index.json",
+  "Statements.lean": "sha256+size match index.json",
+  "lean-toolchain": "sha256+size match index.json",
+  "lake-manifest.json": "sha256+size match index.json",
+  "SHA256SUMS": "sha256+size match index.json",
+  "audit.log": "sha256+size match index.json",
+  "nanoda.log": "sha256+size match index.json",
+  "con-leche-compare.log": "sha256+size match index.json",
+  "sandbox-timeline.txt": "sha256+size match index.json",
+  "zeta_definition.lean": "sha256+size match index.json",
+  "MainTheoremsAll.lean": "sha256+size match index.json",
+  "MainTheoremsCritical.lean": "sha256+size match index.json",
+  "CorGKOf.lean": "sha256+size match index.json",
+  "riemann-1859.pdf": "sha256+size match index.json",
+  "reading-guide.tex": "sha256+size match index.json"
+ },
+ "checks": [
+  {
+   "id": "A1",
+   "tier": "local-log-check",
+   "claim": "local snapshots are byte-identical to the index.json records",
+   "status": "pass",
+   "detail": "20 files re-hashed: CorGKOf.lean, Main.lean, MainTheoremsAll.lean, MainTheoremsCritical.lean, SHA256SUMS, Statements.lean, audit.log, clay.html, con-leche-compare.log, dlmf.html, lake-manifest.json, lean-community.html, lean-toolchain, lmfdb.txt, mit.html, nanoda.log, reading-guide.tex, sandbox-timeline.txt, waterloo.html, zeta_definition.lean"
+  },
+  {
+   "id": "B:audit.log",
+   "tier": "local-log-check",
+   "claim": "audit.log matches its MIT SHA256SUMS entry",
+   "status": "pass",
+   "detail": "index.json record == SHA256SUMS: True; recomputed local sha256 == SHA256SUMS: yes"
+  },
+  {
+   "id": "B:nanoda.log",
+   "tier": "local-log-check",
+   "claim": "nanoda.log matches its MIT SHA256SUMS entry",
+   "status": "pass",
+   "detail": "index.json record == SHA256SUMS: True; recomputed local sha256 == SHA256SUMS: yes"
+  },
+  {
+   "id": "B:con-leche-compare.log",
+   "tier": "local-log-check",
+   "claim": "con-leche-compare.log matches its MIT SHA256SUMS entry",
+   "status": "pass",
+   "detail": "index.json record == SHA256SUMS: True; recomputed local sha256 == SHA256SUMS: yes"
+  },
+  {
+   "id": "B:sandbox-timeline.txt",
+   "tier": "local-log-check",
+   "claim": "sandbox-timeline.txt matches its MIT SHA256SUMS entry",
+   "status": "pass",
+   "detail": "index.json record == SHA256SUMS: True; recomputed local sha256 == SHA256SUMS: yes"
+  },
+  {
+   "id": "C1",
+   "tier": "local-log-check",
+   "claim": "Main.lean declares exactly five theorems",
+   "status": "pass",
+   "detail": "riemannHypothesis, riemannZeta_eq_zero_re, LFunction_ne_zero_of_half_lt_re, LFunction_eq_zero_re, LFunction_eq_zero_re_of_isPrimitive"
+  },
+  {
+   "id": "C2",
+   "tier": "local-log-check",
+   "claim": "every theorem type is a Prop defined in Statements.lean or pinned Mathlib",
+   "status": "pass",
+   "detail": "Statements.lean: ['DirichletLNonvanishingRightOfHalf', 'DirichletLZerosOnLine', 'PrimitiveDirichletLZerosOnLine', 'RiemannZetaZerosOnLine']; Mathlib: ['RiemannHypothesis']"
+  },
+  {
+   "id": "D1",
+   "tier": "local-log-check",
+   "claim": "Mathlib's RiemannHypothesis, its logged printout and the written-out RiemannZetaZerosOnLine agree token-for-token (modulo binder syntax and coercion display)",
+   "status": "pass",
+   "detail": "∀s:ℂ,riemannZetas=0→¬∃n,s=-2*n+1→s≠1→s.re=1/2"
+  },
+  {
+   "id": "D2",
+   "tier": "local-log-check",
+   "claim": "riemannHypothesis and riemannZeta_eq_zero_re are given the same proof term",
+   "status": "pass",
+   "detail": "both := rhOfAll (source-level evidence that the two Props are definitionally equal; the kernel verdict is external)"
+  },
+  {
+   "id": "D3",
+   "tier": "local-log-check",
+   "claim": "the five statements printed on the MIT page equal the local statements",
+   "status": "pass",
+   "detail": "{\"riemannHypothesis\": true, \"riemannZeta_eq_zero_re\": true, \"LFunction_ne_zero_of_half_lt_re\": true, \"LFunction_eq_zero_re\": true, \"LFunction_eq_zero_re_of_isPrimitive\": true}"
+  },
+  {
+   "id": "D4",
+   "tier": "external-kernel (recorded)",
+   "claim": "con-leche --compare log: each of the five theorems 'justified by the solution'",
+   "status": "pass",
+   "detail": "riemannHypothesis, riemannZeta_eq_zero_re, LFunction_ne_zero_of_half_lt_re, LFunction_eq_zero_re, LFunction_eq_zero_re_of_isPrimitive"
+  },
+  {
+   "id": "D5",
+   "tier": "external-kernel (recorded)",
+   "claim": "con-leche log: challenge and solution accepted, exit status 0",
+   "status": "pass",
+   "detail": "challenge declarations 51692; challenge placeholders justified 5; solution declarations 1468418"
+  },
+  {
+   "id": "E1",
+   "tier": "external-kernel (recorded)",
+   "claim": "#print axioms log: all five theorems depend only on propext, Classical.choice, Quot.sound",
+   "status": "pass",
+   "detail": "riemannHypothesis: ['Classical.choice', 'Quot.sound', 'propext']; riemannZeta_eq_zero_re: ['Classical.choice', 'Quot.sound', 'propext']; LFunction_ne_zero_of_half_lt_re: ['Classical.choice', 'Quot.sound', 'propext']; LFunction_eq_zero_re: ['Classical.choice', 'Quot.sound', 'propext']; LFunction_eq_zero_re_of_isPrimitive: ['Classical.choice', 'Quot.sound', 'propext']"
+  },
+  {
+   "id": "E2",
+   "tier": "external-kernel (recorded)",
+   "claim": "axiom log: every axiom in the environment is declared in Lean core (Init.*)",
+   "status": "pass",
+   "detail": "15 axioms, modules ['Init.Core', 'Init.Prelude']"
+  },
+  {
+   "id": "E3",
+   "tier": "external-kernel (recorded)",
+   "claim": "sorryAx and the compiler-trust axioms exist in core but are not used by any of the five",
+   "status": "pass",
+   "detail": "present in environment, absent from all five dependency lists: Lean.ofReduceBool, Lean.ofReduceNat, Lean.trustCompiler, Quot.lcInv, isScalarObj, lcAny, lcCast, lcErased, lcProof, lcUnreachable, lcVoid, sorryAx"
+  },
+  {
+   "id": "E4",
+   "tier": "external-kernel (recorded)",
+   "claim": "axiom log: theorems live in Main, written-out Props in Statements, analytic notions in Mathlib",
+   "status": "pass",
+   "detail": "{\"RiemannHypothesis\": \"Mathlib.NumberTheory.LSeries.RiemannZeta\", \"riemannZeta\": \"Mathlib.NumberTheory.LSeries.RiemannZeta\", \"DirichletCharacter\": \"Mathlib.NumberTheory.DirichletCharacter.Basic\", \"DirichletCharacter.LFunction\": \"Mathlib.NumberTheory.LSeries.DirichletContinuation\", \"DirichletCharacter.IsPrimitive\": \"Mathlib.NumberTheory.DirichletCharacter.Basic\", \"RiemannZetaZerosOnLine\": \"Statements\", \"DirichletLNonvanishingRightOfHalf\": \"Statements\", \"DirichletLZerosOnLine\": \"Statements\", \"PrimitiveDirichletLZerosOnLine\": \"Statements\", \"riemannHypothesis\": \"Main\", \"riemannZeta_eq_zero_re\": \"Main\", \"LFunction_ne_zero_of_half_lt_re\": \"Main\", \"LFunction_eq_zero_re\": \"Main\", \"LFunction_eq_zero_re_of_isPrimitive\": \"Main\"}"
+  },
+  {
+   "id": "F1",
+   "tier": "external-kernel (recorded)",
+   "claim": "nanoda log: independent Rust kernel run exits 0",
+   "status": "pass",
+   "detail": "wall 27:42.28; the log holds timing and exit status only, no per-declaration record"
+  },
+  {
+   "id": "F2",
+   "tier": "local-log-check",
+   "claim": "sandboxed rebuild: export sha256 equals the SHA256SUMS entry for solution.ndjson",
+   "status": "pass",
+   "detail": "5ea74b912147c5c93cc2b6d70cc727cf908df2f62ac6a20480a3fa02f6be244e"
+  },
+  {
+   "id": "F3",
+   "tier": "local-log-check",
+   "claim": "sandboxed rebuild: olean manifest hash equals SHA256SUMS; one module differs",
+   "status": "pass",
+   "detail": "175186 of 175187 compiled files identical, 1 differing (documented non-deterministic bound-variable name)"
+  },
+  {
+   "id": "F4",
+   "tier": "local-log-check",
+   "claim": "toolchain pin, lake manifest and rebuild log name the same Lean and Mathlib",
+   "status": "pass",
+   "detail": "lean-toolchain leanprover/lean4:v4.33.1; rebuild Lean 4.33.1; Mathlib rev 0df444a360eaa60ab8c11dca51a86af692955474"
+  },
+  {
+   "id": "F5",
+   "tier": "local-log-check",
+   "claim": "hashes printed on the MIT page equal the SHA256SUMS entries",
+   "status": "pass",
+   "detail": "{\"solution.ndjson\": true, \"solution.ndjson.zst\": true, \"challenge.ndjson\": true}"
+  },
+  {
+   "id": "F6",
+   "tier": "local-log-check",
+   "claim": "MIT page snapshot still lists checks as running (not a failure; an open item)",
+   "status": "note",
+   "detail": "3 rows marked 'running' in the snapshot"
+  },
+  {
+   "id": "G1",
+   "tier": "finite-numerical",
+   "claim": "results/summary.json prime_count equals pi(prime_limit) recomputed by sieve",
+   "status": "pass",
+   "detail": "pi(1000000) = 78498"
+  },
+  {
+   "id": "G2",
+   "tier": "finite-numerical",
+   "claim": "results/summary.json is a finite experiment with no completeness certificate",
+   "status": "note",
+   "detail": "100 zeros; max |zeta(rho)| residual 4.61e-44; max difference to printed reference 2.21e-31; 11 bracketed sign changes; mesh 131x49; note: Index from mpmath; no independent completeness certificate."
+  }
+ ],
+ "theorems": [
+  {
+   "theorem": "riemannHypothesis",
+   "type": "RiemannHypothesis",
+   "proof_term": "rhOfAll",
+   "statement_source": "Mathlib (pinned)",
+   "statement": "∀ (s : ℂ) (_ : riemannZeta s = 0) (_ : ¬∃ n : ℕ, s = -2 * (n + 1)) (_ : s ≠ 1), s.re = 1 / 2",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "declared_in": "Main",
+   "compare_justified": true,
+   "mit_statement_equal": true
+  },
+  {
+   "theorem": "riemannZeta_eq_zero_re",
+   "type": "RiemannZetaZerosOnLine",
+   "proof_term": "rhOfAll",
+   "statement_source": "Statements.lean",
+   "statement": "∀ s : ℂ, riemannZeta s = 0 → (¬∃ n : ℕ, s = -2 * ((n : ℂ) + 1)) → s ≠ 1 → s.re = 1 / 2",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "declared_in": "Main",
+   "compare_justified": true,
+   "mit_statement_equal": true
+  },
+  {
+   "theorem": "LFunction_ne_zero_of_half_lt_re",
+   "type": "DirichletLNonvanishingRightOfHalf",
+   "proof_term": "allChi",
+   "statement_source": "Statements.lean",
+   "statement": "∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "declared_in": "Main",
+   "compare_justified": true,
+   "mit_statement_equal": true
+  },
+  {
+   "theorem": "LFunction_eq_zero_re",
+   "type": "DirichletLZerosOnLine",
+   "proof_term": "claimAll.2.1",
+   "statement_source": "Statements.lean",
+   "statement": "∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 0 < s.re → s.re < 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "declared_in": "Main",
+   "compare_justified": true,
+   "mit_statement_equal": true
+  },
+  {
+   "theorem": "LFunction_eq_zero_re_of_isPrimitive",
+   "type": "PrimitiveDirichletLZerosOnLine",
+   "proof_term": "critAll",
+   "statement_source": "Statements.lean",
+   "statement": "∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N), χ.IsPrimitive → ∀ s : ℂ, 0 < s.re → s.re < 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "declared_in": "Main",
+   "compare_justified": true,
+   "mit_statement_equal": true
+  }
+ ],
+ "run": {
+  "mode": "on-disk",
+  "kernel_run": false
+ }
+}

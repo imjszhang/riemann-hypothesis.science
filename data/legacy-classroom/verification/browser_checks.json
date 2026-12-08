@@ -1,0 +1,55 @@
+{
+  "pageErrors": [],
+  "loaded": true,
+  "atlas": 21,
+  "overflowAt510": false,
+  "navigation_and_ruler": {
+    "standalone-wide": {
+      "positions": 100,
+      "scaleError": 2.7828712934052646e-07,
+      "allClear": true,
+      "glass": "blur(18px) saturate(1.22)",
+      "overflow": false
+    },
+    "standalone-sidebar": {
+      "positions": 100,
+      "scaleError": 2.7828712934052646e-07,
+      "allClear": true,
+      "glass": "blur(18px) saturate(1.22)",
+      "overflow": false
+    },
+    "standalone-phone": {
+      "positions": 100,
+      "scaleError": 2.7828712934052646e-07,
+      "allClear": true,
+      "glass": "blur(18px) saturate(1.22)",
+      "overflow": false
+    }
+  },
+  "home_and_escape_views": [
+    "Figure atlas",
+    "Evidence",
+    "Proof reader (keyboard focus inside reader)",
+    "Classroom (keyboard focus on zero slider)"
+  ],
+  "blackboard_index": {
+    "wide": {
+      "backdrop": "blur(18px) saturate(1.22)",
+      "gradient": "linear-gradient(115deg, rgba(251, 249, 239, 0.76), rgba(233, 240, 230, 0.67))",
+      "canvasBehindFooter": true,
+      "reachableButtons": 6
+    },
+    "sidebar": {
+      "backdrop": "blur(18px) saturate(1.22)",
+      "gradient": "linear-gradient(115deg, rgba(251, 249, 239, 0.76), rgba(233, 240, 230, 0.67))",
+      "canvasBehindFooter": true,
+      "reachableButtons": 6
+    },
+    "phone": {
+      "backdrop": "blur(18px) saturate(1.22)",
+      "gradient": "linear-gradient(115deg, rgba(251, 249, 239, 0.76), rgba(233, 240, 230, 0.67))",
+      "canvasBehindFooter": true,
+      "reachableButtons": 6
+    }
+  }
+}
