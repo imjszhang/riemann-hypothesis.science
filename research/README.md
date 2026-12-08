@@ -1,26 +1,23 @@
 # Research Workstream
 
-本目录组织首个 OpenAI 7/8 案例的研究问题和证据规则。当前只有研究准备资料，尚无在本项目 Open-Science 会话中执行完成的研究结果。
+本目录组织项目的两条独立来源线说明、OpenAI/math Family 003 有限零点精度实验、原生讲解短片导读、面向零基础读者的分层学习指引以及新手探索脚本模板。
 
-## 开始顺序
+## 目录结构
 
-1. 读 [SOURCES.md](SOURCES.md)，确定固定的主论文、形式化范围和工具入口。
-2. 读 [CLAIMS.md](CLAIMS.md)，明确哪些是原作者主张、外部验证、待执行工作。
-3. 在 Open-Science 1.4.0 建立一个主会话，执行 [任务 001](tasks/001-openai-zero-check.md)。
-4. 对生成结果做一次单独审阅，检查解释与来源、输出和局限是否一致；记录审阅者和修正。审阅可以由人员或代理完成，不要求额外外部审批。
-5. 从产品原生导出，再按 `../benchmark/specification.md` 做生命周期检查。
+| 路径 | 内容与当前状态 |
+|---|---|
+| [SOURCES.md](SOURCES.md) | 固定来源注册表：OpenAI/math 固定提交、Open-Science v1.4.0 基准与 Alpöge / Lean 社区独立来源分界 |
+| [CLAIMS.md](CLAIMS.md) | 主张与核验边界台账：严格区分原作者主张、外部验证记录、本项目本机实算与未执行项 |
+| [tasks/001-openai-zero-check.md](tasks/001-openai-zero-check.md) | 首个轻量研究任务定义（来源导读 + 有限零点精度对比） |
+| [experiment/](experiment/README.md) | `run_zero_precision.py` 实验实现、固定依赖与 [7/8 导读](experiment/source-guide.md)；真实 N20/N40 输出已冻结归档于 [../data/runs/](../data/README.md) |
+| [film/](film/README.md) | 89.525 秒原生 Research explanation 短片的会话导读原稿（`brief.md`）与验收说明；播放器快照归档于 `../data/media/` |
+| [guides/](guides/beginner-start.md) | 零高数门槛《零基础入门与学习地图》、《Open-Science 互动学习与开展研究指引》及《配套书目、课程与论文选读路线》 |
+| [starters/](starters/README.md) | 两份新手友好的 Python 探索脚本模板（`explore_prime_waves.py` 零点声波重建素数阶梯、`explore_critical_strip_map.py` 临界带地形图与 7/8 边界） |
+| [questions.md](questions.md) | 后续 Fork 续做与进阶形式化复核的开放问题清单 |
 
-## 首案范围
+## 科学真实性与归因准则
 
-问题集中在“7/8 无零区意味着什么，以及怎样检查一个有限的零点计算”。首期不要求普通用户理解全部证明，也不将有限计算包装成证明复现。Lean / Comparator 验证另作进阶任务；只有实际执行并留证后，才能报告本项目的验证结果。
-
-所有材料在同一主会话中组织，保证与产品原生导出边界一致。1.4.0 导出以单个 session 为输入并包含其分支记录，没有用于筛选某个分支的导出参数。仓库可保存可读源文件、说明和证据索引，原生 `.science` 仍由 Open-Science 导出。
-
-## 最小研究产出
-
-- 一页解释：主命题、RH 与准 RH 的区别、来源版本、案例完成的范围。
-- 可重跑计算：参数、代码、环境、数值表、图和误差说明。
-- 一份审阅记录：准确性问题、修正、仍未验证的部分。
-- 一条继续探索任务：改一个参数，产生可比较的新输出。
-
-以上是目标产出，不代表文件或结果目前已经存在。开放问题见 [questions.md](questions.md)。
+- **两条来源线严禁混用**：原包历史档案（Alpöge / Lean 社区完整 RH 声明）与 OpenAI/math Family 003 的 `Re(s) > 7/8` 无零半平面结果分别归因，不互借证明日志或背书。
+- **有限实验不等于数学证明**：N20 / N40 / 100 零点计算与新手可视化脚本用于理解对象与检验数值精度，不证明无穷范围的 RH 或 7/8 无零定理；`mpmath.zetazero` 按构造在临界线 `Re(s) = 1/2` 上求近似根，不构成对全临界带零点的独立搜索。
+- **未执行项保持 `not-run`**：本项目本地 Lean 内核与 Comparator 证明复核当前仍为 `not-run`，不将文档阅读、哈希核对或外部日志表述为本机已复核证明。
+- **原生包边界**：仓库 `data/` 供克隆后离线复现构建与本地浏览；可导入 Open-Science 1.4.0 的原生 `.science` 包仍须从真实单个 Session 原生导出，详见 [STATUS.md](../STATUS.md)。

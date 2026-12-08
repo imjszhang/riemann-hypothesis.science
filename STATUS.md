@@ -2,7 +2,7 @@
 
 ## 当前阶段与身份
 
-**v0.2.0-alpha.1 — research，尚未公开发行此研究版本。** 已完成独立 N20→N40 生命周期，以及以用户旧包为基线的新一轮原生扩展迁移；历轮记录分别绑定各自输入与源码。当前已完成教室默认入口改造、保留阅读模式及含既有影片新包的原生导出和导入验收。当前展示实现源码固定为 `1b76c29f96f9d7976201863effeb6f1cc05ed26a`，当前 `presentation.html` 为 v5。影片保持原字节，仍绑定真实会话 revision 284；历轮验收身份分别保留，见本页末节。
+**v0.2.0-alpha.1 — research，尚未公开发行 GitHub Release（`.science` 研究包）。** 已完成独立 N20→N40 生命周期，以及以用户旧包为基线的新一轮原生扩展迁移；历轮记录分别绑定各自输入与源码。最近一次完成 Open-Science 1.4.0 原生导出与再导入验收的包绑定展示实现源码 `1b76c29f96f9d7976201863effeb6f1cc05ed26a`（`presentation.html` v5，影片保持原字节并绑定真实会话 revision 284）。此后 `main` 分支已完成三层语义解耦与 `HostBridge`、零基础学习套件、默认「入门导览」黑板组、放映幕自动循环播放及冻结 `data/` 入库（支持克隆后一键 `npm run preview`），详见本页末节；新源码改动尚未执行新一轮原生重打包，不回填任何历史验收报告。
 
 此前独立 N20→N40 案例源码提交为 **`0fc99e3803e58d043c094baebc68a6063fcd30a8`**，该轮包与报告继续绑定它。本轮旧包扩展迁移固定源码为 **`fb96da440a76b8641d9120f61ed389d0e7e95323`**；本页收尾更新不回填任一旧记录。产品边界依据 Open-Science v1.4.0 固定源码 `3c7ac38a58b41dc98fcaf48a5395332d75009acd`；见 [边界说明](architecture/open-science-boundary.md)。
 
@@ -18,7 +18,7 @@
 | 科学审阅 | 限定来源、数值、精度与展示一致性；N20 文档审阅及本机 N40 独立审阅。不包含完整证明复核 |
 | Lean / Comparator | not-run |
 | Research Film | 新包含89.525秒原生研究讲解短片，导入与播放检查通过；旧包的 not-applicable 结论不改写 |
-| 公开发布 | GitHub 初始化源码已发布；当前开发改动及本地科研包未公开发布，参考资产整体再分发许可仍待确认 |
+| 公开发布 | GitHub 公开仓库已同步最新源码与冻结 `data/` 数据素材（第三方资产保留各自原许可，见 `data/README.md`）；尚未发布任何 `.science` GitHub Release |
 
 ## 此前独立 N20→N40 运行记录
 
@@ -113,3 +113,13 @@
 - 未做：数学/Lean/Comparator重跑、新一轮完整Fork生命周期、影片重新生成、公开发布。影片仍是旧快照的89.525秒讲解短片，不宣称展示了本轮新场景。
 
 本轮只更新本地源码与原生交付，未推送 GitHub。独立阅读副本为 `.local/deliverables/presentation-classroom.html`；本机验收文件不随源码克隆提供。
+
+## v5 之后的源码与冻结数据同步（2026-12-07 ~ 12-08，待新一轮原生打包）
+
+在保留上述 v5 原生包（`riemann-classroom-entry-validated.science`）及历轮验收报告原样不变的前提下，仓库 `main` 分支已完成以下演进并同步至 GitHub：
+
+- **三层语义解耦与宿主协议原型（`4282564`）**：抽离与具体展示形态无关的 `presentation/catalog.json` 与 `catalog-resources.mjs`，新增 `HostBridge`（`presentation/unified/host-bridge.js`）、`window.PresentationApp` 控制接口、URL 深链与受控父窗口 `postMessage`，并起草上游提案 [`upstream/contributions/presentation-host-rfc.md`](upstream/contributions/presentation-host-rfc.md)（未向上游提交）。
+- **零基础分层学习研究套件（`1bc29a3`）**：新增 `research/guides/` 三份入门与互动研究指引、按“零基础 / 进阶 / 前沿”分级的公开书籍/视频课程/经典与前沿论文目录，以及 `research/starters/` 两份可运行的新手 Python 探索脚本模板。
+- **默认「入门导览」黑板墙与放映幕自动循环播放（`062e21e`）**：3D 教室默认首屏黑板组设为 6 块粉笔手绘「入门导览」（上排 3 分钟看懂素数阶梯、`1/2` vs `7/8` 与“观察 ≠ 证明”，下排一键飞往实验台、转向东墙放映幕与书架、打开 Fork 续做指引），入场轻描 1 号黑板且无弹窗遮挡；点击东墙放映幕后通过运行时 Hook 自动循环播放（遇浏览器有声自动播放限制时自动静音循环并提供一键开声按钮），关闭抽屉立即销毁媒体帧。
+- **冻结数据与素材入库及跨平台预览/CI 修复（`8bc8bf4` 及本次收尾）**：按用户授权将 127 份旧教室档案、N20/N40 实算运行（38 文件）与 89.525 秒原生短片完整纳入 `data/`（`data/** -text` 锁定原始字节与 SHA-256，归因与第三方原许可边界见 [`data/README.md`](data/README.md)），提供纯 Node 跨平台命令 `npm run presentation:build:local` 与 `npm run preview`；同步修复 Node 22 流中止 `AbortError` 与 Windows 换行/路径测试兼容问题，95 项自动化测试通过。
+- **当前未做**：上述 `4282564` 之后的改动尚未在 Open-Science 1.4.0 真实可写会话中重新构建发布为 `presentation.html` 新 Artifact 版本、导出新 `.science` 包及完成再导入验收；Lean / Comparator 仍为 `not-run`；GitHub Release 仍未发布。

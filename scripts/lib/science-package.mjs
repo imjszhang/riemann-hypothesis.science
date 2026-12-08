@@ -15,7 +15,7 @@
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, open, readFile } from 'node:fs/promises';
-import { Transform } from 'node:stream';
+import { Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip } from 'node:zlib';
 import { Header } from 'tar';
@@ -502,19 +502,34 @@ export async function inspectSciencePackage(file, { baseline, maxPackageBytes = 
     const compressed = magic[0] === 0x1f && magic[1] === 0x8b;
     const hash = createHash('sha256');
     let readBytes = 0;
+    let firstError;
+    const remember = (err) => { firstError ??= err; return err; };
     const counter = new Transform({
       transform(chunk, _encoding, callback) {
         readBytes += chunk.length;
-        if (readBytes > maxPackageBytes) callback(new SciencePackageError('Package grew beyond its byte budget.'));
+        if (readBytes > maxPackageBytes) callback(remember(new SciencePackageError('Package grew beyond its byte budget.')));
         else { hash.update(chunk); callback(null, chunk); }
       }
     });
     const reader = new EnvelopeReader(limits, supported);
-    const sink = async (stream) => { for await (const chunk of stream) reader.write(chunk); reader.finish(); };
+    const sink = new Writable({
+      write(chunk, _encoding, callback) {
+        try { reader.write(chunk); callback(); }
+        catch (err) { callback(remember(err)); }
+      },
+      final(callback) {
+        try { reader.finish(); callback(); }
+        catch (err) { callback(remember(err)); }
+      }
+    });
     const stages = [input.createReadStream({ start: 0, autoClose: false, highWaterMark: 64 * 1024 }), counter];
     if (compressed) stages.push(createGunzip());
     stages.push(sink);
-    await pipeline(...stages);
+    try {
+      await pipeline(...stages);
+    } catch (err) {
+      throw firstError ?? err;
+    }
     const after = await input.stat({ bigint: true });
     const currentPath = await lstat(file, { bigint: true });
     requireThat(unchanged(opened, after) && unchanged(opened, currentPath) && currentPath.isFile() &&

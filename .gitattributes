@@ -1,7 +1,12 @@
 * text=auto
 *.md text eol=lf
 *.mjs text eol=lf
+*.js text eol=lf
 *.json text eol=lf
+*.html text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+*.svg text eol=lf
 *.yml text eol=lf
 *.cff text eol=lf
 *.science binary

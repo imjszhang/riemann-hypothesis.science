@@ -4,9 +4,9 @@
 
 An independent research project, reference case and lifecycle benchmark for the `.science` format, extending a legacy Riemann research package with separately attributed OpenAI/math experiments.
 
-**当前开发版本：v0.2.0-alpha.1 · 统一研究展示。** 原教室与N20/N40研究已整合到唯一当前页面，真实Notebook构建、原生导出及再导入验收通过，身份与范围见 [STATUS.md](STATUS.md)。尚未发布本版 GitHub Release。源码 ZIP 不能作为 `.science` 导入。
+**当前开发版本：v0.2.0-alpha.1 · 统一研究展示与分层学习教室。** 原教室、OpenAI/math N20/N40 实算、89.5 秒原生短片、分层学习配套库（零基础指引/书目/课程/论文/新手脚本）已整合到唯一当前 `presentation.html` 架构中，冻结数据与素材随 [`data/`](data/README.md) 同步入库，新设备克隆后执行 `npm ci && npm run preview` 即可离线构建并体验完整 3D 教室。历轮 Open-Science 1.4.0 原生包验收身份与当前待重打包范围见 [STATUS.md](STATUS.md)。尚未发布 GitHub Release；源码 ZIP 不能作为 `.science` 导入。
 
-本轮实现的 **87 项自动测试通过**；统一页面已完成 Open-Science 1.4.0 原生构建、导出和再导入验收，见 [STATUS.md](STATUS.md)。[VALIDATION.md](VALIDATION.md) 保留初始化阶段75项测试的历史身份。
+仓库当前 **95 项自动化测试通过**（含 `data/` 完整装配与 SHA-256 核验）；最近一次完成 Open-Science 1.4.0 原生构建、导出与再导入验收的包为 v5（详见 [STATUS.md](STATUS.md)）。[VALIDATION.md](VALIDATION.md) 保留初始化阶段 75 项测试的历史身份。
 
 ## 项目目标
 
@@ -51,7 +51,7 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 ## 研究展示页
 
-[研究展示层](architecture/presentation.md) 约定内容、证据和续做入口与页面实现分离。[3D 教室](architecture/interactive-classroom.md) 是首个接入实现，其他研究项目可使用文章、地图或仪表盘。当前统一页以项目总览组织两个专题：原六章、21图、证明阅读器和交互内容，以及N20/N40真实实验、来源和历史。一个教室场景按专题切换展品，阅读模式共用内容。目录配置支持继续增加章节和无计算阅读专题，已实测八章节扩展。最终原生再导入115项界面检查通过；运行方法见 [presentation/README.md](presentation/README.md)，实现分层见 [统一设计](architecture/unified-presentation.md)。
+[研究展示层](architecture/presentation.md) 与 [统一设计](architecture/unified-presentation.md) 将语义资源目录（`catalog.json`）、宿主能力桥（`HostBridge` / `window.PresentationApp`）与可替换展示驱动（默认全屏 3D `classroom` 与无 WebGL 同源 2D `editorial` 阅读视图）严格分层。3D 教室默认挂出 6 块粉笔手绘「入门导览」黑板（上排讲清素数阶梯、`1/2` vs `7/8` 与“观察 ≠ 证明”，下排直达实验台、东墙放映幕与书架、Fork 指引），底部可一键切换至「原研究 · RH 2026」与「OpenAI · 7/8」专业黑板墙；东墙挂载点开即自动循环播放的研究短片与 26 份按“零基础 / 进阶 / 前沿”分级的指引、书目、论文与知识库。构建与发布方法见 [presentation/README.md](presentation/README.md)。
 
 [Open-Science 1.4.0 边界](architecture/open-science-boundary.md) 明确 Git 仓库、Session、原生包与包外发行材料的职责。Artifact 发布用于主要成果的身份、版本和呈现；Notebook 支持文件也可由原生导出收集，Git 跟踪和 `.gitignore` 不决定入包范围。
 
@@ -195,4 +195,4 @@ npm run release:publish -- --dir dist/v0.2.0-alpha.1 --execute
 
 参见 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [CITATION.cff](CITATION.cff)。本仓库不是新的 `.science` 文件格式实现；规范与原生行为以锁定的上游源码为准。
 
-当前展示入口默认进入研究教室，可从场景展区访问原研究、新增研究、图表、来源和历史，保留阅读模式。最新本地包为 `.local/packages/riemann-classroom-entry-validated.science`，对应 `presentation.html` v5；验收及历史边界见 [STATUS.md](STATUS.md)。
+当前源码构建的 `presentation.html` 默认进入带「入门导览」黑板墙与自动循环放映幕的 3D 研究教室，保留同源 2D 阅读视图（`?view=2d`），可通过 `npm run preview` 直接在本地体验；最近一次完成 Open-Science 1.4.0 原生导出与再导入验收的本地包为 `.local/packages/riemann-classroom-entry-validated.science`（对应 `presentation.html` v5），完整演进与验收边界见 [STATUS.md](STATUS.md)。

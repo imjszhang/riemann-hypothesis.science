@@ -2,6 +2,11 @@
 
 ## Unreleased — 统一研究展示与1.4.0交付
 
+- 冻结研究数据与历史参考素材纳入仓库 `data/`（127 份旧教室档案、38 份 N20/N40 实算文件与 89.525 秒原生短片，通过 `.gitattributes` `data/** -text` 锁定跨平台字节与 SHA-256），新增跨平台 `npm run presentation:build:local` 与 `npm run preview`，并修复 Node 22 流中止 `AbortError` 及 Windows 路径/换行 CI 兼容性（95 项测试通过）。
+- 3D 教室默认首屏黑板墙设为 6 块粉笔手绘「入门导览」（零弹窗入场轻描动效，直连零基础指南、实验台、东墙书架/放映幕与 Fork 指引），东墙放映幕点击即自动循环播放（含浏览器自动播放受限时的静音循环与一键开声恢复）。
+- 新增面向零高数基础读者的学习研究配套库：3 份入门与 Open-Science 互动研究指引、按“零基础 / 进阶 / 前沿”分级的书籍/公开视频课程/经典与前沿论文索引，以及 2 份新手 Python 探索脚本模板（`explore_prime_waves.py`、`explore_critical_strip_map.py`）。
+- 展示层三层解耦：抽离无展示字段的语义目录编译（`catalog-resources.mjs`），新增 `HostBridge`、`window.PresentationApp` 控制 API、URL 深链与父窗口受控 `postMessage`，起草上游宿主内置提案 `upstream/contributions/presentation-host-rfc.md`（草案，未向上游提交）。
+- 教室成为默认展示入口，加入与内容索引相连的空间标牌及资料阅读层；保留阅读模式，修复返回3D的状态提示。原生产物更新至v5，新包导入验收通过；旧包、历史和原影片保留。
 - 补充89.525秒原生Research explanation Film；完整导出时显式包含影片，生成新包并完成只读导入、横竖屏播放及1,798项完整性核对。保留旧包和报告，唯一presentation.html内容不变。详见`research/film/README.md`。
 
 - 将原六章、21图、证明阅读器、交互及N20/N40真实实验整合进唯一当前 `presentation.html`；专题分别归因，历史页面保留。
@@ -34,5 +39,3 @@
 - 配置仓库 CI、手动 Draft Release 校验和 Issue / PR 模板；附工具回归测试。
 
 本版本是仓库初始化交付。未包含原生 `.science` 科研包、已完成的数学复核、生命周期通过记录或 Research Film；未据此执行 GitHub 公开发布。
-
-- 教室成为默认展示入口，加入与内容索引相连的空间标牌及资料阅读层；保留阅读模式，修复返回3D的状态提示。原生产物更新至v5，新包导入验收通过；旧包、历史和原影片保留。

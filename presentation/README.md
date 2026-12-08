@@ -1,18 +1,27 @@
 # 研究展示页：统一项目入口
 
-当前实现由 `catalog.json` 定义研究专题，`adapters/` 核对和适配输入，`unified/page.html`、`unified/app.js` 与 `unified/scene.js` 提供共同阅读界面和一个教室场景。`content.json` 继续提供 OpenAI/math 专题的内容。旧 `classroom/` 和 `scripts/build-presentation.mjs` 保留用于历史单实验构建。
+当前实现按三层解耦组织：`catalog.json` 与 `adapters/catalog-resources.mjs` 编译与展示形态无关的语义目录（交付物与分级参考资源），`adapters/legacy.mjs` 与 `adapters/zero-precision.mjs` 核对输入文件哈希，`unified/host-bridge.js` 提供离线/宿主双模式资源桥，`unified/page.html`、`unified/app.js` 与 `unified/scene.js` 提供展示内核、默认 3D 研究教室（含默认「入门导览」6 块黑板与东墙自动循环放映幕）及同源 2D 阅读视图。`content.json` 继续提供 OpenAI/math 专题章节。旧 `classroom/` 和 `scripts/build-presentation.mjs` 保留用于历史单实验构建。
 
 当前统一页整合原研究与 OpenAI/math 两个专题，N20/N40 是后者的两次实际实验。构建器读取并核对已有结果，不补写实验输出、不重算旧研究、不生成 `.science`。设计和内容覆盖范围见 [统一展示设计](../architecture/unified-presentation.md)。已完成原生构建、打包及再导入验收，最终包身份和实际检查见 `STATUS.md` 与独立报告。
 
 ## 当前统一构建
 
-需要 Node.js 22.13+。在本机准备完整旧包参考目录与真实实验目录，输出到新的目录：
+需要 Node.js 22.13+。仓库已在 [`../data/`](../data/README.md) 随附冻结的旧教室 127 份档案、N20/N40 实算运行与原生研究短片，克隆后可直接一键构建或启动本地预览（输出至 `.local/build/`）：
+
+```sh
+npm run presentation:build:local          # 含离线自动循环短片的完整构建
+npm run presentation:build:local -- --no-film  # 不嵌入 23 MB 短片载荷的轻量构建
+npm run preview                           # 构建并在 127.0.0.1 启动静态预览服务
+```
+
+如需显式指定自定义输入目录（或注入其他 `--media-file <resourceId>=<htmlPath>`），直接调用底层统一构建器并输出到尚不存在的新目录：
 
 ```sh
 npm run presentation:build:unified -- \
-  --legacy-dir .local/presentation-reference/classroom \
-  --run-dir n20=/path/to/actual/runs/n20 \
-  --run-dir n40=/path/to/actual/runs/n40 \
+  --legacy-dir data/legacy-classroom \
+  --run-dir n20=data/runs/n20 \
+  --run-dir n40=data/runs/n40 \
+  --media-file film:riemann-zeros-residuals=data/media/riemann-research-film.html \
   --out-dir .local/unified-builds/new-build
 ```
 

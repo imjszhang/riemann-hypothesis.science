@@ -4,7 +4,7 @@ import {mkdtemp,writeFile,mkdir,rm,symlink,readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {gunzipSync} from 'node:zlib';
 import {tmpdir} from 'node:os';
-import {join,dirname,resolve} from 'node:path';
+import {join,dirname,resolve,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {assembleUnifiedData, getUnifiedSourcePaths} from '../scripts/build-unified-presentation.mjs';
 import {getCheckedInDataPaths} from '../scripts/local-presentation.mjs';
@@ -48,7 +48,7 @@ test('semantic catalog accepts extensible literature, knowledge, embedded html-v
   const litBytes=Buffer.from('# Riemann 1859 Notes\nReading notes only.\n');
   const vidBytes=Buffer.from('<!doctype html><html><body><h1>Offline Demo</h1></body></html>');
   await writeFile(join(dir,'note.md'),litBytes);await writeFile(join(dir,'demo.html'),vidBytes);
-  const relDir='.local/'+dir.split('/').at(-1);
+  const relDir='.local/'+basename(dir);
   const declared=[
    {id:'lit:test',category:'reference',kind:'literature',scope:'global',title:'Riemann 1859 Note',attribution:'External reading note',access:'embedded-markdown',path:relDir+'/note.md',sha256:hash(litBytes)},
    {id:'vid:demo',category:'deliverable',kind:'html-video',scope:'global',title:'Interactive Visual Explainer',attribution:'Local offline explainer',access:'embedded-html',path:relDir+'/demo.html',sha256:hash(vidBytes)},
@@ -93,7 +93,7 @@ test('semantic catalog rejects presentation-specific spatial keys, mismatched ha
  const dir=await mkdtemp(join(root,'.local','invalid-catalog-test-'));
  try{
   const txt=Buffer.from('plain text');await writeFile(join(dir,'bad.md'),txt);
-  const rel='.local/'+dir.split('/').at(-1)+'/bad.md';
+  const rel='.local/'+basename(dir)+'/bad.md';
   const d=minimalData();
   const badItems=[
    {id:'bad:zone',category:'reference',kind:'literature',scope:'global',zone:'reference-shelf',title:'Leaked zone',attribution:'Test',access:'external-link',url:'https://example.org/a'},
