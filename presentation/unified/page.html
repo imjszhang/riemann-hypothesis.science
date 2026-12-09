@@ -490,27 +490,285 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
 .inventory table td{white-space:normal}
 .fatal{margin:24px;padding:20px;background:#f4ddd3;color:#6e3525;border-radius:10px}
 
+/* ── Guided 3D Tour Trigger & Single-Row Floating Bar ── */
+button.tour-trigger{
+  border:0;
+  background:var(--ochre);
+  color:#fff;
+  padding:6px 12px;
+  border-radius:9px;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.01em;
+  white-space:nowrap;
+  box-shadow:0 2px 8px rgba(168,80,48,.28);
+}
+button.tour-trigger:hover:not(:disabled){background:#8f4124;color:#fff}
+.tour-bar{
+  pointer-events:auto;
+  display:flex;align-items:center;gap:12px;justify-content:space-between;
+  background:rgba(20,51,42,.95);
+  color:#faf7ef;
+  backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:14px;
+  padding:8px 12px;
+  box-shadow:var(--shadow-lg);
+  width:min(760px,calc(100vw - 32px));
+  max-width:100%;
+}
+body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
+.tour-meta{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.tour-step-badge{
+  flex:none;
+  font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:5px 8px;border-radius:999px;
+  background:rgba(229,184,109,.22);color:#f4d498;
+  border:1px solid rgba(229,184,109,.4);
+  white-space:nowrap;
+}
+.tour-copy{min-width:0;display:flex;flex-direction:column;gap:1px}
+.tour-title{font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tour-hint{font-size:11.5px;color:#cde0d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tour-actions{display:flex;align-items:center;gap:6px;flex:none}
+.tour-actions button{
+  padding:5px 10px;font-size:12px;border-radius:8px;white-space:nowrap;
+  background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#faf7ef;
+}
+.tour-actions button:hover:not(:disabled){background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.38);color:#fff}
+.tour-actions button.is-next{background:var(--ochre);border-color:var(--ochre);color:#fff;font-weight:700}
+.tour-actions button.is-next:hover:not(:disabled){background:#8f4124;border-color:#8f4124}
+.tour-actions button.is-ghost{background:transparent;border-color:rgba(255,255,255,.16);color:#d7e5dd}
+
+/* ── Play-First Intro Lead & Folded Original Document ── */
+.intro-lead-box{
+  margin:0 0 12px;padding:10px 12px;border-radius:10px;
+  background:var(--soft);border-left:3.5px solid var(--dark);
+  font-size:13px;color:var(--ink);line-height:1.55;
+}
+.intro-lead-box strong{color:var(--ink-strong)}
+.intro-step-nav{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin:12px 0 4px;
+}
+.intro-step-nav button{font-size:12px;padding:6px 10px}
+.full-doc-fold{
+  margin:12px 0 0;border:1px solid var(--line-strong);border-radius:10px;
+  padding:10px 12px;background:var(--surface);
+}
+.full-doc-fold > summary{
+  cursor:pointer;font-weight:600;font-size:13px;color:var(--dark);
+  list-style-position:outside;margin-left:14px;
+}
+.full-doc-fold[open] > summary{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+
+/* ── Interactive Offline Comprehension Widgets ── */
+.expl-card{
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  border-radius:var(--radius-md);
+  padding:16px 18px;
+  box-shadow:var(--shadow-sm);
+}
+.expl-card.is-compact{padding:12px 13px;box-shadow:none;background:var(--paper)}
+.expl-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.expl-title{font-family:Georgia,"Songti SC","Noto Serif SC",serif;font-weight:400;font-size:19px;margin:2px 0 6px;color:var(--ink-strong);line-height:1.25}
+.expl-card.is-compact .expl-title{font-size:17px}
+.expl-lead{font-size:13px;color:var(--ink);margin:4px 0 10px;line-height:1.55}
+.expl-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.expl-pills button{font-size:11.5px;padding:4px 9px;border-radius:999px;background:var(--surface);border-color:var(--line-strong)}
+.expl-pills button[aria-pressed=true],
+.expl-pills button[aria-pressed=true]:hover{background:var(--dark);border-color:var(--dark);color:#fff}
+.expl-pills button.primary{background:var(--dark);border-color:var(--dark);color:#fff}
+.expl-pills button.primary:hover:not(:disabled){background:var(--dark-hover)}
+.expl-canvas{
+  display:block;width:100%;height:auto;
+  border-radius:9px;border:1px solid var(--line-strong);background:#fcfaf3;
+}
+.expl-strip-svg,.expl-timeline-svg{
+  display:block;width:100%;height:auto;margin:8px 0 4px;
+}
+.expl-card:not(.is-compact) .expl-timeline-svg{max-width:780px;margin:10px auto 6px}
+.expl-card:not(.is-compact) .expl-strip-svg{max-width:780px;margin:8px auto 4px}
+.expl-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.expl-controls.is-stack{grid-template-columns:1fr}
+.expl-ctrl{
+  background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+}
+.expl-card.is-compact .expl-ctrl{background:var(--surface)}
+.expl-ctrl-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.expl-ctrl-head label{font-size:12.5px;font-weight:600;color:var(--ink-strong)}
+.expl-val{font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dark)}
+.expl-ctrl input[type=range]{width:100%;margin:4px 0 2px;accent-color:var(--dark);cursor:pointer}
+.expl-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.expl-metric-box{
+  background:var(--soft);border:1px solid var(--line);border-radius:9px;
+  padding:7px 10px;display:flex;flex-direction:column;gap:2px;min-width:0;
+}
+.expl-metric-box.is-warn{background:var(--ochre-soft);border-color:rgba(168,80,48,.38)}
+.expl-metric-lbl{font-size:11px;color:var(--muted)}
+.expl-metric-num{font:700 13.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-strong);overflow-wrap:anywhere}
+.expl-metric-box.is-warn .expl-metric-num{color:#7c3318}
+.expl-alert{
+  margin-top:9px;padding:9px 11px;border-radius:9px;
+  background:var(--ochre-soft);border:1px solid rgba(168,80,48,.42);border-left:3.5px solid var(--ochre);
+  color:#6c2d15;font-size:12.5px;line-height:1.5;
+}
+.expl-cf-note{
+  margin:8px 0 0;padding:8px 10px;border-radius:8px;
+  background:#f7efe4;border:1px dashed rgba(168,80,48,.4);
+  color:#6a351e;font-size:12px;line-height:1.5;
+}
+.expl-disclaimer{
+  margin:9px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted);
+}
+.expl-milestone-tabs{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0;
+}
+.expl-milestone-tabs button{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  padding:7px 9px;border-radius:9px;background:var(--surface);border:1px solid var(--line-strong);
+  text-align:left;
+}
+.expl-milestone-tabs button strong{font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-strong)}
+.expl-milestone-tabs button span{font-size:11px;color:var(--muted)}
+.expl-milestone-tabs button[aria-pressed=true],
+.expl-milestone-tabs button[aria-pressed=true]:hover{background:var(--dark);border-color:var(--dark);color:#fff}
+.expl-milestone-tabs button[aria-pressed=true] strong{color:#fff}
+.expl-milestone-tabs button[aria-pressed=true] span{color:#d3e4db}
+.expl-milestone-detail{
+  margin-top:8px;padding:11px 13px;border-radius:10px;
+  background:var(--surface);border:1px solid var(--line);
+}
+.expl-detail-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.expl-detail-top strong{font-size:13.5px;color:var(--ink-strong)}
+.expl-width-note{
+  font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#7c3318;background:var(--ochre-soft);
+  display:inline-block;padding:3px 8px;border-radius:6px;margin:2px 0 6px;
+}
+.expl-milestone-detail p{font-size:12.8px;margin:6px 0 0;line-height:1.55}
+.expl-dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
+.expl-dual-box{
+  display:flex;flex-direction:column;gap:5px;align-items:flex-start;
+  padding:10px 12px;border-radius:10px;background:var(--soft-warm);border:1px solid var(--line-strong);
+}
+.expl-dual-box strong{font-size:13.5px;color:var(--ink-strong)}
+.expl-dual-box p{font-size:12px;color:var(--ink);margin:0;line-height:1.5}
+.expl-dual-box > button{margin-top:4px;font-size:11.5px;padding:4px 9px;border-radius:999px}
+
+/* Honesty Strip, Flip Cards, Ledger & Next Steps */
+.honesty-strip{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 12px}
+.honesty-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+}
+.honesty-dot{font-size:11px;line-height:1}
+.honesty-chip.is-green{background:#e3f1e8;border-color:rgba(31,98,78,.3);color:#144634}
+.honesty-chip.is-green .honesty-dot{color:#1d7a57}
+.honesty-chip.is-amber{background:#f6ecd9;border-color:rgba(168,108,36,.32);color:#654114}
+.honesty-chip.is-amber .honesty-dot{color:#b97722}
+.honesty-chip.is-gray{background:#eceee9;border-color:rgba(70,84,78,.28);color:#42504a}
+.honesty-chip.is-gray .honesty-dot{color:#6f7d77}
+.expl-n40-snap{
+  margin-bottom:12px;padding:10px 12px;border-radius:10px;
+  background:#e3f1e8;border:1px solid rgba(31,98,78,.3);
+}
+.expl-n40-snap p{font-size:12.5px;margin:4px 0 8px;color:var(--ink-strong);line-height:1.5}
+.expl-n40-snap button{font-size:12px;padding:5px 10px}
+.expl-quiz-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:8px}
+.expl-quiz-list.is-stack{grid-template-columns:1fr}
+.expl-quiz-card{
+  border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);overflow:hidden;
+  transition:border-color .15s ease,background .15s ease;
+}
+.expl-quiz-card.is-open{border-color:var(--dark);background:#f9fcf8}
+.expl-quiz-btn{
+  width:100%;border:0;background:transparent;border-radius:0;
+  padding:10px 12px;text-align:left;
+  display:flex;flex-direction:column;gap:6px;align-items:flex-start;
+}
+.expl-quiz-btn:hover:not(:disabled){background:rgba(22,57,47,.04)}
+.expl-quiz-q{font-size:13px;font-weight:600;color:var(--ink-strong);line-height:1.45}
+.expl-quiz-cue{font-size:11.5px;font-weight:600;color:var(--ochre)}
+.expl-quiz-ans{
+  padding:0 12px 11px;border-top:1px dashed var(--line-strong);padding-top:9px;
+  font-size:12.5px;line-height:1.55;color:var(--ink);
+}
+.expl-quiz-ans strong{display:block;color:#144634;margin-bottom:4px;font-size:12.8px}
+.expl-quiz-ans p{margin:0}
+.expl-ledger{
+  margin-top:12px;padding:11px 13px;border-radius:10px;
+  background:var(--surface);border:1px solid var(--line-strong);
+  display:flex;flex-direction:column;gap:8px;
+}
+.expl-ledger-row{display:flex;align-items:flex-start;gap:9px;font-size:12.3px;line-height:1.5}
+.expl-ledger-row strong{display:block;color:var(--ink-strong);font-size:12.6px}
+.expl-ledger-row p{margin:1px 0 0;color:var(--ink)}
+.expl-ledger-lamp{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px}
+.expl-ledger-row.is-green .expl-ledger-lamp{background:#1d7a57;box-shadow:0 0 0 3px rgba(29,122,87,.18)}
+.expl-ledger-row.is-amber .expl-ledger-lamp{background:#c27d24;box-shadow:0 0 0 3px rgba(194,125,36,.18)}
+.expl-ledger-row.is-gray .expl-ledger-lamp{background:#e2e6e1;border:2px solid #6b7973}
+.expl-next-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.expl-next-btn{
+  width:100%;text-align:left;padding:10px 12px;border-radius:10px;
+  display:flex;flex-direction:column;gap:3px;
+  background:var(--surface);border:1px solid var(--line-strong);
+}
+.expl-next-btn strong{font-size:13px;color:var(--ink-strong)}
+.expl-next-btn small{font-size:12px;color:var(--muted);line-height:1.45}
+.expl-next-btn.is-primary{background:var(--dark);border-color:var(--dark);color:#fff}
+.expl-next-btn.is-primary:hover:not(:disabled){background:var(--dark-hover);border-color:var(--dark-hover)}
+.expl-next-btn.is-primary strong{color:#fff}
+.expl-next-btn.is-primary small{color:#d3e4db}
+
+/* ── Distill-Style 2D Essay Sections ── */
+.ed-hero-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.ed-essay-section{margin-top:20px}
+.ed-boundary-stack{display:flex;flex-direction:column;gap:14px}
+
 @media(max-width:960px){
   body.has-companion .hud-bottom{right:10px}
   .hud-hint{display:none}
-  .hud-top{top:10px;left:10px;right:10px;gap:8px}
-  .hud-pill{padding:5px 9px;font-size:12px}
-  .brand-title{font-size:14px}
-  .hud-bottom{left:10px;right:10px;bottom:10px}
-  .hud-dock{padding:4px 6px;gap:5px}
+  .hud-top{top:8px;left:8px;right:8px;gap:6px;flex-wrap:wrap}
+  .hud-tr{flex-wrap:wrap;gap:5px}
+  .hud-pill{padding:5px 8px;font-size:11.5px}
+  .brand-title{font-size:13px}
+  .hud-bottom{left:8px;right:8px;bottom:8px}
+  body.has-tour .hud-bottom{z-index:26}
+  .hud-dock{padding:4px 6px;gap:4px;max-width:calc(100vw - 16px)}
+  .dock-group{flex-wrap:wrap;justify-content:center}
+  button.tour-trigger{padding:5px 9px;font-size:11.5px}
+  .tour-bar,body.has-companion .tour-bar{
+    width:calc(100vw - 16px);padding:8px 10px;gap:8px;flex-direction:column;align-items:stretch;
+  }
+  .tour-title,.tour-hint{white-space:normal}
+  .tour-actions{justify-content:flex-end;flex-wrap:wrap}
   .dock-label,.dock-sep{display:none}
-  .dock-group button{padding:4px 8px;font-size:11.5px}
+  .dock-group button{padding:4px 7px;font-size:11px}
   .drawer,.drawer.is-theater{
     top:54px;left:8px;right:8px;bottom:8px;
     width:auto;height:auto;
     transform:translateY(16px);
   }
+  body.has-tour .drawer:not(.is-theater){bottom:108px}
   .drawer.is-open,.drawer.is-theater.is-open{transform:translateY(0)}
   .gallery-split{grid-template-columns:1fr}
   .list-col{flex-direction:row;max-height:none;overflow:auto;padding-bottom:4px}
   .list-col button{min-width:155px;flex:none}
-  .ed-header-inner{padding:8px 14px}
-  .ed-main{padding:14px 14px 28px}
+  .expl-controls,.expl-quiz-list,.expl-dual,.expl-metrics{grid-template-columns:1fr}
+  .expl-milestone-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ed-header-inner{padding:8px 12px}
+  .ed-controls{flex-wrap:wrap;gap:6px}
+  .ed-main{padding:14px 12px 28px}
+  .expl-card{padding:12px}
+}
+@media(max-width:600px){
+  .drawer,.drawer.is-theater{top:88px}
+  .tour-hint{display:none}
+  .tour-bar,body.has-companion .tour-bar{padding:8px 10px;gap:6px}
+  body.has-tour .drawer:not(.is-theater){bottom:98px}
 }
 </style>
 </head>
@@ -548,14 +806,16 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
         <span id="catalogCount" class="hud-count" style="background:rgba(255,255,255,.18);color:#fff"></span>
       </button>
       <button type="button" id="cameraReset" class="hud-pill">总览</button>
-      <button type="button" id="switchToEditorial" class="hud-pill">阅读视图</button>
+      <button type="button" id="switchToEditorial" class="hud-pill">图文导读</button>
     </div>
   </header>
 
-  <div class="hud-hint">拖动环顾 · WASD 移动 · 点击展品或黑板打开 · 1–6 切板 · Esc 返回</div>
+  <div class="hud-hint">拖动环顾 · 1–6 切板 · Esc 返回</div>
 
   <nav class="hud-bottom" aria-label="教室空间与黑板切换">
-    <div class="hud-dock">
+    <div id="hudDock" class="hud-dock">
+      <button type="button" id="startTourBtn" class="tour-trigger" title="跟着 4 站路线，3 分钟看懂黎曼猜想与本包研究边界">▶ 3 分钟导览</button>
+      <span id="tourDockSep" class="dock-sep" aria-hidden="true"></span>
       <div class="dock-group" id="boardDeckGroup" role="group" aria-label="推拉黑板组">
         <span class="dock-label">黑板墙</span>
       </div>
@@ -572,11 +832,25 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
         <button type="button" data-vista="shelf" aria-pressed="false">文献书架</button>
       </div>
     </div>
+    <div id="tourBar" class="tour-bar" hidden role="region" aria-label="3 分钟互动导览控制条">
+      <div class="tour-meta">
+        <span id="tourStepBadge" class="tour-step-badge">1 / 4</span>
+        <div class="tour-copy">
+          <strong id="tourStepTitle" class="tour-title">素数背后的频率</strong>
+          <span id="tourStepHint" class="tour-hint"></span>
+        </div>
+      </div>
+      <div class="tour-actions">
+        <button type="button" id="tourPrevBtn">上一步</button>
+        <button type="button" id="tourNextBtn" class="is-next">下一步 →</button>
+        <button type="button" id="tourExitBtn" class="is-ghost">自由探索</button>
+      </div>
+    </div>
   </nav>
 </section>
 
-<!-- Presentation Driver 2: Built-in Peer 2D Editorial Presentation (No-WebGL / ?view=2d) -->
-<section id="presentation-editorial" class="editorial-shell" hidden aria-label="出版阅读视图">
+<!-- Presentation Driver 2: Built-in Peer 2D Distill-Style Interactive Guide (No-WebGL / ?view=2d) -->
+<section id="presentation-editorial" class="editorial-shell" hidden aria-label="图文导读视图">
   <header class="ed-header">
     <div class="ed-header-inner">
       <div class="ed-brand">
@@ -594,10 +868,10 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
         </div>
       </div>
       <div class="ed-controls">
-        <div class="dock-group" id="edFilterGroup" role="group" aria-label="资源筛选">
+        <div class="dock-group" id="edFilterGroup" role="group" aria-label="内容筛选">
           <button type="button" data-ed-filter="all" aria-pressed="true">全部</button>
-          <button type="button" data-ed-filter="deliverable" aria-pressed="false">交付物</button>
-          <button type="button" data-ed-filter="reference" aria-pressed="false">参考资源</button>
+          <button type="button" data-ed-filter="deliverable" aria-pressed="false">研究与实验</button>
+          <button type="button" data-ed-filter="reference" aria-pressed="false">书课与文献</button>
         </div>
         <button type="button" id="switchToClassroom" class="primary">进入 3D 教室</button>
       </div>
@@ -607,16 +881,22 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
   <main class="ed-main">
     <div id="editorialNotice" class="ed-notice" hidden>
       <div>
-        <strong>当前为同源 2D 阅读视图 · 与 3D 教室共享同一语义资源图谱</strong>
+        <strong>当前为图文导读视图 · 与 3D 教室共享同一套研究内容与数据</strong>
         <p id="editorialNoticeReason" class="muted" style="margin:2px 0 0"></p>
       </div>
       <button type="button" id="retryClassroom" class="primary">尝试进入 3D 教室</button>
     </div>
 
     <div class="ed-hero">
-      <div class="eyebrow">OPEN-SCIENCE PRESENTATION · DELIVERABLES &amp; LEARNING RESOURCES</div>
-      <h2>全项目交付物与分层学习研究资源</h2>
+      <div class="eyebrow">INTERACTIVE RESEARCH GUIDE · 离线可交互导读</div>
+      <h2>素数看似毫无规律，却为何暗藏隐秘节奏？</h2>
       <p id="edProjectSummary" class="muted" style="font-size:14px"></p>
+      <div id="edHonestyStrip"></div>
+      <div class="ed-hero-actions">
+        <button type="button" id="edJumpLabBtn" class="primary">↓ 10 秒动手玩零点滑块</button>
+        <button type="button" id="edEnterRoomBtn">进入 3D 教室</button>
+        <button type="button" id="edPlayFilmBtn" hidden>▶ 看 89.5 秒研究短片</button>
+      </div>
       <div id="edStartBar" class="ed-start-bar" hidden>
         <div>
           <strong>没有高等数学基础？从这里起步</strong>
@@ -626,20 +906,31 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
       </div>
     </div>
 
+    <section class="ed-essay-section" id="edLabSection" hidden>
+      <div id="edLabMount"></div>
+    </section>
+
+    <section class="ed-essay-section" id="edBoundarySection" hidden>
+      <div class="ed-boundary-stack">
+        <div id="edTimelineMount"></div>
+        <div id="edHonestyMount"></div>
+      </div>
+    </section>
+
     <section class="ed-section" id="edDeliverablesSection">
       <div class="ed-section-head">
-        <h2>研究成果交付物</h2>
-        <span class="muted">点击任意交付物先阅读成果本体，内部可进一步钻取源码、数据哈希与演进过程</span>
+        <h2>研究与实验</h2>
+        <span class="muted">点击任意卡片先阅读内容本体，内部「过程与溯源」可进一步查看源码、数据哈希与演进记录</span>
       </div>
       <div id="edDeliverablesGrid" class="ed-grid"></div>
     </section>
 
     <section class="ed-section" id="edReferencesSection">
       <div class="ed-section-head">
-        <h2>配套与参考资源（指引 · 书籍 · 视频课程 · 论文 · 知识库）</h2>
+        <h2>书课与文献（指引 · 书籍 · 视频课程 · 论文 · 知识库）</h2>
         <span class="muted">按阶段筛选；独立归因，明确区分离线自带指引与需联网外部书课论文，不冒充本项目新实验</span>
       </div>
-      <div class="dir-filters" id="edRefLevelFilters" role="group" aria-label="按学习阶段筛选参考资源" style="margin:0 0 12px">
+      <div class="dir-filters" id="edRefLevelFilters" role="group" aria-label="按学习阶段筛选书课与文献" style="margin:0 0 12px">
         <button type="button" data-ed-level="all" aria-pressed="true">全部阶段</button>
         <button type="button" data-ed-level="beginner" aria-pressed="false">零基础</button>
         <button type="button" data-ed-level="intermediate" aria-pressed="false">进阶</button>
@@ -651,7 +942,7 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
 
   <footer class="ed-footer">
     <div class="ed-footer-inner">
-      <span>Riemann Hypothesis.science · 唯一当前展示入口 · 教室与阅读视图共享同一语义资源模型</span>
+      <span>Riemann Hypothesis.science · 3D 教室与图文导读视图共享同一套研究内容与数据</span>
       <span id="edFooterContext"></span>
     </div>
   </footer>
@@ -661,23 +952,23 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
 <div id="drawerBackdrop" class="drawer-backdrop"></div>
 
 <!-- Resource Directory Companion Panel -->
-<aside id="catalogDrawer" class="drawer" aria-hidden="true" aria-label="全项目资源目录">
+<aside id="catalogDrawer" class="drawer" aria-hidden="true" aria-label="探索与资料目录">
   <div class="drawer-head">
     <div class="drawer-head-top">
       <div>
-        <div class="eyebrow">PACKAGE RESOURCE DIRECTORY</div>
-        <h2>全项目资源目录</h2>
-        <p class="drawer-sub" id="dirSummary">全项目交付物与参考资源共处一室 · 点击即定位并打开</p>
+        <div class="eyebrow">EXPLORE &amp; ARCHIVE DIRECTORY</div>
+        <h2>探索与资料目录</h2>
+        <p class="drawer-sub" id="dirSummary">研究与实验、书课与文献共处一室 · 点击即定位并打开</p>
       </div>
       <div class="drawer-win-btns">
         <button type="button" id="closeCatalog">收起</button>
       </div>
     </div>
-    <input type="search" id="dirSearch" class="dir-search" placeholder="搜索交付物、指引、书籍、视频课程、论文或知识库…" aria-label="搜索项目资源">
+    <input type="search" id="dirSearch" class="dir-search" placeholder="搜索实验、短片、指引、书籍、视频课程、论文或知识库…" aria-label="搜索研究与资料">
     <div class="dir-filters" id="dirFilters" role="group" aria-label="按分类筛选">
       <button type="button" data-dir-filter="all" aria-pressed="true">全部</button>
-      <button type="button" data-dir-filter="deliverable" aria-pressed="false">交付物</button>
-      <button type="button" data-dir-filter="reference" aria-pressed="false">参考资源</button>
+      <button type="button" data-dir-filter="deliverable" aria-pressed="false">研究与实验</button>
+      <button type="button" data-dir-filter="reference" aria-pressed="false">书课与文献</button>
     </div>
     <div class="dir-filters" id="dirLevelFilters" role="group" aria-label="按学习阶段筛选" style="margin-top:6px">
       <button type="button" data-dir-level="all" aria-pressed="true">全部阶段</button>
@@ -720,6 +1011,6 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
   <select id="runSelect" tabindex="-1"></select>
 </div>
 
-<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*SCENE*/</script><script>/*APP*/</script>
+<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*APP*/</script>
 </body>
 </html>

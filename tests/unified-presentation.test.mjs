@@ -223,7 +223,7 @@ test('semantic catalog accepts guide and book kinds with level tiers and rejects
 
 test('unified presentation scripts stay inline-safe and media auto-loop hook enforces loop and muted fallback',async()=>{
   const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-  for(const rel of ['presentation/unified/app.js','presentation/unified/scene.js','presentation/unified/host-bridge.js']){
+  for(const rel of ['presentation/unified/app.js','presentation/unified/scene.js','presentation/unified/host-bridge.js','presentation/unified/explorable.js']){
     const text=await readFile(join(root,rel),'utf8');
     assert(!/<\/script>/i.test(text),`Inline template script must not contain literal </script>: ${rel}`);
   }
@@ -316,4 +316,53 @@ test('checked-in data/ directory assembles complete unified presentation with ve
   const film=data.catalog.deliverables.find(x=>x.id==='film:riemann-zeros-residuals');
   assert(film&&film.content.inlinePlayable===true);
   assert(mediaPayloads[film.content.embeddedMediaId]?.gzipBase64);
+});
+
+test('explorable comprehension module math matches real stored zeros, respects claim limits, and degrades cleanly on empty studies',async()=>{
+  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+  const sourcePaths=await getUnifiedSourcePaths(join(root,'presentation/catalog.json'));
+  assert(sourcePaths.includes('presentation/unified/explorable.js'));
+  const source=await readFile(join(root,'presentation/unified/explorable.js'),'utf8');
+  const sandbox={globalThis:{},Math,Number,String,Boolean,Array,Map,Object,Uint8Array,Float64Array};
+  sandbox.window=sandbox.globalThis;
+  runInNewContext(source,sandbox,{filename:'explorable.js'});
+  const api=sandbox.window.RiemannExplorable;
+  assert(api,'RiemannExplorable must attach to window');
+
+  const csv=await readFile(join(root,'data/legacy-classroom/results/zeros.csv'),'utf8');
+  const rows=parseCsv(csv).map(r=>[r.index||r.n||Object.values(r)[0],r.gamma||r.height||r.imaginary||Object.values(r)[1]]);
+  const zeros=api.extractLegacyZeros({studies:[{kind:'legacy',legacyData:{zeros:[...rows].reverse()}}]});
+  assert.equal(zeros.length,100);
+  assert.equal(zeros[0].index,1);
+  assert.equal(zeros[99].index,100);
+  assert.equal(zeros[0].rawHeight,rows[0][1]);
+  assert.equal(zeros[99].rawHeight,rows[99][1]);
+
+  const gammas=zeros.map(z=>z.gamma);
+  for(const maxX of [60,100]){
+    const xs=api.buildGrid(maxX,400);
+    const {psi}=api.computeExactPsi(xs,maxX);
+    const r0=api.computeExplicitPsi(xs,gammas,0,0.5);
+    const r100=api.computeExplicitPsi(xs,gammas,100,0.5);
+    assert(api.computeRmse(r100.approx,psi)<api.computeRmse(r0.approx,psi),`RMSE(100) must improve over RMSE(0) for maxX=${maxX}`);
+    assert.equal(r100.cfAmplitudeRatio,1);
+    assert.equal(r100.exceedsSevenEighths,false);
+    const cf=api.computeExplicitPsi(xs,gammas,20,0.9);
+    assert(cf.hasCounterfactual&&cf.cfAmplitudeRatio>1&&cf.cfMaxDeviation>0);
+    assert.equal(cf.exceedsSevenEighths,true);
+  }
+
+  // Graceful degradation on source-only studies without legacy zeros or precision runs
+  const empty=minimalData();
+  assert.deepEqual([...api.extractLegacyZeros(empty)],[]);
+  assert.equal(api.renderPrimeWaveLab(null,{data:empty}),false);
+  assert.equal(api.renderZeroFreeTimeline(null,{data:empty}),false);
+
+  // Claim hygiene aligned with research/CLAIMS.md
+  const copyText=JSON.stringify({milestones:api.MILESTONES,quiz:api.QUIZ_CARDS});
+  for(const banned of ['RH 仍未解决','RH 已被证明','已获 Clay','10 万亿']){
+    assert(!copyText.includes(banned),`Explorable copy must not contain banned claim: ${banned}`);
+  }
+  assert(copyText.includes('≠ 87.5%'));
+  assert(copyText.includes('不是。'));
 });

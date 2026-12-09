@@ -31,6 +31,7 @@
     onZeroPick = () => {},
     onHover = () => {},
     onVistaChange = () => {},
+    onUserNavigate = () => {},
     onError = () => {}
   }) {
     if (!element) throw new Error('A classroom container element is required');
@@ -176,6 +177,13 @@
       keys.clear();
       overviewActive = false;
       fly([0.95, 2.38, 3.12], [7.42, 2.12, 3.10], 54);
+      onVistaChange('');
+    }
+
+    function focusSurfaceAndBoard() {
+      keys.clear();
+      overviewActive = false;
+      fly([0.18, 2.48, 6.25], [0.0, 2.32, 0.45], 54);
       onVistaChange('');
     }
 
@@ -1275,8 +1283,10 @@
       listen(canvas, 'pointermove', e => {
         if (!pointer) { probeHover(e.clientX, e.clientY); return; }
         const dx = e.clientX - pointer.lastX, dy = e.clientY - pointer.lastY;
+        const wasMoved = pointer.moved;
         if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 4) pointer.moved = true;
         if (pointer.moved) {
+          if (!wasMoved) onUserNavigate('drag');
           overviewActive = false;
           yaw += dx * 0.004;
           pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, -1.05, 1.05);
@@ -1296,13 +1306,13 @@
       listen(canvas, 'pointerleave', clearHover);
       listen(canvas, 'pointercancel', () => { pointer = null; canvas.style.cursor = 'grab'; clearHover(); });
       listen(canvas, 'wheel', e => {
-        e.preventDefault(); tween = null; overviewActive = false; angles();
+        e.preventDefault(); tween = null; overviewActive = false; onUserNavigate('wheel'); angles();
         move(-Math.sign(e.deltaY) * 0.42, 0);
       }, { passive: false });
       listen(canvas, 'keydown', e => {
         const key = e.key.toLowerCase();
         if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
-          e.preventDefault(); keys.add(key);
+          e.preventDefault(); keys.add(key); onUserNavigate('key');
         } else if (key === 'e') {
           e.preventDefault(); pick(0, 0);
         }
@@ -1326,6 +1336,7 @@
         focusItem,
         focusVista,
         focusEastWall,
+        focusSurfaceAndBoard,
         selectZero,
         rotateSurface,
         replayBoard,
