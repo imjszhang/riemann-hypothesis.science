@@ -223,7 +223,7 @@ test('semantic catalog accepts guide and book kinds with level tiers and rejects
 
 test('unified presentation scripts stay inline-safe and media auto-loop hook enforces loop and muted fallback',async()=>{
   const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-  for(const rel of ['presentation/unified/app.js','presentation/unified/scene.js','presentation/unified/host-bridge.js','presentation/unified/explorable.js']){
+  for(const rel of ['presentation/unified/app.js','presentation/unified/scene.js','presentation/unified/stage-fx.js','presentation/unified/host-bridge.js','presentation/unified/explorable.js']){
     const text=await readFile(join(root,rel),'utf8');
     assert(!/<\/script>/i.test(text),`Inline template script must not contain literal </script>: ${rel}`);
   }
@@ -365,4 +365,49 @@ test('explorable comprehension module math matches real stored zeros, respects c
   }
   assert(copyText.includes('≠ 87.5%'));
   assert(copyText.includes('不是。'));
+});
+
+test('classroom stage-fx pure helpers stay portable, honor viewOffset, and gate fallbacks cleanly',async()=>{
+  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+  const sourcePaths=await getUnifiedSourcePaths(join(root,'presentation/catalog.json'));
+  assert(sourcePaths.includes('presentation/unified/stage-fx.js'));
+  const source=await readFile(join(root,'presentation/unified/stage-fx.js'),'utf8');
+  assert(Buffer.byteLength(source,'utf8')<=35*1024,'stage-fx.js should remain within the 35 KB Phase 1 budget');
+  assert(!/js-superslide\/packages|from\s+['"]three['"]/.test(source),'stage-fx.js must stay dependency-free');
+  const sandbox={globalThis:{},Math,Number,String,Boolean,Object,Array,Map,WeakSet,Set,URLSearchParams,RegExp,Error,Float32Array,Uint8Array};
+  sandbox.window=sandbox.globalThis;
+  runInNewContext(source,sandbox,{filename:'stage-fx.js'});
+  const fx=sandbox.window.ClassroomStageFX;
+  assert(fx,'ClassroomStageFX must attach to window');
+
+  assert.equal(fx.parseRequestedQuality(''), 'auto');
+  assert.equal(fx.parseRequestedQuality('?quality=standard'), 'standard');
+  assert.equal(fx.parseRequestedQuality('?vista=labs&quality=ENHANCED'), 'enhanced');
+  assert.equal(fx.parseRequestedQuality('?quality=invalid'), 'auto');
+
+  assert.equal(fx.isSoftwareRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))'), true);
+  assert.equal(fx.isSoftwareRenderer('llvmpipe (LLVM 15.0.7)'), true);
+  assert.equal(fx.isSoftwareRenderer('ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max)'), false);
+
+  assert.deepEqual({...fx.resolveQualityDecision({requested:'standard',isWebGL2:true,hasFloatColorBuffer:true,rendererName:'Apple M3'})},{mode:'standard',fallbackReason:'requested-standard'});
+  assert.deepEqual({...fx.resolveQualityDecision({requested:'auto',isWebGL2:false,hasFloatColorBuffer:true,rendererName:'Apple M3'})},{mode:'standard',fallbackReason:'webgl1-only'});
+  assert.deepEqual({...fx.resolveQualityDecision({requested:'auto',isWebGL2:true,hasFloatColorBuffer:false,rendererName:'Apple M3'})},{mode:'standard',fallbackReason:'no-half-float-render-target'});
+  assert.deepEqual({...fx.resolveQualityDecision({requested:'auto',isWebGL2:true,hasFloatColorBuffer:true,rendererName:'Google SwiftShader'})},{mode:'standard',fallbackReason:'software-renderer'});
+  assert.deepEqual({...fx.resolveQualityDecision({requested:'enhanced',isWebGL2:true,hasFloatColorBuffer:true,rendererName:'Google SwiftShader'})},{mode:'enhanced',fallbackReason:null});
+  assert.deepEqual({...fx.resolveQualityDecision({requested:'auto',isWebGL2:true,hasFloatColorBuffer:true,rendererName:'Apple M3'})},{mode:'enhanced',fallbackReason:null});
+
+  const sym=fx.computeFrustumParams({fov:50,aspect:1440/900,zoom:1,view:{enabled:false}});
+  assert(Math.abs(sym.left+sym.width*0.5)<1e-12);
+  assert(Math.abs(sym.bottom+sym.height*0.5)<1e-12);
+  const shifted=fx.computeFrustumParams({fov:50,aspect:1440/900,zoom:1,view:{enabled:true,fullWidth:1440,fullHeight:900,offsetX:236,offsetY:0,width:1440,height:900}});
+  const axisU=-shifted.left/shifted.width;
+  assert(Math.abs(axisU-(1440/2-236)/1440)<1e-12,'Optical axis must shift left by offsetX when right drawer opens');
+  assert(Math.abs(shifted.height-sym.height)<1e-12);
+
+  assert.equal(fx.easeFlight(0),0);
+  assert.equal(fx.easeFlight(1),1);
+  assert(fx.easeFlight(0.25)<fx.easeFlight(0.5)&&fx.easeFlight(0.5)<fx.easeFlight(0.8));
+  assert.equal(fx.computeFlightDuration(8,1.2,true),0);
+  assert(fx.computeFlightDuration(8,1.2,false)>=620);
+  assert.deepEqual({...fx.evalIdleOffset(12.3,true)},{x:0,y:0,z:0});
 });

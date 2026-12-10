@@ -52,15 +52,33 @@
       surfaceTurns: 0,
       rendererCount: 1,
       renderCount: 0,
+      renderMode: 'standard',
+      requestedQuality: 'auto',
+      fallbackReason: null,
+      isWebGL2: false,
+      msaaSamples: 0,
+      passes: [],
+      shadowBakeCount: 0,
+      dpr: 1,
       boardMappings: [],
       errors: []
     };
+
+    const fxApi = window.ClassroomStageFX || null;
+    const motionQuery = typeof globalThis.matchMedia === 'function'
+      ? globalThis.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    const isReducedMotion = () => Boolean(motionQuery?.matches);
+    const requestedQuality = fxApi
+      ? fxApi.parseRequestedQuality(globalThis.location?.search || '')
+      : 'standard';
+    diagnostics.requestedQuality = requestedQuality;
 
     const controller = new AbortController(), signal = controller.signal;
     const keys = new Set(), legacyTicks = new Map(), modernTicks = new Map();
     const boards = [], originalBoardMaterials = [], legacyExhibits = [];
     const dynamicMaterials = new Set(), interactiveGroups = [];
-    let room, renderer, camera, world, observer, animation = 0, lastFrame = 0;
+    let room, renderer, camera, world, observer, stageFx = null, animation = 0, lastFrame = 0;
     let boardStudy = null, boardRun = null, boardChapters = [];
     let modernRun = null, modernRulerGroup = null, modernCursor = null;
     let mediaScreenGroup = null, shelfGroup = null;
@@ -70,6 +88,24 @@
     let viewOffsetX = 0, targetViewOffsetX = 0;
     let lastHoverKey = '';
     const raycaster = new THREE.Raycaster();
+    const savedCamPos = new THREE.Vector3();
+
+    function syncFxDiagnostics() {
+      if (!stageFx?.state) {
+        diagnostics.dpr = renderer?.getPixelRatio?.() ?? 1;
+        diagnostics.isWebGL2 = Boolean(renderer?.capabilities?.isWebGL2);
+        return;
+      }
+      const st = stageFx.state;
+      diagnostics.renderMode = st.renderMode;
+      diagnostics.requestedQuality = st.requestedQuality;
+      diagnostics.fallbackReason = st.fallbackReason;
+      diagnostics.isWebGL2 = st.isWebGL2;
+      diagnostics.msaaSamples = st.msaaSamples;
+      diagnostics.passes = st.passes.slice();
+      diagnostics.shadowBakeCount = st.shadowBakeCount;
+      diagnostics.dpr = st.dpr;
+    }
 
     const vec = (x, y, z) => new THREE.Vector3(x, y, z);
     const report = err => {
@@ -89,16 +125,34 @@
     }
     function fly(position, target, fov = 52) {
       if (disposed) return;
-      camera.fov = fov;
-      applyViewOffset();
+      const toPos = vec(position[0], position[1], position[2]);
       const probe = camera.clone();
-      probe.position.fromArray(position);
+      probe.fov = fov;
+      probe.position.copy(toPos);
       probe.lookAt(...target);
+      const distance = camera.position.distanceTo(toPos);
+      const angleRad = camera.quaternion.angleTo(probe.quaternion);
+      const duration = fxApi
+        ? fxApi.computeFlightDuration(distance, angleRad, isReducedMotion())
+        : (isReducedMotion() ? 0 : 680);
+      if (duration <= 0) {
+        tween = null;
+        camera.fov = fov;
+        camera.position.copy(toPos);
+        camera.quaternion.copy(probe.quaternion);
+        applyViewOffset();
+        angles();
+        return;
+      }
       tween = {
         from: camera.position.clone(),
-        to: probe.position.clone(),
+        to: toPos,
         q1: camera.quaternion.clone(),
         q2: probe.quaternion.clone(),
+        fovFrom: camera.fov,
+        fovTo: fov,
+        arcLift: distance > 1.8 ? Math.min(0.065, (distance - 1.8) * 0.011) : 0,
+        duration,
         started: performance.now()
       };
     }
@@ -210,10 +264,16 @@
       if (disposed || !renderer) return;
       const { width, height } = element.getBoundingClientRect();
       if (width < 1 || height < 1) return;
-      renderer.setSize(width, height, false);
+      if (stageFx?.state?.active) {
+        stageFx.resize(width, height);
+      } else {
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+        renderer.setSize(width, height, false);
+      }
       camera.aspect = width / height;
       applyViewOffset();
       if (overviewActive) fitOverview(true);
+      syncFxDiagnostics();
     }
 
     function wrap(context, text, x, y, width, lineHeight, maxLines) {
@@ -608,6 +668,7 @@
         const origIdx = study.chapters.findIndex(item => item.id === c.id);
         return { slot: i + 1, chapterId: c.id, originalTexture: legacy && origIdx >= 0 && origIdx < 6 };
       });
+      stageFx?.syncMaterials(room);
     }
 
     // Coexisting Foreground Desk Instrument for OpenAI 7/8 Experiment (always present alongside Legacy exhibits!)
@@ -708,6 +769,11 @@
       interactiveGroups.push(modernRulerGroup);
       diagnostics.dynamicZeroCount = modernTicks.size;
       selectZero(study.id, 1, false);
+      if (stageFx?.state?.active) {
+        stageFx.syncMaterials(modernRulerGroup);
+        stageFx.bakeShadow();
+        syncFxDiagnostics();
+      }
     }
 
     // East-Wall Oak-Framed Cinema Screen positioned cleanly in Bay 1 (z=1.32, clear of East pilaster at z=3.0 and front desks!)
@@ -989,7 +1055,7 @@
       chalk = new THREE.Mesh(new THREE.PlaneGeometry(4.08, 1.397), new THREE.MeshBasicMaterial({ color: 0x15372d }));
       chalk.position.copy(p);
       chalk.position.z += 0.006;
-      chalk.userData = { left: p.x - 2.04, duration, end: performance.now() + duration };
+      chalk.userData = { left: p.x - 2.04, duration, end: performance.now() + duration, fxIgnoreDepth: true };
       world.add(chalk);
     }
 
@@ -1112,11 +1178,21 @@
         applyViewOffset();
       }
       if (tween) {
-        const u = Math.min(1, (time - tween.started) / 680);
-        const k = u * u * (3 - 2 * u);
+        const u = Math.min(1, (time - tween.started) / (tween.duration || 680));
+        const k = fxApi ? fxApi.easeFlight(u) : (u * u * (3 - 2 * u));
         camera.position.lerpVectors(tween.from, tween.to, k);
+        if (tween.arcLift) camera.position.y += Math.sin(k * Math.PI) * tween.arcLift;
         camera.quaternion.slerpQuaternions(tween.q1, tween.q2, k);
-        if (u === 1) { tween = null; angles(); }
+        if (Math.abs(tween.fovTo - tween.fovFrom) > 1e-3) {
+          camera.fov = tween.fovFrom + (tween.fovTo - tween.fovFrom) * k;
+          applyViewOffset();
+        }
+        if (u === 1) {
+          camera.fov = tween.fovTo;
+          applyViewOffset();
+          tween = null;
+          angles();
+        }
       }
       if (keys.size) {
         tween = null;
@@ -1134,7 +1210,26 @@
         chalk.position.x = chalk.userData.left + 4.08 - 2.04 * k;
         if (!k) clearChalk();
       }
-      renderer.render(world, camera);
+      const reduced = isReducedMotion();
+      const applyIdle = Boolean(stageFx?.state?.active && fxApi && !tween && !pointer && !keys.size && !reduced);
+      if (applyIdle) {
+        const ofs = fxApi.evalIdleOffset(time * 0.001, false);
+        savedCamPos.copy(camera.position);
+        camera.position.set(savedCamPos.x + ofs.x, savedCamPos.y + ofs.y, savedCamPos.z + ofs.z);
+        camera.updateMatrixWorld(true);
+      }
+      try {
+        if (stageFx?.state?.active) {
+          stageFx.render(camera, time * 0.001, reduced);
+        } else {
+          renderer.render(world, camera);
+        }
+      } finally {
+        if (applyIdle) {
+          camera.position.copy(savedCamPos);
+          camera.updateMatrixWorld(true);
+        }
+      }
       diagnostics.renderCount++;
     }
 
@@ -1153,6 +1248,8 @@
       observer?.disconnect();
       clearChalk();
       clearBoardMaterials();
+      stageFx?.dispose();
+      stageFx = null;
       if (world) {
         const geoms = new Set(), mats = new Set(), texs = new Set();
         world.traverse(node => {
@@ -1176,8 +1273,12 @@
       if (typeof THREE === 'undefined' || typeof GLTFLoader === 'undefined') throw new Error('Embedded 3D library is unavailable');
       world = new THREE.Scene();
       world.background = new THREE.Color(0xe3dfd2);
-      camera = new THREE.PerspectiveCamera(52, 1, 0.025, 75);
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
+      camera = new THREE.PerspectiveCamera(52, 1, 0.08, 75);
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: requestedQuality === 'standard' ? 'low-power' : 'default'
+      });
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1191,7 +1292,8 @@
       canvas.setAttribute('aria-label', '全屏研究教室：拖动环顾，WASD 移动，点击黑板、实验台、曲面、放映幕或文献书架打开资源');
       canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
 
-      world.add(new THREE.HemisphereLight(0xfff2d7, 0xa0a89b, 1.8));
+      const hemi = new THREE.HemisphereLight(0xfff2d7, 0xa0a89b, 1.8);
+      world.add(hemi);
       const sun = new THREE.DirectionalLight(0xffedd0, 1.72);
       sun.position.set(-6.8, 7.1, 5.5); sun.target.position.set(1, 1.2, 2);
       sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
@@ -1268,6 +1370,27 @@
       const initDeck = initialBoardDeck || data.studies[0];
       const initRun = initDeck.kind === 'intro' ? null : ((initDeck.runs || []).find(r => r.id === initDeck.defaultRunId) || (initDeck.runs || []).at(-1) || null);
       setBoardDeck(initDeck, initRun, initDeck.chapters.slice(0, 6));
+
+      if (fxApi?.createClassroomStageFX) {
+        stageFx = fxApi.createClassroomStageFX({
+          THREE,
+          renderer,
+          scene: world,
+          camera,
+          hemi,
+          sun,
+          fill,
+          requestedQuality,
+          reducedMotion: isReducedMotion()
+        });
+        if (stageFx.state.active) {
+          stageFx.syncMaterials(world);
+          stageFx.bakeShadow();
+        }
+      } else {
+        diagnostics.fallbackReason = 'module-unavailable';
+      }
+      syncFxDiagnostics();
 
       fitOverview(true);
 
