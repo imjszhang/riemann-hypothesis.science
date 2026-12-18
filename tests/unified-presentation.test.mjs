@@ -219,6 +219,11 @@ test('semantic catalog accepts guide and book kinds with level tiers and rejects
    declaredResources:[{id:'bad:level',category:'reference',kind:'book',scope:'global',title:'Bad level',attribution:'Test',access:'external-link',url:'https://example.org/book',meta:{level:'phd-only'}}],
    projectRoot:root,store:createResources(),inputs:[],coverage:[]
   }),/Unknown resource level/);
+  await assert.rejects(compileResourceCatalog({
+   studies:d.studies,
+   declaredResources:[{id:'bad:section',category:'reference',kind:'book',scope:'global',title:'Bad section',attribution:'Test',access:'external-link',url:'https://example.org/book',meta:{section:'sidebar-slot'}}],
+   projectRoot:root,store:createResources(),inputs:[],coverage:[]
+  }),/Unknown resource section/);
 });
 
 test('unified presentation scripts stay inline-safe and media auto-loop hook enforces loop and muted fallback',async()=>{
@@ -316,6 +321,14 @@ test('checked-in data/ directory assembles complete unified presentation with ve
   const film=data.catalog.deliverables.find(x=>x.id==='film:riemann-zeros-residuals');
   assert(film&&film.content.inlinePlayable===true);
   assert(mediaPayloads[film.content.embeddedMediaId]?.gzipBase64);
+  const all=[...data.catalog.deliverables,...data.catalog.references];
+  const counts={workspace:0,topic:0,continue:0,provenance:0};
+  for(const item of all){
+    assert(Object.hasOwn(counts,item.meta?.section),`Unexpected meta.section "${item.meta?.section}" on ${item.id}`);
+    counts[item.meta.section]++;
+  }
+  assert.deepEqual(counts,{workspace:7,topic:17,continue:3,provenance:11});
+  assert.equal(all.length,38);
 });
 
 test('explorable comprehension module math matches real stored zeros, respects claim limits, and degrades cleanly on empty studies',async()=>{
@@ -358,13 +371,24 @@ test('explorable comprehension module math matches real stored zeros, respects c
   assert.equal(api.renderPrimeWaveLab(null,{data:empty}),false);
   assert.equal(api.renderZeroFreeTimeline(null,{data:empty}),false);
 
-  // Claim hygiene aligned with research/CLAIMS.md
+  // Claim hygiene & plain-language orientation copy aligned with research/CLAIMS.md
   const copyText=JSON.stringify({milestones:api.MILESTONES,quiz:api.QUIZ_CARDS});
   for(const banned of ['RH 仍未解决','RH 已被证明','已获 Clay','10 万亿']){
     assert(!copyText.includes(banned),`Explorable copy must not contain banned claim: ${banned}`);
+    assert(!source.includes(banned),`Explorable source must not contain banned claim: ${banned}`);
   }
   assert(copyText.includes('≠ 87.5%'));
   assert(copyText.includes('不是。'));
+  assert(!source.includes('画面左侧的东墙'),'Step 4 copy must avoid ambiguous left/east-wall phrasing');
+  assert(source.includes('左侧 3D 视口正对着教室右侧东墙'));
+  assert(source.includes('not-run（本机未跑证明检查器）'));
+  const pageHtml=await readFile(join(root,'presentation/unified/page.html'),'utf8');
+  assert(!/id="startGuideBtn"[^>]*is-accent/.test(pageHtml),'#startGuideBtn must remain secondary so #startTourBtn is the sole landing accent CTA');
+  const appSource=await readFile(join(root,'presentation/unified/app.js'),'utf8');
+  assert(!appSource.includes('replayBoard(firstIntroId'),'Boot reveal must not occlude board 1 with solid chalk wipe');
+  assert(appSource.includes('pulseBoardFrame?.(firstIntroId'));
+  assert(appSource.includes("let activeSection = 'workspace'"),'Default top-level section must be workspace');
+  assert(appSource.includes("intro: 'topic-overview'"),'Legacy ?board=intro alias must resolve to topic-overview');
 });
 
 test('classroom stage-fx pure helpers stay portable, honor viewOffset, and gate fallbacks cleanly',async()=>{

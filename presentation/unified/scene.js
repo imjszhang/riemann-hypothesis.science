@@ -81,9 +81,9 @@
     let room, renderer, camera, world, observer, stageFx = null, animation = 0, lastFrame = 0;
     let boardStudy = null, boardRun = null, boardChapters = [];
     let modernRun = null, modernRulerGroup = null, modernCursor = null;
-    let mediaScreenGroup = null, shelfGroup = null;
+    let mediaScreenGroup = null, shelfGroup = null, legacyPlaquesGroup = null;
     let legacyCursor = null, surface = null;
-    let pointer = null, tween = null, chalk = null;
+    let pointer = null, tween = null, chalk = null, boardPulse = null;
     let visible = true, disposed = false, overviewActive = true, yaw = 0, pitch = 0;
     let viewOffsetX = 0, targetViewOffsetX = 0;
     let lastHoverKey = '';
@@ -156,7 +156,13 @@
         started: performance.now()
       };
     }
+    function clearBoardPulse() {
+      if (!boardPulse) return;
+      disposeGroup(boardPulse);
+      boardPulse = null;
+    }
     function clearChalk() {
+      clearBoardPulse();
       if (!chalk) return;
       world.remove(chalk);
       chalk.geometry.dispose();
@@ -617,25 +623,82 @@
       const canvas = document.createElement('canvas');
       canvas.width = 1440; canvas.height = 500;
       const ctx = canvas.getContext('2d');
-      const bg = ctx.createLinearGradient(0, 0, 1440, 500);
-      bg.addColorStop(0, '#184035'); bg.addColorStop(0.55, '#15372d'); bg.addColorStop(1, '#122f26');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, 1440, 500);
-      ctx.strokeStyle = 'rgba(232,226,204,0.16)'; ctx.lineWidth = 3; ctx.strokeRect(26, 22, 1388, 456);
-      ctx.fillStyle = '#dfba78'; ctx.font = 'bold 22px ui-monospace, SFMono-Regular, monospace';
-      const num = String(index + 1).padStart(2, '0');
-      ctx.fillText(`${num} · ${(chapter.eyebrow || study.title || '').toUpperCase()}`.slice(0, 58), 56, 62);
-      ctx.strokeStyle = 'rgba(138,209,187,0.38)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(56, 78); ctx.lineTo(1380, 78); ctx.stroke();
-      ctx.fillStyle = '#f7f2df'; ctx.font = 'bold 50px Georgia, "Songti SC", serif';
-      const titleLines = wrap(ctx, chapter.title, 56, 144, 745, 58, 2);
-      ctx.fillStyle = '#d3dfd0'; ctx.font = '25px -apple-system, BlinkMacSystemFont, sans-serif';
-      wrap(ctx, chapter.body, 56, 168 + titleLines * 58, 740, 38, 4);
-      ctx.fillStyle = '#dfba78'; ctx.font = '21px ui-monospace, SFMono-Regular, monospace';
-      const foot = chapter.footer || (run ? `RUN ${run.label ?? run.id} · N=${run.parameters?.n ?? '—'} · 30/60 → 80 dps` : `${study.title} · Source reading`);
-      ctx.fillText(foot.slice(0, 68), 56, 452);
-      drawChalkDiagram(ctx, chapter, index, study, run);
+      if (chapter.layout === 'blank') {
+        const bg = ctx.createLinearGradient(0, 0, 1440, 500);
+        bg.addColorStop(0, '#163a30'); bg.addColorStop(0.55, '#14342b'); bg.addColorStop(1, '#122e25');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 1440, 500);
+        ctx.strokeStyle = 'rgba(232,226,204,0.06)'; ctx.lineWidth = 2; ctx.strokeRect(32, 26, 1376, 448);
+      } else if (chapter.layout === 'hero') {
+        const bg = ctx.createLinearGradient(0, 0, 1440, 500);
+        bg.addColorStop(0, '#173e33'); bg.addColorStop(0.5, '#15382e'); bg.addColorStop(1, '#122f26');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 1440, 500);
+        const glow = ctx.createRadialGradient(720, 240, 40, 720, 240, 620);
+        glow.addColorStop(0, 'rgba(229,184,109,0.08)'); glow.addColorStop(1, 'rgba(229,184,109,0)');
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, 1440, 500);
+        ctx.strokeStyle = 'rgba(229,184,109,0.16)'; ctx.lineWidth = 2; ctx.strokeRect(28, 24, 1384, 452);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(223,186,120,0.9)';
+        ctx.font = 'bold 24px ui-monospace, SFMono-Regular, Menlo, "PingFang SC", sans-serif';
+        ctx.fillText(chapter.eyebrow || '', 720, 146, 1280);
+        ctx.fillStyle = '#faf6e8';
+        ctx.font = 'bold 96px Georgia, "Songti SC", "Noto Serif SC", serif';
+        ctx.fillText(chapter.title || '', 720, 268, 1280);
+        ctx.fillStyle = 'rgba(229,184,109,0.7)';
+        ctx.fillRect(672, 308, 96, 3.5);
+        ctx.fillStyle = '#ccdccb';
+        ctx.font = '32px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(chapter.subtitle || '', 720, 368, 1280);
+        ctx.textAlign = 'left';
+      } else if (chapter.layout === 'choice') {
+        const bg = ctx.createLinearGradient(0, 0, 1440, 500);
+        bg.addColorStop(0, '#1c483c'); bg.addColorStop(0.55, '#173e33'); bg.addColorStop(1, '#14342a');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 1440, 500);
+        ctx.strokeStyle = 'rgba(229,184,109,0.42)'; ctx.lineWidth = 3.5; ctx.strokeRect(28, 24, 1384, 452);
+        ctx.fillStyle = '#e5b86d';
+        ctx.font = 'bold 36px ui-monospace, SFMono-Regular, Menlo, sans-serif';
+        ctx.fillText(chapter.slotLabel || String(index + 1).padStart(2, '0'), 84, 118);
+        if (chapter.tag) {
+          ctx.font = '600 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+          const tw = ctx.measureText(chapter.tag).width;
+          ctx.fillStyle = 'rgba(138,209,187,0.14)';
+          ctx.strokeStyle = 'rgba(138,209,187,0.42)';
+          ctx.lineWidth = 2;
+          ctx.fillRect(156, 84, tw + 34, 44);
+          ctx.strokeRect(156, 84, tw + 34, 44);
+          ctx.fillStyle = '#aee3d2';
+          ctx.fillText(chapter.tag, 173, 115);
+        }
+        ctx.fillStyle = '#faf6e8';
+        ctx.font = 'bold 78px Georgia, "Songti SC", "Noto Serif SC", serif';
+        ctx.fillText(chapter.title || '', 84, 248, 1272);
+        ctx.fillStyle = '#c7dbcc';
+        ctx.font = '34px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(chapter.subtitle || '', 84, 322, 1272);
+        ctx.fillStyle = '#e8bf74';
+        ctx.font = '600 28px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.fillText(chapter.actionLabel || '进入查看 →', 84, 416, 1272);
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, 1440, 500);
+        bg.addColorStop(0, '#184035'); bg.addColorStop(0.55, '#15372d'); bg.addColorStop(1, '#122f26');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 1440, 500);
+        ctx.strokeStyle = 'rgba(232,226,204,0.16)'; ctx.lineWidth = 3; ctx.strokeRect(26, 22, 1388, 456);
+        ctx.fillStyle = '#dfba78'; ctx.font = 'bold 22px ui-monospace, SFMono-Regular, monospace';
+        const num = String(index + 1).padStart(2, '0');
+        ctx.fillText(`${num} · ${(chapter.eyebrow || study.title || '').toUpperCase()}`.slice(0, 58), 56, 62);
+        ctx.strokeStyle = 'rgba(138,209,187,0.38)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(56, 78); ctx.lineTo(1380, 78); ctx.stroke();
+        ctx.fillStyle = '#f7f2df'; ctx.font = 'bold 50px Georgia, "Songti SC", serif';
+        const titleLines = wrap(ctx, chapter.title, 56, 144, 745, 58, 2);
+        ctx.fillStyle = '#d3dfd0'; ctx.font = '25px -apple-system, BlinkMacSystemFont, sans-serif';
+        wrap(ctx, chapter.body, 56, 168 + titleLines * 58, 740, 38, 4);
+        ctx.fillStyle = '#dfba78'; ctx.font = '21px ui-monospace, SFMono-Regular, monospace';
+        const foot = chapter.footer || (run ? `RUN ${run.label ?? run.id} · N=${run.parameters?.n ?? '—'} · 30/60 → 80 dps` : `${study.title} · Source reading`);
+        ctx.fillText(foot.slice(0, 68), 56, 452);
+        drawChalkDiagram(ctx, chapter, index, study, run);
+      }
       const texture = new THREE.CanvasTexture(canvas);
       texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
       const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, metalness: 0 });
       dynamicMaterials.add(material);
       return material;
@@ -659,8 +722,10 @@
         board.material = legacy && origIdx >= 0 && origIdx < 6
           ? originalBoardMaterials[origIdx]
           : boardMaterial(chapter, origIdx >= 0 ? origIdx : i, study, run);
-        board.userData.boardChapterId = chapter.id;
-        board.userData.boardStudyId = study.id;
+        if (chapter.clickable !== false) {
+          board.userData.boardChapterId = chapter.id;
+          board.userData.boardStudyId = study.id;
+        }
       }
       diagnostics.boardStudyId = study.id;
       diagnostics.boardCount = boardChapters.length;
@@ -669,6 +734,136 @@
         return { slot: i + 1, chapterId: c.id, originalTexture: legacy && origIdx >= 0 && origIdx < 6 };
       });
       stageFx?.syncMaterials(room);
+    }
+
+    function createDeskPlaque({
+      title,
+      subtitle,
+      width = 0.92,
+      height = 0.2,
+      titleFont = 'bold 42px Georgia, "PingFang SC", "Noto Serif SC", serif',
+      subtitleFont = '27px ui-monospace, SFMono-Regular, Menlo, "PingFang SC", sans-serif',
+      userData = {}
+    }) {
+      const plaqueCanvas = document.createElement('canvas');
+      plaqueCanvas.width = 640; plaqueCanvas.height = 140;
+      const pctx = plaqueCanvas.getContext('2d');
+      pctx.fillStyle = '#18392f'; pctx.fillRect(0, 0, 640, 140);
+      pctx.strokeStyle = '#d4b370'; pctx.lineWidth = 7; pctx.strokeRect(6, 6, 628, 128);
+      pctx.fillStyle = '#f5efdb'; pctx.font = titleFont;
+      pctx.fillText(title, 32, 64, 576);
+      pctx.fillStyle = '#e0c282'; pctx.font = subtitleFont;
+      pctx.fillText(subtitle, 32, 108, 576);
+      const plaqueTex = new THREE.CanvasTexture(plaqueCanvas);
+      plaqueTex.colorSpace = THREE.SRGBColorSpace;
+      plaqueTex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      const group = new THREE.Group();
+      const depth = 0.018;
+      const backing = new THREE.Mesh(
+        new THREE.BoxGeometry(width, height, depth),
+        new THREE.MeshStandardMaterial({ color: 0x3b2c1d, roughness: 0.72 })
+      );
+      backing.castShadow = true; backing.receiveShadow = true;
+      backing.userData = userData;
+      const face = new THREE.Mesh(
+        new THREE.PlaneGeometry(width, height),
+        new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.58 })
+      );
+      face.position.z = depth * 0.5 + 0.0015;
+      face.userData = userData;
+      group.add(backing, face);
+      group.userData = userData;
+      return group;
+    }
+
+    function buildLegacyPlaques() {
+      if (legacyPlaquesGroup) {
+        const idx = interactiveGroups.indexOf(legacyPlaquesGroup);
+        if (idx >= 0) interactiveGroups.splice(idx, 1);
+        disposeGroup(legacyPlaquesGroup);
+        legacyPlaquesGroup = null;
+      }
+      if (!room) return;
+      room.updateMatrixWorld(true);
+      const group = new THREE.Group();
+      group.name = 'Classroom_Legacy_Nameplates';
+
+      // Attach flush along the front lip of the oak bench top (strictly below Exhibit_Surface's
+      // lowest rotating edge at y≈1.268 so 360° surface rotation never clips the plaque, and
+      // leaving the 100-zero ruler ticks above completely unobstructed).
+      const mountOnBenchFront = ({ baseObj, benchName, width, height, tilt, title, subtitle, userData }) => {
+        if (!baseObj) return;
+        const baseBox = new THREE.Box3().setFromObject(baseObj);
+        if (baseBox.isEmpty()) return;
+        const benchObj = benchName ? room.getObjectByName(benchName) : null;
+        const benchBox = benchObj ? new THREE.Box3().setFromObject(benchObj) : null;
+        const centerX = (baseBox.min.x + baseBox.max.x) * 0.5;
+        const topY = benchBox && !benchBox.isEmpty() ? benchBox.max.y : 1.188;
+        const frontZ = benchBox && !benchBox.isEmpty() ? benchBox.max.z : 1.93;
+        const halfH = height * 0.5;
+        const sinT = Math.sin(tilt), cosT = Math.cos(tilt);
+        const halfDepthZ = 0.009 / cosT;
+        const plaque = createDeskPlaque({
+          title,
+          subtitle,
+          width,
+          height,
+          titleFont: 'bold 44px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif',
+          subtitleFont: '26px -apple-system, BlinkMacSystemFont, "PingFang SC", ui-monospace, monospace',
+          userData
+        });
+        plaque.position.set(centerX, topY - halfH * cosT, frontZ + 0.002 + halfH * sinT + halfDepthZ);
+        plaque.rotation.x = -tilt;
+        group.add(plaque);
+      };
+
+      if (legacyTicks.size && mapped.legacyExperiment) {
+        const rulerBase = room.getObjectByName('Exhibit_RulerBase') || legacyCursor;
+        mountOnBenchFront({
+          baseObj: rulerBase,
+          benchName: 'Bench top',
+          width: 1.32,
+          height: 0.26,
+          tilt: 0.12,
+          title: '原研究 · 100 零点标尺',
+          subtitle: `历史快照 · N=${legacyTicks.size} 临界线零点`,
+          userData: {
+            itemId: mapped.legacyExperiment.id,
+            groupKind: 'legacy-exhibit',
+            category: 'deliverable',
+            label: '原研究 100 零点标尺（历史快照）',
+            hint: '点击打开原研究数值交付物'
+          }
+        });
+      }
+      if (surface && mapped.galleryDeliverable) {
+        // Mounted in legacyPlaquesGroup (sibling of surface) so rotating the surface never turns away the nameplate.
+        const surfaceBase = room.getObjectByName('Exhibit_SurfaceBase') || surface;
+        mountOnBenchFront({
+          baseObj: surfaceBase,
+          benchName: 'Bench top.001',
+          width: 1.32,
+          height: 0.26,
+          tilt: 0.12,
+          title: 'ζ(s) 复平面曲面',
+          subtitle: '原研究模型 · 点击看图集',
+          userData: {
+            itemId: mapped.galleryDeliverable.id,
+            groupKind: 'legacy-exhibit',
+            category: 'deliverable',
+            label: 'ζ(s) 复平面曲面模型与全项目图集',
+            hint: '点击查看原研究曲面模型与全项目图集'
+          }
+        });
+      }
+      if (!group.children.length) return;
+      legacyPlaquesGroup = group;
+      world.add(legacyPlaquesGroup);
+      interactiveGroups.push(legacyPlaquesGroup);
+      if (stageFx?.state?.active) {
+        stageFx.syncMaterials(legacyPlaquesGroup);
+        stageFx.bakeShadow();
+      }
     }
 
     // Coexisting Foreground Desk Instrument for OpenAI 7/8 Experiment (always present alongside Legacy exhibits!)
@@ -745,24 +940,15 @@
       modernRulerGroup.add(modernCursor);
 
       // Physical slanted dark-slate brass nameplate mounted directly on front edge of plinth
-      const plaqueCanvas = document.createElement('canvas');
-      plaqueCanvas.width = 512; plaqueCanvas.height = 112;
-      const pctx = plaqueCanvas.getContext('2d');
-      pctx.fillStyle = '#18392f'; pctx.fillRect(0, 0, 512, 112);
-      pctx.strokeStyle = '#d4b370'; pctx.lineWidth = 6; pctx.strokeRect(5, 5, 502, 102);
-      pctx.fillStyle = '#f5efdb'; pctx.font = 'bold 34px Georgia, serif';
-      pctx.fillText(`OpenAI 7/8 · ${run.label}`, 26, 52);
-      pctx.fillStyle = '#d4b370'; pctx.font = '22px ui-monospace, monospace';
-      pctx.fillText(`N=${run.parameters.n} · 30/60 → 80 dps`, 26, 88);
-      const plaqueTex = new THREE.CanvasTexture(plaqueCanvas);
-      plaqueTex.colorSpace = THREE.SRGBColorSpace;
-      const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.92, 0.2),
-        new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.65 })
-      );
+      const plaque = createDeskPlaque({
+        title: `OpenAI 7/8 · ${run.label}`,
+        subtitle: `N=${run.parameters.n} · 30/60 → 80 dps`,
+        width: 0.92,
+        height: 0.2,
+        userData: plinth.userData
+      });
       plaque.position.set(ox, 0.96, oz + 0.21);
       plaque.rotation.x = -0.52;
-      plaque.userData = plinth.userData;
       modernRulerGroup.add(plaque);
 
       world.add(modernRulerGroup);
@@ -1003,6 +1189,7 @@
     function focusBoard(chapterId) {
       const idx = boardChapters.findIndex(c => c.id === chapterId);
       if (idx < 0 || !boards[idx]) return;
+      clearBoardPulse();
       diagnostics.chapterId = chapterId;
       overviewActive = false;
       const p = boards[idx].getWorldPosition(vec(0, 0, 0));
@@ -1046,6 +1233,39 @@
       fly([0.75, 2.15, 3.25], [0, 1.42, 1.47], 50);
     }
 
+    function pulseBoardFrame(id = diagnostics.chapterId, durationMs = 1400) {
+      clearBoardPulse();
+      if (isReducedMotion()) return;
+      const i = boardChapters.findIndex(c => c.id === id);
+      if (i < 0 || !boards[i]) return;
+      const duration = Math.max(400, Number(durationMs) || 1400);
+      const p = boards[i].getWorldPosition(vec(0, 0, 0));
+      const w = 4.08, h = 1.40, t = 0.042;
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xf0c97a,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      });
+      const frame = new THREE.Group();
+      frame.position.set(p.x, p.y, p.z + 0.008);
+      const strips = [
+        [w, t, 0, (h - t) * 0.5],
+        [w, t, 0, -(h - t) * 0.5],
+        [t, h - t * 2, -(w - t) * 0.5, 0],
+        [t, h - t * 2, (w - t) * 0.5, 0]
+      ];
+      for (const [sw, sh, sx, sy] of strips) {
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), mat);
+        mesh.position.set(sx, sy, 0);
+        mesh.userData = { fxIgnoreDepth: true };
+        frame.add(mesh);
+      }
+      frame.userData = { mat, started: performance.now(), duration, fxIgnoreDepth: true };
+      boardPulse = frame;
+      world.add(frame);
+    }
+
     function replayBoard(id = diagnostics.chapterId, durationMs = 2500) {
       const i = boardChapters.findIndex(c => c.id === id);
       if (i < 0) return;
@@ -1075,7 +1295,7 @@
         return ch ? {
           key: 'board:' + ch.id,
           category: ch.category || 'deliverable',
-          label: `黑板 ${String(idx + 1).padStart(2, '0')} · ${ch.title}`,
+          label: ch.slotLabel ? `${ch.slotLabel} · ${ch.title}` : `黑板 ${String(idx + 1).padStart(2, '0')} · ${ch.title}`,
           hint: ch.hoverHint || '点击拉近并打开章节'
         } : null;
       }
@@ -1134,6 +1354,8 @@
         if (obj.userData.groupKind === 'media') focusVista('media');
         else if (obj.userData.groupKind === 'shelf') focusVista('shelf');
         else if (obj.userData.itemId === mapped.modernExperiment?.id) focusItem(mapped.modernExperiment);
+        else if (obj.userData.itemId === mapped.legacyExperiment?.id) focusItem(mapped.legacyExperiment);
+        else if (obj.userData.itemId === mapped.galleryDeliverable?.id) focusItem(mapped.galleryDeliverable);
         onOpenItem(obj.userData.itemId);
         return;
       }
@@ -1203,6 +1425,11 @@
           ((keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0)) * dt * 2.25,
           ((keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0)) * dt * 2.25
         );
+      }
+      if (boardPulse) {
+        const u = Math.max(0, Math.min(1, (time - boardPulse.userData.started) / boardPulse.userData.duration));
+        boardPulse.userData.mat.opacity = Math.sin(u * Math.PI) * 0.85;
+        if (u >= 1) clearBoardPulse();
       }
       if (chalk) {
         const k = Math.max(0, (chalk.userData.end - time) / (chalk.userData.duration || 2500));
@@ -1363,12 +1590,13 @@
         const defRun = (modernStudy.runs || []).find(r => r.id === modernStudy.defaultRunId) || (modernStudy.runs || []).at(-1);
         buildModernInstrument(modernStudy, defRun);
       }
+      buildLegacyPlaques();
       buildMediaScreen();
       buildReferenceShelf();
 
       // Default boards (use initialBoardDeck when supplied to avoid redundant initial texture draws)
       const initDeck = initialBoardDeck || data.studies[0];
-      const initRun = initDeck.kind === 'intro' ? null : ((initDeck.runs || []).find(r => r.id === initDeck.defaultRunId) || (initDeck.runs || []).at(-1) || null);
+      const initRun = (initDeck.kind === 'intro' || initDeck.kind === 'section-deck') ? null : ((initDeck.runs || []).find(r => r.id === initDeck.defaultRunId) || (initDeck.runs || []).at(-1) || null);
       setBoardDeck(initDeck, initRun, initDeck.chapters.slice(0, 6));
 
       if (fxApi?.createClassroomStageFX) {
@@ -1462,6 +1690,7 @@
         focusSurfaceAndBoard,
         selectZero,
         rotateSurface,
+        pulseBoardFrame,
         replayBoard,
         setPanelOffset,
         home,

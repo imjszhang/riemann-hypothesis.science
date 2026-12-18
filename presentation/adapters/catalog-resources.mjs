@@ -30,6 +30,21 @@ export const RESOURCE_LEVELS = new Set([
   'research'
 ]);
 
+// Presentation-agnostic epistemic role grouping (distinct from spatial placement).
+export const RESOURCE_SECTIONS = new Set([
+  'workspace',
+  'topic',
+  'continue',
+  'provenance'
+]);
+
+export function inferResourceSection(item) {
+  if (item?.meta?.section !== undefined) return item.meta.section;
+  if (item?.category === 'deliverable') return 'workspace';
+  if (item?.kind === 'source-snapshot') return 'provenance';
+  return 'topic';
+}
+
 export const DECLARED_ACCESS_MODES = new Set([
   'embedded-markdown',
   'embedded-html',
@@ -84,6 +99,9 @@ export function validateSemanticCatalog(catalog, { studies, resources }) {
       if (item.meta?.level !== undefined) {
         assert(RESOURCE_LEVELS.has(item.meta.level), `Unknown resource level "${item.meta.level}" on ${item.id}`);
       }
+      if (item.meta?.section !== undefined) {
+        assert(RESOURCE_SECTIONS.has(item.meta.section), `Unknown resource section "${item.meta.section}" on ${item.id}`);
+      }
 
       if (item.content?.resourceId) checkRes(item.content.resourceId);
       if (item.content?.embeddedMediaId) checkRes(item.content.embeddedMediaId);
@@ -118,6 +136,9 @@ async function adaptDeclaredResource({ item, projectRoot, studyIds, mediaFiles =
   }
   if (item.meta?.level !== undefined) {
     assert(RESOURCE_LEVELS.has(item.meta.level), `Unknown resource level "${item.meta.level}" on ${item.id}`);
+  }
+  if (item.meta?.section !== undefined) {
+    assert(RESOURCE_SECTIONS.has(item.meta.section), `Unknown resource section "${item.meta.section}" on ${item.id}`);
   }
 
   let resourceId = null;
@@ -206,7 +227,7 @@ async function adaptDeclaredResource({ item, projectRoot, studyIds, mediaFiles =
     subtitle: item.subtitle ?? '',
     summary: item.summary ?? '',
     attribution: item.attribution,
-    meta: item.meta ?? {},
+    meta: { ...(item.meta ?? {}), section: inferResourceSection(item) },
     content: {
       access: item.access,
       ...(resourceId ? { resourceId } : {}),
@@ -278,6 +299,7 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
       summary: study.summary,
       attribution: study.attribution,
       meta: {
+        section: 'workspace',
         studyKind: study.kind,
         chapterCount: study.chapters.length,
         figureCount: (study.figures?.length ?? 0) + (study.runs ?? []).reduce((a, r) => a + (r.figures?.length ?? 0), 0),
@@ -315,6 +337,7 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
         summary: '交互查阅原作者记录的前 100 个临界线零点纵坐标与历史素数计数 π(x) 阶跃数据。',
         attribution: study.attribution,
         meta: {
+          section: 'workspace',
           studyKind: 'legacy',
           zeroCount: study.legacyData?.zeros?.length ?? 0,
           primePoints: study.legacyData?.primes?.length ?? 0
@@ -345,6 +368,7 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
         summary: '展示 σ ∈ [0, 1]、t ∈ [10, 36] 上的 ζ(s) 模长曲面及原研究 21 幅高质量图表，并支持切换浏览 OpenAI 7/8 实算 SVG 图表。',
         attribution: study.attribution,
         meta: {
+          section: 'workspace',
           figureCount: study.figures.length,
           hasSurfaceModel: true
         },
@@ -375,6 +399,7 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
         summary: '阅读原包研究报告、形式化阅读笔记，并交互检查 Alpöge / Lean 社区 5 条声明的源码、白话解释、适用域、公理与验证者记录。',
         attribution: study.attribution,
         meta: {
+          section: 'workspace',
           documentCount: study.documents.length,
           theoremCount: 5
         },
@@ -410,6 +435,7 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
         summary: '在旧包原生 Fork 中真实执行的有限零点精度对比实验，默认呈现最新交付 N40，可在过程与溯源中对比前序 N20 演进、代码与完整哈希。',
         attribution: study.attribution,
         meta: {
+          section: 'workspace',
           studyKind: 'zero-precision',
           defaultRunId: defRun?.id ?? null,
           defaultRunLabel: defRun?.label ?? null,
@@ -446,7 +472,7 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
         subtitle: `${study.documents.length} 份来源阅读原文`,
         summary: study.summary,
         attribution: study.attribution,
-        meta: { documentCount: study.documents.length },
+        meta: { section: 'workspace', documentCount: study.documents.length },
         content: {
           access: 'study-documents',
           studyId: study.id,
@@ -491,6 +517,7 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
         summary: s.url ? `关联来源：${s.url}` : '随研究专题保存的来源材料。',
         attribution: study.attribution,
         meta: {
+          section: 'provenance',
           offlineAvailable: isSnapshot && Boolean(store.resources[s.resourceId]?.text),
           requiresNetwork: Boolean(s.url && !isSnapshot)
         },

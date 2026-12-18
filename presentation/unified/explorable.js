@@ -187,11 +187,19 @@
       return b;
     });
 
-    el('p', '先拖动「零点个数 K」，看平滑直线怎样逐步震出踩在素数上的台阶；再试着拖动下方「反例位置 σ」，直观观察一旦出现偏离 1/2 的假设零点，误差波为何会剧烈放大。', card, 'expl-lead');
+    el(
+      'p',
+      compact
+        ? '拖 K 叠加真实零点看台阶浮现；拖 σ 推离 1/2 看假设误差波放大（全文指引在最下方）。'
+        : '先拖动「零点个数 K」，看平滑直线怎样逐步震出踩在素数上的台阶；再试着拖动下方「反例位置 σ」，直观观察一旦出现偏离 1/2 的假设零点，误差波为何会剧烈放大。',
+      card,
+      'expl-lead'
+    );
 
-    const canvas = el('canvas', null, card, 'expl-canvas');
+    const stage = el('div', null, card, 'expl-stage');
+    const canvas = el('canvas', null, stage, 'expl-canvas');
     const cssW = compact ? 640 : 880;
-    const cssH = compact ? 255 : 300;
+    const cssH = compact ? 210 : 300;
     canvas.width = cssW * 2;
     canvas.height = cssH * 2;
     canvas.dataset.explCanvas = 'prime-wave';
@@ -204,7 +212,7 @@
       class: 'expl-strip-svg',
       role: 'img',
       'aria-label': '临界带实部位置示意：0 到 1，标出 1/2 临界线与 7/8 边界'
-    }, card);
+    }, stage);
     const sx = v => 34 + v * 532;
     svgEl('rect', { x: sx(0), y: 12, width: 532, height: 18, rx: 4, fill: '#ebe6d8', stroke: 'rgba(22,54,45,.28)' }, stripSvg);
     svgEl('rect', { x: sx(7 / 8), y: 12, width: sx(1) - sx(7 / 8), height: 18, rx: 2, fill: 'rgba(168,80,48,.24)' }, stripSvg);
@@ -311,11 +319,12 @@
     );
     disclaimer.dataset.explDisclaimer = 'true';
 
-    function setMetric(box, label, value, tone = '') {
+    function setMetric(box, label, value, tone = '', sub = '') {
       box.replaceChildren();
       box.className = `expl-metric-box${tone ? ' ' + tone : ''}`;
       el('span', label, box, 'expl-metric-lbl');
       el('strong', value, box, 'expl-metric-num');
+      if (sub) el('span', sub, box, 'expl-metric-sub');
     }
 
     function paint() {
@@ -338,17 +347,20 @@
       stripDot.setAttribute('fill', res.hasCounterfactual ? '#a85030' : '#1f624e');
       stripHighlight.setAttribute('opacity', res.exceedsSevenEighths ? '1' : '0');
 
-      setMetric(mRmse, '截断波形 RMSE', rmse.toFixed(2));
+      setMetric(mRmse, '波形贴合误差 (RMSE)', rmse.toFixed(2), '', '越小越贴近台阶');
       setMetric(
         mZero,
-        state.k > 0 ? `最高叠加零点 #${state.k}` : '未叠加零点',
-        state.k > 0 ? `γ ≈ ${gammas[state.k - 1].toFixed(2)}` : '仅平滑主项'
+        state.k > 0 ? `第 ${state.k} 个频率高度` : '未叠加零点',
+        state.k > 0 ? `γ ≈ ${gammas[state.k - 1].toFixed(2)}` : '仅平滑主项',
+        '',
+        state.k > 0 ? '零点纵坐标' : '无振荡波'
       );
       setMetric(
         mAmp,
-        '教学反例振幅倍率',
-        res.hasCounterfactual ? `${res.cfAmplitudeRatio.toFixed(2)}×` : '1.00× (基准)',
-        res.exceedsSevenEighths ? 'is-warn' : ''
+        compact ? '反例振幅倍率' : '教学反例振幅倍率',
+        res.hasCounterfactual ? `${res.cfAmplitudeRatio.toFixed(2)}×` : '1.00×',
+        res.exceedsSevenEighths ? 'is-warn' : '',
+        res.hasCounterfactual ? '相对 1/2 基准' : '1/2 基准'
       );
 
       cfBadge.hidden = !res.hasCounterfactual;
@@ -469,7 +481,7 @@
       ctx.textAlign = 'left';
       ctx.font = '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       const legend = [
-        ['#14352b', false, '真实阶梯 ψ(x)'],
+        ['#14352b', false, '真实素数阶梯 ψ(x)'],
         ['#2d8a6e', false, `已存零点波 (K=${state.k})`],
         ...(res.cf ? [['#a85030', true, `假设反例 (σ=${state.sigma.toFixed(2)})`]] : [['rgba(90,108,100,0.65)', true, '趋势线 y=x']])
       ];
@@ -707,7 +719,7 @@
     const items = [
       ['is-green', '●', '本机已实算：N20 / N40 零点残差 & 127 文件哈希'],
       ['is-amber', '●', '外部声明/历史快照：两线独立归因'],
-      ['is-gray', '○', 'Lean / Comparator：not-run']
+      ['is-gray', '○', 'Lean / Comparator：not-run（本机未跑证明检查器）']
     ];
     for (const [cls, dot, text] of items) {
       const chip = el('span', null, strip, `honesty-chip ${cls}`);
@@ -729,7 +741,7 @@
       }).filter(Boolean);
       const snap = el('div', null, wrap, 'expl-n40-snap');
       el('div', 'ACTUAL RUN SNAPSHOT · 左桌 OpenAI N40 实算摘要', snap, 'eyebrow');
-      el('p', `${n40Run.label} 共 ${n40Run.rows?.length ?? 0} 行真实记录（80 位重评估）：${summaries.join('；')}。`, snap);
+      el('p', `${n40Run.label} 共 ${n40Run.rows?.length ?? 0} 行真实记录（80 位重评估）：${summaries.join('；')}（残差指代入后接近 0 的数值误差，如 e-59 ≈ 小数点后 58 个 0，仅反映小数精度，非猜想证明）。`, snap);
       if (onOpenItem) {
         const btn = el('button', '打开完整 N40 交互仪台与图表', snap, 'primary');
         btn.type = 'button';
@@ -770,7 +782,7 @@
       const rows = [
         ['is-green', '本机已实算并核对', 'OpenAI/math 有限精度实验 N20（40 行）与 N40（80 行，30/60 位求根、80 位重评估），以及旧包 127 份历史文件的逐字节 SHA-256 完整性。'],
         ['is-amber', '继承快照 / 外部来源声明', '原包 2026-11-23 历史归档（Alpöge / Lean 社区完整 RH 声明及五条声明阅读器），以及 OpenAI/math Family 003 固定提交 7/8 主稿声明；两条研究线严格分开归因。'],
-        ['is-gray', '尚未本机执行（not-run）', 'Lean 内核重跑与 Comparator 形式化证明复核均为 not-run；阅读文档、匹配文件哈希或查看外部日志不等于本机复核通过。']
+        ['is-gray', '尚未本机执行（not-run，未跑证明检查器）', 'Lean 内核重跑与 Comparator 形式化证明复核均为 not-run；阅读文档、匹配文件哈希或查看外部日志不等于本机复核通过。']
       ];
       for (const [cls, title, desc] of rows) {
         const r = el('div', null, ledger, `expl-ledger-row ${cls}`);
@@ -797,7 +809,7 @@
     card.dataset.explWidget = 'next-steps';
     el('div', 'NEXT STEPS · 按你的兴趣继续探索', card, 'eyebrow');
     el('h3', '这间教室已经逛完一遍，接下来去哪？', card, 'expl-title');
-    el('p', '画面左侧的东墙上是电影放映幕与分级书架。无论你只想再看一段短片，还是想亲手跑代码、深入论文，都可以直接从下面进入：', card, 'expl-lead');
+    el('p', '此时左侧 3D 视口正对着教室右侧东墙的放映幕与分级书架。无论你只想再看一段短片，还是想亲手跑代码、深入论文，都可以直接从下面进入：', card, 'expl-lead');
 
     const grid = el('div', null, card, 'expl-next-list');
     const actions = [

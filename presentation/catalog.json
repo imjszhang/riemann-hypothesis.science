@@ -36,6 +36,7 @@
       "path": "research/guides/beginner-start.md",
       "sha256": "3bbfc935b4093f07aedf1e8764ea818e36a7e635ba8c09966bea75b590bb9a9c",
       "meta": {
+        "section": "topic",
         "level": "beginner",
         "prerequisite": "无高等数学基础要求，仅需日常直觉",
         "howToUse": "首次打开建议先读这份地图；不懂的地方直接 Fork 后在 Open-Science 里向 AI 提问。",
@@ -59,6 +60,7 @@
       "path": "research/guides/interactive-research-guide.md",
       "sha256": "544ca2b13f8270ee75cf1694f03fbf0907c96ae7e9a9bc2bc790a8c66c2c2c63",
       "meta": {
+        "section": "continue",
         "level": "beginner",
         "prerequisite": "无编程或高数基础要求，可在 Open-Science 中借助 AI 交互完成",
         "howToUse": "导入本包并 Fork 后，直接复制其中的起手话术与 AI 对话，按自己的节奏学习或跑第一个探索实验。",
@@ -82,6 +84,7 @@
       "path": "research/guides/resource-roadmap.md",
       "sha256": "38f6b3be08bc16b0d55308c8825acd1809bc87b3a1f978a86d385fb4f41df724",
       "meta": {
+        "section": "topic",
         "level": "beginner",
         "prerequisite": "全阶段通用，按需挑选对应梯度",
         "howToUse": "先看表格选定 1–2 份最适合你当前阶段的书/视频/论文，再在 Open-Science 中结合本包资料精读。",
@@ -105,6 +108,7 @@
       "path": "research/starters/README.md",
       "sha256": "a79aaf1f28f4cb189756529b052a329431d3288b2877be6d4490133d2ddcfc4c",
       "meta": {
+        "section": "continue",
         "level": "beginner",
         "prerequisite": "无需会写代码，可在 Fork 后让 Open-Science AI 协助运行与修改参数",
         "howToUse": "点击下方附带脚本可预览源码；在 Open-Science Fork 会话中直接运行并写入新目录，避免覆盖原始记录。",
@@ -143,6 +147,7 @@
       "storagePath": ".research-films/8ad5af46-8d41-4dbb-b6e2-482363156efd/player.html",
       "mediaSha256": "e4dd06c2af8c6eb6acedbcf3e1645ee59c1af9c01844bab764bccf94b5582b6a",
       "meta": {
+        "section": "workspace",
         "level": "intermediate",
         "duration": "89.525s",
         "language": "English narration + captions",
@@ -192,6 +197,7 @@
       "access": "external-link",
       "url": "https://www.youtube.com/watch?v=zlm1aajH6gY",
       "meta": {
+        "section": "topic",
         "level": "beginner",
         "authors": [
           "Quanta Magazine"
@@ -219,6 +225,7 @@
       "access": "external-link",
       "url": "https://www.youtube.com/watch?v=d6c6uIyieoo",
       "meta": {
+        "section": "topic",
         "level": "beginner",
         "authors": [
           "Edward Frenkel",
@@ -247,6 +254,7 @@
       "access": "external-link",
       "url": "https://www.youtube.com/watch?v=sD0NjbwqlYw",
       "meta": {
+        "section": "topic",
         "level": "beginner",
         "authors": [
           "Grant Sanderson (3Blue1Brown)"
@@ -274,6 +282,7 @@
       "access": "external-link",
       "url": "https://ocw.mit.edu/courses/18-781-theory-of-numbers-spring-2012/",
       "meta": {
+        "section": "topic",
         "level": "intermediate",
         "authors": [
           "Abhinav Kumar (MIT OCW)"
@@ -301,6 +310,7 @@
       "access": "external-link",
       "url": "https://ocw.mit.edu/courses/18-785-number-theory-i-fall-2021/",
       "meta": {
+        "section": "topic",
         "level": "research",
         "authors": [
           "Andrew Sutherland (MIT OCW)"
@@ -328,6 +338,7 @@
       "access": "external-link",
       "url": "https://www.harpercollins.com/products/the-music-of-the-primes-marcus-du-sautoy",
       "meta": {
+        "section": "topic",
         "level": "beginner",
         "authors": [
           "Marcus du Sautoy"
@@ -356,6 +367,7 @@
       "access": "external-link",
       "url": "https://www.penguinrandomhouse.com/books/317413/prime-obsession-by-john-derbyshire/",
       "meta": {
+        "section": "topic",
         "level": "beginner",
         "authors": [
           "John Derbyshire"
@@ -384,6 +396,7 @@
       "access": "external-link",
       "url": "https://wstein.org/rh/",
       "meta": {
+        "section": "topic",
         "level": "beginner",
         "authors": [
           "Barry Mazur",
@@ -413,6 +426,7 @@
       "access": "external-link",
       "url": "https://store.doverpublications.com/products/9780486417400",
       "meta": {
+        "section": "topic",
         "level": "intermediate",
         "authors": [
           "H. M. Edwards"
@@ -441,6 +455,7 @@
       "access": "external-link",
       "url": "https://global.oup.com/academic/product/the-theory-of-the-riemann-zeta-function-9780198533696",
       "meta": {
+        "section": "topic",
         "level": "research",
         "authors": [
           "E. C. Titchmarsh",
@@ -470,6 +485,7 @@
       "access": "external-link",
       "url": "https://www.claymath.org/wp-content/uploads/2022/05/riemann.pdf",
       "meta": {
+        "section": "topic",
         "level": "intermediate",
         "authors": [
           "Enrico Bombieri"
@@ -497,6 +513,7 @@
       "access": "external-link",
       "url": "https://www.ams.org/notices/200303/fea-conrey-web.pdf",
       "meta": {
+        "section": "topic",
         "level": "intermediate",
         "authors": [
           "J. Brian Conrey"
@@ -524,6 +541,7 @@
       "access": "external-link",
       "url": "https://www.maths.tcd.ie/pub/HistMath/People/Riemann/Zeta/",
       "meta": {
+        "section": "topic",
         "level": "intermediate",
         "authors": [
           "Bernhard Riemann",
@@ -552,6 +570,7 @@
       "access": "external-link",
       "url": "https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026",
       "meta": {
+        "section": "topic",
         "level": "research",
         "authors": [
           "OpenAI/math"
@@ -579,6 +598,7 @@
       "access": "external-link",
       "url": "https://alpo.ge/remark.pdf",
       "meta": {
+        "section": "topic",
         "level": "research",
         "authors": [
           "Levent Alpöge"
@@ -606,6 +626,7 @@
       "path": "research/experiment/source-guide.md",
       "sha256": "294544f8010d920432f8b9e801b652330e033a5395229a8deeb466b39b55b122",
       "meta": {
+        "section": "provenance",
         "level": "intermediate",
         "tags": [
           "概念导读",
@@ -627,6 +648,7 @@
       "path": "research/SOURCES.md",
       "sha256": "11f5e64e8fcb1d228da6f8b6a66066c15d8f72fa56868247a88bd41eef145b71",
       "meta": {
+        "section": "provenance",
         "level": "research",
         "tags": [
           "来源分界",
@@ -648,6 +670,7 @@
       "path": "research/CLAIMS.md",
       "sha256": "8457a5d25f1b4f728dfd466a9c5c991c9a0a8102a70b0d2e8a6545231418eb18",
       "meta": {
+        "section": "provenance",
         "level": "intermediate",
         "tags": [
           "边界声明",
@@ -668,6 +691,7 @@
       "path": "research/questions.md",
       "sha256": "261589fa9de46fd51b43e408be27a2057ed18d9816c215aa517e455487d9f2d2",
       "meta": {
+        "section": "continue",
         "level": "intermediate",
         "tags": [
           "开放问题",
