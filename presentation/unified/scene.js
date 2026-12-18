@@ -1023,7 +1023,7 @@
 
       ctx.fillStyle = '#e5b86d'; ctx.font = '24px ui-monospace, monospace';
       const footer = primary?.meta?.duration
-        ? `DURATION ${primary.meta.duration} · ${primary.category === 'deliverable' ? 'NATIVE DELIVERABLE' : 'REFERENCE VIDEO'}`
+        ? `DURATION ${primary.meta.duration} · ${primary.kind === 'native-film' ? 'RESEARCH FILM' : primary.category === 'deliverable' ? 'CLASSROOM VIDEO' : 'REFERENCE VIDEO'}`
         : 'EXTENSIBLE MEDIA MOUNT · HTML VIDEO & COURSE FILM';
       ctx.fillText(footer, 72, 624);
 
