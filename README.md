@@ -4,9 +4,9 @@
 
 An independent research project, reference case and lifecycle benchmark for the `.science` format, extending a legacy Riemann research package with separately attributed OpenAI/math experiments.
 
-**当前开发版本：v0.2.0-alpha.1 · 统一研究展示与分层学习教室。** 原教室、OpenAI/math N20/N40 实算、89.5 秒原生短片、分层学习配套库（零基础指引/书目/课程/论文/新手脚本）已整合到唯一当前 `presentation.html` 架构中，冻结数据与素材随 [`data/`](data/README.md) 同步入库，新设备克隆后执行 `npm ci && npm run preview` 即可离线构建并体验完整 3D 教室。历轮 Open-Science 1.4.0 原生包验收身份与当前待重打包范围见 [STATUS.md](STATUS.md)。尚未发布 GitHub Release；源码 ZIP 不能作为 `.science` 导入。
+**当前开发版本：v0.2.0-alpha.1 · 统一研究展示与分层学习教室。** 原教室、OpenAI/math N20/N40 实算、65 秒无片头独立短片、89.5 秒原生短片、分层学习配套库（零基础指引/书目/课程/论文/新手脚本）已整合到唯一当前 `presentation.html` 架构中，冻结数据与素材随 [`data/`](data/README.md) 同步入库，新设备克隆后执行 `npm ci && npm run preview` 即可离线构建并体验完整 3D 教室。历轮原生包与验收范围见 [STATUS.md](STATUS.md)。尚未发布 GitHub Release；源码 ZIP 不能作为 `.science` 导入。
 
-仓库当前 **95 项自动化测试通过**（含 `data/` 完整装配与 SHA-256 核验）；最近一次完成 Open-Science 1.4.0 原生构建、导出与再导入验收的包为 v5（详见 [STATUS.md](STATUS.md)）。[VALIDATION.md](VALIDATION.md) 保留初始化阶段 75 项测试的历史身份。
+仓库当前 **97 项自动化测试通过**（含 `data/` 完整装配与 SHA-256 核验）；最新本地包已在 Open-Science 1.4.5 完成导出、导入和双影片分段实播，当前入口为 `presentation.html` v7（详见 [STATUS.md](STATUS.md)）。[VALIDATION.md](VALIDATION.md) 保留初始化阶段 75 项测试的历史身份。
 
 ## 项目目标
 
@@ -22,7 +22,8 @@ An independent research project, reference case and lifecycle benchmark for the 
 | 对象 | 本版锁定值 |
 |---|---|
 | 公开源码仓库 | `imjszhang/riemann-hypothesis.science` |
-| Open-Science | **v1.4.0** |
+| Open-Science 工具与历史验收基准 | **v1.4.0** |
+| 双影片包实际导出及导入环境 | **v1.4.5** |
 | 上游源码提交 | `3c7ac38a58b41dc98fcaf48a5395332d75009acd` |
 | 包格式 / schema | `open-science-session` / `1` |
 | 导出政策 | 原生导出，研究包字节不重写 |
@@ -53,7 +54,7 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 ## 研究展示页
 
-[研究展示层](architecture/presentation.md) 与 [统一设计](architecture/unified-presentation.md) 将语义资源目录（`catalog.json`）、宿主能力桥（`HostBridge` / `window.PresentationApp`）与可替换展示驱动（默认全屏 3D `classroom` 与无 WebGL 同源 2D `editorial` 阅读视图）严格分层。3D 教室默认挂出 6 块粉笔手绘「入门导览」黑板（上排讲清素数阶梯、`1/2` vs `7/8` 与“观察 ≠ 证明”，下排直达实验台、东墙放映幕与书架、Fork 指引），底部可一键切换至「原研究 · RH 2026」与「OpenAI · 7/8」专业黑板墙；东墙挂载点开即自动循环播放的研究短片与 26 份按“零基础 / 进阶 / 前沿”分级的指引、书目、论文与知识库。构建与发布方法见 [presentation/README.md](presentation/README.md)。
+[研究展示层](architecture/presentation.md) 与 [统一设计](architecture/unified-presentation.md) 将语义资源目录（`catalog.json`）、宿主能力桥（`HostBridge` / `window.PresentationApp`）与可替换展示驱动（默认全屏 3D `classroom` 与无 WebGL 同源 2D `editorial` 阅读视图）严格分层。3D 教室默认挂出 6 块粉笔手绘「入门导览」黑板（上排讲清素数阶梯、`1/2` vs `7/8` 与“观察 ≠ 证明”，下排直达实验台、东墙放映幕与书架、Fork 指引），底部可一键切换至「原研究 · RH 2026」与「OpenAI · 7/8」专业黑板墙；东墙放映幕默认播放无片头独立短片，可切换原生 Research Film。书架提供 26 份按“零基础 / 进阶 / 前沿”分级的指引、书目、论文与知识库。构建与发布方法见 [presentation/README.md](presentation/README.md)。
 
 [Open-Science 1.4.0 边界](architecture/open-science-boundary.md) 明确 Git 仓库、Session、原生包与包外发行材料的职责。Artifact 发布用于主要成果的身份、版本和呈现；Notebook 支持文件也可由原生导出收集，Git 跟踪和 `.gitignore` 不决定入包范围。
 
@@ -197,4 +198,4 @@ npm run release:publish -- --dir dist/v0.2.0-alpha.1 --execute
 
 参见 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [CITATION.cff](CITATION.cff)。本仓库不是新的 `.science` 文件格式实现；规范与原生行为以锁定的上游源码为准。
 
-当前源码构建的 `presentation.html` 默认进入带「入门导览」黑板墙与自动循环放映幕的 3D 研究教室，保留同源 2D 阅读视图（`?view=2d`），可通过 `npm run preview` 直接在本地体验；最近一次完成 Open-Science 1.4.0 原生导出与再导入验收的本地包为 `.local/packages/riemann-classroom-entry-validated.science`（对应 `presentation.html` v5），完整演进与验收边界见 [STATUS.md](STATUS.md)。
+当前源码构建的 `presentation.html` 默认进入带「入门导览」黑板墙与自动循环放映幕的 3D 研究教室，保留同源 2D 阅读视图（`?view=2d`），可通过 `npm run preview` 直接在本地体验；上轮 Open-Science 1.4.0 验收包 `.local/packages/riemann-classroom-entry-validated.science` 保留为 v5 历史对照，完整演进与验收边界见 [STATUS.md](STATUS.md)。
