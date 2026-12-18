@@ -321,14 +321,17 @@ test('checked-in data/ directory assembles complete unified presentation with ve
   const film=data.catalog.deliverables.find(x=>x.id==='film:riemann-zeros-residuals');
   assert(film&&film.content.inlinePlayable===true);
   assert(mediaPayloads[film.content.embeddedMediaId]?.gzipBase64);
+  const cut=data.catalog.deliverables.find(x=>x.id==='film:classroom-cut');
+  assert.equal(cut.content.inlinePlayable,true);
+  assert.equal(mediaPayloads[cut.content.embeddedMediaId].itemId,cut.id);
   const all=[...data.catalog.deliverables,...data.catalog.references];
   const counts={workspace:0,topic:0,continue:0,provenance:0};
   for(const item of all){
     assert(Object.hasOwn(counts,item.meta?.section),`Unexpected meta.section "${item.meta?.section}" on ${item.id}`);
     counts[item.meta.section]++;
   }
-  assert.deepEqual(counts,{workspace:7,topic:17,continue:3,provenance:11});
-  assert.equal(all.length,38);
+  assert.deepEqual(counts,{workspace:8,topic:17,continue:3,provenance:11});
+  assert.equal(all.length,39);
 });
 
 test('explorable comprehension module math matches real stored zeros, respects claim limits, and degrades cleanly on empty studies',async()=>{

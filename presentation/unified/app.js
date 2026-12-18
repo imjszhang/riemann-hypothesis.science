@@ -226,7 +226,7 @@
       { key: 'openai-new', title: '本轮新增 · OpenAI/math 7/8（Open-Science Fork）', badge: 'Open-Science 新增', badgeClass: 'is-level-beginner', items: [] },
       { key: 'legacy-base', title: '继承基线 · RH 2026 历史包快照', badge: '2026-11-23 只读导入 · 独立归因', badgeClass: 'is-snapshot', items: [] },
       { key: 'other-study', title: '其他研究专题', badge: '', badgeClass: '', items: [] },
-      { key: 'session-media', title: '会话产物 · 原生研究讲解短片', badge: 'revision 284 快照生成', badgeClass: 'is-media', items: [] },
+      { key: 'session-media', title: '教室放映幕', badge: '独立短片与原生 Research Film', badgeClass: 'is-media', items: [] },
       { key: 'other-del', title: '其他包内交付物', badge: '', badgeClass: '', items: [] }
     ];
     for (const item of items) {
@@ -332,12 +332,12 @@
           slotLabel: '03',
           tag: '短片',
           category: 'workspace',
-          title: '89.5 秒研究短片',
+          title: '65 秒教室短片',
           subtitle: '快速看完做了什么',
           actionLabel: '立即播放 →',
-          hoverHint: '英文旁白配字幕 · 自动循环',
+          hoverHint: '无片头 · 可切换原生短片',
           targetAction: 'media-theater',
-          targetItemId: pickFirstItemId('film:riemann-zeros-residuals')
+          targetItemId: pickFirstItemId('film:classroom-cut', 'film:riemann-zeros-residuals')
         }
       ]
     });
@@ -1828,6 +1828,7 @@
     if (mediaList.length > 1) {
       const nav = add('div', null, parent, 'compact-nav');
       const sel = add('select', null, nav);
+      sel.setAttribute('aria-label', '切换影片');
       for (const m of mediaList) {
         option(`${m.category === 'deliverable' ? '[研究]' : '[参考]'} ${m.title}${m.meta?.duration ? ' · ' + m.meta.duration : ''}`, m.id, sel);
       }
@@ -1836,7 +1837,7 @@
     }
 
     const renderNativeFilmHostAction = container => {
-      if (!host.capabilities.openFilm) return;
+      if (item.kind !== 'native-film' || !host.capabilities.openFilm) return;
       const acts = add('div', null, container, 'actions');
       const btn = button('在 Open-Science 原生播放器打开 ↗', acts, () => triggerHostAction(btn, container, 'openFilm', {
         filmId: item.meta?.nativeFilmId || null,
@@ -1852,7 +1853,7 @@
         frame.title = item.title;
         frame.setAttribute('allow', 'autoplay');
         frame.setAttribute('sandbox', 'allow-scripts');
-        applyTextResource(item.content.resourceId, frame, html => { frame.srcdoc = enhanceMediaHtmlForAutoLoop(html); });
+        applyTextResource(item.content.resourceId, frame, html => { frame.srcdoc = item.kind === 'native-film' ? enhanceMediaHtmlForAutoLoop(html) : html; });
         add('p', item.attribution, parent, 'muted');
         renderNativeFilmHostAction(parent);
         return;
@@ -1861,7 +1862,7 @@
       const token = ++mediaLoadToken;
       const stage = add('div', null, parent);
       const loading = add('div', null, stage, 'video-loading');
-      add('div', `NATIVE RESEARCH FILM · ${item.meta?.duration || ''}`, loading, 'eyebrow').style.color = '#e5b86d';
+      add('div', `${item.kind === 'native-film' ? 'NATIVE RESEARCH FILM' : '教室放映幕'} · ${item.meta?.duration || ''}`, loading, 'eyebrow').style.color = '#e5b86d';
       add('strong', `正在准备放映：${item.title}…`, loading);
       add('span', host.id === 'standalone-offline' ? '正在实时解压已校验的离线 HTML 影片，马上自动循环放映' : `正在通过宿主 ${host.id} 载入影片，马上自动循环放映`, loading, 'muted').style.color = '#c7dac7';
 
@@ -1875,19 +1876,19 @@
         frame.title = item.title;
         frame.setAttribute('allow', 'autoplay');
         frame.setAttribute('sandbox', 'allow-scripts');
-        frame.srcdoc = enhanceMediaHtmlForAutoLoop(html);
+        frame.srcdoc = item.kind === 'native-film' ? enhanceMediaHtmlForAutoLoop(html) : html;
       }).catch(err => {
         if (token !== mediaLoadToken) return;
         stage.replaceChildren();
         add('div', `无法加载内嵌影片：${err.message}`, stage, 'notice');
       });
 
-      const metaFoot = add('p', `${host.id === 'standalone-offline' ? '100% 离线沙盒放映' : `宿主 ${host.id} 沙盒放映`} · 原生 Film ID ${item.meta?.nativeFilmId || '—'} · 快照 revision ${item.meta?.snapshotRevision ?? '—'} · 源码与导读见「过程与溯源」`, parent, 'hash');
+      const metaFoot = add('p', item.kind !== 'native-film' ? item.attribution : `${host.id === 'standalone-offline' ? '100% 离线沙盒放映' : `宿主 ${host.id} 沙盒放映`} · 原生 Film ID ${item.meta?.nativeFilmId || '—'} · 快照 revision ${item.meta?.snapshotRevision ?? '—'} · 源码与导读见「过程与溯源」`, parent, 'hash');
       metaFoot.style.marginTop = '4px';
       renderNativeFilmHostAction(parent);
     } else if (item.content.access === 'native-film') {
       const poster = add('div', null, parent, 'film-poster');
-      add('div', `NATIVE RESEARCH FILM · ${item.meta?.duration || ''}`, poster, 'eyebrow').style.color = '#e5b86d';
+      add('div', `${item.kind === 'native-film' ? 'NATIVE RESEARCH FILM' : '教室放映幕'} · ${item.meta?.duration || ''}`, poster, 'eyebrow').style.color = '#e5b86d';
       add('h3', item.title, poster);
       add('p', item.summary, poster);
       if (item.meta?.chapters?.length) {
@@ -2407,7 +2408,7 @@
     workspace: {
       eyebrow: 'THIS .SCIENCE PACKAGE · 通过 Open-Science 开展的研究',
       title: '围绕黎曼猜想的两段独立研究实录',
-      summary: '这里只列本 .science 包内实际沉淀或运行的工作：保留 1 份继承自旧原生包的 RH 2026 历史基线，并在 Open-Science Fork 中新增 OpenAI/math 7/8 精度实算（N20 → N40）与 1 支 89.5 秒原生讲解短片。'
+      summary: '这里只列本 .science 包内实际沉淀或运行的工作：保留 1 份继承自旧原生包的 RH 2026 历史基线，并在 Open-Science Fork 中新增 OpenAI/math 7/8 精度实算（N20 → N40）、65 秒独立短片与 89.5 秒原生讲解短片。'
     },
     topic: {
       eyebrow: 'RESEARCH TOPIC · 独立于本包的数学背景与外部文献',

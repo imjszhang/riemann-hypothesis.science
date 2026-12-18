@@ -40,7 +40,7 @@ function parseArgs(argv) {
         'Options:',
         '  --serve        Start a local static HTTP server after building',
         '  --no-build     Skip rebuilding and serve existing .local/build/ directly (with --serve)',
-        '  --no-film      Build lightweight presentation.html without the 23 MB offline Research Film payload',
+        '  --no-film      Build lightweight presentation.html without offline films',
         '  --out-dir DIR  Output directory (default: .local/build)',
         '  --port PORT    Preferred localhost port for --serve (default: 4173; falls back to free port)'
       ].join('\n'));
@@ -73,6 +73,7 @@ export function getCheckedInDataPaths(base = root) {
       n40: resolve(base, 'data/runs/n40')
     },
     mediaFiles: {
+      'film:classroom-cut': resolve(base, 'data/media/classroom-cut.html'),
       'film:riemann-zeros-residuals': resolve(base, 'data/media/riemann-research-film.html')
     }
   };
