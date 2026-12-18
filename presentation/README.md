@@ -6,11 +6,11 @@
 
 ## 当前统一构建
 
-需要 Node.js 22.13+。仓库已在 [`../data/`](../data/README.md) 随附冻结的旧教室 127 份档案、N20/N40 实算运行与原生研究短片，克隆后可直接一键构建或启动本地预览（输出至 `.local/build/`）：
+需要 Node.js 22.13+。仓库已在 [`../data/`](../data/README.md) 随附冻结的旧教室 127 份档案、N20/N40 实算运行、无片头教室短片与原生研究短片，克隆后可直接一键构建或启动本地预览（输出至 `.local/build/`）：
 
 ```sh
 npm run presentation:build:local          # 含离线自动循环短片的完整构建
-npm run presentation:build:local -- --no-film  # 不嵌入 23 MB 短片载荷的轻量构建
+npm run presentation:build:local -- --no-film  # 不嵌入两支影片的轻量构建
 npm run preview                           # 构建并在 127.0.0.1 启动静态预览服务
 ```
 
@@ -21,6 +21,7 @@ npm run presentation:build:unified -- \
   --legacy-dir data/legacy-classroom \
   --run-dir n20=data/runs/n20 \
   --run-dir n40=data/runs/n40 \
+  --media-file film:classroom-cut=data/media/classroom-cut.html \
   --media-file film:riemann-zeros-residuals=data/media/riemann-research-film.html \
   --out-dir .local/unified-builds/new-build
 ```
