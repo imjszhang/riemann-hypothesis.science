@@ -1,5 +1,5 @@
 /**
- * Read-only byte/container preflight for native Open-Science v1.4.0 exports.
+ * Read-only byte/container preflight for native Open-Science v1.4.5 exports.
  *
  * This is deliberately NOT Open-Science's complete Session/records decoder and
  * NOT a native-import or scientific-validity certificate. It never writes,
@@ -22,11 +22,19 @@ import { Header } from 'tar';
 
 const MiB = 1024 ** 2;
 const GiB = 1024 ** 3;
-const COMMIT = '3c7ac38a58b41dc98fcaf48a5395332d75009acd';
+const COMMIT = '82fe6d4844b3dd3b916e8c8669d7f4aab598345b';
 const FEATURES = [
   'literature', 'ro-crate', 'content-dedupe', 'research-film', 'log-evidence',
   'compute-log-evidence', 'web-evidence-v2', 'web-restricted-result-v1',
   'web-search-operations-v1'
+];
+// Present in the v1.4.5 packageFeatureSchema, but this preflight does not yet inspect their payloads
+// (attachment/attachment.json index, attachment/* files, scene-video films). Reject explicitly as
+// "not covered" rather than as invalid; native import remains the authority for such packages.
+const UPSTREAM_ONLY_FEATURES = [
+  'attachment', 'attachment-resources-v1', 'attachment-connector-zip-v1',
+  'attachment-introduction-html-v1', 'attachment-folders-v1', 'attachment-capacity-v1',
+  'scene-video-film'
 ];
 const FORMAT = 'open-science-session';
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
@@ -65,14 +73,14 @@ function safeStorageKey(value) {
 }
 
 function baselinePolicy(value) {
-  requireThat(object(value) && value.schemaVersion === 1 && value.tag === 'v1.4.0' &&
+  requireThat(object(value) && value.schemaVersion === 1 && value.tag === 'v1.4.5' &&
     value.commit === COMMIT && value.packageFormat === FORMAT &&
     value.packageSchemaVersion === 1 && value.exportPolicy === 'native-only' &&
     value.compatibilityPolicy === 'verified-by-import', 'Unsupported or incomplete upstream baseline.');
   const features = value.supportedRequiredFeatures;
   requireThat(Array.isArray(features) && features.length === FEATURES.length &&
     new Set(features).size === FEATURES.length && features.every((feature) => FEATURES.includes(feature)),
-  'Baseline required-feature list does not match v1.4.0.');
+  'Baseline supportedRequiredFeatures does not match the feature set covered by this preflight.');
   return new Set(features);
 }
 
@@ -160,10 +168,14 @@ function strictJson(bytes, label) {
 function validateManifest(manifest, supported, limits) {
   requireThat(object(manifest) && exactKeys(manifest, [
     'format', 'requiredFeatures', 'schemaVersion', 'createdAt', 'source', 'inventory', 'excludedFiles', 'omissions'
-  ]), 'Manifest is not a v1.4.0 package manifest.');
+  ]), 'Manifest is not a v1.4.5 package manifest.');
   requireThat(manifest.format === FORMAT && manifest.schemaVersion === 1, 'Unsupported package format or schemaVersion.');
   requireThat(integer(manifest.createdAt), 'Invalid manifest createdAt.');
   const required = manifest.requiredFeatures === undefined ? [] : manifest.requiredFeatures;
+  const uncovered = Array.isArray(required) ? required.filter((feature) => UPSTREAM_ONLY_FEATURES.includes(feature)) : [];
+  if (uncovered.length) throw new SciencePackageError(
+    `Package requires v1.4.5 features not yet covered by this preflight: ${uncovered.join(', ')}. Verify by native import.`,
+    'SCIENCE_PACKAGE_FEATURE_NOT_COVERED');
   requireThat(Array.isArray(required) && required.length <= supported.size &&
     new Set(required).size === required.length && required.every((feature) => supported.has(feature)),
   'Unknown or duplicate requiredFeatures; a newer native app may be required.');
@@ -547,7 +559,7 @@ export async function inspectSciencePackage(file, { baseline, maxPackageBytes = 
     const records = reader.documents.get('records.json');
     requireThat(object(session) && session.version === 2 && object(session.session) &&
       session.session.projectId === manifest.source.projectId && session.session.id === manifest.source.sessionId,
-    'Session envelope/source identity mismatch (v1.4.0 native envelope version 2 required).');
+    'Session envelope/source identity mismatch (v1.4.5 native envelope version 2 required).');
     requireThat(object(records) && records.schemaVersion === 1 && object(records.tables), 'Invalid records envelope.');
     const films = inspectFilmRecords(records, manifest);
     if (required.includes('ro-crate')) validateRoCrate(reader.documents.get(CRATE), manifest, records);

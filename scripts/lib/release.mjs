@@ -116,7 +116,7 @@ export async function stageRelease({ project, baseline, sourceCommit, file, evid
       schemaVersion: 1, kind: 'science-case-release', project: project.id, repository: project.repository,
       version: project.version, tag: `v${project.version}`, sourceCommit, createdAt: new Date().toISOString(),
       package: { filename, format: inspection.format, schemaVersion: inspection.schemaVersion, requiredFeatures: inspection.requiredFeatures, sha256: inspection.sha256, sizeBytes: inspection.sizeBytes },
-      workbench: { repository: baseline.repository, tag: baseline.tag, commit: baseline.commit, testedVersions: ['1.4.0'] },
+      workbench: { repository: baseline.repository, tag: baseline.tag, commit: baseline.commit, testedVersions: ['1.4.5'] },
       benchmark: { report: 'benchmark-report.json', specificationVersion: '0.1.0', status: 'passed' },
       assets: assets.sort((a, b) => a.name.localeCompare(b.name)),
       lineage: { previousVersion: project.release.previousVersion, derivedFrom: project.release.derivedFrom }

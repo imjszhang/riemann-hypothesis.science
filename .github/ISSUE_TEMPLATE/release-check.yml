@@ -1,5 +1,5 @@
 name: Case release check
-description: Record a candidate's package checks and a real v1.4.0 desktop benchmark.
+description: Record a candidate's package checks and a real v1.4.5 desktop benchmark.
 title: "[Release check] "
 body:
   - type: markdown
@@ -28,7 +28,7 @@ body:
     id: environment
     attributes:
       label: Benchmark environment and operator
-      description: Record the exact v1.4.0 desktop build, OS, clean profile or machine, Notebook runtime, operator, and date.
+      description: Record the exact v1.4.5 desktop build, OS, clean profile or machine, Notebook runtime, operator, and date.
     validations:
       required: true
   - type: textarea
@@ -45,7 +45,7 @@ body:
       options:
         - label: A real .science file was exported by Open-Science; no conversation or provenance was fabricated.
         - label: The complete attachment set passes release:check, including hashes, sizes, package inspection, and benchmark evidence.
-        - label: A clean Open-Science v1.4.0 desktop profile imported the candidate and displayed its read-only record.
+        - label: A clean Open-Science v1.4.5 desktop profile imported the candidate and displayed its read-only record.
         - label: Fork to continue produced a writable session and the participant task produced the expected artifact, or a clearly documented bounded result.
         - label: The continued session was re-exported and the resulting package was inspected.
         - label: Mathematical claims, source status, numerical limits, and any included film were reviewed for this exact candidate.

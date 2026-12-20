@@ -5,7 +5,7 @@ export async function checkBenchmark(report, { directory, inspection, baseline, 
   assert(report.schemaVersion === 1 && report.project === projectId, 'Benchmark report is for a different project/schema.');
   assert(SHA.test(report.package?.sha256) && report.package.sha256 === inspection.sha256, 'Benchmark evidence is not bound to these exact .science bytes.');
   assert(COMMIT.test(report.sourceCommit) && report.sourceCommit === sourceCommit, 'Benchmark sourceCommit does not match the release source commit.');
-  assert(report.openScience?.version === '1.4.0' && report.openScience.commit === baseline.commit, 'Benchmark must identify the pinned v1.4.0 baseline.');
+  assert(report.openScience?.version === '1.4.5' && report.openScience.commit === baseline.commit, 'Benchmark must identify the pinned v1.4.5 baseline.');
   for (const [name, value] of Object.entries({ operator: report.operator, os: report.environment?.os, arch: report.environment?.arch })) assert(typeof value === 'string' && value.trim().length > 0, `Benchmark ${name} is required.`);
   assert(typeof report.executedAt === 'string' && /T/.test(report.executedAt) && Number.isFinite(Date.parse(report.executedAt)), 'Benchmark executedAt must be a real ISO timestamp.');
   assert(Date.parse(report.executedAt) <= Date.now() + 300_000, 'Benchmark execution cannot be in the future.');

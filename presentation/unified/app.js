@@ -1897,7 +1897,7 @@
       }
       renderNativeFilmHostAction(parent);
       if (!host.capabilities.openFilm) {
-        add('div', '当前构建未注入离线短片载荷；在 Open-Science 1.4.0 中导入含片版 .science 包后，点击 View research film 即可播放（或在构建时传入 --media-file 启用教室内直接播放）。', parent, 'notice');
+        add('div', '当前构建未注入离线短片载荷；在 Open-Science 1.4.5 中导入含片版 .science 包后，点击 View research film 即可播放（或在构建时传入 --media-file 启用教室内直接播放）。', parent, 'notice');
       }
     } else if (item.content.access === 'external-link') {
       if (item.meta?.authors?.length || item.meta?.duration || item.meta?.language || item.meta?.venue || item.meta?.tags?.length) {
@@ -2418,7 +2418,7 @@
     continue: {
       eyebrow: 'CONTINUE IN OPEN-SCIENCE · 从阅读到复现与探索',
       title: 'Fork 这个 .science，按你的问题接着往下做',
-      summary: '所有续做均建议在 Open-Science 1.4.0 的 Fork 可写副本中进行：新结果写入独立目录、保留原始证据，不会高数或编程也可借助 AI 协学与随包 Python 模板起步。'
+      summary: '所有续做均建议在 Open-Science 1.4.5 的 Fork 可写副本中进行：新结果写入独立目录、保留原始证据，不会高数或编程也可借助 AI 协学与随包 Python 模板起步。'
     }
   };
   function mountEditorialWidgetsOnce() {

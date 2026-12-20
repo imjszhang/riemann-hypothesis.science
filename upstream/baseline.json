@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/aipoch/open-science",
-  "tag": "v1.4.0",
-  "commit": "3c7ac38a58b41dc98fcaf48a5395332d75009acd",
+  "tag": "v1.4.5",
+  "commit": "82fe6d4844b3dd3b916e8c8669d7f4aab598345b",
   "packageFormat": "open-science-session",
   "packageSchemaVersion": 1,
   "supportedRequiredFeatures": [
@@ -16,17 +16,46 @@
     "web-restricted-result-v1",
     "web-search-operations-v1"
   ],
+  "upstreamRequiredFeatures": [
+    "attachment",
+    "attachment-resources-v1",
+    "attachment-connector-zip-v1",
+    "attachment-introduction-html-v1",
+    "attachment-folders-v1",
+    "attachment-capacity-v1",
+    "literature",
+    "ro-crate",
+    "content-dedupe",
+    "research-film",
+    "scene-video-film",
+    "log-evidence",
+    "compute-log-evidence",
+    "web-evidence-v2",
+    "web-restricted-result-v1",
+    "web-search-operations-v1"
+  ],
   "exportPolicy": "native-only",
   "compatibilityPolicy": "verified-by-import",
-  "checkedAt": "2026-12-02",
+  "checkedAt": "2026-12-20",
+  "notes": "supportedRequiredFeatures is the subset covered by this repository's read-only preflight; upstreamRequiredFeatures is the v1.4.5 packageFeatureSchema enum. Attachment-family and scene-video-film packages are rejected by the preflight as not yet covered, not as invalid.",
+  "historicalBaselines": [
+    {
+      "tag": "v1.4.0",
+      "commit": "3c7ac38a58b41dc98fcaf48a5395332d75009acd",
+      "checkedAt": "2026-12-02",
+      "role": "Acceptance baseline for all reports dated 2026-12-02 to 2026-12-03 (N20/N40 lifecycle, legacy migration, unified presentation, research film, classroom entry v5). Those reports keep this identity."
+    }
+  ],
   "sources": [
-    "https://api.github.com/repos/aipoch/open-science/git/ref/tags/v1.4.0",
-    "https://api.github.com/repos/aipoch/open-science/git/tags/bf75ddead01318242247a8e0983a47cea7981a04",
-    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/packages/open-science/cli.mjs",
-    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/packages/open-science/agent-package-capabilities.mjs",
-    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/src/shared/session-package.ts",
-    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/src/main/session-package/archive.ts",
-    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/src/main/session-package/ro-crate.ts",
-    "https://github.com/aipoch/open-science/blob/3c7ac38a58b41dc98fcaf48a5395332d75009acd/src/main/session-package/inspection.ts"
+    "https://api.github.com/repos/aipoch/open-science/git/ref/tags/v1.4.5",
+    "https://api.github.com/repos/aipoch/open-science/git/tags/3181ed2a16870e0ea5a4f69c35d689053d3883e5",
+    "https://github.com/aipoch/open-science/blob/82fe6d4844b3dd3b916e8c8669d7f4aab598345b/package.json",
+    "https://github.com/aipoch/open-science/blob/82fe6d4844b3dd3b916e8c8669d7f4aab598345b/packages/open-science/cli.mjs",
+    "https://github.com/aipoch/open-science/blob/82fe6d4844b3dd3b916e8c8669d7f4aab598345b/packages/open-science/agent-package-capabilities.mjs",
+    "https://github.com/aipoch/open-science/blob/82fe6d4844b3dd3b916e8c8669d7f4aab598345b/src/shared/session-package.ts",
+    "https://github.com/aipoch/open-science/blob/82fe6d4844b3dd3b916e8c8669d7f4aab598345b/src/shared/package-attachment.ts",
+    "https://github.com/aipoch/open-science/blob/82fe6d4844b3dd3b916e8c8669d7f4aab598345b/src/main/session-package/archive.ts",
+    "https://github.com/aipoch/open-science/blob/82fe6d4844b3dd3b916e8c8669d7f4aab598345b/src/main/session-package/ro-crate.ts",
+    "https://github.com/aipoch/open-science/blob/82fe6d4844b3dd3b916e8c8669d7f4aab598345b/src/main/session-package/inspection.ts"
   ]
 }

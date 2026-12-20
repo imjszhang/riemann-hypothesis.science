@@ -83,7 +83,7 @@ async function candidate(t, { replayFilm = false, filmStatus = 'not-applicable' 
   Object.assign(report, {
     sourceCommit: SOURCE,
     package: { sha256: hash(bytes) },
-    openScience: { version: '1.4.0', commit: baseline.commit },
+    openScience: { version: '1.4.5', commit: baseline.commit },
     environment: { os: 'Synthetic unit-test environment', arch: 'test' },
     operator: 'SYNTHETIC TEST ONLY',
     executedAt: new Date().toISOString()

@@ -2,7 +2,7 @@
 
 状态：项目级约定与首个构建器已实现；N20→N40 原生交接已有绑定固定源码与包哈希的本地通过记录。它不是 Open-Science 已有标准，不改变原生 `.science` schema。首个实现采用 [3D 教室](interactive-classroom.md)。
 
-产品原生规则与本项目交付约定以 [Open-Science 1.4.0 边界](open-science-boundary.md) 为准。Artifact 发布不是所有文件入包的唯一通道；本项目将主要成果发布为 Artifact，并将续做支持材料保存在真实 Session Notebook data。
+产品原生规则与本项目交付约定以 [Open-Science 边界](open-science-boundary.md) 为准。Artifact 发布不是所有文件入包的唯一通道；本项目将主要成果发布为 Artifact，并将续做支持材料保存在真实 Session Notebook data。
 
 ## 单一当前入口
 

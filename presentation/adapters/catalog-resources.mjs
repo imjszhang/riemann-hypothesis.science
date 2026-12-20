@@ -319,7 +319,7 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
         continuation: study.kind === 'legacy'
           ? '继续原研究前请先核对原脚本路径、来源日期与运行环境，在新隔离目录执行并保留发送方原始记录。'
           : study.kind === 'zero-precision'
-            ? '在 Open-Science 1.4.0 中 Fork 本包，调整 N 或精度参数重新运行实验脚本，保留新旧运行记录并更新同一 presentation.html 产物版本。'
+            ? '在 Open-Science 1.4.5 中 Fork 本包，调整 N 或精度参数重新运行实验脚本，保留新旧运行记录并更新同一 presentation.html 产物版本。'
             : '补充新章节或来源解读时，保存原件哈希与明确归因，不虚构实验运行。',
         limitations: study.conclusions ?? []
       }
@@ -454,7 +454,7 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
           sources: study.sources ?? [],
           history: study.history ?? [],
           runs: (study.runs ?? []).map(r => r.id),
-          continuation: '在 Open-Science 1.4.0 中 Fork 本包，修改 run_zero_precision.py 的 N（例如 N=60）重新运行并保存独立运行目录，再重新构建并更新同一 presentation.html 产物版本。',
+          continuation: '在 Open-Science 1.4.5 中 Fork 本包，修改 run_zero_precision.py 的 N（例如 N=60）重新运行并保存独立运行目录，再重新构建并更新同一 presentation.html 产物版本。',
           limitations: [
             'mpmath.zetazero 在临界线 Re(s)=1/2 上构造近似零点，不是对临界带全部零点的独立搜索。',
             '有限零点数值与微小残差不证明无限范围的 RH 或 OpenAI Family 003 的 7/8 无零定理。',

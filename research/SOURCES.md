@@ -25,8 +25,9 @@
 
 | ID | 原始来源 | 用途与边界 |
 |---|---|---|
-| OS-140 | [Open-Science v1.4.0](https://github.com/aipoch/open-science/releases/tag/v1.4.0) | 本项目唯一生命周期验收目标；产品文档、源码存在不等于本项目实际跑通 |
-| OS-README | [v1.4.0 README](https://github.com/aipoch/open-science/blob/v1.4.0/README.md) | 核对导入、Fork、导出与研究流程；不能用开发分支能力替代此版本 |
+| OS-145 | [Open-Science v1.4.5](https://github.com/aipoch/open-science/releases/tag/v1.4.5)（提交 `82fe6d4844b3dd3b916e8c8669d7f4aab598345b`） | 2026-12-20 起本项目唯一生命周期验收目标；产品文档、源码存在不等于本项目实际跑通 |
+| OS-140 | [Open-Science v1.4.0](https://github.com/aipoch/open-science/releases/tag/v1.4.0) | 2026-12-02 ~ 12-03 各轮验收的历史基准；对应报告保持原版本身份 |
+| OS-README | [v1.4.5 README](https://github.com/aipoch/open-science/blob/v1.4.5/README.md) | 核对导入、Fork、导出与研究流程；不能用开发分支能力替代此版本 |
 | MPMATH | [mpmath zeta 文档](https://mpmath.org/doc/current/functions/zeta.html) | `zetazero` 定义为临界线零点数值近似；实际实验另记录安装版本 |
 | COMPARATOR | [Comparator 官方说明](https://github.com/leanprover/comparator/blob/master/README.md) | 目标与 solution 的比较、公理检查及工具迁移说明；当前项目需匹配 OAI 固定工具链 |
 

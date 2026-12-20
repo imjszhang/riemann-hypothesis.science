@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT } from '../scripts/lib/common.mjs';
 
-test('native export uses verified v1.4.0 syntax and preserves literal arguments', () => {
+test('native export uses verified v1.4.5 syntax and preserves literal arguments', () => {
   const args = exportArguments({ project: 'Research $(do-not-run)', session: 'session-1', output: '/tmp/a b.science' });
   assert.deepEqual(args, ['session', 'export', 'session-1', '--project', 'Research $(do-not-run)', '--output', '/tmp/a b.science', '--timeout-ms', '300000', '--json']);
   assert.throws(() => exportArguments({ project: 'p', session: 's', output: 'x.zip' }), /science/);
@@ -23,8 +23,8 @@ test('exit success is insufficient without explicit completed and verified deliv
   assert.equal(classifyExportResponse('{"result":{"completionStatus":"completed","delivery":{"status":"verified"}}}').status, 'verified');
 });
 test('connected service identity is checked independently from the local CLI version', () => {
-  const healthy = { running: true, appVersion: '1.4.0', lifetime: { version: 1, stopping: false } };
-  assert.deepEqual(verifyRuntimeStatus(JSON.stringify(healthy)), { appVersion: '1.4.0', lifetimeVersion: 1, stopping: false });
+  const healthy = { running: true, appVersion: '1.4.5', lifetime: { version: 1, stopping: false } };
+  assert.deepEqual(verifyRuntimeStatus(JSON.stringify(healthy)), { appVersion: '1.4.5', lifetimeVersion: 1, stopping: false });
   for (const value of [
     { ...healthy, running: false },
     { ...healthy, running: null, status: 'unreachable' },
@@ -36,16 +36,16 @@ test('connected service identity is checked independently from the local CLI ver
   ]) assert.throws(() => verifyRuntimeStatus(JSON.stringify(value)));
   assert.throws(() => verifyRuntimeStatus('incomplete'), /complete JSON/);
 });
-test('export CLI stops before native export when a 1.4.0 CLI connects to another service version', async () => {
+test('export CLI stops before native export when a 1.4.5 CLI connects to another service version', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'science-export-version-'));
   try {
     const cli = join(directory, 'mock-cli.mjs');
     const log = join(directory, 'calls.jsonl');
     const output = join(directory, 'output.science');
-    await writeFile(cli, `import { appendFileSync } from 'node:fs';\nconst args = process.argv.slice(2);\nappendFileSync(${JSON.stringify(log)}, JSON.stringify(args) + '\\n');\nif (args[0] === '--version') console.log('1.4.0');\nelse if (args[0] === 'status') console.log(JSON.stringify({ running: true, appVersion: '1.5.0', lifetime: { version: 1, stopping: false } }));\nelse { console.error('Native export must not be invoked'); process.exitCode = 9; }\n`);
+    await writeFile(cli, `import { appendFileSync } from 'node:fs';\nconst args = process.argv.slice(2);\nappendFileSync(${JSON.stringify(log)}, JSON.stringify(args) + '\\n');\nif (args[0] === '--version') console.log('1.4.5');\nelse if (args[0] === 'status') console.log(JSON.stringify({ running: true, appVersion: '1.5.0', lifetime: { version: 1, stopping: false } }));\nelse { console.error('Native export must not be invoked'); process.exitCode = 9; }\n`);
     const result = spawnSync(process.execPath, [join(ROOT, 'scripts/export.mjs'), '--project', 'test-project', '--session', 'test-session', '--output', output, '--cli', cli], { encoding: 'utf8', shell: false });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /connected service version 1\.4\.0/);
+    assert.match(result.stderr, /connected service version 1\.4\.5/);
     assert.deepEqual((await readFile(log, 'utf8')).trim().split('\n').map(line => JSON.parse(line)), [['--version'], ['status', '--json']]);
     await assert.rejects(access(output));
     await assert.rejects(access(`${output}.export.json`));

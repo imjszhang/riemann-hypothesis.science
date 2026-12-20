@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { readFile, lstat } from 'node:fs/promises';
 import { ROOT, assert, readJson, SEMVER, COMMIT } from './common.mjs';
 
-export const BASELINE_COMMIT = '3c7ac38a58b41dc98fcaf48a5395332d75009acd';
+export const BASELINE_COMMIT = '82fe6d4844b3dd3b916e8c8669d7f4aab598345b';
 export async function loadProject(root = ROOT) {
   const project = await readJson(resolve(root, 'science-project.json'));
   const pkg = await readJson(resolve(root, 'package.json'));
@@ -12,7 +12,7 @@ export async function loadProject(root = ROOT) {
   assert(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(project.repository), 'Invalid repository owner/name.');
   assert(['bootstrap', 'research', 'candidate', 'published'].includes(project.stage), 'Invalid project stage.');
   assert(project.baseline === 'upstream/baseline.json', 'Use the checked-in upstream baseline.');
-  assert(baseline.repository === 'https://github.com/aipoch/open-science' && baseline.tag === 'v1.4.0' && baseline.commit === BASELINE_COMMIT, 'This implementation targets the pinned Open-Science v1.4.0 only.');
+  assert(baseline.repository === 'https://github.com/aipoch/open-science' && baseline.tag === 'v1.4.5' && baseline.commit === BASELINE_COMMIT, 'This implementation targets the pinned Open-Science v1.4.5 only.');
   assert(baseline.packageFormat === 'open-science-session' && baseline.packageSchemaVersion === 1, 'Unexpected upstream format baseline.');
   assert(Array.isArray(baseline.supportedRequiredFeatures) && baseline.supportedRequiredFeatures.length > 0, 'Missing observed upstream feature allowlist.');
   assert(baseline.exportPolicy === 'native-only', 'Native export is required.');

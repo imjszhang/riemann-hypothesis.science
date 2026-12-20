@@ -2,6 +2,8 @@
 
 ## Unreleased — 统一研究展示与1.4.0交付
 
+- 产品基准切换为 Open-Science v1.4.5（`82fe6d4844b3dd3b916e8c8669d7f4aab598345b`）：更新 baseline、导出/benchmark/release 版本校验和预检；1.4.5 新增的 attachment 系列与 scene-video-film 特性在预检中明确报告为“未覆盖”。1.4.0 历史验收保持原身份（100 项测试通过）。
+
 - 冻结研究数据与历史参考素材纳入仓库 `data/`（127 份旧教室档案、38 份 N20/N40 实算文件与 89.525 秒原生短片，通过 `.gitattributes` `data/** -text` 锁定跨平台字节与 SHA-256），新增跨平台 `npm run presentation:build:local` 与 `npm run preview`，并修复 Node 22 流中止 `AbortError` 及 Windows 路径/换行 CI 兼容性（95 项测试通过）。
 - 3D 教室默认首屏黑板墙设为 6 块粉笔手绘「入门导览」（零弹窗入场轻描动效，直连零基础指南、实验台、东墙书架/放映幕与 Fork 指引），东墙放映幕点击即自动循环播放（含浏览器自动播放受限时的静音循环与一键开声恢复）。
 - 新增面向零高数基础读者的学习研究配套库：3 份入门与 Open-Science 互动研究指引、按“零基础 / 进阶 / 前沿”分级的书籍/公开视频课程/经典与前沿论文索引，以及 2 份新手 Python 探索脚本模板（`explore_prime_waves.py`、`explore_critical_strip_map.py`）。

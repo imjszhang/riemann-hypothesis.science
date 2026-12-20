@@ -1,6 +1,14 @@
-# Open-Science 1.4.0 与本项目的边界
+# Open-Science 与本项目的边界
 
-核对日期：2026-12-02。唯一产品基准为 `v1.4.0`，源码提交 `3c7ac38a58b41dc98fcaf48a5395332d75009acd`；已用本地 Git 对象核对 tag 指向，并阅读该提交的源码，不使用工作区或 main 分支替代。安装服务自报 1.4.0 与源码核对是两项事实，不据此声称重建或认证了运行二进制。
+> **基准切换（2026-12-20）**：用户决定将产品基准定为 `v1.4.5`（tag 对象 `3181ed2a16870e0ea5a4f69c35d689053d3883e5` → 提交 `82fe6d4844b3dd3b916e8c8669d7f4aab598345b`，`package.json` 版本 1.4.5；经 GitHub API 与该提交源码核对）。下文第 1–7 节是 2026-12-02 对 v1.4.0 源码的逐项阅读，尚未对 1.4.5 逐条重审。已核对的 1.4.5 差异：
+>
+> - manifest 顶层字段、inventory kind、`session export` CLI 语法与 `--timeout-ms`（1–300000）不变；`riemann-screen145.science`（1.4.5 实际导出）通过本仓库预检。
+> - `packageFeatureSchema` 新增 `attachment`、`attachment-resources-v1`、`attachment-connector-zip-v1`、`attachment-introduction-html-v1`、`attachment-folders-v1`、`attachment-capacity-v1` 与 `scene-video-film`。
+> - **包级附件（package attachment）**：包内 `attachment/attachment.json` 索引及 `attachment/*` 文件，不在 manifest inventory 中；可含一份包介绍 `introduction.md` 或 `introduction.html`（HTML 上限 8 MiB），最多 1000 个文件、50 个分类、4 层文件夹。这是与研究展示层直接相关的新原生位置，是否采用尚未决定；当前预检对含这些特性的包明确报告“未覆盖”，不判定为无效。
+>
+> 下文中的“1.4.0”指当时的阅读对象，相关结论在 1.4.5 中仍需以实际导入/导出结果复核。
+
+核对日期：2026-12-02。当时产品基准为 `v1.4.0`，源码提交 `3c7ac38a58b41dc98fcaf48a5395332d75009acd`；已用本地 Git 对象核对 tag 指向，并阅读该提交的源码，不使用工作区或 main 分支替代。安装服务自报 1.4.0 与源码核对是两项事实，不据此声称重建或认证了运行二进制。
 
 本文区分 **产品原生机制**、**本项目交付约定**和**指定案例的实际验收**。项目约定不扩展原生包 schema；教室、HTML 文件名、内容描述和构建清单都不是产品强制的展示标准。
 

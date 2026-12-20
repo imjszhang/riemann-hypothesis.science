@@ -1,7 +1,7 @@
 # RFC：将 Presentation 内置为 Open-Science 宿主主界面与能力协议
 
 **状态**：架构草案与基准原型（Draft / Reference Prototype）  
-**基线产品版本**：Open-Science `v1.4.0`（commit `3c7ac38a58b41dc98fcaf48a5395332d75009acd`，见 `upstream/baseline.json`）  
+**基线产品版本**：起草时为 Open-Science `v1.4.0`（commit `3c7ac38a58b41dc98fcaf48a5395332d75009acd`）；2026-12-20 项目基准已切换为 `v1.4.5`，其新增的包级 `introduction.html` 附件与本提案相关，尚未据此修订本文（见 `architecture/open-science-boundary.md`）  
 **上游提交状态**：未提交 PR/Issue（本地原型、单元测试与浏览器验证已完成；本文件不代表上游已采纳、合并或发布）  
 **关联记录**：`architecture/unified-presentation.md`、`architecture/open-science-boundary.md`、`upstream/gaps/GAP-002-artifact-mime-preview.md`
 

@@ -6,7 +6,7 @@
 - [ ] 案例源码已提交；版本、CHANGELOG 与实际项目阶段一致。
 - [ ] 按 `architecture/open-science-boundary.md` 区分主要 Artifact 与 Notebook 支持文件，核对必要材料实际收录及遗漏；不以 Git 跟踪状态推断入包。
 - [ ] 主要产物显式 MIME，Notebook 产物关联真实 producerRunId；实际打开最新版本。
-- [ ] 在固定 Open-Science 1.4.0 中从真实 session 原生导出。
+- [ ] 在固定 Open-Science 1.4.5 中从真实 session 原生导出。
 - [ ] `.science` 的只读预检通过；未修改包内 manifest 或结构。
 - [ ] 干净环境原生导入，检查对话、文件、Notebook 和证据。
 - [ ] 若交付研究展示页，按 `architecture/presentation.md` 及相应实现要求检查导入后交互、数据溯源、构建身份与资源可用性；首个教室实现见 `architecture/interactive-classroom.md`，附真实证据。

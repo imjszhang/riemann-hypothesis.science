@@ -31,9 +31,9 @@
       "required": ["repository", "tag", "commit", "testedVersions"],
       "properties": {
         "repository": { "const": "https://github.com/aipoch/open-science" },
-        "tag": { "const": "v1.4.0" },
+        "tag": { "const": "v1.4.5" },
         "commit": { "$ref": "#/definitions/commit" },
-        "testedVersions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "const": "1.4.0" } }
+        "testedVersions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "const": "1.4.5" } }
       }
     },
     "benchmark": {

@@ -9,7 +9,7 @@ For source updates, include the upstream commit, file or theorem, and the exact 
 
 ## Compatibility and evidence
 
-- Open-Science baseline: **v1.4.0**.
+- Open-Science baseline: **v1.4.5**.
 - Identify any main-only feature as a future dependency.
 - Link relevant research-task, product-gap, or release-check records.
 - If artifacts changed, identify the exact package/version and its inspection and benchmark records.
@@ -30,7 +30,7 @@ For a prepared release candidate, also record:
 npm run release:check -- --dir <staged-directory> --expected-commit <tag-commit>
 ```
 
-Repository validation does not substitute for the v1.4.0 desktop benchmark or independent mathematical review.
+Repository validation does not substitute for the v1.4.5 desktop benchmark or independent mathematical review.
 
 ## Review checks
 

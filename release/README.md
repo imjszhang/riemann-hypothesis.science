@@ -4,13 +4,13 @@
 
 ## 与产品打包的边界
 
-先读 [Open-Science 1.4.0 边界](../architecture/open-science-boundary.md)。本目录的 `package` 整理包外发行附件；产品的 `session export` 才生成原生 `.science`。源码、主要成果的 Artifact 发布、支持文件入包和 GitHub 发行分别处理。原生导出不会依据本仓库的 `.gitignore` 决定收录。
+先读 [Open-Science 1.4.5 边界](../architecture/open-science-boundary.md)。本目录的 `package` 整理包外发行附件；产品的 `session export` 才生成原生 `.science`。源码、主要成果的 Artifact 发布、支持文件入包和 GitHub 发行分别处理。原生导出不会依据本仓库的 `.gitignore` 决定收录。
 
 需要续做的输入保存到真实 Session 的 Notebook data，主要成果按 [展示交付说明](../presentation/README.md#发布到真实-session) 发布并核对 MIME 与真实 producer。支持文件不必全部发布为 Artifact；以实际 inventory、omissions 和导入/Fork 结果核对交付完整性。
 
 ## 一次完整发行
 
-1. 完成真实 Open-Science 1.4.0 主会话。模型／Notebook 的安装和配置由本机完成。
+1. 完成真实 Open-Science 1.4.5 主会话。模型／Notebook 的安装和配置由本机完成。
 2. 选择案例版本。用 `npm run version:set -- 0.2.0-alpha.1` 同步版本，更新实际阶段、CHANGELOG 和研究文件，提交源码。
 3. 原生导出到 `.local/`。可使用桌面，或 `npm run export -- --project ID --session ID --output .local/riemann.science`。
 4. 运行只读预检，生成 benchmark 待执行报告；对**这些精确字节**完成实际导入、检查、Fork、续做、重新导出和二次导入。
@@ -26,12 +26,12 @@
 ## 运行环境
 
 - Node.js 22.13+ 和 `npm ci`，依赖由 lockfile 固定。
-- 原生导出：安装并运行已配置的 Open-Science **1.4.0**。CLI `--version` 与连接服务的版本都必须符合基准。
+- 原生导出：安装并运行已配置的 Open-Science **1.4.5**。CLI `--version` 与连接服务的版本都必须符合基准。
 - 发行写入：本机安装 `gh`，已登录且对目标仓库有发布权限。工具不获取或存储你的 token，也不会自动登录。
 - Windows：可通过 `--cli` 指定真正可执行程序或已安装包中的 `cli.mjs`，不执行 `.cmd/.bat` shell wrapper。
 - 本版不在 CI 安装 Electron、模型、Notebook 或 Lean。CI 校验源码工具与已有附件；桌面和数学执行证据必须来自实际运行。
 
-导出包装器使用同一 CLI 与进程环境依次执行 `--version`、`status --json` 和原生导出；拒绝未知、停止中或版本不符的服务。版本字符串不能证明运行二进制的源码提交：验收时仍需记录官方 1.4.0 安装来源，或固定提交的构建记录。服务可达也不等于研究 Session 已结束，实际交付状态由导出结果确认。
+导出包装器使用同一 CLI 与进程环境依次执行 `--version`、`status --json` 和原生导出；拒绝未知、停止中或版本不符的服务。版本字符串不能证明运行二进制的源码提交：验收时仍需记录官方 1.4.5 安装来源，或固定提交的构建记录。服务可达也不等于研究 Session 已结束，实际交付状态由导出结果确认。
 
 ## 附件布局
 
@@ -55,7 +55,7 @@
 
 ### 只读包预检
 
-读取 gzip/tar 包络、关键 JSON、清单及内容哈希，检查 v1.4.0 的已知能力、重复和不安全路径、RO-Crate 的相关一致性；不会解包执行源代码，也不会修改包。
+读取 gzip/tar 包络、关键 JSON、清单及内容哈希，检查 v1.4.5 的已知能力、重复和不安全路径、RO-Crate 的相关一致性；不会解包执行源代码，也不会修改包。
 
 这是本项目的保守预检，不是复制上游完整 Schema。默认本地归档预算为 2 GiB，单个 JSON 为 64 MiB；预算并不声称是上游格式的完整限额。发行附件要求小于 2 GiB。超限时保留原包，调整案例范围或明确改进工具；不删除内部元数据以伪造兼容。
 
@@ -67,7 +67,7 @@
 
 ### 原生应用验收
 
-只有在干净的 1.4.0 配置中完成真正导入、打开文件和证据、Fork、执行新任务、再次导出与二次导入，才能把相应项写为 `pass`。主张台账中的数学证据范围另行审核。
+只有在干净的 1.4.5 配置中完成真正导入、打开文件和证据、Fork、执行新任务、再次导出与二次导入，才能把相应项写为 `pass`。主张台账中的数学证据范围另行审核。
 
 ## 失败恢复
 
@@ -79,7 +79,7 @@
 
 ## 上游能力与边界
 
-1. v1.4.0 CLI 实际命令为 `open-science session export SESSION --project PROJECT --output PATH --timeout-ms MS --json`。export capability 的等待参数范围为 1–300000 ms；包装器使用 300000，不把超时当成失败后可安全重做的依据。
+1. v1.4.5 CLI 实际命令为 `open-science session export SESSION --project PROJECT --output PATH --timeout-ms MS --json`。export capability 的等待参数范围为 1–300000 ms；包装器使用 300000，不把超时当成失败后可安全重做的依据。
 2. `completionStatus: completed` 且 `delivery.status: verified` 才是该调用确认交付；单独 exit 0 不足以成功。
 3. 包以单个 session 为单位，含会话图与分支，没有任意多会话合包或导出分支筛选参数。
 4. Research Film 生成仍是产品按钮流程；本版 CLI 没有独立的生成 Film 或选择 Film 参数。需要影片时，在应用中生成、确认导出选项，并验收实际包内容。

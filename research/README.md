@@ -6,7 +6,7 @@
 
 | 路径 | 内容与当前状态 |
 |---|---|
-| [SOURCES.md](SOURCES.md) | 固定来源注册表：OpenAI/math 固定提交、Open-Science v1.4.0 基准与 Alpöge / Lean 社区独立来源分界 |
+| [SOURCES.md](SOURCES.md) | 固定来源注册表：OpenAI/math 固定提交、Open-Science v1.4.5 基准与 Alpöge / Lean 社区独立来源分界 |
 | [CLAIMS.md](CLAIMS.md) | 主张与核验边界台账：严格区分原作者主张、外部验证记录、本项目本机实算与未执行项 |
 | [tasks/001-openai-zero-check.md](tasks/001-openai-zero-check.md) | 首个轻量研究任务定义（来源导读 + 有限零点精度对比） |
 | [experiment/](experiment/README.md) | `run_zero_precision.py` 实验实现、固定依赖与 [7/8 导读](experiment/source-guide.md)；真实 N20/N40 输出已冻结归档于 [../data/runs/](../data/README.md) |
@@ -20,4 +20,4 @@
 - **两条来源线严禁混用**：原包历史档案（Alpöge / Lean 社区完整 RH 声明）与 OpenAI/math Family 003 的 `Re(s) > 7/8` 无零半平面结果分别归因，不互借证明日志或背书。
 - **有限实验不等于数学证明**：N20 / N40 / 100 零点计算与新手可视化脚本用于理解对象与检验数值精度，不证明无穷范围的 RH 或 7/8 无零定理；`mpmath.zetazero` 按构造在临界线 `Re(s) = 1/2` 上求近似根，不构成对全临界带零点的独立搜索。
 - **未执行项保持 `not-run`**：本项目本地 Lean 内核与 Comparator 证明复核当前仍为 `not-run`，不将文档阅读、哈希核对或外部日志表述为本机已复核证明。
-- **原生包边界**：仓库 `data/` 供克隆后离线复现构建与本地浏览；可导入 Open-Science 1.4.0 的原生 `.science` 包仍须从真实单个 Session 原生导出，详见 [STATUS.md](../STATUS.md)。
+- **原生包边界**：仓库 `data/` 供克隆后离线复现构建与本地浏览；可导入 Open-Science 1.4.5 的原生 `.science` 包仍须从真实单个 Session 原生导出，详见 [STATUS.md](../STATUS.md)。

@@ -3,14 +3,14 @@ import { assert } from './common.mjs';
 export function exportArguments({ project, session, output, timeoutMs = 300_000 }) {
   assert(typeof project === 'string' && project.trim() && typeof session === 'string' && session.trim(), 'Project and session are required.');
   assert(typeof output === 'string' && /\.science$/.test(output), 'Native export output must end in .science.');
-  assert(Number.isInteger(timeoutMs) && timeoutMs >= 1 && timeoutMs <= 300_000, '--timeout-ms must be between 1 and 300000 for the v1.4.0 export capability.');
+  assert(Number.isInteger(timeoutMs) && timeoutMs >= 1 && timeoutMs <= 300_000, '--timeout-ms must be between 1 and 300000 for the v1.4.5 export capability.');
   return ['session', 'export', session, '--project', project, '--output', output, '--timeout-ms', String(timeoutMs), '--json'];
 }
 export function verifyRuntimeStatus(text) {
   let status;
   try { status = JSON.parse(text); } catch { throw new Error('Open-Science status did not return complete JSON.'); }
   assert(status?.running === true, 'The configured Open-Science service is not confirmed running.');
-  assert(status.appVersion === '1.4.0', `Expected connected service version 1.4.0; received ${JSON.stringify(status.appVersion)}.`);
+  assert(status.appVersion === '1.4.5', `Expected connected service version 1.4.5; received ${JSON.stringify(status.appVersion)}.`);
   assert(status.lifetime && typeof status.lifetime === 'object' && !Array.isArray(status.lifetime) && status.lifetime.version === 1 && status.lifetime.stopping === false, 'The connected service lifetime is unknown or stopping.');
   return { appVersion: status.appVersion, lifetimeVersion: status.lifetime.version, stopping: false };
 }

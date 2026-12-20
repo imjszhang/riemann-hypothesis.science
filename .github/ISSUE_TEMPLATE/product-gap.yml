@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Record the smallest observed problem on the v1.4.0 compatibility baseline.
+        Record the smallest observed problem on the v1.4.5 compatibility baseline.
         A feature seen only on main should be marked as a future dependency.
   - type: input
     id: versions
     attributes:
       label: App and case versions
-      placeholder: Open-Science v1.4.0 desktop; case v0.1.0; package SHA256 …
+      placeholder: Open-Science v1.4.5 desktop; case v0.1.0; package SHA256 …
     validations:
       required: true
   - type: input

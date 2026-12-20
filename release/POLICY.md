@@ -3,7 +3,7 @@
 ## 分别管理四个版本
 
 1. **项目版本**：`package.json` 与 `science-project.json`，由 `version:set` 同步。
-2. **上游软件基准**：Open-Science v1.4.0 及固定源码提交。
+2. **上游软件基准**：Open-Science v1.4.5 及固定源码提交。
 3. **原生包 schema**：从真实包读取，当前基准为 1。
 4. **本项目验收协议**：`benchmark/specification.md` v0.1.0。
 

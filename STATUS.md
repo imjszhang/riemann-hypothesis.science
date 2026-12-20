@@ -4,7 +4,9 @@
 
 **v0.2.0-alpha.1 — research，尚未公开发行 GitHub Release（`.science` 研究包）。** 已完成独立 N20→N40 生命周期，以及以用户旧包为基线的新一轮原生扩展迁移；历轮记录分别绑定各自输入与源码。历史上完成 Open-Science 1.4.0 原生导出与再导入验收的包绑定展示实现源码 `1b76c29f96f9d7976201863effeb6f1cc05ed26a`（`presentation.html` v5，影片保持原字节并绑定真实会话 revision 284）。此后 `main` 分支已完成三层语义解耦与 `HostBridge`、零基础学习套件、默认「入门导览」黑板组、放映幕自动循环播放及冻结 `data/` 入库（支持克隆后一键 `npm run preview`），详见本页末节；本轮已在 Open-Science 1.4.5 重新打包并验收，见下文。
 
-此前独立 N20→N40 案例源码提交为 **`0fc99e3803e58d043c094baebc68a6063fcd30a8`**，该轮包与报告继续绑定它。本轮旧包扩展迁移固定源码为 **`fb96da440a76b8641d9120f61ed389d0e7e95323`**；本页收尾更新不回填任一旧记录。产品边界依据 Open-Science v1.4.0 固定源码 `3c7ac38a58b41dc98fcaf48a5395332d75009acd`；见 [边界说明](architecture/open-science-boundary.md)。
+此前独立 N20→N40 案例源码提交为 **`0fc99e3803e58d043c094baebc68a6063fcd30a8`**，该轮包与报告继续绑定它。本轮旧包扩展迁移固定源码为 **`fb96da440a76b8641d9120f61ed389d0e7e95323`**；本页收尾更新不回填任一旧记录。产品边界最初依据 Open-Science v1.4.0 固定源码 `3c7ac38a58b41dc98fcaf48a5395332d75009acd`；见 [边界说明](architecture/open-science-boundary.md)。
+
+**产品基准：自 2026-12-20 起为 Open-Science v1.4.5**（提交 `82fe6d4844b3dd3b916e8c8669d7f4aab598345b`）。下文 2026-12-02 ~ 12-03 各轮是 1.4.0 历史验收，保持原身份；2026-12-18 双影片包已在 1.4.5 导出并导入，但尚无 1.4.5 下的 Fork/续做全生命周期记录。切换内容见本页末节。
 
 | 工作项 | 状态与证据 |
 |---|---|
@@ -18,7 +20,7 @@
 | 科学审阅 | 限定来源、数值、精度与展示一致性；N20 文档审阅及本机 N40 独立审阅。不包含完整证明复核 |
 | Lean / Comparator | not-run |
 | Research Film | 新包含89.525秒原生研究讲解短片，导入与播放检查通过；旧包的 not-applicable 结论不改写 |
-| 公开发布 | GitHub 公开仓库已同步最新源码与冻结 `data/` 数据素材（第三方资产保留各自原许可，见 `data/README.md`）；尚未发布任何 `.science` GitHub Release |
+| 公开发布 | GitHub 公开仓库同步至 `9d4ea83`（含冻结 `data/`，第三方资产保留各自原许可，见 `data/README.md`）；之后的本地提交（含 1.4.5 双影片验收记录与基准切换）尚未推送；尚未发布任何 `.science` GitHub Release |
 
 ## 此前独立 N20→N40 运行记录
 
@@ -137,3 +139,13 @@
 - 导入独立项目 Riemann — Screen 1.4.5 validated，只读会话 `import-943b6546-08c3-41b1-a763-0541fca5b3a1`。本地 `.local/acceptance/screen145/` 的 reimport.json、integrity.json 和 import-media.log 记录导入、2,361 项核对和双影片解包哈希。521 份数据文件、69 个托管版本、39 条 Notebook 运行与 1 份原生 Film。相对上轮 v5 验收包核对了历史文件和运行记录，原生播放器及来源归档字节一致。
 - 在导入后的桌面预览中点击「视角 → 放映幕」并点击幕布，默认独立影片在加载初期短暂报告不可播放，随后正常显示黑板、书桌和字幕，进度从 10.25 推进至 29.64 秒，采样确认中文旁白与配乐。影片菜单切换原生 Film 后字幕和进度推进至 12.79 秒。通过 Session package guide → View research film 独立播放，听到英文旁白，跳至 result 后从 51.47 播放至 55.07 秒并暂停。以上为分段实播。
 - 97 项仓库测试与 validate 通过。未重新运行数学实验、Lean 或 Comparator，未发布 GitHub Release。
+
+## 2026-12-20 产品基准切换至 Open-Science 1.4.5
+
+用户决定将产品基准由 1.4.0 定为 1.4.5。经 GitHub API 核对：tag `v1.4.5` 指向标签对象 `3181ed2a16870e0ea5a4f69c35d689053d3883e5`，对应提交 `82fe6d4844b3dd3b916e8c8669d7f4aab598345b`（`package.json` 1.4.5）。
+
+- 已更新 `upstream/baseline.json`（新增 `upstreamRequiredFeatures` 与 `historicalBaselines`）、导出包装器版本校验、benchmark 初始化/核对、release manifest schema、预检常量及相关测试；面向读者的 Fork 指引改为 1.4.5。
+- 已对照两版源码：manifest 顶层字段、inventory kind、`session export` 语法和 `--timeout-ms` 上限不变。1.4.5 新增包级附件（`attachment/` 下的索引、文件与 `introduction.md`/`introduction.html`，HTML 上限 8 MiB）及 `scene-video-film`。预检尚未检查这些内容，遇到时明确报 `SCIENCE_PACKAGE_FEATURE_NOT_COVERED`，不判为无效包。
+- 实际检查：100 项测试（新增 3 项“未覆盖特性”）、`npm run validate`、`npm run status` 均通过；`riemann-screen145.science` 在新基准下预检通过（SHA-256 不变）。
+- 当前优先级（用户 2026-12-20 确定）：研究展示层是本项目与旧黎曼教室包的核心区别，现有体验仍不足，作为首要方向推进；独立读者验收、上游 issue/PR 提交与 GitHub Release 暂缓。具体改进方向待按 3D 教室核心重新设计。
+- 未做：1.4.5 下的完整 Fork/续做/再导出/再导入；边界文档第 1–7 节仍是 1.4.0 时的源码阅读，尚未针对 1.4.5 逐条重审。历史报告的 1.4.0 身份不变，1.4.5 版 `benchmark check` 不会把它们判为通过。

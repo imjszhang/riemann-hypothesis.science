@@ -178,7 +178,7 @@ test('detects operation-replay-only films without requiring the explanation feat
 });
 
 for (const [name, mutation] of [
-  ['unknown feature', (m) => m.requiredFeatures.push('scene-video-film')],
+  ['unknown feature', (m) => m.requiredFeatures.push('future-feature-v9')],
   ['duplicate feature', (m) => m.requiredFeatures.push('content-dedupe', 'content-dedupe')],
   ['null feature list', (m) => { m.requiredFeatures = null; }],
   ['null excludedFiles', (m) => { m.excludedFiles = null; }],
@@ -197,6 +197,11 @@ for (const [name, mutation] of [
   ['inventoried manifest', (m) => { m.inventory.push({ path: 'manifest.json', sizeBytes: 0, checksum: '0'.repeat(64), kind: 'metadata' }); }]
 ]) {
   test(`rejects manifest ${name}`, () => rejects(archive(fixture({ mutateManifest: mutation }))));
+}
+
+for (const feature of ['attachment', 'attachment-introduction-html-v1', 'scene-video-film']) {
+  test(`reports v1.4.5 feature ${feature} as not covered by this preflight`, () =>
+    rejects(archive(fixture({ mutateManifest: (m) => m.requiredFeatures.push(feature) })), /not yet covered by this preflight/));
 }
 
 test('rejects dedupe without declaration, duplicate storage keys, or conflicting aliases', async () => {

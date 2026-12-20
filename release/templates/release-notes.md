@@ -10,7 +10,7 @@
 
 ## 如何导入和继续
 
-下载该 release 的 `.science` 附件，在 Open-Science 1.4.0 中导入，打开入口说明；需要运行时 Fork to continue，并使用接收者自己的模型与运行环境。
+下载该 release 的 `.science` 附件，在 Open-Science 1.4.5 中导入，打开入口说明；需要运行时 Fork to continue，并使用接收者自己的模型与运行环境。
 
 ## 证据与兼容性
 

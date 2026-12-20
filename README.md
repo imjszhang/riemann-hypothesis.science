@@ -6,7 +6,7 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 **当前开发版本：v0.2.0-alpha.1 · 统一研究展示与分层学习教室。** 原教室、OpenAI/math N20/N40 实算、65 秒无片头独立短片、89.5 秒原生短片、分层学习配套库（零基础指引/书目/课程/论文/新手脚本）已整合到唯一当前 `presentation.html` 架构中，冻结数据与素材随 [`data/`](data/README.md) 同步入库，新设备克隆后执行 `npm ci && npm run preview` 即可离线构建并体验完整 3D 教室。历轮原生包与验收范围见 [STATUS.md](STATUS.md)。尚未发布 GitHub Release；源码 ZIP 不能作为 `.science` 导入。
 
-仓库当前 **97 项自动化测试通过**（含 `data/` 完整装配与 SHA-256 核验）；最新本地包已在 Open-Science 1.4.5 完成导出、导入和双影片分段实播，当前入口为 `presentation.html` v7（详见 [STATUS.md](STATUS.md)）。[VALIDATION.md](VALIDATION.md) 保留初始化阶段 75 项测试的历史身份。
+仓库当前 **100 项自动化测试通过**（含 `data/` 完整装配与 SHA-256 核验）；最新本地包已在 Open-Science 1.4.5 完成导出、导入和双影片分段实播，当前入口为 `presentation.html` v7（详见 [STATUS.md](STATUS.md)）。[VALIDATION.md](VALIDATION.md) 保留初始化阶段 75 项测试的历史身份。
 
 ## 项目目标
 
@@ -22,9 +22,9 @@ An independent research project, reference case and lifecycle benchmark for the 
 | 对象 | 本版锁定值 |
 |---|---|
 | 公开源码仓库 | `imjszhang/riemann-hypothesis.science` |
-| Open-Science 工具与历史验收基准 | **v1.4.0** |
-| 双影片包实际导出及导入环境 | **v1.4.5** |
-| 上游源码提交 | `3c7ac38a58b41dc98fcaf48a5395332d75009acd` |
+| Open-Science 当前基准（自 2026-12-20） | **v1.4.5** |
+| 上游源码提交 | `82fe6d4844b3dd3b916e8c8669d7f4aab598345b` |
+| 历史验收基准 | v1.4.0 / `3c7ac38a58b41dc98fcaf48a5395332d75009acd`（2026-12-02 ~ 12-03 各轮报告保持原身份） |
 | 包格式 / schema | `open-science-session` / `1` |
 | 导出政策 | 原生导出，研究包字节不重写 |
 | 案例版本 | `0.2.0-alpha.1`，与软件版本及包 schema 分别管理 |
@@ -36,7 +36,7 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 - 项目章程、Agent 协作规则、状态与首个研究任务。
 - 原生导出包装命令及交付状态核对。
-- 只读归档、inventory、长度和哈希预检；检测不受 v1.4.0 支持的能力。
+- 只读归档、inventory、长度和哈希预检；检测超出预检覆盖范围的能力（v1.4.5 新增的 attachment 系列与 scene-video-film 会明确报告为“未覆盖”）。
 - 绑定包哈希与源码提交的 benchmark 报告及发布检查。
 - 发行附件准备、SHA256SUMS、项目级 release manifest。
 - GitHub Draft Release 和显式 Publish 命令；默认先显示 dry run。
@@ -56,7 +56,7 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 [研究展示层](architecture/presentation.md) 与 [统一设计](architecture/unified-presentation.md) 将语义资源目录（`catalog.json`）、宿主能力桥（`HostBridge` / `window.PresentationApp`）与可替换展示驱动（默认全屏 3D `classroom` 与无 WebGL 同源 2D `editorial` 阅读视图）严格分层。3D 教室默认挂出 6 块粉笔手绘「入门导览」黑板（上排讲清素数阶梯、`1/2` vs `7/8` 与“观察 ≠ 证明”，下排直达实验台、东墙放映幕与书架、Fork 指引），底部可一键切换至「原研究 · RH 2026」与「OpenAI · 7/8」专业黑板墙；东墙放映幕默认播放无片头独立短片，可切换原生 Research Film。书架提供 26 份按“零基础 / 进阶 / 前沿”分级的指引、书目、论文与知识库。构建与发布方法见 [presentation/README.md](presentation/README.md)。
 
-[Open-Science 1.4.0 边界](architecture/open-science-boundary.md) 明确 Git 仓库、Session、原生包与包外发行材料的职责。Artifact 发布用于主要成果的身份、版本和呈现；Notebook 支持文件也可由原生导出收集，Git 跟踪和 `.gitignore` 不决定入包范围。
+[Open-Science 边界](architecture/open-science-boundary.md) 明确 Git 仓库、Session、原生包与包外发行材料的职责。Artifact 发布用于主要成果的身份、版本和呈现；Notebook 支持文件也可由原生导出收集，Git 跟踪和 `.gitignore` 不决定入包范围。
 
 ## 开始使用
 
@@ -98,7 +98,7 @@ gh repo create imjszhang/riemann-hypothesis.science --public --source . --remote
 
 ## 首个原生研究包
 
-在 Open-Science v1.4.0 中完成真实的主会话后，使用已配置且正在运行的同一工作配置：
+在 Open-Science v1.4.5 中完成真实的主会话后，使用已配置且正在运行的同一工作配置：
 
 ```sh
 npm run export -- --project PROJECT_ID --session SESSION_ID --output .local/riemann.science --dry-run
@@ -158,7 +158,7 @@ npm run release:publish -- --dir dist/v0.2.0-alpha.1 --execute
 | `npm run presentation:build:local` | 从仓库 `data/` 离线构建含短片的 `.local/build/presentation.html`（加 `-- --no-film` 可生成无片轻量版） |
 | `npm run preview` | 从仓库 `data/` 构建并启动 `127.0.0.1` 本地预览服务 |
 | `npm run version:set -- VERSION` | 同步项目版本，支持 alpha/beta/rc |
-| `npm run export -- ...` | 调用真实 v1.4.0 原生导出 |
+| `npm run export -- ...` | 调用真实 v1.4.5 原生导出 |
 | `npm run validate` | 检查仓库上下文、配置与依赖锁 |
 | `npm run validate -- --file FILE` | 只读科研包容器预检 |
 | `npm run benchmark -- init/check ...` | 初始化待执行报告／核对报告与证据绑定 |

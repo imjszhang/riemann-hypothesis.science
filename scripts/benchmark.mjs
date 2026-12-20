@@ -17,7 +17,7 @@ await main(async () => {
     report.project = project.id;
     report.package = { sha256: inspection.sha256 };
     report.sourceCommit = sourceCommit;
-    report.openScience = { version: '1.4.0', commit: baseline.commit };
+    report.openScience = { version: '1.4.5', commit: baseline.commit };
     await writeJson(resolve(values.out), report);
     console.log(`Created unexecuted benchmark template: ${resolve(values.out)}`);
   } else {
