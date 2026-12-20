@@ -150,3 +150,14 @@ Session 内源码实际放在 `presentation/implementation/`，数值输入继�
    - 向上游提出的宿主内置架构提案与实测体积分析见 [presentation-host-rfc.md](../upstream/contributions/presentation-host-rfc.md)。
 
 本节架构改造当前已完成源码实现、单元测试与本地预览构建；尚未执行新一轮 Open-Science 1.4.0 原生打包与再导入验收，不回填此前 v5 验收记录。
+
+## 2026-12-20 3D 教室为核心的空间索引演进（本地预览已验证，待 1.4.5 原生打包）
+
+在三层解耦基础上，按用户 2026-12-20 的明确反馈将默认首页收束为 **3D 教室为核心的空间索引**，以解决旧界面信息堆叠、初次打开难以理解的问题：
+
+- **默认首屏与北墙**：直接以暖纸加载帷幕过渡至阳光 3D 教室，北墙默认挂出 6 块动态粉笔图「全景讲义」（数值由冻结 N40 `run.json` 动态计算），仅在全景视角于顶部居中提供「全景讲义 | 旧包原版 | OpenAI 专题」切换。
+- **空间导航与低干扰提示**：底部收束为单行 5 站空间栏（`黑板讲义 · 实验台 · 曲面与证明 · 放映幕 · 书架与续做`）；全景显示轻盈玻璃空间引脚与右侧东墙提示，鼠标悬停随光标显示简短中文提示，去除多余常驻 HUD。
+- **两层伴随卡与 4 组资料库**：右侧伴随卡统一为两层——首层去掉内部审计术语、保留交互组件并与左侧 3D 展品联动（如拖动零点滑块同步移动 N40 实验仪游标、点击旋转 `ζ(s)` 曲面、16:9 放映幕短片切换、书架框架直达 Fork 命令与精选书课）；二层折叠原始数据表、图表、哈希与源码。资料库按 4 组收纳全部 39 项内容。
+- **可复用组件与无 WebGL 回退**：`presentation/unified/story.js` 与 `story.css` 导出临界带图、精度阶梯与 Fork 命令组件，同时驱动右上角「纯文字版」、`?view=2d`、`?act=1..4` 及无 WebGL 环境下的自动 4 幕 `story` 回退；`window.PresentationApp` 新增 `goToStation`、`openStoryBoard`、`openShelfHub`。
+
+本轮仅完成本地构建（`.local/build/presentation.html`，45,679,091 字节，SHA-256 `7aaaff85c22a6db413dc54a89b00cec7a2bcd2a7ab7335df688e12f67c86ea53`）、103 项自动化测试、`npm run validate` 及无头 Chrome 12 张截图复核（证据归档于 `.local/acceptance/classroom-3d-core/`）；尚未在 Open-Science 1.4.5 中重新构建发布、原生导出与再导入验收。

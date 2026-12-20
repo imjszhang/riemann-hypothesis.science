@@ -20,7 +20,7 @@
 | 科学审阅 | 限定来源、数值、精度与展示一致性；N20 文档审阅及本机 N40 独立审阅。不包含完整证明复核 |
 | Lean / Comparator | not-run |
 | Research Film | 新包含89.525秒原生研究讲解短片，导入与播放检查通过；旧包的 not-applicable 结论不改写 |
-| 公开发布 | GitHub 公开仓库同步至 `9d4ea83`（含冻结 `data/`，第三方资产保留各自原许可，见 `data/README.md`）；之后的本地提交（含 1.4.5 双影片验收记录与基准切换）尚未推送；尚未发布任何 `.science` GitHub Release |
+| 公开发布 | GitHub 公开仓库 `main` 已同步含 1.4.5 双影片验收记录、基准切换与 3D 教室空间索引重构（第三方资产保留各自原许可，见 `data/README.md`）；尚未发布任何 `.science` GitHub Release |
 
 ## 此前独立 N20→N40 运行记录
 
@@ -147,5 +147,23 @@
 - 已更新 `upstream/baseline.json`（新增 `upstreamRequiredFeatures` 与 `historicalBaselines`）、导出包装器版本校验、benchmark 初始化/核对、release manifest schema、预检常量及相关测试；面向读者的 Fork 指引改为 1.4.5。
 - 已对照两版源码：manifest 顶层字段、inventory kind、`session export` 语法和 `--timeout-ms` 上限不变。1.4.5 新增包级附件（`attachment/` 下的索引、文件与 `introduction.md`/`introduction.html`，HTML 上限 8 MiB）及 `scene-video-film`。预检尚未检查这些内容，遇到时明确报 `SCIENCE_PACKAGE_FEATURE_NOT_COVERED`，不判为无效包。
 - 实际检查：100 项测试（新增 3 项“未覆盖特性”）、`npm run validate`、`npm run status` 均通过；`riemann-screen145.science` 在新基准下预检通过（SHA-256 不变）。
-- 当前优先级（用户 2026-12-20 确定）：研究展示层是本项目与旧黎曼教室包的核心区别，现有体验仍不足，作为首要方向推进；独立读者验收、上游 issue/PR 提交与 GitHub Release 暂缓。具体改进方向待按 3D 教室核心重新设计。
+- 当前优先级（用户 2026-12-20 确定）：研究展示层是本项目与旧黎曼教室包的核心区别，现有体验仍不足，作为首要方向推进；独立读者验收、上游 issue/PR 提交与 GitHub Release 暂缓。见下节本地 3D 教室空间索引重构。
 - 未做：1.4.5 下的完整 Fork/续做/再导出/再导入；边界文档第 1–7 节仍是 1.4.0 时的源码阅读，尚未针对 1.4.5 逐条重审。历史报告的 1.4.0 身份不变，1.4.5 版 `benchmark check` 不会把它们判为通过。
+
+## 2026-12-20 3D 教室为核心的空间索引重构（已提交并推送源码，待用户预览与 1.4.5 原生打包）
+
+基于 `1220882`（v1.4.5 基准切换），按用户确认的方向将 `presentation.html` 重构为 **以阳光 3D 教室为默认首屏与核心空间索引**，保留全部 39 项资源与原有科学声明边界，并将 4 幕 2D `story` 视图保留为右上角「纯文字版」及无 WebGL 自动回退：
+
+- **主要改动**：
+  - `scripts/build-unified-presentation.mjs`：接入 `presentation/unified/story.js`（`/*STORY*/`）与 `presentation/unified/story.css`（`/*STORYCSS*/`），导出 `window.RiemannStory` 可复用组件（临界带图、N20/N40 精度阶梯、Fork 命令卡片）及科学/去术语扫描函数。
+  - `presentation/unified/scene.js`：新增 6 张动态粉笔图（`story-strip-half`、`story-strip-78`、`story-legacy`、`story-precision`、`story-limits`、`story-continue`），去除前排实验台铭牌 `dps` 术语，新增 `surface-proof` 视角、竖屏取景适配、`projectWorldPoints()` / `isOverview()` / `onFrame` 及悬停屏幕坐标透传，并区分东墙书架框架点击（打开书架与续做中心）与单本书籍点击。
+  - `presentation/unified/page.html`、`presentation/unified/app.js`：默认 `<body class="mode-classroom">` 暖纸加载帷幕直接进入 3D 教室；北墙默认挂出「全景讲义」6 块板，顶部居中仅在全景下提供「全景讲义 | 旧包原版 | OpenAI 专题」切换；底部收束为单行 5 站空间栏（`黑板讲义 · 实验台 · 曲面与证明 · 放映幕 · 书架与续做`）；全景显示轻盈玻璃空间引脚与东墙提示，鼠标悬停随光标显示中文提示；右侧伴随卡统一为「两层结构」（首层去内部术语并联动左侧 3D 展品，二层折叠原始数据表/图表/哈希/源码），资料库按 4 组收纳全部 39 项；补充 `story` 深链 `act` 参数、暴露 `goToStation` / `openStoryBoard` / `openShelfHub` 并修复伴随卡视频框 16:9 比例、移动端展开底栏时隐藏顶部切换条与重复「放大」按钮。
+  - `tests/story-presentation.test.mjs`：新增并更新模板槽位、6 张粉笔图、`dps` 禁忌、数值动态计算（来自冻结 N40 `run.json`）及声明边界/去术语回归测试。
+- **构建产物与本机证据**：
+  - 本地产物：`.local/build/presentation.html`，**45,679,091 字节**，SHA-256 `7aaaff85c22a6db413dc54a89b00cec7a2bcd2a7ab7335df688e12f67c86ea53`（本轮提交前本地预览构建验证产物，绑定 `HEAD 1220882` + 当时工作树）。
+  - 预览服务：`http://127.0.0.1:4173/presentation.html`（HTTP 200，字节数一致）。
+  - 归档证据：`.local/acceptance/classroom-3d-core/`（含 12 张截图、`verify-results.json`、`build-record.json` 与 `presentation.sha256`）。
+- **实际检查**：
+  - `npm test`：**103 pass, 0 fail**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+  - Playwright 无头 Chrome（`--use-angle=metal` 及 `--disable-webgl`）：覆盖 `1440×900`、`1024×700`、`390×844` 及无 WebGL 自动回退；0 `consoleError`、0 `pageError`、0 HTTP≥400、0 外部请求；已通过 `read_file` 人工复核全部 12 张截图（并修复视觉发现的 3 处细节后重跑复查 `05`/`06`/`09`/`11`）。
+- **未做（不升级为已通过）**：用户本人上手预览及下一轮展开页（点开后页面）体验优化；在 Open-Science 1.4.5 真实可写会话内重新构建发布为 `presentation.html` 新 Artifact、原生导出与再导入验收；`introduction.html`（1.4.5 附件）制作；讲解影片重制；Lean / Comparator 复核；GitHub Release。

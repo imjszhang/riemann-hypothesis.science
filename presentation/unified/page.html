@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Riemann Hypothesis.science · 研究教室</title>
+<title>Riemann Hypothesis.science · 3D 研究教室</title>
+<link rel="icon" href="data:,">
 <style>
 :root{
   --paper:#f8f5ec;
@@ -353,7 +354,8 @@ button.vista-toggle[aria-expanded=true]{
   display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
 }
 .drawer-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
-.drawer-head h2{font-size:19.5px;margin:0;line-height:1.25}
+.drawer-head h2{font-size:19.5px;margin:0;line-height:1.25;text-wrap:balance}
+#focusDrawer:not(.is-theater) .drawer-head h2{font-size:18px;line-height:1.32}
 .drawer.is-theater .drawer-head h2{font-size:22px}
 .drawer-sub{font-size:12px;color:var(--muted);margin:3px 0 0}
 .drawer-win-btns{display:flex;align-items:center;gap:5px;flex:none}
@@ -907,17 +909,257 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
   .tour-bar,body.has-companion .tour-bar{padding:8px 10px;gap:6px}
   body.has-tour .drawer:not(.is-theater){bottom:98px}
 }
+/* ── 3D-Core Classroom Spatial Index (Minimal Glass Chrome + Strict 2-Layer Companion Card) ── */
+:root{--companion-w:432px}
+#sectionDeckGroup,#startTourBtn,#tourDockSep,#tourBar,#workspaceSubdock,#boardPageGroup,#vistaWrap,#hoverPill{display:none!important}
+#drawerTierBar{display:none!important}
+.drawer:not(.is-open){box-shadow:none}
+
+/* Warm loading veil shown briefly while GLB mounts */
+.room-loading-veil{
+  position:fixed;inset:0;z-index:40;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  background:#F6F2E9;color:#1E2A24;
+  transition:opacity .38s ease,visibility 0s linear .38s;
+}
+.room-loading-veil.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.room-loading-veil strong{font-family:Georgia,"Songti SC",serif;font-size:19px;font-weight:600}
+.room-loading-veil span{font-size:13.5px;color:#5E6B64}
+.room-loading-mark{width:38px;height:38px;animation:roomPulse 1.6s ease-in-out infinite}
+@keyframes roomPulse{0%,100%{opacity:.78;transform:scale(.98)}50%{opacity:1;transform:scale(1.04)}}
+@media(prefers-reduced-motion:reduce){.room-loading-mark{animation:none}.room-loading-veil{transition:none}}
+
+/* Top bar centered deck switcher (overview only) */
+.hud-top{align-items:center;display:grid;grid-template-columns:1fr auto 1fr;gap:12px}
+.hud-tl{justify-self:start;flex-wrap:nowrap}
+.hud-tr{justify-self:end;flex-wrap:nowrap}
+.board-deck-switch{
+  pointer-events:auto;justify-self:center;
+  display:inline-flex;align-items:center;gap:2px;padding:3px;
+  background:rgba(250,247,239,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(22,54,45,.16);border-radius:999px;box-shadow:var(--shadow-sm);
+  transition:opacity .2s ease;
+}
+.board-deck-switch button{
+  border:0;background:transparent;padding:5px 12px;border-radius:999px;
+  font-size:12.5px;color:#5E6B64;white-space:nowrap;
+}
+.board-deck-switch button:hover:not(:disabled){background:rgba(30,42,36,.07);color:#1E2A24}
+.board-deck-switch button[aria-pressed=true],
+.board-deck-switch button[aria-pressed=true]:hover{
+  background:#1F3A2E;color:#F6F2E9;box-shadow:0 1px 2px rgba(16,32,24,.18);
+}
+body.has-companion .board-deck-switch,
+body.has-theater .board-deck-switch,
+body.has-sheet .board-deck-switch{opacity:0;pointer-events:none}
+
+/* Bottom 5-station spatial rail */
+body.has-companion .hud-bottom{right:calc(var(--companion-w) + 28px)}
+.spatial-rail{
+  pointer-events:auto;
+  display:inline-flex;align-items:center;gap:4px;padding:4px;
+  background:rgba(250,247,239,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(22,54,45,.18);border-radius:999px;box-shadow:var(--shadow-md);
+  max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none;
+}
+.spatial-rail::-webkit-scrollbar{display:none}
+.spatial-rail button{
+  display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;
+  padding:7px 14px;border-radius:999px;font-size:13px;font-weight:500;color:#34423B;white-space:nowrap;
+}
+.spatial-rail button:hover:not(:disabled){background:rgba(30,42,36,.08);color:#1E2A24}
+.spatial-rail button[aria-pressed=true],
+.spatial-rail button[aria-pressed=true]:hover{
+  background:#1F3A2E;color:#F6F2E9;box-shadow:0 2px 8px -2px rgba(20,45,35,.4);
+}
+.spatial-rail .rail-dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.65;flex:none}
+.spatial-rail button[data-station="labs"] .rail-dot{background:#2A7353;opacity:.9}
+.spatial-rail button[data-station="labs"][aria-pressed=true] .rail-dot{background:#9AE2C1}
+
+/* Subtle glass spatial pins (overview only) */
+.spatial-pins{position:fixed;inset:0;z-index:8;pointer-events:none;transition:opacity .22s ease}
+.spatial-pins.is-hidden{opacity:0;pointer-events:none}
+.spatial-pin{
+  position:fixed;left:0;top:0;transform:translate(-50%,-100%);
+  pointer-events:auto;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px 4px 8px;border-radius:999px;
+  background:rgba(251,248,241,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(22,54,45,.2);box-shadow:0 4px 14px -4px rgba(15,32,24,.28);
+  font-size:11.5px;font-weight:500;color:#1E2A24;white-space:nowrap;
+  transition:opacity .18s ease,background .15s ease,border-color .15s ease;
+}
+.spatial-pin:hover{background:#FBF8F1!important;border-color:#1F3A2E!important;box-shadow:0 6px 18px -4px rgba(15,32,24,.36)}
+.spatial-pin::before{content:"";width:7px;height:7px;border-radius:50%;background:#2A7353;flex:none}
+.spatial-pin[data-kind="author"]::before{background:#3D5A80}
+.spatial-pin[data-kind="ext"]::before{background:#7A4E7E}
+.east-wall-cue{
+  position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:9;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 13px;border-radius:999px;
+  background:rgba(251,248,241,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(22,54,45,.2);box-shadow:var(--shadow-sm);
+  font-size:12px;font-weight:500;color:#1E2A24;white-space:nowrap;
+  transition:opacity .2s ease,transform .2s ease;
+}
+.east-wall-cue:hover{background:#FBF8F1!important;border-color:#1F3A2E!important;transform:translateY(-50%) translateX(-2px)}
+body.has-companion .east-wall-cue,
+body.has-theater .east-wall-cue{opacity:0;pointer-events:none}
+
+/* Cursor-adjacent hover tooltip */
+.cursor-tooltip{
+  position:fixed;left:0;top:0;z-index:22;pointer-events:none;
+  display:inline-flex;align-items:center;gap:7px;
+  max-width:min(340px,78vw);padding:6px 11px;border-radius:10px;
+  background:rgba(24,42,34,.93);color:#F6F2E9;
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 26px -8px rgba(10,24,18,.48);
+  font-size:12px;line-height:1.4;
+}
+.cursor-tooltip .tt-dot{width:7px;height:7px;border-radius:50%;background:#6CC8A0;flex:none}
+.cursor-tooltip[data-kind="author"] .tt-dot{background:#8EB3E2}
+.cursor-tooltip[data-kind="ext"] .tt-dot{background:#D2A4D8}
+.cursor-tooltip strong{font-weight:600;color:#FAF6EA}
+.cursor-tooltip span.tt-hint{color:rgba(237,232,218,.78)}
+
+/* Unified 2-layer companion card + single provenance chip */
+#focusDrawer:not(.is-theater){
+  width:min(var(--companion-w),calc(100vw - 24px));
+  top:64px;right:14px;bottom:14px;
+  background:rgba(248,245,236,.97);
+}
+#focusDrawer:not(.is-theater) .video-frame{
+  aspect-ratio:16/9;height:auto;min-height:0;
+}
+.drawer-prov{
+  display:inline-flex;align-items:center;gap:6px;font-size:11.5px;line-height:19px;
+  padding:1px 9px 1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;
+}
+.drawer-prov::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.drawer-prov[data-kind="ours"]{color:#2A7353;background:rgba(42,115,83,.07)}
+.drawer-prov[data-kind="author"]{color:#3D5A80;background:rgba(61,90,128,.07)}
+.drawer-prov[data-kind="ext"]{color:#7A4E7E;background:rgba(122,78,126,.07)}
+.cc-lead{font-size:14.5px;line-height:1.7;color:#1E2A24;margin:0 0 12px;text-wrap:pretty}
+.cc-body{font-size:13.5px;line-height:1.7;color:#34423B;margin:0 0 12px}
+.cc-take{
+  font-family:Georgia,"Songti SC",serif;font-size:15.5px;line-height:1.55;text-wrap:pretty;
+  margin:10px 0 12px;padding:3px 0 3px 12px;border-left:3px solid #1F3A2E;color:#1E2A24;
+}
+.cc-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.cc-actions button{font-size:13px;padding:7px 13px;border-radius:999px}
+.cc-actions button.primary{background:#1F3A2E;color:#F6F2E9;border-color:#1F3A2E}
+.cc-actions button.primary:hover:not(:disabled){background:#264638;color:#fff}
+.cc-gap-card{
+  background:#FBF8F1;border:1px solid rgba(30,42,36,.12);border-radius:14px;padding:14px;margin:10px 0 12px;
+}
+.cc-gap-bar{
+  position:relative;height:28px;border-radius:8px;overflow:hidden;
+  border:1px solid rgba(30,42,36,.2);background:rgba(31,58,46,.04);margin:6px 0 8px;
+}
+.cc-gap-mid{position:absolute;left:50%;top:0;bottom:0;width:37.5%;background:rgba(194,69,45,.09);display:flex;align-items:center;justify-content:center;font-size:11px;color:#8D2E1C;font-weight:600}
+.cc-gap-free{position:absolute;left:87.5%;top:0;bottom:0;right:0;background:repeating-linear-gradient(45deg,rgba(176,122,30,.55) 0 1.5px,rgba(176,122,30,.12) 1.5px 5px)}
+.cc-gap-half{position:absolute;left:50%;top:0;bottom:0;width:2.5px;background:#C2452D;margin-left:-1px}
+.cc-gap-78{position:absolute;left:87.5%;top:0;bottom:0;width:0;border-left:2px dashed #B07A1E}
+.cc-gap-ticks{position:relative;height:18px;font:11.5px ui-monospace,monospace;color:#5E6B64}
+.cc-gap-ticks span{position:absolute;transform:translateX(-50%)}
+.cc-gap-ticks .is-0{left:0;transform:none}
+.cc-gap-ticks .is-half{left:50%;color:#C2452D;font-weight:700}
+.cc-gap-ticks .is-78{left:87.5%;color:#8A5F12;font-weight:700}
+.cc-gap-ticks .is-1{right:0;transform:none}
+.cc-media-switch{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:rgba(30,42,36,.07);margin:0 0 10px}
+.cc-media-switch button{border:0;background:transparent;border-radius:999px;padding:5px 12px;font-size:12.5px;color:#34423B;white-space:nowrap}
+.cc-media-switch button[aria-pressed=true]{background:#1F3A2E;color:#F6F2E9}
+.cc-curated-group{margin:14px 0 8px}
+.cc-curated-title{font-size:12px;font-weight:600;letter-spacing:.04em;color:#5E6B64;margin:0 0 6px}
+.cc-curated-list{display:grid;gap:6px}
+.cc-curated-item{
+  text-align:left;width:100%;display:flex;flex-direction:column;gap:2px;
+  padding:9px 12px;border-radius:11px;border:1px solid rgba(30,42,36,.12);background:#FBF8F1;
+}
+.cc-curated-item:hover{border-color:#1F3A2E!important;background:#fff!important}
+.cc-curated-item strong{font-size:13.5px;color:#1E2A24}
+.cc-curated-item small{font-size:12px;color:#5E6B64;line-height:1.45}
+.cc-evidence-fold{
+  margin-top:16px;border-top:1px solid rgba(30,42,36,.12);padding-top:10px;
+}
+.cc-evidence-fold > summary{
+  cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;
+  font-size:12.5px;font-weight:600;color:#5E6B64;padding:6px 4px;border-radius:8px;
+}
+.cc-evidence-fold > summary::-webkit-details-marker{display:none}
+.cc-evidence-fold > summary::after{content:"▾";font-size:12px;transition:transform .2s ease}
+.cc-evidence-fold[open] > summary::after{transform:rotate(180deg)}
+.cc-evidence-fold > summary:hover{color:#1E2A24;background:rgba(30,42,36,.04)}
+.cc-ev-inner{padding:8px 2px 4px;display:grid;gap:10px}
+.cc-step-nav{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  margin-top:14px;padding-top:12px;border-top:1px solid rgba(30,42,36,.12);
+}
+.cc-step-nav button{font-size:12.5px;padding:6px 12px;border-radius:999px}
+.cc-step-nav span{font-size:11.5px;color:#5E6B64;font-family:ui-monospace,monospace}
+.cc-meta-kv{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 10px;font-size:12.5px;margin:0}
+.cc-meta-kv dt{color:#5E6B64}
+.cc-meta-kv dd{margin:0;color:#1E2A24;word-break:break-all}
+.cc-meta-kv dd.is-mono{font:11.5px/1.5 ui-monospace,monospace;color:#34423B}
+
+/* Responsive: 1024x700 preview pane & 390x844 mobile bottom sheet */
+@media(max-width:1120px){
+  :root{--companion-w:392px}
+  .board-deck-switch button{padding:4px 9px;font-size:12px}
+  .spatial-rail button{padding:6px 11px;font-size:12.5px}
+}
+@media(max-width:960px){
+  .hud-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+  .board-deck-switch{order:3;margin:0 auto}
+  body.has-companion .hud-bottom{right:calc(var(--companion-w) + 20px)}
+  .east-wall-cue{display:none}
+}
+@media(max-width:680px){
+  .hud-top{top:8px;left:8px;right:8px}
+  body.has-sheet .board-deck-switch{display:none}
+  .brand-title{font-size:13px}
+  .hud-pill{padding:5px 9px;font-size:11.5px}
+  .board-deck-switch button{padding:4px 8px;font-size:11.5px}
+  .spatial-pins{display:none!important}
+  body.has-companion .hud-bottom{right:8px}
+  .hud-bottom{left:8px;right:8px;bottom:8px}
+  .spatial-rail{width:100%;justify-content:space-between;padding:3px;gap:2px}
+  .spatial-rail button{padding:6px 8px;font-size:11.5px;flex:1 0 auto;justify-content:center}
+  .spatial-rail .rail-dot{display:none}
+  #focusDrawer:not(.is-theater){
+    top:auto;left:0;right:0;bottom:0;
+    width:100%;max-height:58vh;height:auto;
+    border-radius:18px 18px 0 0;border-bottom:0;
+    transform:translateY(102%);
+  }
+  #focusDrawer:not(.is-theater).is-open{transform:translateY(0)}
+  #catalogDrawer{top:52px;left:8px;right:8px;bottom:8px;width:auto}
+}
+body.mode-story .drawer-backdrop.is-visible{background:rgba(20,32,26,.22)}
 </style>
+<style>/*STORYCSS*/</style>
 </head>
 <body class="mode-classroom">
 
-<!-- Presentation Driver 1: 100% Full-Viewport Coexisting 3D Classroom -->
+<!-- Presentation Driver 1 (Default): 100% Full-Viewport 3D Research Classroom -->
 <section id="presentation-classroom" class="classroom-stage" aria-label="3D 研究教室">
   <div id="sceneStage"></div>
 
+  <div id="roomLoadingVeil" class="room-loading-veil" aria-live="polite">
+    <svg class="room-loading-mark" viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#1F3A2E"/>
+      <line x1="13" y1="5" x2="13" y2="23" stroke="#C2452D" stroke-width="1.6"/>
+      <line x1="19.5" y1="5" x2="19.5" y2="23" stroke="#B07A1E" stroke-width="1.2" stroke-dasharray="2 2"/>
+      <circle cx="13" cy="9" r="1.9" fill="#EDE8DA"/>
+      <circle cx="13" cy="14.5" r="1.9" fill="#EDE8DA"/>
+      <circle cx="13" cy="19.5" r="1.9" fill="#EDE8DA"/>
+    </svg>
+    <strong>正在布置研究教室…</strong>
+    <span>加载 3D 黑板、实验台与离线研究档案</span>
+  </div>
+
   <header class="hud-top">
     <div class="hud-tl">
-      <button type="button" id="brandPill" class="hud-pill" title="打开分层资料目录">
+      <button type="button" id="brandPill" class="hud-pill" title="回到教室全景">
         <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
           <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="#16392f"/>
           <rect x="18" y="3" width="7" height="22" rx="2" fill="rgba(168,80,48,.38)"/>
@@ -928,24 +1170,43 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
         </svg>
         <span class="brand-title" id="projectTitle">Riemann Hypothesis.science</span>
       </button>
-      <button type="button" id="backToOverviewBtn" class="hud-pill" hidden title="返回门厅全景">← 返回</button>
+      <button type="button" id="backToOverviewBtn" class="hud-pill" hidden title="回到教室全景">⌂ 回到全景</button>
       <div id="hoverPill" class="hover-pill" hidden aria-live="polite">
-        <span id="hoverTag" class="tag">本包实作</span>
+        <span id="hoverTag" class="tag">本包</span>
         <span id="hoverText"></span>
       </div>
     </div>
 
+    <div id="boardDeckSwitch" class="board-deck-switch" role="group" aria-label="北墙黑板内容">
+      <button type="button" data-deck-switch="classroom-story" aria-pressed="true">全景讲义</button>
+      <button type="button" data-deck-switch="legacy-rh" aria-pressed="false">旧包原版</button>
+      <button type="button" data-deck-switch="openai-7-8" aria-pressed="false">OpenAI 专题</button>
+    </div>
+
     <div class="hud-tr">
-      <button type="button" id="catalogToggle" class="hud-pill" title="打开分层资料目录（全部 38 项）">目录</button>
-      <button type="button" id="switchToEditorial" class="hud-pill" title="切换至 2D 图文导读视图">图文版</button>
+      <button type="button" id="catalogToggle" class="hud-pill" title="打开资料库（全部内容可搜）">资料库</button>
+      <button type="button" id="switchToEditorial" class="hud-pill" title="切换至纯文字版（无 3D）">纯文字版</button>
     </div>
   </header>
 
-  <nav class="hud-bottom" aria-label="一级层级切换">
-    <div id="workspaceSubdock" class="hud-subdock" hidden role="group" aria-label="本包实作专题黑板">
-      <span class="dock-label">本包黑板</span>
+  <div id="spatialPins" class="spatial-pins" aria-label="教室展品标注"></div>
+  <button type="button" id="eastWallCue" class="east-wall-cue" title="转向东墙观看短片与书架">东墙：放映幕与书架 →</button>
+  <div id="cursorTooltip" class="cursor-tooltip" hidden aria-hidden="true">
+    <span class="tt-dot"></span>
+    <strong id="ttLabel"></strong>
+    <span id="ttHint" class="tt-hint"></span>
+  </div>
+
+  <nav class="hud-bottom" aria-label="教室空间导航">
+    <div id="spatialRail" class="spatial-rail" role="group" aria-label="5 站空间导览">
+      <button type="button" data-station="overview" aria-pressed="true"><span class="rail-dot" aria-hidden="true"></span>黑板讲义</button>
+      <button type="button" data-station="labs" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>实验台</button>
+      <button type="button" data-station="surface-proof" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>曲面与证明</button>
+      <button type="button" data-station="media" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>放映幕</button>
+      <button type="button" data-station="shelf" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>书架与续做</button>
     </div>
-    <div id="hudDock" class="hud-dock">
+    <div id="workspaceSubdock" class="hud-subdock" hidden role="group" aria-label="本包实作专题黑板"></div>
+    <div id="hudDock" class="hud-dock" hidden>
       <div class="dock-group" id="sectionDeckGroup" role="group" aria-label="一级内容层级">
         <button type="button" data-section="workspace" aria-pressed="true">本包实作</button>
         <button type="button" data-section="topic" aria-pressed="false">主题背景</button>
@@ -957,13 +1218,13 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
         <button type="button" id="nextBoardPage" title="下一组黑板">›</button>
       </div>
       <span id="tourDockSep" class="dock-sep" aria-hidden="true"></span>
-      <button type="button" id="startTourBtn" class="tour-trigger" title="4 站分层导览：本包实作 → 主题背景 → 动手续做">▶ 导览</button>
+      <button type="button" id="startTourBtn" class="tour-trigger" title="导览">▶ 导览</button>
     </div>
-    <div id="tourBar" class="tour-bar" hidden role="region" aria-label="3 分钟互动导览控制条">
+    <div id="tourBar" class="tour-bar" hidden role="region" aria-label="导览控制条">
       <div class="tour-meta">
         <span id="tourStepBadge" class="tour-step-badge">1 / 4</span>
         <div class="tour-copy">
-          <strong id="tourStepTitle" class="tour-title">素数背后的频率</strong>
+          <strong id="tourStepTitle" class="tour-title"></strong>
           <span id="tourStepHint" class="tour-hint"></span>
         </div>
       </div>
@@ -975,16 +1236,19 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
     </div>
   </nav>
 
-  <div class="vista-wrap" id="vistaWrap">
+  <div class="vista-wrap" id="vistaWrap" hidden>
     <div id="vistaPopover" class="vista-popover" hidden role="menu" aria-label="教室视角切换">
-      <button type="button" data-vista="overview" aria-pressed="true">全景门厅</button>
+      <button type="button" data-vista="overview" aria-pressed="true">全景</button>
       <button type="button" data-vista="labs" aria-pressed="false">实验台</button>
       <button type="button" data-vista="media" aria-pressed="false">放映幕</button>
       <button type="button" data-vista="shelf" aria-pressed="false">文献书架</button>
     </div>
-    <button type="button" id="vistaMenuBtn" class="vista-toggle" aria-expanded="false" aria-controls="vistaPopover" title="切换教室机位视角">视角 ▾</button>
+    <button type="button" id="vistaMenuBtn" class="vista-toggle" aria-expanded="false" aria-controls="vistaPopover">视角 ▾</button>
   </div>
 </section>
+
+<!-- Presentation Driver 0 (Secondary 纯文字版 / Automatic No-WebGL Fallback): 4-Act Story -->
+<section id="presentation-story" aria-label="纯文字版研究故事" hidden></section>
 
 <!-- Presentation Driver 2: Built-in Peer 2D Distill-Style Interactive Guide (No-WebGL / ?view=2d) -->
 <section id="presentation-editorial" class="editorial-shell" hidden aria-label="图文导读视图">
@@ -1182,28 +1446,14 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
   <div class="drawer-head">
     <div class="drawer-head-top">
       <div>
-        <div class="eyebrow">EXPLORE &amp; ARCHIVE DIRECTORY</div>
-        <h2>分层资料目录</h2>
-        <p class="drawer-sub" id="dirSummary">按「本包实作 · 主题背景 · 动手续做」组织，底层核查默认折叠</p>
+        <h2>资料库</h2>
+        <p class="drawer-sub" id="dirSummary">这个包里的全部内容</p>
       </div>
       <div class="drawer-win-btns">
         <button type="button" id="closeCatalog">收起</button>
       </div>
     </div>
-    <input type="search" id="dirSearch" class="dir-search" placeholder="搜索本包实验、短片、主题书课、论文、模板或核查快照…" aria-label="搜索研究与资料">
-    <div class="dir-filters" id="dirFilters" role="group" aria-label="按层级筛选">
-      <button type="button" data-dir-filter="all" aria-pressed="true">全部</button>
-      <button type="button" data-dir-filter="workspace" aria-pressed="false">本包实作</button>
-      <button type="button" data-dir-filter="topic" aria-pressed="false">主题背景</button>
-      <button type="button" data-dir-filter="continue" aria-pressed="false">动手续做</button>
-      <button type="button" data-dir-filter="provenance" aria-pressed="false">核查归档</button>
-    </div>
-    <div class="dir-filters" id="dirLevelFilters" role="group" aria-label="按学习阶段筛选" style="margin-top:6px">
-      <button type="button" data-dir-level="all" aria-pressed="true">全部阶段</button>
-      <button type="button" data-dir-level="beginner" aria-pressed="false">零基础</button>
-      <button type="button" data-dir-level="intermediate" aria-pressed="false">进阶</button>
-      <button type="button" data-dir-level="research" aria-pressed="false">前沿</button>
-    </div>
+    <input type="search" id="dirSearch" class="dir-search" placeholder="搜索研究、影片、书目、论文或原始档案…" aria-label="搜索资料库">
   </div>
   <div class="drawer-body" id="dirBody"></div>
 </aside>
@@ -1224,8 +1474,8 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
     </div>
     <div class="drawer-tier-bar" id="drawerTierBar" hidden>
       <div class="tier-switch" role="tablist" aria-label="成果与过程切换">
-        <button type="button" role="tab" data-drawer-tab="content" aria-selected="true">成果本体</button>
-        <button type="button" role="tab" data-drawer-tab="process" aria-selected="false">过程与溯源</button>
+        <button type="button" role="tab" data-drawer-tab="content" aria-selected="true">内容</button>
+        <button type="button" role="tab" data-drawer-tab="process" aria-selected="false">证据与来源</button>
       </div>
       <span id="drawerContextMeta" class="muted"></span>
     </div>
@@ -1239,6 +1489,6 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
   <select id="runSelect" tabindex="-1"></select>
 </div>
 
-<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*APP*/</script>
+<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*STORY*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*APP*/</script>
 </body>
 </html>

@@ -6,7 +6,7 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 **当前开发版本：v0.2.0-alpha.1 · 统一研究展示与分层学习教室。** 原教室、OpenAI/math N20/N40 实算、65 秒无片头独立短片、89.5 秒原生短片、分层学习配套库（零基础指引/书目/课程/论文/新手脚本）已整合到唯一当前 `presentation.html` 架构中，冻结数据与素材随 [`data/`](data/README.md) 同步入库，新设备克隆后执行 `npm ci && npm run preview` 即可离线构建并体验完整 3D 教室。历轮原生包与验收范围见 [STATUS.md](STATUS.md)。尚未发布 GitHub Release；源码 ZIP 不能作为 `.science` 导入。
 
-仓库当前 **100 项自动化测试通过**（含 `data/` 完整装配与 SHA-256 核验）；最新本地包已在 Open-Science 1.4.5 完成导出、导入和双影片分段实播，当前入口为 `presentation.html` v7（详见 [STATUS.md](STATUS.md)）。[VALIDATION.md](VALIDATION.md) 保留初始化阶段 75 项测试的历史身份。
+仓库当前 **103 项自动化测试通过**（含 `data/` 完整装配、SHA-256 核验与 `story` 声明边界/去术语测试）；最新完成原生导入验收的本地包是 Open-Science 1.4.5 下的 `riemann-screen145.science`（`presentation.html` v7，见 [STATUS.md](STATUS.md)）。`main` 已合入 3D 教室空间索引重构并经无头 Chrome 校验，待用户预览确认与新一轮 1.4.5 原生打包。[VALIDATION.md](VALIDATION.md) 保留初始化阶段 75 项测试的历史身份。
 
 ## 项目目标
 
@@ -54,7 +54,7 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 ## 研究展示页
 
-[研究展示层](architecture/presentation.md) 与 [统一设计](architecture/unified-presentation.md) 将语义资源目录（`catalog.json`）、宿主能力桥（`HostBridge` / `window.PresentationApp`）与可替换展示驱动（默认全屏 3D `classroom` 与无 WebGL 同源 2D `editorial` 阅读视图）严格分层。3D 教室默认挂出 6 块粉笔手绘「入门导览」黑板（上排讲清素数阶梯、`1/2` vs `7/8` 与“观察 ≠ 证明”，下排直达实验台、东墙放映幕与书架、Fork 指引），底部可一键切换至「原研究 · RH 2026」与「OpenAI · 7/8」专业黑板墙；东墙放映幕默认播放无片头独立短片，可切换原生 Research Film。书架提供 26 份按“零基础 / 进阶 / 前沿”分级的指引、书目、论文与知识库。构建与发布方法见 [presentation/README.md](presentation/README.md)。
+[研究展示层](architecture/presentation.md) 与 [统一设计](architecture/unified-presentation.md) 将语义资源目录（`catalog.json`）、宿主能力桥（`HostBridge` / `window.PresentationApp`）与可替换展示驱动（默认全屏 3D `classroom` 与无 WebGL/「纯文字版」同源 2D `story` 视图）严格分层。3D 教室是默认首屏与核心空间索引：北墙默认挂出 6 块动态粉笔图「全景讲义」并在全景顶部居中支持切换「全景讲义 | 旧包原版 | OpenAI 专题」；底部收束为单行 5 站空间栏（黑板讲义 · 实验台 · 曲面与证明 · 放映幕 · 书架与续做），辅以全景空间引脚、东墙提示与随光标中文提示；右侧伴随卡统一为两层结构（首层简洁并联动左侧 3D 展品，二层折叠原始数据/图表/哈希/源码）；资料库按 4 组收纳全部 39 项内容。东墙放映幕支持 65 秒无片头独立短片与 89.5 秒原生英文短片切换，书架提供 Fork 续做命令与分层入门书课指引。构建与发布方法见 [presentation/README.md](presentation/README.md)。
 
 [Open-Science 边界](architecture/open-science-boundary.md) 明确 Git 仓库、Session、原生包与包外发行材料的职责。Artifact 发布用于主要成果的身份、版本和呈现；Notebook 支持文件也可由原生导出收集，Git 跟踪和 `.gitignore` 不决定入包范围。
 

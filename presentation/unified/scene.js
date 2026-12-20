@@ -32,6 +32,7 @@
     onHover = () => {},
     onVistaChange = () => {},
     onUserNavigate = () => {},
+    onFrame = null,
     onError = () => {}
   }) {
     if (!element) throw new Error('A classroom container element is required');
@@ -197,12 +198,15 @@
       if (box.isEmpty()) return;
       const size = box.getSize(vec(0, 0, 0)), center = box.getCenter(vec(0, 0, 0));
       // Panoramic view framing North chalkboards, all 3 front oak benches AND the entire foreground OpenAI desk instrument.
-      const distance = 10.15;
+      const portrait = camera.aspect < 0.85;
+      const distance = portrait ? 9.4 : 10.15;
       const halfWidth = size.x * 0.56;
-      const halfHeight = Math.max(2.35, size.y * 0.75);
-      const fov = Math.max(50, Math.min(68, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(halfWidth / (distance * camera.aspect), halfHeight / distance)))));
-      const target = [center.x, center.y - 0.56, center.z + 0.72];
-      const position = [center.x, center.y - 0.2, center.z + distance];
+      const halfHeight = Math.max(portrait ? 2.55 : 2.35, size.y * 0.75);
+      const fov = portrait
+        ? Math.max(54, Math.min(70, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(size.x * 0.42 / (distance * camera.aspect), halfHeight / distance)))))
+        : Math.max(50, Math.min(68, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(halfWidth / (distance * camera.aspect), halfHeight / distance)))));
+      const target = portrait ? [center.x, center.y - 0.18, center.z + 0.55] : [center.x, center.y - 0.56, center.z + 0.72];
+      const position = portrait ? [center.x, center.y + 0.15, center.z + distance] : [center.x, center.y - 0.2, center.z + distance];
       if (immediate) {
         camera.fov = fov;
         applyViewOffset();
@@ -222,7 +226,10 @@
         fitOverview(false);
       } else if (name === 'labs') {
         overviewActive = false;
-        fly([-0.95, 2.38, 7.1], [-3.35, 1.15, 2.95], 50);
+        fly([-1.25, 2.28, 7.15], [-3.30, 1.12, 3.15], 50);
+      } else if (name === 'surface-proof') {
+        overviewActive = false;
+        fly([1.65, 2.24, 4.55], [1.45, 1.44, 1.47], 50);
       } else if (name === 'media') {
         overviewActive = false;
         fly([2.35, 2.75, 1.32], [7.52, 2.82, 1.32], 46);
@@ -318,7 +325,169 @@
       ctx.fillRect(x0, y0, w, h);
       ctx.strokeRect(x0, y0, w, h);
 
-      if (key === 'intro-primes') {
+      if (key === 'story-strip-half') {
+        const px = x0 + 64, py = y0 + 38, pw = w - 128, ph = h - 98;
+        const sx = v => px + v * pw;
+        ctx.fillStyle = 'rgba(232,226,204,0.05)';
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = '#d7e0cf'; ctx.lineWidth = 2.2;
+        ctx.strokeRect(px, py, pw, ph);
+        // Vermilion 1/2 critical line (brightened for dark chalkboard contrast)
+        ctx.strokeStyle = '#e07b67'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(sx(0.5), py); ctx.lineTo(sx(0.5), py + ph); ctx.stroke();
+        ctx.fillStyle = '#f5efdb';
+        for (let k = 0; k < 7; k++) {
+          ctx.beginPath(); ctx.arc(sx(0.5), py + 24 + k * 30, 6.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.font = 'bold 22px ui-monospace, monospace';
+        ctx.fillStyle = '#c5d6c5'; ctx.fillText('0', sx(0) - 6, py + ph + 32);
+        ctx.fillStyle = '#e8907d'; ctx.fillText('1/2', sx(0.5) - 18, py + ph + 32);
+        ctx.fillStyle = '#c5d6c5'; ctx.fillText('1', sx(1) - 6, py + ph + 32);
+        ctx.font = 'bold 21px "PingFang SC", sans-serif';
+        ctx.fillStyle = '#f7f2df'; ctx.fillText('ζ(s) = 0 ?', sx(0.08), py + 44);
+        ctx.fillStyle = '#e8907d'; ctx.fillText('临界线 Re(s) = 1/2', sx(0.54), py + 44);
+      } else if (key === 'story-strip-78') {
+        const px = x0 + 64, py = y0 + 38, pw = w - 128, ph = h - 98;
+        const sx = v => px + v * pw;
+        ctx.fillStyle = 'rgba(229,184,109,0.22)';
+        ctx.fillRect(sx(7 / 8), py, sx(1) - sx(7 / 8), ph);
+        ctx.strokeStyle = 'rgba(229,184,109,0.52)'; ctx.lineWidth = 1.6;
+        for (let d = 0; d < ph + 70; d += 18) {
+          ctx.beginPath();
+          ctx.moveTo(sx(7 / 8), py + Math.min(ph, d));
+          ctx.lineTo(sx(1), py + Math.max(0, d - 60));
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#d7e0cf'; ctx.lineWidth = 2.2;
+        ctx.strokeRect(px, py, pw, ph);
+        // Solid 1/2 line
+        ctx.strokeStyle = '#e07b67'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(sx(0.5), py); ctx.lineTo(sx(0.5), py + ph); ctx.stroke();
+        // Dashed 7/8 line (open half-plane boundary)
+        ctx.strokeStyle = '#e5b86d'; ctx.lineWidth = 2.8; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(sx(7 / 8), py); ctx.lineTo(sx(7 / 8), py + ph); ctx.stroke();
+        ctx.setLineDash([]);
+        // Gap bracket between 1/2 and 7/8
+        const by = py + ph * 0.56;
+        ctx.strokeStyle = '#f5efdb'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sx(0.5) + 6, by - 8); ctx.lineTo(sx(0.5) + 6, by); ctx.lineTo(sx(7 / 8) - 6, by); ctx.lineTo(sx(7 / 8) - 6, by - 8);
+        ctx.stroke();
+        ctx.font = 'bold 20px "PingFang SC", sans-serif';
+        ctx.fillStyle = '#f5efdb'; ctx.textAlign = 'center';
+        ctx.fillText('管不到', (sx(0.5) + sx(7 / 8)) / 2, by + 28);
+        ctx.fillStyle = '#e5b86d'; ctx.font = '18px "PingFang SC", sans-serif';
+        ctx.fillText('声称无零', (sx(7 / 8) + sx(1)) / 2 + 26, py - 10);
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 22px ui-monospace, monospace';
+        ctx.fillStyle = '#c5d6c5'; ctx.fillText('0', sx(0) - 6, py + ph + 32);
+        ctx.fillStyle = '#e8907d'; ctx.fillText('1/2', sx(0.5) - 18, py + ph + 32);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText('7/8', sx(7 / 8) - 18, py + ph + 32);
+        ctx.fillStyle = '#c5d6c5'; ctx.fillText('1', sx(1) - 6, py + ph + 32);
+        ctx.font = '18px "PingFang SC", sans-serif';
+        ctx.fillStyle = '#d7e0cf'; ctx.fillText('≠ 87.5%', sx(0.5) + 18, by - 16);
+      } else if (key === 'story-legacy') {
+        const px = x0 + 36, py = y0 + 28, pw = w - 72;
+        // Chalk ζ wave header
+        ctx.strokeStyle = 'rgba(138,209,187,0.75)'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const u = i / 80;
+          const x = px + u * pw;
+          const y = py + 38 + Math.sin(u * 21) * 18 * Math.cos(u * 4.2);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        const rows = [
+          ['6 章英文讲义', '原作者快照 · 2026-11-23', '#8ad1bb'],
+          ['21 幅图 + 3D 曲面', '前 100 个零点高度', '#8ad1bb'],
+          ['5 条 Lean 声明', '外部声明 · 本项目未复核', '#e5b86d']
+        ];
+        rows.forEach(([t, sub, col], i) => {
+          const ry = py + 84 + i * 68;
+          ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+          ctx.strokeRect(px, ry, pw, 54);
+          ctx.fillStyle = '#f7f2df'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
+          ctx.fillText(t, px + 18, ry + 34);
+          ctx.fillStyle = col; ctx.font = '17px "PingFang SC", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(sub, px + pw - 16, ry + 33);
+          ctx.textAlign = 'left';
+        });
+      } else if (key === 'story-precision' && run?.rows?.length) {
+        const precs = (run.parameters?.precisions || []).slice().sort((a, b) => a - b);
+        const storyApi = window.RiemannStory;
+        const stats = precs.map(d => {
+          const vals = run.rows.filter(r => r.rootDps === d).map(r => Number(r.evaluationResidual)).filter(v => v > 0);
+          const maxV = vals.length ? Math.max(...vals) : 1e-1;
+          const logV = Math.log10(maxV);
+          const label = storyApi?.formatSci ? storyApi.formatSci(maxV).text : maxV.toExponential(1);
+          return { d, maxV, logV, label };
+        });
+        const px = x0 + 50, py = y0 + 78, pw = w - 100, ph = h - 134;
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
+        ctx.fillText(`代回 ζ 的最大剩余值（共 ${run.parameters?.n ?? run.rows.length / 2} 个零点）`, x0 + 36, y0 + 44);
+        ctx.strokeStyle = 'rgba(215,224,207,0.35)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
+        stats.forEach((st, i) => {
+          const barW = 152, bx = px + 46 + i * 210;
+          const depth = Math.min(1, Math.max(0.18, Math.abs(st.logV) / 68));
+          const bh = depth * (ph - 22);
+          ctx.fillStyle = i === 0 ? 'rgba(229,184,109,0.72)' : 'rgba(128,204,180,0.82)';
+          ctx.fillRect(bx, py + ph - bh, barW, bh);
+          ctx.strokeStyle = '#f2ebd4'; ctx.lineWidth = 2; ctx.strokeRect(bx, py + ph - bh, barW, bh);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
+          ctx.fillText(`${st.d} 位求根`, bx + barW / 2, py + ph + 34);
+          ctx.font = 'bold 20px ui-monospace, monospace';
+          ctx.fillStyle = i === 0 ? '#f3cf8e' : '#a8e6d1';
+          ctx.fillText(st.label, bx + barW / 2, py + ph - bh - 12);
+          ctx.textAlign = 'left';
+        });
+        ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillStyle = 'rgba(215,224,207,0.68)';
+        ctx.fillText('柱子越高 → 剩余值越小 → 算得越准', px + 88, y0 + h - 8);
+      } else if (key === 'story-limits') {
+        const cy = y0 + h / 2 - 4;
+        ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(x0 + 28, cy - 86, 200, 172);
+        ctx.strokeStyle = '#e5b86d';
+        ctx.strokeRect(x0 + w - 228, cy - 86, 200, 172);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
+        ctx.fillText('有限数值计算', x0 + 52, cy - 36);
+        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#c9dac8';
+        ctx.fillText(`仅 ${run?.parameters?.n ?? 40} 个零点`, x0 + 52, cy + 4);
+        ctx.fillText('在 1/2 线上构造', x0 + 52, cy + 36);
+        ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 58px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⇏', x0 + w / 2, cy + 16);
+        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillText('不证明定理', x0 + w / 2, cy + 54);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
+        ctx.fillText('全平面定理', x0 + w - 188, cy - 36);
+        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d';
+        ctx.fillText('所有无穷个零点', x0 + w - 188, cy + 4);
+        ctx.fillText('本地未跑证明检查', x0 + w - 188, cy + 36);
+      } else if (key === 'story-continue') {
+        const nextN = (run?.parameters?.n ?? 40) + 20;
+        const steps = [
+          ['1. 导入并 Fork', '保留原记录，得到可写副本'],
+          [`2. 改 N = ${nextN}`, '也可以换一组求根精度'],
+          ['3. 运行并重建', '把结果写进你自己的副本']
+        ];
+        steps.forEach(([t, sub], i) => {
+          const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
+          ctx.strokeStyle = i === 1 ? '#e5b86d' : '#8ad1bb'; ctx.lineWidth = 2.5;
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
+          ctx.fillText(t, bx + 22, by + 32);
+          ctx.fillStyle = '#c5d6c5'; ctx.font = '17px "PingFang SC", sans-serif';
+          ctx.fillText(sub, bx + 22, by + 58);
+          if (i < 2) {
+            ctx.strokeStyle = '#d7e0cf';
+            ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + bh + 4); ctx.lineTo(bx + bw / 2, by + bh + 22); ctx.stroke();
+          }
+        });
+      } else if (key === 'intro-primes') {
         const px = x0 + 48, py = y0 + 36, pw = w - 92, ph = h - 118;
         ctx.strokeStyle = 'rgba(215,224,207,0.5)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
@@ -691,8 +860,8 @@
         const titleLines = wrap(ctx, chapter.title, 56, 144, 745, 58, 2);
         ctx.fillStyle = '#d3dfd0'; ctx.font = '25px -apple-system, BlinkMacSystemFont, sans-serif';
         wrap(ctx, chapter.body, 56, 168 + titleLines * 58, 740, 38, 4);
-        ctx.fillStyle = '#dfba78'; ctx.font = '21px ui-monospace, SFMono-Regular, monospace';
-        const foot = chapter.footer || (run ? `RUN ${run.label ?? run.id} · N=${run.parameters?.n ?? '—'} · 30/60 → 80 dps` : `${study.title} · Source reading`);
+        ctx.fillStyle = '#dfba78'; ctx.font = '21px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+        const foot = chapter.footer || (run ? `运行 ${run.label ?? run.id} · N=${run.parameters?.n ?? '—'} · 30/60 位求根` : `${study.title} · 来源阅读`);
         ctx.fillText(foot.slice(0, 68), 56, 452);
         drawChalkDiagram(ctx, chapter, index, study, run);
       }
@@ -826,13 +995,13 @@
           height: 0.26,
           tilt: 0.12,
           title: '原研究 · 100 零点标尺',
-          subtitle: `历史快照 · N=${legacyTicks.size} 临界线零点`,
+          subtitle: `原作者 2026-11-23 · N=${legacyTicks.size}`,
           userData: {
             itemId: mapped.legacyExperiment.id,
             groupKind: 'legacy-exhibit',
             category: 'deliverable',
-            label: '原研究 100 零点标尺（历史快照）',
-            hint: '点击打开原研究数值交付物'
+            label: '旧包 100 零点标尺',
+            hint: '点击查看原作者历史数据'
           }
         });
       }
@@ -846,13 +1015,13 @@
           height: 0.26,
           tilt: 0.12,
           title: 'ζ(s) 复平面曲面',
-          subtitle: '原研究模型 · 点击看图集',
+          subtitle: '原作者模型 · 点击旋转与看图',
           userData: {
             itemId: mapped.galleryDeliverable.id,
             groupKind: 'legacy-exhibit',
-            category: 'deliverable',
-            label: 'ζ(s) 复平面曲面模型与全项目图集',
-            hint: '点击查看原研究曲面模型与全项目图集'
+            category: 'author',
+            label: 'ζ(s) 复平面曲面',
+            hint: '点击旋转模型与看 21 幅图'
           }
         });
       }
@@ -898,7 +1067,7 @@
       );
       plinth.position.set(ox, 0.87, oz);
       plinth.castShadow = true; plinth.receiveShadow = true;
-      plinth.userData = { itemId, category: 'deliverable', label: `OpenAI 7/8 精度实验仪（${run.label}）`, hint: '点击查看零点与残差交付物' };
+      plinth.userData = { itemId, category: 'ours', label: `OpenAI 7/8 实验仪（${run.parameters.n} 个零点）`, hint: '点击对比 30/60 位精度与残差' };
       modernRulerGroup.add(plinth);
 
       // Brass end posts & horizontal precision rail
@@ -923,9 +1092,9 @@
           itemId,
           studyId: study.id,
           zeroIndex: row.index,
-          category: 'deliverable',
+          category: 'ours',
           label: `OpenAI ${run.label} · 零点 #${row.index}`,
-          hint: '点击聚焦并查看精度残差'
+          hint: '点击对比精度与剩余值'
         };
         modernRulerGroup.add(tick);
         modernTicks.set(row.index, tick);
@@ -942,7 +1111,7 @@
       // Physical slanted dark-slate brass nameplate mounted directly on front edge of plinth
       const plaque = createDeskPlaque({
         title: `OpenAI 7/8 · ${run.label}`,
-        subtitle: `N=${run.parameters.n} · 30/60 → 80 dps`,
+        subtitle: `N=${run.parameters.n} · 30/60 位求根`,
         width: 0.92,
         height: 0.2,
         userData: plinth.userData
@@ -975,9 +1144,9 @@
       const meta = {
         itemId: primary?.id || '__media__',
         groupKind: 'media',
-        category: primary?.category || 'deliverable',
+        category: 'ours',
         label: primary ? `东墙放映幕 · ${primary.title}` : '东墙放映幕（待挂载视频资源）',
-        hint: count > 1 ? `点击立即自动循环放映（共 ${count} 部影片/视频可切换）` : '点击立即自动循环放映研究讲解短片'
+        hint: count > 1 ? '点击播放 65 秒短片（可切原生讲解）' : '点击自动播放研究短片'
       };
 
       const frameMat = new THREE.MeshStandardMaterial({ color: 0x523c26, roughness: 0.72 });
@@ -1055,9 +1224,10 @@
       const shelfMeta = {
         itemId: firstRef?.id || '__shelf__',
         groupKind: 'shelf',
-        category: 'reference',
-        label: `东墙指引、书目与文献知识架（共 ${items.length} 份参考资料）`,
-        hint: '点击浏览学习指引、书籍、论文、知识库与来源快照'
+        isShelfFrame: true,
+        category: 'ours',
+        label: `东墙书架与续做（${items.length} 份资料）`,
+        hint: '点击看 Fork 续做命令与精选书课'
       };
 
       const oakMat = new THREE.MeshStandardMaterial({ color: 0x7b5a38, roughness: 0.74 });
@@ -1309,12 +1479,12 @@
       }
       if (obj.name.startsWith('Exhibit_Zero_')) {
         const idx = Number(obj.name.split('_').at(-1));
-        return { key: 'legacy-zero:' + idx, category: 'deliverable', label: `原研究 100 零点尺 · #${idx}`, hint: '点击打开原研究数值交付物' };
+        return { key: 'legacy-zero:' + idx, category: 'author', label: `旧包 100 零点尺 · #${idx}`, hint: '点击查看原作者零点数据' };
       }
       const n = obj.name || '';
-      if (n.includes('Surface')) return { key: 'legacy-surface', category: 'deliverable', label: 'ζ(s) 复平面曲面模型与全项目图集', hint: '点击查看模型与 21+4 幅图集' };
-      if (n.includes('Terminal') || n.includes('Sources') || n.includes('Monitor')) return { key: 'legacy-docs', category: 'deliverable', label: '研究报告与五条 Lean 声明阅读器', hint: '点击阅读报告与证明' };
-      if (n.includes('Ruler') || n.includes('Zero')) return { key: 'legacy-ruler', category: 'deliverable', label: '原研究 100 零点标尺', hint: '点击打开原研究数值交付物' };
+      if (n.includes('Surface')) return { key: 'legacy-surface', category: 'author', label: 'ζ(s) 复平面曲面', hint: '点击旋转模型与看 21 幅图' };
+      if (n.includes('Terminal') || n.includes('Sources') || n.includes('Monitor')) return { key: 'legacy-docs', category: 'author', label: '5 条 Lean 声明与研究报告', hint: '点击查看阅读器（外部声明，未复核）' };
+      if (n.includes('Ruler') || n.includes('Zero')) return { key: 'legacy-ruler', category: 'author', label: '旧包 100 零点标尺', hint: '点击查看原作者零点数据' };
       return null;
     }
 
@@ -1326,10 +1496,10 @@
       const hit = raycaster.intersectObjects(interactiveTargets(), false)[0];
       const info = describeHit(hit?.object);
       const key = info?.key || '';
-      if (key === lastHoverKey) return;
-      lastHoverKey = key;
       renderer.domElement.style.cursor = info ? 'pointer' : 'grab';
-      onHover(info);
+      if (key === lastHoverKey && !info) return;
+      lastHoverKey = key;
+      onHover(info ? { ...info, clientX, clientY } : null);
     }
 
     function pick(x, y) {
@@ -1356,7 +1526,7 @@
         else if (obj.userData.itemId === mapped.modernExperiment?.id) focusItem(mapped.modernExperiment);
         else if (obj.userData.itemId === mapped.legacyExperiment?.id) focusItem(mapped.legacyExperiment);
         else if (obj.userData.itemId === mapped.galleryDeliverable?.id) focusItem(mapped.galleryDeliverable);
-        onOpenItem(obj.userData.itemId);
+        onOpenItem(obj.userData.itemId, obj.userData);
         return;
       }
       if (obj.name.startsWith('Exhibit_Zero_')) {
@@ -1458,6 +1628,26 @@
         }
       }
       diagnostics.renderCount++;
+      if (onFrame && (overviewActive || tween || Math.abs(targetViewOffsetX - viewOffsetX) > 0.35)) {
+        onFrame({ overview: overviewActive, tweening: Boolean(tween) });
+      }
+    }
+
+    function projectWorldPoints(points) {
+      if (disposed || !camera || !renderer) return [];
+      const rect = element.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return [];
+      camera.updateMatrixWorld();
+      return (points || []).map(pt => {
+        const v = new THREE.Vector3(pt.pos[0], pt.pos[1], pt.pos[2]).project(camera);
+        const inside = v.z >= -1 && v.z <= 1 && v.x >= -1.04 && v.x <= 1.04 && v.y >= -1.04 && v.y <= 1.04;
+        return {
+          id: pt.id,
+          x: (v.x * 0.5 + 0.5) * rect.width,
+          y: (-v.y * 0.5 + 0.5) * rect.height,
+          visible: inside
+        };
+      });
     }
 
     function setVisible(val) {
@@ -1688,6 +1878,8 @@
         focusVista,
         focusEastWall,
         focusSurfaceAndBoard,
+        projectWorldPoints,
+        isOverview: () => overviewActive,
         selectZero,
         rotateSurface,
         pulseBoardFrame,

@@ -1,6 +1,6 @@
 # 研究展示页：统一项目入口
 
-当前实现按三层解耦组织：`catalog.json` 与 `adapters/catalog-resources.mjs` 编译与展示形态无关的语义目录（交付物与分级参考资源），`adapters/legacy.mjs` 与 `adapters/zero-precision.mjs` 核对输入文件哈希，`unified/host-bridge.js` 提供离线/宿主双模式资源桥，`unified/page.html`、`unified/app.js` 与 `unified/scene.js` 提供展示内核、默认 3D 研究教室（含默认「入门导览」6 块黑板与东墙自动循环放映幕）及同源 2D 阅读视图。`content.json` 继续提供 OpenAI/math 专题章节。旧 `classroom/` 和 `scripts/build-presentation.mjs` 保留用于历史单实验构建。
+当前实现按三层解耦组织：`catalog.json` 与 `adapters/catalog-resources.mjs` 编译与展示形态无关的语义目录（交付物与分级参考资源），`adapters/legacy.mjs` 与 `adapters/zero-precision.mjs` 核对输入文件哈希，`unified/host-bridge.js` 提供离线/宿主双模式资源桥，`unified/story.js` 与 `unified/story.css` 提供可复用的临界带图/精度阶梯/Fork 命令组件及 4 幕 2D `story` 视图，`unified/page.html`、`unified/app.js` 与 `unified/scene.js` 提供展示内核与默认 3D 教室空间索引（北墙默认 6 块「全景讲义」动态粉笔板并可切「旧包原版 | OpenAI 专题」、底部 5 站空间栏、全景空间引脚、两层伴随卡与东墙放映幕/书架）。`content.json` 继续提供 OpenAI/math 专题章节。旧 `classroom/` 和 `scripts/build-presentation.mjs` 保留用于历史单实验构建。
 
 当前统一页整合原研究与 OpenAI/math 两个专题，N20/N40 是后者的两次实际实验。构建器读取并核对已有结果，不补写实验输出、不重算旧研究、不生成 `.science`。设计和内容覆盖范围见 [统一展示设计](../architecture/unified-presentation.md)。已完成原生构建、打包及再导入验收，最终包身份和实际检查见 `STATUS.md` 与独立报告。
 
@@ -69,9 +69,9 @@ node presentation/implementation/scripts/build-unified-presentation.mjs \
 
 ## 查看与验收
 
-统一页提供项目总览、教室与阅读、图表与数据、来源与证据、实验历史与续做。专题与实验选择保持分开：原研究恢复自己的历史展品和来源，OpenAI 专题默认 N40，也可查看 N20。切换时图、表、刻度、参数和证据应同步。
+统一页默认打开阳光 3D 教室，并以 5 站空间栏串联「黑板讲义」「实验台」「曲面与证明」「放映幕」「书架与续做」。全景顶部可切换「全景讲义 | 旧包原版 | OpenAI 专题」三套北墙黑板；右侧伴随卡统一为两层结构（首层面向读者并联动左侧 3D 展品，二层折叠原始数据表、图表、哈希与源码）；「资料库」按 4 组收纳全部 39 项内容。
 
-阅读模式和 `?view=2d` 不需要 WebGL。原六章、21图、证明阅读器和已有交互，以及 N20/N40 的40/80行数据均纳入内容和浏览验收。支持附件的路径/哈希可查看，不承诺 BLEND、NPZ、PDF等都能在页面中原地编辑或预览；原件仍须随 Session 保存。外部链接标明需要网络。
+「纯文字版」、`?view=2d`、`?act=1..4` 或无 WebGL 环境会自动进入同源 4 幕 `story` 视图，不需要 WebGL。原六章、21 图、证明阅读器和已有交互，以及 N20/N40 的 40/80 行数据均纳入内容和浏览验收。支持附件的路径/哈希可查看，不承诺 BLEND、NPZ、PDF 等都能在页面中原地编辑或预览；原件仍须随 Session 保存。外部链接标明需要网络。
 
 `content-coverage.json` 是逐项内容映射，不是自动化验收通过报告；其条目数也不是独立测试数。构建记录默认将浏览器、原生导入和科学审核保持 false。页面的 `window.presentationDiagnostics` 用于观察实际状态，实际内容、交互及再导入仍须另留证据。不要修改构建记录或旧报告来补写通过。
 

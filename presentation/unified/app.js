@@ -195,22 +195,23 @@
   const chapterSub = c => CHAPTER_SUBTITLES[String(c?.id || '').split(':').at(-1)] || '';
   const shortDeckName = s => {
     if (s.kind === 'section-deck') return s.title;
-    if (s.kind === 'legacy') return 'RH 2026（继承基线）';
-    if (s.kind === 'zero-precision') return 'OpenAI · 7/8（新增）';
+    if (s.kind === 'legacy') return 'RH 2026（原作者）';
+    if (s.kind === 'zero-precision') return 'OpenAI · 7/8';
     return s.title;
   };
   const PRIMARY_SECTIONS = ['workspace', 'topic', 'continue'];
   const VALID_SECTIONS = new Set(PRIMARY_SECTIONS);
   const VALID_DIR_FILTERS = new Set(['all', 'workspace', 'topic', 'continue', 'provenance']);
   const SECTION_LABELS = {
-    workspace: '本包实作',
-    topic: '主题背景',
-    continue: '动手续做',
-    provenance: '核查与归档'
+    workspace: '本包',
+    topic: '背景',
+    continue: '续做',
+    provenance: '档案'
   };
   const BOARD_ALIASES = {
     intro: 'topic-overview',
-    workspace: 'workspace-overview',
+    story: 'classroom-story',
+    workspace: 'classroom-story',
     topic: 'topic-overview',
     continue: 'continue-overview'
   };
@@ -463,6 +464,87 @@
     return map;
   }
   const sectionDecks = buildSectionDecks();
+  const storyApi = window.RiemannStory || null;
+  function buildClassroomStoryDeck() {
+    const precisionStudy = data.studies.find(s => s.kind === 'zero-precision') || null;
+    const latestRun = precisionStudy ? ((precisionStudy.runs || []).slice().sort((a, b) => (a.parameters?.n ?? 0) - (b.parameters?.n ?? 0)).at(-1) || null) : null;
+    const sm = latestRun && storyApi?.summarizeRun ? storyApi.summarizeRun(latestRun) : null;
+    const maxLo = sm && storyApi?.formatSci ? storyApi.formatSci(sm.maxByPrecision[sm.low]).order : '10⁻²⁹';
+    const maxHi = sm && storyApi?.formatSci ? storyApi.formatSci(sm.maxByPrecision[sm.high]).order : '10⁻⁵⁹';
+    const nVal = sm?.n ?? latestRun?.parameters?.n ?? 40;
+    const nextN = nVal + 20;
+    return {
+      id: 'classroom-story',
+      kind: 'section-deck',
+      section: 'workspace',
+      title: '全景讲义',
+      run: latestRun,
+      chapters: [
+        {
+          id: 'story:strip',
+          diagram: 'story-strip-half',
+          eyebrow: '问题 · 01',
+          category: 'ext',
+          title: '临界带与 1/2 线',
+          body: '黎曼猜想断言：ζ 函数的非平凡零点，全部落在实部等于 1/2 的直线上。',
+          footer: '标准表述 · Clay 数学研究所（2000）',
+          hoverHint: '点击打开活的临界带图'
+        },
+        {
+          id: 'story:seven-eighths',
+          diagram: 'story-strip-78',
+          eyebrow: '问题 · 02',
+          category: 'ext',
+          title: '7/8 边界差在哪',
+          body: 'OpenAI 稿件声称实部大于 7/8 区域无零；1/2 到 7/8 之间管不到，不是 87.5%。',
+          footer: '外部声明 · OpenAI/math Family 003',
+          hoverHint: '点击对比 1/2 与 7/8 范围'
+        },
+        {
+          id: 'story:legacy',
+          diagram: 'story-legacy',
+          eyebrow: '前人 · 03',
+          category: 'author',
+          title: '前人旧包留了什么',
+          body: '原作者留下 6 章讲义、21 幅图与 5 条 Lean 声明阅读记录；本项目未复核。',
+          footer: '原作者快照（2026-11-23）· 外部声明未复核',
+          hoverHint: '点击查看或翻到旧包原版黑板'
+        },
+        {
+          id: 'story:precision',
+          diagram: 'story-precision',
+          eyebrow: '本次 · 04',
+          category: 'ours',
+          title: '本次实算：精度翻倍',
+          body: `在旧包副本里算到 ${nVal} 个零点；30→60 位求根，最大剩余值约 ${maxLo}→${maxHi}。`,
+          footer: '本包计算 · 点击飞向前排实验台',
+          hoverHint: '点击飞往左桌 OpenAI N40 实验仪'
+        },
+        {
+          id: 'story:limits',
+          diagram: 'story-limits',
+          eyebrow: '边界 · 05',
+          category: 'ours',
+          title: '观察不等于证明',
+          body: 'zetazero 本来就在 1/2 线上构造零点；有限计算证明不了 RH 或 7/8 定理。',
+          footer: '本包局限 · 这说明计算更准，不证明定理',
+          hoverHint: '点击查看局限与依据'
+        },
+        {
+          id: 'story:continue',
+          diagram: 'story-continue',
+          eyebrow: '续做 · 06',
+          category: 'ours',
+          title: '轮到你：Fork 续做',
+          body: `用 Open-Science 1.4.5 导入并 Fork，把零点个数改成 ${nextN} 跑出你的结果。`,
+          footer: '滑块只浏览已有结果 · 真实运行才算新研究',
+          hoverHint: '点击转向东墙书架与复制命令'
+        }
+      ]
+    };
+  }
+  const classroomStoryDeck = buildClassroomStoryDeck();
+  sectionDecks.set('classroom-story', classroomStoryDeck);
   const resolveBoardId = id => BOARD_ALIASES[id] || id;
   const findBoardDeck = id => {
     const resolved = resolveBoardId(id);
@@ -480,7 +562,7 @@
     for (const s of orderedStudies) list.push(s);
     return list;
   };
-  const getDefaultBoardDeckId = () => sectionDecks.has('workspace-overview') ? 'workspace-overview' : data.studies[0].id;
+  const getDefaultBoardDeckId = () => sectionDecks.has('classroom-story') ? 'classroom-story' : data.studies[0].id;
   const sectionForBoardDeck = deck => (deck?.kind === 'section-deck' ? deck.section : 'workspace');
 
   // Application State
@@ -502,6 +584,13 @@
   };
 
   let activePresentation = null;
+  let storyDriver = null;
+  let storyAct = 1;
+  let activeStation = 'overview';
+  let activeCompanionMode = null; // null | 'story-board' | 'shelf-hub' | 'item'
+  let activeStoryChapterId = null;
+  let userNavigatedAway = false;
+  let roomLoadingDone = false;
   let activeSection = 'workspace';
   let workspaceDeckId = getDefaultBoardDeckId();
   let classroomDriver = null, classroomPromise = null;
@@ -728,20 +817,31 @@
     foc.classList.toggle('is-open', focusOpen);
     foc.setAttribute('aria-hidden', String(!focusOpen));
 
-    const showBackdrop = focusOpen && theaterMode;
+    const showBackdrop = (focusOpen && theaterMode) || (catalogOpen && activePresentation === 'story');
     bg.classList.toggle('is-visible', showBackdrop);
 
+    const isMobileSheet = window.innerWidth <= 680;
     const hasCompanion = (catalogOpen || (focusOpen && !theaterMode)) && activePresentation === 'classroom';
-    document.body.classList.toggle('has-companion', hasCompanion);
+    document.body.classList.toggle('has-companion', hasCompanion && !isMobileSheet);
+    document.body.classList.toggle('has-sheet', hasCompanion && isMobileSheet);
+    document.body.classList.toggle('has-theater', Boolean(focusOpen && theaterMode));
 
-    // Smoothly offset the 3D classroom projection so focused exhibits stay dead-center in the unobstructed left viewport!
+    // Measure actual companion drawer width so the focused 3D exhibit centers cleanly in the left viewport.
     if (activePresentation === 'classroom') {
-      classroomDriver?.setPanelOffset(hasCompanion ? 472 : 0);
+      if (hasCompanion && !isMobileSheet) {
+        const panelEl = catalogOpen ? cat : foc;
+        const measured = Math.round(panelEl.getBoundingClientRect().width || 432);
+        classroomDriver?.setPanelOffset(measured + 18);
+      } else {
+        classroomDriver?.setPanelOffset(0);
+      }
     }
 
+    $('toggleDrawerMode').hidden = activePresentation !== 'classroom' || activeCompanionMode === 'story-board' || activeCompanionMode === 'shelf-hub';
     $('toggleDrawerMode').textContent = theaterMode ? '⤡ 侧栏' : '⤢ 放大';
     $('toggleDrawerMode').title = theaterMode ? '收为右侧伴随面板（保留左侧 3D 教室联动）' : '展开为居中影院/精读舞台';
     diagnostics.drawerMode = focusOpen ? (theaterMode ? 'theater' : 'companion') : (catalogOpen ? 'directory' : null);
+    syncSpatialPinsVisibility();
   }
 
   function openCatalogDrawer(opts = {}) {
@@ -766,6 +866,8 @@
     focusOpen = false;
     theaterMode = false;
     activeItemId = null;
+    activeCompanionMode = null;
+    activeStoryChapterId = null;
     activeIntroWidget = null;
     activeIntroN40Summary = false;
     diagnostics.activeItemId = null;
@@ -784,6 +886,8 @@
     focusOpen = false;
     theaterMode = false;
     activeItemId = null;
+    activeCompanionMode = null;
+    activeStoryChapterId = null;
     activeIntroWidget = null;
     activeIntroN40Summary = false;
     diagnostics.activeItemId = null;
@@ -794,7 +898,7 @@
       activeMediaFrame.remove();
     }
     syncSurfaceLayout();
-    // Unload heavy iframes cleanly after fade-out
+    syncSectionChrome();
     setTimeout(() => { if (!focusOpen) $('drawerBody').replaceChildren(); }, 220);
     if (easeCameraHome && wasFocus && activePresentation === 'classroom') {
       classroomDriver?.home();
@@ -803,42 +907,29 @@
     emitEvent('statechange', getPublicState());
   }
 
-  // ── 3-Pillar Hierarchy & Contextual Workspace Board Sub-Bar ──
+  // ── Minimal 3D-Core Spatial Chrome ──
   function syncSectionChrome() {
     diagnostics.activeSection = activeSection;
     document.querySelectorAll('[data-section]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.section === activeSection)));
     document.querySelectorAll('[data-ed-section]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.edSection === activeSection)));
-    const curDeck = findBoardDeck(boardStudyId);
-    const inStudySubdeck = Boolean(curDeck && curDeck.kind !== 'section-deck');
-    const subdock = $('workspaceSubdock');
-    if (subdock) {
-      const subDecks = getWorkspaceSubDecks();
-      // Keep the foyer single-row; show the study sub-bar only after drilling into a detailed study deck.
-      subdock.hidden = tourActive || activeSection !== 'workspace' || !inStudySubdeck || subDecks.length <= 1;
-    }
+    document.querySelectorAll('[data-deck-switch]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.deckSwitch === boardStudyId)));
+    document.querySelectorAll('[data-station]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.station === activeStation)));
     const backBtn = $('backToOverviewBtn');
     if (backBtn) {
-      backBtn.hidden = tourActive || (!inStudySubdeck && activeVista === 'overview');
+      const atCleanOverview = boardStudyId === 'classroom-story' && activeVista === 'overview' && !userNavigatedAway && !focusOpen && !catalogOpen;
+      backBtn.hidden = atCleanOverview;
     }
+    syncSpatialPinsVisibility();
   }
   function renderBoardControls() {
-    const subdock = $('workspaceSubdock');
-    if (subdock) {
-      subdock.querySelectorAll('button').forEach(b => b.remove());
-      for (const s of getWorkspaceSubDecks()) {
-        const b = button(shortDeckName(s), subdock, () => switchBoardDeck(s.id, 0));
-        b.dataset.boardDeck = s.id;
-        b.setAttribute('aria-pressed', String(s.id === boardStudyId));
-      }
-    }
     syncSectionChrome();
     const s = findBoardDeck(boardStudyId);
     const pages = Math.max(1, Math.ceil((s?.chapters?.length || 0) / 6));
     boardPage = Math.min(boardPage, pages - 1);
-    $('boardPageGroup').hidden = pages <= 1;
-    $('prevBoardPage').disabled = boardPage === 0;
-    $('nextBoardPage').disabled = boardPage === pages - 1;
-    $('boardPageText').textContent = `${boardPage + 1}/${pages}`;
+    if ($('boardPageGroup')) $('boardPageGroup').hidden = pages <= 1;
+    if ($('prevBoardPage')) $('prevBoardPage').disabled = boardPage === 0;
+    if ($('nextBoardPage')) $('nextBoardPage').disabled = boardPage === pages - 1;
+    if ($('boardPageText')) $('boardPageText').textContent = `${boardPage + 1}/${pages}`;
   }
   function switchBoardDeck(studyId, page = 0, opts = {}) {
     const resolvedId = resolveBoardId(studyId);
@@ -852,7 +943,8 @@
     renderBoardControls();
     const slice = s.chapters.slice(boardPage * 6, boardPage * 6 + 6);
     const isSynthetic = s.kind === 'section-deck';
-    classroomDriver?.setBoardDeck(s, isSynthetic ? null : currentRun(s.id), slice);
+    const deckRun = s.id === 'classroom-story' ? s.run : (isSynthetic ? null : currentRun(s.id));
+    classroomDriver?.setBoardDeck(s, deckRun, slice);
     if (!isSynthetic && focusOpen && itemById.get(activeItemId)?.kind === 'study-narrative') {
       const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === s.id);
       if (nar) openItem(nar.id, { tab: 'content', chapterId: slice[0]?.id, focusScene: false });
@@ -1130,84 +1222,196 @@
   }));
   $('backToOverviewBtn')?.addEventListener('click', () => {
     setVistaPopoverOpen(false);
-    if (activeSection === 'workspace' && sectionDecks.has('workspace-overview')) workspaceDeckId = 'workspace-overview';
-    setSection(activeSection, { closeDrawer: true, easeHome: true });
+    goToStation('overview');
   });
-  $('cameraReset')?.addEventListener('click', () => { exitTour({ silent: true }); closeDrawers(false); classroomDriver?.home(); });
+  $('cameraReset')?.addEventListener('click', () => { exitTour({ silent: true }); goToStation('overview'); });
 
-  // ── Layered Resource Directory Companion Panel ──
+  // ── 3D-Core Spatial Index: 5 Stations, Deck Switch, Overview Pins & Cursor Tooltip ──
+  const STATION_ORDER = ['overview', 'labs', 'surface-proof', 'media', 'shelf'];
+  const STATION_LABELS = {
+    overview: '黑板讲义',
+    labs: '实验台',
+    'surface-proof': '曲面与证明',
+    media: '放映幕',
+    shelf: '书架与续做'
+  };
+  const SPATIAL_PINS = [
+    { id: 'pin-openai', kind: 'ours', label: 'OpenAI N40 实验仪', pos: [-3.28, 1.42, 4.55], action: () => goToStation('labs') },
+    { id: 'pin-legacy-ruler', kind: 'author', label: '旧包 100 零点尺', pos: [-3.42, 1.66, 1.48], action: () => {
+      activeStation = 'labs'; userNavigatedAway = true; syncSectionChrome();
+      const it = itemById.get('deliverable:experiment:legacy-rh');
+      if (it) { classroomDriver?.focusItem(it); openItem(it.id, { mode: 'companion', focusScene: false }); }
+    } },
+    { id: 'pin-surface', kind: 'author', label: 'ζ(s) 3D 曲面', pos: [0.05, 2.02, 1.47], action: () => goToStation('surface-proof') },
+    { id: 'pin-proof', kind: 'author', label: '证明终端 · 5 条 Lean', pos: [3.65, 1.92, 1.47], action: () => {
+      activeStation = 'surface-proof'; userNavigatedAway = true; syncSectionChrome();
+      const it = itemById.get('deliverable:proof:legacy-rh');
+      if (it) { classroomDriver?.focusItem(it); openItem(it.id, { mode: 'companion', focusScene: false }); }
+    } }
+  ];
+  let spatialPinNodes = new Map();
+  function initSpatialPins() {
+    const wrap = $('spatialPins');
+    if (!wrap || spatialPinNodes.size) return;
+    for (const pin of SPATIAL_PINS) {
+      const b = button(pin.label, wrap, pin.action, 'spatial-pin');
+      b.id = pin.id;
+      b.dataset.kind = pin.kind;
+      spatialPinNodes.set(pin.id, b);
+    }
+    updateSpatialPins();
+  }
+  function syncSpatialPinsVisibility() {
+    const wrap = $('spatialPins');
+    const cue = $('eastWallCue');
+    const show = activePresentation === 'classroom'
+      && !focusOpen
+      && !catalogOpen
+      && boardStudyId === 'classroom-story'
+      && activeVista === 'overview'
+      && !userNavigatedAway
+      && (classroomDriver ? classroomDriver.isOverview() : true);
+    if (wrap) wrap.classList.toggle('is-hidden', !show);
+    if (cue) cue.hidden = !show;
+  }
+  function updateSpatialPins() {
+    if (!classroomDriver || !spatialPinNodes.size) return;
+    syncSpatialPinsVisibility();
+    const wrap = $('spatialPins');
+    if (!wrap || wrap.classList.contains('is-hidden')) return;
+    const projected = classroomDriver.projectWorldPoints(SPATIAL_PINS);
+    for (const p of projected) {
+      const el = spatialPinNodes.get(p.id);
+      if (!el) continue;
+      if (!p.visible) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; continue; }
+      el.style.opacity = '1';
+      el.style.pointerEvents = 'auto';
+      el.style.left = `${Math.round(p.x)}px`;
+      el.style.top = `${Math.round(p.y)}px`;
+    }
+  }
+  function updateCursorTooltip(info) {
+    const tt = $('cursorTooltip');
+    if (!tt) return;
+    if (!info || focusOpen && theaterMode) { tt.hidden = true; return; }
+    tt.hidden = false;
+    const kind = info.category === 'ours' || info.category === 'workspace' || info.category === 'deliverable'
+      ? 'ours'
+      : info.category === 'author' ? 'author' : 'ext';
+    tt.dataset.kind = kind;
+    $('ttLabel').textContent = info.label || '';
+    $('ttHint').textContent = info.hint ? `· ${info.hint}` : '';
+    const pad = 14;
+    const tw = tt.offsetWidth || 200;
+    const th = tt.offsetHeight || 32;
+    const x = Math.min(window.innerWidth - tw - 12, Math.max(12, (info.clientX || 0) + pad));
+    const y = Math.min(window.innerHeight - th - 12, Math.max(12, (info.clientY || 0) + pad));
+    tt.style.left = `${x}px`;
+    tt.style.top = `${y}px`;
+  }
+  function goToStation(name) {
+    if (!STATION_ORDER.includes(name)) return false;
+    activeStation = name;
+    userNavigatedAway = name !== 'overview';
+    if (name === 'overview') {
+      closeDrawers(false);
+      classroomDriver?.focusVista('overview');
+      syncSectionChrome();
+      return true;
+    }
+    if (name === 'labs') {
+      const target = itemById.get('deliverable:experiment:openai-7-8') || itemById.get('deliverable:experiment:legacy-rh');
+      classroomDriver?.focusVista('labs');
+      if (target) openItem(target.id, { mode: 'companion', focusScene: false });
+    } else if (name === 'surface-proof') {
+      const target = itemById.get('deliverable:gallery:legacy-rh') || itemById.get('deliverable:proof:legacy-rh');
+      classroomDriver?.focusVista('surface-proof');
+      if (target) openItem(target.id, { mode: 'companion', focusScene: false });
+    } else if (name === 'media') {
+      const target = itemById.get('film:classroom-cut') || itemById.get('film:riemann-zeros-residuals');
+      classroomDriver?.focusVista('media');
+      if (target) openItem(target.id, { mode: 'companion', focusScene: false });
+    } else if (name === 'shelf') {
+      classroomDriver?.focusVista('shelf');
+      openShelfHub();
+    }
+    syncSectionChrome();
+    return true;
+  }
+  document.querySelectorAll('[data-station]').forEach(b => b.addEventListener('click', () => goToStation(b.dataset.station)));
+  $('eastWallCue')?.addEventListener('click', () => goToStation('media'));
+  document.querySelectorAll('[data-deck-switch]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.deckSwitch;
+    closeDrawers(false);
+    userNavigatedAway = false;
+    activeStation = 'overview';
+    switchBoardDeck(id, 0);
+    classroomDriver?.focusVista('overview');
+    syncSectionChrome();
+  }));
+
+  // ── Library: one searchable list in four plain groups ──
+  function provenanceOf(item) {
+    if (!item) return null;
+    if (item.kind === 'source-snapshot') return { kind: 'ext', label: '外部声明 · 原包存档' };
+    if (item.category === 'deliverable') {
+      if (item.scope === 'legacy-rh') return { kind: 'author', label: '原作者' };
+      if (item.kind === 'native-film') return { kind: 'ours', label: '本项目影片 · Open-Science 生成' };
+      if (item.kind === 'html-video') return { kind: 'ours', label: '本项目影片' };
+      if (item.kind === 'experiment') return { kind: 'ours', label: '本包计算' };
+      return { kind: 'ours', label: '本项目研究' };
+    }
+    if (item.kind === 'guide' || item.kind === 'knowledge') return { kind: 'ours', label: '本项目导读' };
+    return { kind: 'ext', label: '外部资料' };
+  }
+  function libraryGroupOf(item) {
+    if (item.category === 'deliverable') return ['html-video', 'native-film'].includes(item.kind) ? 'film' : 'research';
+    if (item.kind === 'source-snapshot' || String(item.id).startsWith('reference:source:') || ['kb:sources', 'kb:claims', 'kb:source-guide'].includes(item.id)) return 'archive';
+    return 'reading';
+  }
+  const LIBRARY_GROUPS = [
+    { key: 'research', title: '研究' },
+    { key: 'film', title: '影片' },
+    { key: 'reading', title: '读物与续做' },
+    { key: 'archive', title: '原始档案与来源' }
+  ];
   function renderCatalogDirectory() {
     const body = $('dirBody');
     body.replaceChildren();
     const q = dirQuery.trim().toLowerCase();
-    const match = item => {
-      const sec = itemSection(item);
-      if (dirFilter !== 'all' && sec !== dirFilter) return false;
-      if (dirLevel !== 'all' && item.meta?.level !== dirLevel) return false;
-      if (!q) return true;
-      return `${item.title} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[item.kind] || ''} ${LEVEL_LABELS[item.meta?.level] || ''} ${SECTION_LABELS[sec] || ''} ${(item.meta?.tags || []).join(' ')} ${(item.meta?.authors || []).join(' ')}`.toLowerCase().includes(q);
-    };
-
-    const appendDirItems = (items, parent) => {
-      const list = add('div', null, parent, 'dir-list');
-      for (const item of items) {
+    const match = item => !q || `${item.title} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[item.kind] || ''} ${(item.meta?.tags || []).join(' ')} ${(item.meta?.authors || []).join(' ')}`.toLowerCase().includes(q);
+    const visible = allItems.filter(match);
+    $('dirSummary').textContent = q ? `找到 ${visible.length} 项` : `这个包里的全部内容，共 ${allItems.length} 项`;
+    if (!visible.length) { add('p', '没有匹配的条目。', body, 'muted'); return; }
+    for (const group of LIBRARY_GROUPS) {
+      const groupItems = visible.filter(item => libraryGroupOf(item) === group.key);
+      if (!groupItems.length) continue;
+      const wrap = add('div', null, body, 'dir-group');
+      const head = add('div', null, wrap, 'dir-group-title');
+      add('span', group.title, head);
+      add('span', `${groupItems.length} 项`, head);
+      const list = add('div', null, wrap, 'dir-list');
+      for (const item of groupItems) {
         const b = button('', list, () => {
           if (activePresentation === 'classroom') {
+            userNavigatedAway = true;
             if (item.kind === 'study-narrative') switchBoardDeck(item.content.studyId, 0);
             classroomDriver?.focusItem(item);
+            openItem(item.id, { mode: ['proof-reader'].includes(item.kind) ? 'theater' : 'companion', focusScene: false });
+          } else {
+            openItem(item.id, { mode: 'theater', focusScene: false });
           }
-          openItem(item.id, activePresentation === 'editorial' ? { mode: 'theater', focusScene: false } : {});
         }, 'dir-item');
         b.setAttribute('aria-current', String(item.id === activeItemId));
         const top = add('div', null, b, 'dir-item-top');
         add('strong', item.title, top);
         const badgeWrap = add('span', null, top);
         badgeWrap.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:wrap;flex:none';
-        addLevelBadge(item, badgeWrap);
+        const prov = provenanceOf(item);
+        if (prov) { const p = add('span', prov.label, badgeWrap, 'drawer-prov'); p.dataset.kind = prov.kind; }
         if (item.content?.access === 'external-link') add('span', '需联网', badgeWrap, 'badge is-network');
-        add('span', KIND_LABELS[item.kind] || item.kind, badgeWrap, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
         if (item.subtitle || item.summary) add('small', item.subtitle || item.summary, b);
       }
-    };
-
-    const defs = [
-      { key: 'workspace', title: '本包实作 · Open-Science 研究与产物', items: allItems.filter(x => itemSection(x) === 'workspace' && match(x)), sub: groupWorkspaceItems, foldByDefault: false },
-      { key: 'topic', title: '主题背景 · 黎曼猜想与外部文献', items: allItems.filter(x => itemSection(x) === 'topic' && match(x)), sub: groupTopicItems, foldByDefault: false },
-      { key: 'continue', title: '动手续做 · Fork 与脚本模板', items: allItems.filter(x => itemSection(x) === 'continue' && match(x)), sub: null, foldByDefault: false },
-      { key: 'provenance', title: '底层核查与归档（边界 / 快照 / 工具引用）', items: allItems.filter(x => itemSection(x) === 'provenance' && match(x)), sub: groupProvenanceItems, foldByDefault: true }
-    ].filter(g => g.items.length);
-
-    if (!defs.length) {
-      add('p', '没有匹配的资源条目。', body, 'muted');
-      return;
-    }
-
-    const renderGroupBody = (group, container) => {
-      if (group.sub) {
-        const subs = group.sub(group.items);
-        for (const sg of subs) {
-          add('div', sg.title, container, 'dir-subgroup-title');
-          appendDirItems(sg.items, container);
-        }
-      } else {
-        appendDirItems(group.items, container);
-      }
-    };
-
-    for (const group of defs) {
-      if (group.foldByDefault && dirFilter === 'all' && !q && dirLevel === 'all') {
-        const fold = add('details', null, body, 'archive-fold');
-        fold.id = 'dirProvenanceFold';
-        fold.style.marginTop = '12px';
-        add('summary', `${group.title} · ${group.items.length} 项`, fold);
-        renderGroupBody(group, fold);
-        continue;
-      }
-      const wrap = add('div', null, body, 'dir-group');
-      const head = add('div', null, wrap, 'dir-group-title');
-      add('span', group.title, head);
-      add('span', `${group.items.length} 项`, head);
-      renderGroupBody(group, wrap);
     }
   }
   const guideItems = catalog.references.filter(x => x.kind === 'guide');
@@ -1224,11 +1428,14 @@
       openItem(primaryGuide.id, { theater: false, introWidget: null });
     });
   }
-  $('brandPill').addEventListener('click', () => catalogOpen ? closeDrawers(false) : openCatalogDrawer());
+  $('brandPill').addEventListener('click', () => {
+    if (activePresentation === 'classroom') goToStation('overview');
+    else { closeDrawers(false); activatePresentation('classroom'); }
+  });
   $('catalogToggle').addEventListener('click', () => catalogOpen ? closeDrawers(false) : openCatalogDrawer());
   $('closeCatalog').addEventListener('click', () => closeDrawers(false));
-  $('closeFocus').addEventListener('click', () => { if (!exitTour({ closeDrawer: true, easeHome: true })) closeDrawers(true); });
-  $('drawerBackdrop').addEventListener('click', () => { if (!exitTour({ closeDrawer: true, easeHome: true })) closeDrawers(true); });
+  $('closeFocus').addEventListener('click', () => closeDrawers(false));
+  $('drawerBackdrop').addEventListener('click', () => closeDrawers(false));
   $('dirSearch').addEventListener('input', e => { dirQuery = e.target.value; renderCatalogDirectory(); });
   document.querySelectorAll('[data-dir-filter]').forEach(b => b.addEventListener('click', () => {
     dirFilter = b.dataset.dirFilter;
@@ -1247,22 +1454,318 @@
     if (cur && (drawerTab === 'process' || cur.kind === 'gallery')) renderFocusBody();
   });
 
-  // ── Unified Focus Surface (Companion Panel OR Centered Theater Stage) ──
+  // ── Unified 2-Layer Focus Surface (Right Companion Card OR Centered Theater Stage) ──
+  function setCardHeader({ provKind, provLabel, title, subtitle = '', external = false }) {
+    const badges = $('drawerBadges');
+    badges.replaceChildren();
+    if (provKind && provLabel) {
+      const p = add('span', provLabel, badges, 'drawer-prov');
+      p.dataset.kind = provKind;
+    }
+    if (external) add('span', '需联网', badges, 'badge is-network');
+    $('drawerTitle').textContent = title;
+    $('drawerSubtitle').textContent = subtitle;
+    $('drawerSubtitle').hidden = !subtitle;
+    $('drawerTierBar').hidden = true;
+  }
+  function appendEvidenceFold(parent, { label = '查看证据、数据与原件', open = false, build }) {
+    const fold = add('details', null, parent, 'cc-evidence-fold');
+    if (open) fold.open = true;
+    add('summary', label, fold);
+    const inner = add('div', null, fold, 'cc-ev-inner');
+    let built = false;
+    const ensure = () => { if (!built) { built = true; build(inner); } };
+    if (open) ensure();
+    fold.addEventListener('toggle', () => { if (fold.open) ensure(); });
+    return fold;
+  }
+  function appendResourceMeta(parent, resourceId, run = null, extraRows = []) {
+    const r = resourceId ? resourceMeta(resourceId) : null;
+    const dl = add('dl', null, parent, 'cc-meta-kv');
+    const rows = [
+      ...extraRows,
+      r ? ['文件', (run?.key && (r.storagePaths || []).find(p => p.includes(`/${run.key}/`))) || r.storagePath || r.path] : null,
+      r?.sha256 ? ['SHA-256', r.sha256] : null
+    ].filter(Boolean);
+    for (const [k, v] of rows) {
+      add('dt', k, dl);
+      add('dd', v, dl, (k === '文件' || k === 'SHA-256') ? 'is-mono' : '');
+    }
+    return r;
+  }
+  function appendStepNav(parent, { prevLabel, onPrev, counter, nextLabel, onNext }) {
+    const nav = add('div', null, parent, 'cc-step-nav');
+    const prevBtn = button(prevLabel || '← 上一站', nav, () => onPrev?.());
+    prevBtn.disabled = !onPrev;
+    add('span', counter || '', nav);
+    const nextBtn = button(nextLabel || '下一站 →', nav, () => onNext?.());
+    nextBtn.disabled = !onNext;
+    return nav;
+  }
+  function appendStationNav(parent, stationKey) {
+    const idx = STATION_ORDER.indexOf(stationKey);
+    if (idx < 0) return;
+    const prevKey = idx > 0 ? STATION_ORDER[idx - 1] : null;
+    const nextKey = idx < STATION_ORDER.length - 1 ? STATION_ORDER[idx + 1] : null;
+    appendStepNav(parent, {
+      prevLabel: prevKey ? `← ${STATION_LABELS[prevKey]}` : '已是第一站',
+      onPrev: prevKey ? () => goToStation(prevKey) : null,
+      counter: `${idx + 1} / ${STATION_ORDER.length}`,
+      nextLabel: nextKey ? `${STATION_LABELS[nextKey]} →` : '回到黑板全景',
+      onNext: () => goToStation(nextKey || 'overview')
+    });
+  }
+  function precisionContext() {
+    const study = data.studies.find(s => s.kind === 'zero-precision') || null;
+    const runs = (study?.runs || []).slice().sort((a, b) => (a.parameters?.n ?? 0) - (b.parameters?.n ?? 0));
+    const summaries = storyApi?.summarizeRun ? runs.map(storyApi.summarizeRun) : [];
+    const latestRun = runs[runs.length - 1] || null;
+    const latest = summaries[summaries.length - 1] || null;
+    const pickSuffix = (run, suffix) => (run?.evidenceIds || []).find(rid => {
+      const r = resourceMeta(rid);
+      return r && (r.paths || [r.path]).some(p => String(p).endsWith(suffix));
+    }) || null;
+    const scriptId = pickSuffix(latestRun, 'code/run_zero_precision.py');
+    const reportId = pickSuffix(latestRun, 'run-report.md');
+    const r = scriptId ? resourceMeta(scriptId) : null;
+    const scriptPath = r ? ((latestRun?.key && (r.storagePaths || []).find(p => p.includes(`/${latestRun.key}/`))) || r.storagePath || r.path) : 'run_zero_precision.py';
+    return { study, runs, summaries, latestRun, latest, scriptId, reportId, scriptPath };
+  }
+
+  function openStoryBoard(chapterId) {
+    const chapters = classroomStoryDeck.chapters;
+    const idx = chapters.findIndex(c => c.id === chapterId);
+    if (idx < 0) return false;
+    const ch = chapters[idx];
+    if (ch.id === 'story:precision') {
+      goToStation('labs');
+      return true;
+    }
+    activeCompanionMode = 'story-board';
+    activeStoryChapterId = ch.id;
+    activeItemId = null;
+    theaterMode = false;
+    catalogOpen = false;
+    focusOpen = true;
+    userNavigatedAway = true;
+    diagnostics.activeItemId = null;
+    if (activePresentation === 'classroom') {
+      if (ch.id === 'story:continue') classroomDriver?.focusVista('shelf');
+      else classroomDriver?.focusBoard(ch.id);
+    }
+    const provMap = {
+      'story:strip': ['ext', '标准表述'],
+      'story:seven-eighths': ['ext', '外部声明'],
+      'story:legacy': ['author', '原作者'],
+      'story:limits': ['ours', '本包局限'],
+      'story:continue': ['ours', '续做指引']
+    };
+    const [provKind, provLabel] = provMap[ch.id] || ['ours', '本包'];
+    setCardHeader({ provKind, provLabel, title: ch.title, subtitle: ch.eyebrow });
+    syncSurfaceLayout();
+    const body = $('drawerBody');
+    body.replaceChildren();
+    body.scrollTop = 0;
+    const ctx = precisionContext();
+
+    if (ch.id === 'story:strip') {
+      add('p', '把黎曼 ζ 函数的非平凡零点画在复平面上。黎曼猜想断言：它们全部落在实部等于 1/2 的直线上。', body, 'cc-lead');
+      if (storyApi?.buildCriticalStripWidget) {
+        const w = storyApi.buildCriticalStripWidget({ latest: ctx.latest, compact: true, startFilled: false });
+        body.append(w.element);
+        requestAnimationFrame(() => w.animate());
+      }
+      appendEvidenceFold(body, {
+        build: ev => {
+          appendResourceMeta(ev, itemById.get('kb:sources')?.content?.resourceId, null, [
+            ['依据', '千禧年大奖难题官方问题陈述（E. Bombieri · Clay 数学研究所，2000）'],
+            ['局限', '图中零点由 zetazero 在 1/2 线上算出，不能当作验证证据']
+          ]);
+          const acts = add('div', null, ev, 'cc-actions');
+          if (itemById.has('lit:bombieri-clay-2000')) button('查看 Clay 官方文献', acts, () => openItem('lit:bombieri-clay-2000'));
+        }
+      });
+    } else if (ch.id === 'story:seven-eighths') {
+      add('p', '2026 年 OpenAI/math 稿件声称：在实部大于 7/8 的开半平面内没有零点（7/8 这条线本身不在结论之内）。', body, 'cc-lead');
+      const card = add('div', null, body, 'cc-gap-card');
+      add('div', '临界带 0 < Re(s) < 1 对比', card, 'cc-curated-title');
+      const bar = add('div', null, card, 'cc-gap-bar');
+      add('div', '管不到', bar, 'cc-gap-mid');
+      add('div', '', bar, 'cc-gap-free');
+      add('div', '', bar, 'cc-gap-half');
+      add('div', '', bar, 'cc-gap-78');
+      const ticks = add('div', null, card, 'cc-gap-ticks');
+      add('span', '0', ticks, 'is-0');
+      add('span', '1/2', ticks, 'is-half');
+      add('span', '7/8', ticks, 'is-78');
+      add('span', '1', ticks, 'is-1');
+      add('p', '1/2 到 7/8 之间管不到，那一段要靠黎曼猜想本身回答。不要把它说成“完成了 87.5%”。', body, 'cc-take');
+      appendEvidenceFold(body, {
+        build: ev => {
+          appendResourceMeta(ev, itemById.get('kb:source-guide')?.content?.resourceId, null, [
+            ['依据', '固定提交 OpenAI/math Family 003 稿件 Theorem 1.1 阅读记录'],
+            ['状态', '外部声明，本项目没有复核其证明']
+          ]);
+          const acts = add('div', null, ev, 'cc-actions');
+          if (itemById.has('kb:source-guide')) button('读来源导读全文', acts, () => openItem('kb:source-guide', { mode: 'theater' }));
+        }
+      });
+    } else if (ch.id === 'story:legacy') {
+      add('p', '旧包由原作者在 2026-11-23 完成：6 章英文讲义、21 幅图、100 零点标尺、ζ(s) 曲面与 5 条 Lean（让计算机检查证明的语言）声明阅读记录。', body, 'cc-lead');
+      add('p', '旧包讨论的是 Alpöge 声称证明了完整 RH 的论证，以及 Lean 社区验证声明。这是外部声明：本项目没有复核，也不据此判断 RH 是否已被证明。', body, 'cc-take');
+      const acts = add('div', null, body, 'cc-actions');
+      button('翻到旧包原版 6 块英文黑板', acts, () => {
+        closeDrawers(false);
+        userNavigatedAway = false;
+        activeStation = 'overview';
+        switchBoardDeck('legacy-rh', 0);
+        classroomDriver?.focusVista('overview');
+      }, 'primary');
+      if (itemById.has('deliverable:gallery:legacy-rh')) button('看 21 幅图', acts, () => goToStation('surface-proof'));
+      if (itemById.has('deliverable:proof:legacy-rh')) button('读 5 条 Lean 声明', acts, () => openItem('deliverable:proof:legacy-rh', { mode: 'theater' }));
+      appendEvidenceFold(body, {
+        build: ev => {
+          appendResourceMeta(ev, itemById.get('reference:source:legacy-rh:source:1')?.content?.resourceId, null, [
+            ['来源', '旧原生包历史快照（2026-11-23）'],
+            ['边界', '其中的“本地审计”指原作者当时记录，本项目未重跑']
+          ]);
+        }
+      });
+    } else if (ch.id === 'story:limits') {
+      add('p', '这次计算在 1/2 线上算出了几十个零点，把精度从 30 位提到 60 位，让代回 ζ 的剩余值缩小了约 30 个数量级。', body, 'cc-lead');
+      add('p', '这说明计算更准，不证明定理。', body, 'cc-take');
+      add('p', '因为 zetazero 本来就在 1/2 线上构造零点，而且只算了有限个；7/8 边界来自稿件，不是从样本推出的。', body, 'cc-body');
+      appendEvidenceFold(body, {
+        build: ev => {
+          appendResourceMeta(ev, ctx.reportId, ctx.latestRun, [
+            ['依据', '运行报告“局限”一节'],
+            ['证明检查', '本地未执行 Lean / Comparator']
+          ]);
+          if (ctx.reportId) {
+            const box = add('pre', '正在读取运行报告…', ev, 'st-ev-pre');
+            applyTextResource(ctx.reportId, box, text => { box.textContent = text; }, () => { box.textContent = '无法读取运行报告。'; });
+          }
+        }
+      });
+    } else if (ch.id === 'story:continue') {
+      add('p', '页面上的滑块只是浏览已有结果。只有在 Open-Science 的 Fork 副本里真正运行，才算一次新的研究。', body, 'cc-lead');
+      if (storyApi?.buildForkCommandWidget) {
+        const fw = storyApi.buildForkCommandWidget({
+          latest: ctx.latest,
+          latestRun: ctx.latestRun,
+          scriptPath: ctx.scriptPath,
+          compact: true,
+          onViewScript: () => openEvidenceScript(ctx)
+        });
+        body.append(fw.element);
+      }
+      appendEvidenceFold(body, {
+        build: ev => {
+          appendResourceMeta(ev, ctx.scriptId, ctx.latestRun, [['说明', '脚本是本包实际运行过的代码快照']]);
+          const acts = add('div', null, ev, 'cc-actions');
+          if (itemById.has('guide:interactive-research')) button('读续做指引全文', acts, () => openItem('guide:interactive-research', { mode: 'theater' }));
+          if (itemById.has('kb:questions')) button('还能研究什么', acts, () => openItem('kb:questions', { mode: 'theater' }));
+        }
+      });
+    }
+
+    const prevCh = idx > 0 ? chapters[idx - 1] : null;
+    const nextCh = idx < chapters.length - 1 ? chapters[idx + 1] : null;
+    appendStepNav(body, {
+      prevLabel: prevCh ? `← ${String(idx).padStart(2, '0')} 板` : '已是首板',
+      onPrev: prevCh ? () => openStoryBoard(prevCh.id) : null,
+      counter: `${idx + 1} / ${chapters.length}`,
+      nextLabel: nextCh ? `${String(idx + 2).padStart(2, '0')} 板 →` : '看书架与续做 →',
+      onNext: nextCh ? () => openStoryBoard(nextCh.id) : () => goToStation('shelf')
+    });
+    syncSectionChrome();
+    emitEvent('statechange', getPublicState());
+    return true;
+  }
+
+  function openEvidenceScript(ctx) {
+    if (!ctx?.scriptId) return;
+    activeCompanionMode = 'story-board';
+    activeItemId = null;
+    focusOpen = true;
+    theaterMode = true;
+    setCardHeader({ provKind: 'ours', provLabel: '本包计算', title: 'run_zero_precision.py', subtitle: '实际运行保存的脚本快照' });
+    syncSurfaceLayout();
+    const body = $('drawerBody');
+    body.replaceChildren();
+    const pre = add('pre', '正在读取脚本…', body, 'st-ev-pre');
+    applyTextResource(ctx.scriptId, pre, text => { pre.textContent = text; }, () => { pre.textContent = '无法读取脚本。'; });
+  }
+
+  function openShelfHub() {
+    activeCompanionMode = 'shelf-hub';
+    activeStoryChapterId = null;
+    activeItemId = null;
+    theaterMode = false;
+    catalogOpen = false;
+    focusOpen = true;
+    activeStation = 'shelf';
+    userNavigatedAway = true;
+    diagnostics.activeItemId = null;
+    setCardHeader({ provKind: 'ours', provLabel: '续做与阅读', title: '东墙书架与续做', subtitle: 'Fork 改一个数，或选一本入门读物' });
+    syncSurfaceLayout();
+    const body = $('drawerBody');
+    body.replaceChildren();
+    body.scrollTop = 0;
+    const ctx = precisionContext();
+
+    if (storyApi?.buildForkCommandWidget) {
+      const fw = storyApi.buildForkCommandWidget({
+        latest: ctx.latest,
+        latestRun: ctx.latestRun,
+        scriptPath: ctx.scriptPath,
+        compact: true,
+        onViewScript: () => openEvidenceScript(ctx)
+      });
+      body.append(fw.element);
+    }
+
+    const addGroup = (title, ids) => {
+      const listItems = ids.map(id => itemById.get(id)).filter(Boolean);
+      if (!listItems.length) return;
+      const g = add('div', null, body, 'cc-curated-group');
+      add('div', title, g, 'cc-curated-title');
+      const list = add('div', null, g, 'cc-curated-list');
+      for (const it of listItems) {
+        const b = button('', list, () => openItem(it.id, { mode: 'theater', focusScene: false }), 'cc-curated-item');
+        add('strong', it.title, b);
+        if (it.subtitle) add('small', it.subtitle, b);
+      }
+    };
+    addGroup('入门指引（离线可读）', ['guide:beginner-start', 'guide:interactive-research', 'guide:starter-templates']);
+    addGroup('精选书课与一手论文（外链需联网）', ['course:3b1b-zeta-analytic', 'book:du-sautoy-music-of-the-primes', 'lit:bombieri-clay-2000', 'lit:openai-quasi-rh-2026']);
+
+    const acts = add('div', null, body, 'cc-actions');
+    button(`在资料库查看全部 ${allItems.length} 项 →`, acts, () => openCatalogDrawer());
+    appendStationNav(body, 'shelf');
+    syncSectionChrome();
+    emitEvent('statechange', getPublicState());
+  }
+
   function setDrawerTab(tab) {
     drawerTab = tab === 'process' ? 'process' : 'content';
     diagnostics.drawerTab = drawerTab;
     document.querySelectorAll('[data-drawer-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.drawerTab === drawerTab)));
     renderFocusBody();
+    if (drawerTab === 'process') {
+      const fold = $('drawerBody')?.querySelector('.cc-evidence-fold');
+      if (fold) { fold.open = true; fold.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }
     emitEvent('statechange', getPublicState());
   }
   document.querySelectorAll('[data-drawer-tab]').forEach(b => b.addEventListener('click', () => setDrawerTab(b.dataset.drawerTab)));
 
   function defaultTheaterForItem(item, tab) {
-    if (activePresentation === 'editorial') return true; // In 2D editorial view, centered modal reads best.
+    if (activePresentation === 'editorial' || activePresentation === 'story') return true;
     if (tab === 'process') return false;
-    // Cinema videos & 5-theorem interactive proof reader shine in Centered Theater Stage;
-    // chalkboards, experiments, 3D ζ surface & oak bookshelf open in Live Companion Side Panel!
-    return ['native-film', 'html-video', 'proof-reader'].includes(item.kind);
+    // Cinema videos, 5-theorem reader & shelf items open cleanly; inside 3D classroom,
+    // experiments/surface/proof summary/east-wall screening stay in companion mode beside the 3D scene!
+    return false;
   }
 
   function openItem(itemId, opts = {}) {
@@ -1271,6 +1774,8 @@
     if (!tourTransitioning) exitTour({ silent: true });
     const switchedItem = activeItemId !== item.id;
     activeItemId = item.id;
+    activeCompanionMode = 'item';
+    activeStoryChapterId = null;
     activeIntroWidget = opts.introWidget ?? null;
     activeIntroN40Summary = Boolean(opts.includeN40Summary);
     diagnostics.activeItemId = item.id;
@@ -1298,6 +1803,7 @@
     theaterMode = requestedTheater ?? defaultTheaterForItem(item, drawerTab);
     catalogOpen = false;
     focusOpen = true;
+    userNavigatedAway = true;
 
     if (activePresentation === 'classroom' && opts.focusScene === true) {
       if (item.kind === 'study-narrative') {
@@ -1317,23 +1823,14 @@
       }
     }
 
-    const badges = $('drawerBadges');
-    badges.replaceChildren();
-    add('span', item.category === 'deliverable' ? '研究与实验' : '书课与文献', badges, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
-    add('span', KIND_LABELS[item.kind] || item.kind, badges, 'badge');
-    addLevelBadge(item, badges);
-    if (item.scope !== 'global') {
-      const s = studyById.get(item.scope);
-      if (s) add('span', shortDeckName(s), badges, 'badge is-snapshot');
-    }
-    if (item.content?.access === 'external-link') add('span', '需联网', badges, 'badge is-network');
-
-    $('drawerTitle').textContent = item.title;
-    $('drawerSubtitle').textContent = item.subtitle || item.summary || '';
-    $('drawerTierBar').hidden = item.category !== 'deliverable';
-    $('drawerContextMeta').textContent = item.kind === 'experiment' && item.meta?.studyKind === 'zero-precision'
-      ? `当前展示 ${currentRun(item.content.studyId)?.label ?? 'N40'}`
-      : (item.meta?.duration ? `时长 ${item.meta.duration}` : '');
+    const prov = provenanceOf(item);
+    setCardHeader({
+      provKind: prov?.kind,
+      provLabel: prov?.label,
+      title: item.title,
+      subtitle: item.subtitle || '',
+      external: item.content?.access === 'external-link'
+    });
 
     syncSurfaceLayout();
     setDrawerTab(drawerTab);
@@ -1479,74 +1976,92 @@
   function renderLegacyExperimentContent(item, parent) {
     const study = studyById.get(item.content.studyId);
     if (!study) return;
-    renderSubTabs(parent, [
-      ['zeros', '100 零点尺'],
-      ['primes', '素数计数 π(x)'],
-      ['table', `零点表 (${study.legacyData?.zeros?.length ?? 0}行)`]
-    ], legacySubTab, k => { legacySubTab = k; renderFocusBody(); });
-
-    if (legacySubTab === 'zeros') {
-      const w = add('div', null, parent, 'widget');
-      renderChapterWidget(study, null, { widget: 'zeros' }, w);
-    } else if (legacySubTab === 'primes') {
-      const w = add('div', null, parent, 'widget');
-      renderChapterWidget(study, null, { widget: 'primes' }, w);
-    } else {
-      renderZeroTable(study, null, parent);
-    }
+    add('p', '原作者 2026-11-23 的历史记录：前 100 个临界线零点高度与素数计数。拖动滑块同步移动左侧旧桌上的游标。', parent, 'cc-lead');
+    const w = add('div', null, parent, 'widget');
+    renderChapterWidget(study, null, { widget: 'zeros' }, w);
+    const acts = add('div', null, parent, 'cc-actions');
+    const modern = itemById.get('deliverable:experiment:openai-7-8');
+    if (modern) button('看前排 OpenAI N40 实验仪 →', acts, () => goToStation('labs'));
+    appendEvidenceFold(parent, {
+      label: `查看素数计数、完整 ${study.legacyData?.zeros?.length ?? 0} 行数据表与来源`,
+      build: ev => {
+        const pw = add('div', null, ev, 'widget');
+        renderChapterWidget(study, null, { widget: 'primes' }, pw);
+        renderZeroTable(study, null, ev);
+        renderDeliverableProcess(item, ev);
+      }
+    });
+    appendStationNav(parent, 'labs');
   }
 
   function renderPrecisionExperimentContent(item, parent) {
     const study = studyById.get(item.content.studyId);
-    const run = currentRun(study.id);
-    if (!study || !run) return;
-
-    renderSubTabs(parent, [
-      ['lab', '交互仪台'],
-      ['figures', `实算图表 (${run.figures?.length ?? 0})`],
-      ['table', `数据表 (${run.rows.length}行)`]
-    ], precisionSubTab, k => {
-      precisionSubTab = k;
-      renderFocusBody();
-    });
-
-    if (precisionSubTab === 'lab') {
-      if (activePresentation === 'classroom') {
-        const bar = add('div', null, parent, 'expl-pills');
-        bar.style.margin = '0 0 8px';
-        button('查看 OpenAI 6 块专题黑板 →', bar, () => {
-          switchBoardDeck(study.id, 0);
-          const first = study.chapters?.[0];
-          if (first) classroomDriver?.focusBoard(first.id);
-          const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === study.id);
-          if (nar) openItem(nar.id, { tab: 'content', mode: 'companion', chapterId: first?.id, focusScene: false });
-        });
-      }
-      const w = add('div', null, parent, 'widget');
-      renderChapterWidget(study, run, { widget: 'precision' }, w);
-      const acts = add('div', null, parent, 'actions');
-      button('查看实算 SVG 图表', acts, () => { precisionSubTab = 'figures'; renderFocusBody(); });
-      button('对比 N20 ↔ N40 与源码 →', acts, () => setDrawerTab('process'));
-    } else if (precisionSubTab === 'figures') {
-      for (const f of run.figures || []) {
-        const card = add('article', null, parent, 'figure-card');
-        add('h4', f.title, card);
-        const img = add('img', null, card);
-        img.alt = f.title;
-        applyImageResource(img, f.resourceId);
-        add('p', `${f.data} · ${run.label}`, card, 'muted');
-      }
-      if (!theaterMode) {
-        const acts = add('div', null, parent, 'actions');
-        button('⤢ 放大到居中视图看高清图', acts, () => { theaterMode = true; syncSurfaceLayout(); });
-      }
+    const ctx = precisionContext();
+    if (!study || !ctx.runs.length) return;
+    const curRun = currentRun(study.id) || ctx.latestRun;
+    const initRunIdx = Math.max(0, ctx.runs.findIndex(r => r.id === curRun?.id));
+    const initZero = zeroIndices.get(study.id) || 1;
+    const resultLine = add('p', '', parent, 'cc-take');
+    const updateLine = sm => {
+      if (!sm || !storyApi?.formatSci) return;
+      resultLine.textContent = `精度翻倍后，把零点代回 ζ 的最大剩余值从约 ${storyApi.formatSci(sm.maxByPrecision[sm.low]).order} 降到约 ${storyApi.formatSci(sm.maxByPrecision[sm.high]).order}。这说明计算更准，不证明定理。`;
+    };
+    if (storyApi?.buildPrecisionLadderWidget) {
+      const widget = storyApi.buildPrecisionLadderWidget({
+        summaries: ctx.summaries,
+        initialRunIndex: initRunIdx,
+        initialZeroIndex: initZero,
+        compact: true,
+        onResultLine: updateLine,
+        onRunChange: sm => {
+          const targetRun = ctx.runs.find(r => r.id === sm.id);
+          if (targetRun) {
+            activeRuns.set(study.id, targetRun.id);
+            classroomDriver?.updateModernRun(study, targetRun);
+            emitEvent('statechange', getPublicState());
+          }
+        },
+        onZeroChange: index => {
+          zeroIndices.set(study.id, index);
+          classroomDriver?.selectZero(study.id, index, false);
+        }
+      });
+      parent.append(widget.element);
     } else {
-      renderZeroTable(study, run, parent);
-      if (!theaterMode) {
-        const acts = add('div', null, parent, 'actions');
-        button('⤢ 展开宽表视图', acts, () => { theaterMode = true; syncSurfaceLayout(); });
-      }
+      const w = add('div', null, parent, 'widget');
+      renderChapterWidget(study, curRun, { widget: 'precision' }, w);
     }
+    const acts = add('div', null, parent, 'cc-actions');
+    const legacyExp = itemById.get('deliverable:experiment:legacy-rh');
+    if (legacyExp) button('看后排旧包 100 零点尺 →', acts, () => {
+      classroomDriver?.focusItem(legacyExp);
+      openItem(legacyExp.id, { mode: 'companion', focusScene: false });
+    });
+    if (activePresentation === 'classroom') {
+      button('看 OpenAI 6 块专题黑板', acts, () => {
+        closeDrawers(false);
+        userNavigatedAway = false;
+        activeStation = 'overview';
+        switchBoardDeck(study.id, 0);
+        classroomDriver?.focusVista('overview');
+      });
+    }
+    appendEvidenceFold(parent, {
+      label: `查看实算图表、完整 ${curRun?.rows?.length ?? 80} 行数据表与源码`,
+      build: ev => {
+        const activeR = currentRun(study.id) || curRun;
+        for (const f of activeR?.figures || []) {
+          const card = add('article', null, ev, 'figure-card');
+          add('h4', f.title, card);
+          const img = add('img', null, card);
+          img.alt = f.title;
+          applyImageResource(img, f.resourceId);
+        }
+        if (activeR) renderZeroTable(study, activeR, ev);
+        renderDeliverableProcess(item, ev);
+      }
+    });
+    appendStationNav(parent, 'labs');
   }
 
   function renderZeroTable(study, run, parent) {
@@ -1574,14 +2089,18 @@
     const study = studyById.get(item.content.studyId);
     if (!study) return;
 
-    const topActs = add('div', null, parent, 'actions');
+    const topActs = add('div', null, parent, 'cc-actions');
     topActs.style.marginTop = '0';
-    if (item.content.hasSurfaceModel) {
+    if (item.content.hasSurfaceModel && activePresentation === 'classroom') {
       const rot = button('↻ 旋转左侧 3D ζ 曲面', topActs, () => classroomDriver?.rotateSurface(), 'primary');
       rot.id = 'rotateSurface';
-      rot.disabled = activePresentation !== 'classroom' || theaterMode;
+      rot.disabled = theaterMode;
     }
-    if (!theaterMode) button('⤢ 影院大图', topActs, () => { theaterMode = true; syncSurfaceLayout(); });
+    const proofItem = itemById.get('deliverable:proof:legacy-rh');
+    if (proofItem && !theaterMode) button('读 5 条 Lean 声明 →', topActs, () => {
+      classroomDriver?.focusItem(proofItem);
+      openItem(proofItem.id, { mode: 'companion', focusScene: false });
+    });
 
     const filterRow = add('div', null, parent, 'actions');
     filterRow.style.margin = '6px 0 10px';
@@ -1668,6 +2187,20 @@
     }
 
     if (proofSubTab === 'reader' && hasReader) {
+      if (!theaterMode && activePresentation === 'classroom') {
+        add('p', '右侧终端记录了旧包对 5 条 Lean（让计算机检查证明的语言）声明的阅读与核对。它们属于外部声明，本项目没有复核。', parent, 'cc-lead');
+        const acts = add('div', null, parent, 'cc-actions');
+        button('⤢ 居中打开五条声明交互阅读器', acts, () => { theaterMode = true; syncSurfaceLayout(); renderFocusBody(); }, 'primary');
+        if (docs.length) button(`看原作者报告文档 (${docs.length}篇)`, acts, () => { proofSubTab = 'docs'; renderFocusBody(); });
+        const gal = itemById.get('deliverable:gallery:legacy-rh');
+        if (gal) button('← 回看 ζ(s) 曲面与图集', acts, () => goToStation('surface-proof'));
+        appendEvidenceFold(parent, {
+          label: '查看文件哈希与来源说明',
+          build: ev => renderDeliverableProcess(item, ev)
+        });
+        appendStationNav(parent, 'surface-proof');
+        return;
+      }
       add('p', '原作者历史快照（2026-11-23）· 阅读器中“本地”与“本次审计”指原作者当时记录；本项目本轮未执行 Lean 复核。', parent, 'muted');
       const iframe = add('iframe', null, parent, 'proof-frame');
       iframe.id = 'proofFrame';
@@ -1825,7 +2358,17 @@
   function renderMediaContent(item, parent) {
     const mediaKinds = new Set(['native-film', 'html-video', 'course-video']);
     const mediaList = allItems.filter(x => mediaKinds.has(x.kind));
-    if (mediaList.length > 1) {
+    const coreFilms = ['film:classroom-cut', 'film:riemann-zeros-residuals'].map(id => itemById.get(id)).filter(Boolean);
+    if (coreFilms.length >= 1) {
+      const sw = add('div', null, parent, 'cc-media-switch');
+      sw.setAttribute('role', 'group');
+      sw.setAttribute('aria-label', '切换教室影片');
+      for (const f of coreFilms) {
+        const label = f.id === 'film:classroom-cut' ? '65 秒教室短片' : '89.5 秒原生讲解（英文）';
+        const b = button(label, sw, () => openItem(f.id, { mode: theaterMode ? 'theater' : 'companion', focusScene: false }));
+        b.setAttribute('aria-pressed', String(f.id === item.id));
+      }
+    } else if (mediaList.length > 1) {
       const nav = add('div', null, parent, 'compact-nav');
       const sel = add('select', null, nav);
       sel.setAttribute('aria-label', '切换影片');
@@ -1833,7 +2376,7 @@
         option(`${m.category === 'deliverable' ? '[研究]' : '[参考]'} ${m.title}${m.meta?.duration ? ' · ' + m.meta.duration : ''}`, m.id, sel);
       }
       sel.value = item.id;
-      sel.addEventListener('change', () => openItem(sel.value, { theater: true }));
+      sel.addEventListener('change', () => openItem(sel.value, { theater: theaterMode }));
     }
 
     const renderNativeFilmHostAction = container => {
@@ -1883,9 +2426,12 @@
         add('div', `无法加载内嵌影片：${err.message}`, stage, 'notice');
       });
 
-      const metaFoot = add('p', item.kind !== 'native-film' ? item.attribution : `${host.id === 'standalone-offline' ? '100% 离线沙盒放映' : `宿主 ${host.id} 沙盒放映`} · 原生 Film ID ${item.meta?.nativeFilmId || '—'} · 快照 revision ${item.meta?.snapshotRevision ?? '—'} · 源码与导读见「过程与溯源」`, parent, 'hash');
-      metaFoot.style.marginTop = '4px';
+      const metaFoot = add('p', item.kind !== 'native-film' ? item.attribution : `${host.id === 'standalone-offline' ? '离线沙盒放映' : `宿主 ${host.id} 沙盒放映`} · 属于研究传播短片，不代表证明通过`, parent, 'cc-body');
+      metaFoot.style.marginTop = '8px';
       renderNativeFilmHostAction(parent);
+      if (item.category === 'deliverable' && activePresentation === 'classroom' && !theaterMode) {
+        appendStationNav(parent, 'media');
+      }
     } else if (item.content.access === 'native-film') {
       const poster = add('div', null, parent, 'film-poster');
       add('div', `${item.kind === 'native-film' ? 'NATIVE RESEARCH FILM' : '教室放映幕'} · ${item.meta?.duration || ''}`, poster, 'eyebrow').style.color = '#e5b86d';
@@ -2097,39 +2643,13 @@
   }
 
   function renderReferenceDocumentBody(item, parent, showShelfNav) {
-    const shelfKinds = new Set(['guide', 'book', 'literature', 'knowledge', 'source-snapshot']);
-    if (showShelfNav && shelfKinds.has(item.kind)) {
-      const shelfItems = catalog.references.filter(x => shelfKinds.has(x.kind));
-      const filterBar = add('div', null, parent, 'dir-filters');
-      filterBar.style.margin = '0 0 8px';
-      const tabs = [
-        ['all', `全部 (${shelfItems.length})`],
-        ['guide', '指引'],
-        ['book', '书籍'],
-        ['literature', '论文'],
-        ['knowledge', '知识库'],
-        ['source-snapshot', '来源快照']
-      ].filter(([k]) => k === 'all' || shelfItems.some(x => x.kind === k));
-      for (const [k, label] of tabs) {
-        const b = button(label, filterBar, () => {
-          refShelfFilter = k;
-          const nextList = shelfItems.filter(x => k === 'all' || x.kind === k);
-          if (nextList.length && !nextList.some(x => x.id === item.id)) openItem(nextList[0].id);
-          else renderFocusBody();
-        });
-        b.setAttribute('aria-pressed', String(refShelfFilter === k));
-      }
-      const visibleRefs = shelfItems.filter(x => refShelfFilter === 'all' || x.kind === refShelfFilter);
-      const curIdx = Math.max(0, visibleRefs.findIndex(x => x.id === item.id));
-      const nav = add('div', null, parent, 'compact-nav');
-      const prev = button('←', nav, () => openItem(visibleRefs[curIdx - 1].id));
-      prev.disabled = curIdx <= 0; prev.title = '上一本参考资料';
-      const sel = add('select', null, nav);
-      visibleRefs.forEach((r, i) => option(`${i + 1}/${visibleRefs.length} · [${KIND_LABELS[r.kind] || r.kind}] ${r.title}`, r.id, sel));
-      sel.value = item.id;
-      sel.addEventListener('change', () => openItem(sel.value));
-      const next = button('→', nav, () => openItem(visibleRefs[curIdx + 1].id));
-      next.disabled = curIdx >= visibleRefs.length - 1; next.title = '下一本参考资料';
+    if (showShelfNav && activePresentation === 'classroom') {
+      const bar = add('div', null, parent, 'cc-actions');
+      bar.style.marginTop = '0';
+      button('← 返回东墙书架与续做', bar, () => {
+        classroomDriver?.focusVista('shelf');
+        openShelfHub();
+      });
     }
 
     if (item.meta?.authors?.length || item.meta?.year || item.meta?.venue || item.meta?.isbn || item.meta?.tags?.length) {
@@ -2389,17 +2909,25 @@
 
     switch (item.content?.access) {
       case 'study-chapters': renderStudyNarrativeContent(item, body); break;
-      case 'legacy-experiment': renderLegacyExperimentContent(item, body); break;
-      case 'precision-experiment': renderPrecisionExperimentContent(item, body); break;
+      case 'legacy-experiment': renderLegacyExperimentContent(item, body); return;
+      case 'precision-experiment': renderPrecisionExperimentContent(item, body); return;
       case 'figure-gallery': renderGalleryContent(item, body); break;
-      case 'proof-and-documents': renderProofAndDocsContent(item, body); break;
-      case 'study-documents': renderProofAndDocsContent(item, body); break;
+      case 'proof-and-documents': renderProofAndDocsContent(item, body); return;
+      case 'study-documents': renderProofAndDocsContent(item, body); return;
       case 'native-film':
       case 'embedded-html':
       case 'package-ref':
       case 'external-link': renderMediaContent(item, body); break;
       default:
         add('p', item.summary || item.attribution, body);
+    }
+    if (item.category === 'deliverable' && activePresentation === 'classroom') {
+      appendEvidenceFold(body, {
+        label: '查看证据、文件哈希与来源',
+        open: drawerTab === 'process',
+        build: ev => renderDeliverableProcess(item, ev)
+      });
+      if (item.content?.access === 'figure-gallery' && !theaterMode) appendStationNav(body, 'surface-proof');
     }
   }
 
@@ -2576,12 +3104,21 @@
     list: () => [...registry.keys()]
   };
 
+  function hideRoomLoadingVeil() {
+    if (roomLoadingDone) return;
+    roomLoadingDone = true;
+    const veil = $('roomLoadingVeil');
+    if (veil) veil.classList.add('is-hidden');
+  }
+
   registry.set('classroom', {
     id: 'classroom',
     label: '3D 教室',
     async activate() {
       $('presentation-editorial').hidden = true;
+      $('presentation-story').hidden = true;
       $('presentation-classroom').hidden = false;
+      document.body.classList.remove('mode-story');
       document.body.classList.add('mode-classroom');
       diagnostics.readingMode = false;
       if (!classroomDriver) {
@@ -2594,8 +3131,30 @@
               data,
               hostBridge: host,
               initialBoardDeck: initialDeck,
-              onOpenItem: id => openItem(id, { tab: 'content' }),
+              onOpenItem: (id, hitMeta) => {
+                userNavigatedAway = true;
+                if (hitMeta?.isShelfFrame) {
+                  activeStation = 'shelf';
+                  openShelfHub();
+                  syncSectionChrome();
+                  return;
+                }
+                const it = itemById.get(id);
+                if (hitMeta?.groupKind === 'shelf') {
+                  activeStation = 'shelf';
+                } else if (it?.kind === 'experiment' || it?.kind === 'native-film' || it?.kind === 'html-video') {
+                  activeStation = it.kind === 'experiment' ? 'labs' : 'media';
+                } else if (it?.kind === 'gallery' || it?.kind === 'proof-reader') {
+                  activeStation = 'surface-proof';
+                }
+                openItem(id, { tab: 'content', mode: 'companion', focusScene: false });
+                syncSectionChrome();
+              },
               onOpenChapter: (studyId, chapterId) => {
+                if (studyId === 'classroom-story') {
+                  openStoryBoard(chapterId);
+                  return;
+                }
                 const secDeck = sectionDecks.get(studyId);
                 if (secDeck) {
                   const ch = secDeck.chapters.find(c => c.id === chapterId);
@@ -2603,38 +3162,38 @@
                   return;
                 }
                 const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === studyId);
-                if (nar) openItem(nar.id, { tab: 'content', chapterId });
+                if (nar) openItem(nar.id, { tab: 'content', chapterId, mode: 'companion', focusScene: false });
               },
               onZeroPick: (studyId, idx) => { zeroIndices.set(studyId, idx); },
-              onHover: info => {
-                const pill = $('hoverPill');
-                if (!info) { pill.hidden = true; return; }
-                pill.hidden = false;
-                const tagMap = { reference: '书课与文献', topic: '主题背景', continue: '动手续做', workspace: '本包实作', guide: '本包实作' };
-                $('hoverTag').textContent = tagMap[info.category] || '本包实作';
-                $('hoverTag').className = (info.category === 'reference' || info.category === 'topic' || info.category === 'continue') ? 'tag is-ref' : 'tag';
-                $('hoverText').textContent = `${info.label} · ${info.hint}`;
+              onHover: info => updateCursorTooltip(info),
+              onVistaChange: name => {
+                if (name) activeVista = name;
+                setActiveVistaButton(name || activeVista);
+                syncSpatialPinsVisibility();
               },
-              onVistaChange: name => setActiveVistaButton(name),
-              onUserNavigate: () => { if (!tourTransitioning) exitTour({ closeDrawer: false, easeHome: false }); },
+              onUserNavigate: () => {
+                userNavigatedAway = true;
+                if (!tourTransitioning) exitTour({ closeDrawer: false, easeHome: false });
+                syncSectionChrome();
+              },
+              onFrame: () => updateSpatialPins(),
               onError: msg => {
                 diagnostics.errors.push(String(msg));
-                activatePresentation('editorial', { notice: '3D 教室渲染不可用；已自动切换至图文导读视图。' });
+                hideRoomLoadingVeil();
+                activatePresentation('story', { notice: '无法载入 3D 教室；已自动切换至纯文字版，故事与全部资料均可离线阅读。' });
               }
             });
             diagnostics.scene = classroomDriver.diagnostics;
+            initSpatialPins();
             switchBoardDeck(boardStudyId, boardPage);
-            const wsDeck = sectionDecks.get('workspace-overview');
-            if (!introRevealPlayed && !hasExplicitBootFocus && wsDeck && boardStudyId === wsDeck.id) {
+            const firstIntroId = classroomStoryDeck.chapters[0]?.id;
+            if (!introRevealPlayed && !hasExplicitBootFocus && firstIntroId && boardStudyId === 'classroom-story') {
               introRevealPlayed = true;
-              const firstIntroId = wsDeck.chapters.find(c => c.clickable !== false)?.id || wsDeck.chapters[0]?.id;
-              if (firstIntroId) {
-                setTimeout(() => {
-                  if (activePresentation === 'classroom' && !focusOpen && !catalogOpen && boardStudyId === wsDeck.id) {
-                    classroomDriver?.pulseBoardFrame?.(firstIntroId, 1400);
-                  }
-                }, 120);
-              }
+              setTimeout(() => {
+                if (activePresentation === 'classroom' && !focusOpen && !catalogOpen && boardStudyId === 'classroom-story') {
+                  classroomDriver?.pulseBoardFrame?.(firstIntroId, 1400);
+                }
+              }, 160);
             }
           })();
         }
@@ -2642,14 +3201,69 @@
       }
       classroomDriver?.setVisible(true);
       syncSurfaceLayout();
-      requestAnimationFrame(() => classroomDriver?.resize());
+      hideRoomLoadingVeil();
+      requestAnimationFrame(() => {
+        classroomDriver?.resize();
+        updateSpatialPins();
+      });
     },
     deactivate() {
       exitTour({ silent: true });
+      updateCursorTooltip(null);
       classroomDriver?.setPanelOffset(0);
       classroomDriver?.setVisible(false);
       $('presentation-classroom').hidden = true;
-      document.body.classList.remove('mode-classroom', 'has-companion', 'has-tour');
+      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater');
+    }
+  });
+
+  registry.set('story', {
+    id: 'story',
+    label: '纯文字版',
+    async activate(opts = {}) {
+      $('presentation-classroom').hidden = true;
+      $('presentation-editorial').hidden = true;
+      const rootEl = $('presentation-story');
+      rootEl.hidden = false;
+      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater');
+      document.body.classList.add('mode-story');
+      diagnostics.readingMode = true;
+      hideRoomLoadingVeil();
+      if (!storyDriver) {
+        if (typeof window.createStoryPresentation !== 'function') throw new Error('纯文字版组件未提供');
+        storyDriver = window.createStoryPresentation({
+          root: rootEl,
+          data,
+          services: {
+            openItem: (id, o = {}) => openItem(id, { mode: 'theater', focusScene: false, ...o }),
+            openLibrary: () => openCatalogDrawer(),
+            enterClassroom: () => {
+              closeDrawers(false);
+              userNavigatedAway = false;
+              activeStation = 'overview';
+              activatePresentation('classroom');
+            },
+            readText: id => {
+              const sync = host.readTextSync(id);
+              if (sync !== null && sync !== undefined) return sync;
+              return host.capabilities.readResource ? host.readText(id) : null;
+            },
+            imageUrl: id => host.getAssetUrlSync(id) || host.getAssetUrl(id),
+            renderMarkdown: (text, parent) => renderMarkdown(text, parent),
+            isOverlayOpen: () => focusOpen || catalogOpen,
+            onActChange: n => { storyAct = n; emitEvent('statechange', getPublicState()); }
+          }
+        });
+        diagnostics.story = storyDriver.diagnostics;
+      }
+      storyDriver.show();
+      storyDriver.showNotice(opts.notice || '');
+      if (opts.act) requestAnimationFrame(() => storyDriver.goToAct(opts.act, { smooth: false }));
+    },
+    deactivate() {
+      storyDriver?.hide();
+      $('presentation-story').hidden = true;
+      document.body.classList.remove('mode-story');
     }
   });
 
@@ -2659,7 +3273,7 @@
     async activate(opts = {}) {
       $('presentation-classroom').hidden = true;
       $('presentation-editorial').hidden = false;
-      document.body.classList.remove('mode-classroom', 'has-companion');
+      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet');
       diagnostics.readingMode = true;
       if (opts.notice) {
         $('editorialNotice').hidden = false;
@@ -2675,6 +3289,7 @@
   });
 
   async function activatePresentation(id, opts = {}) {
+    if (id === 'editorial') id = 'story';
     const next = registry.get(id);
     if (!next) return false;
     if (activePresentation && activePresentation !== id) {
@@ -2686,8 +3301,9 @@
       await next.activate(opts);
     } catch (err) {
       diagnostics.errors.push(String(err?.message ?? err));
-      if (id !== 'editorial') {
-        await activatePresentation('editorial', { notice: '无法载入 3D 教室；交互实验、图集、证明阅读器与书课文献在图文导读视图中完整可用。' });
+      hideRoomLoadingVeil();
+      if (id !== 'story') {
+        await activatePresentation('story', { notice: '无法载入 3D 教室；已自动切换至纯文字版，故事与全部资料均可离线阅读。' });
       }
     }
     emitEvent('presentationchange', { presentation: activePresentation });
@@ -2695,16 +3311,17 @@
     return true;
   }
 
-  $('switchToEditorial').addEventListener('click', () => { closeDrawers(false); activatePresentation('editorial'); });
+  $('switchToEditorial').addEventListener('click', () => { closeDrawers(false); activatePresentation('story'); });
   $('switchToClassroom').addEventListener('click', () => { closeDrawers(false); activatePresentation('classroom'); });
   $('retryClassroom').addEventListener('click', () => { closeDrawers(false); classroomPromise = null; activatePresentation('classroom'); });
 
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (!$('vistaPopover')?.hidden) { setVistaPopoverOpen(false); return; }
-      if (tourActive) { exitTour({ closeDrawer: true, easeHome: true }); return; }
-      if (focusOpen || catalogOpen) { closeDrawers(true); return; }
-      if (activePresentation === 'classroom') classroomDriver?.home();
+      if (focusOpen || catalogOpen) { closeDrawers(false); return; }
+      if (activePresentation === 'classroom' && (userNavigatedAway || activeVista !== 'overview' || activeStation !== 'overview')) {
+        goToStation('overview');
+      }
       return;
     }
     if (focusOpen && theaterMode) return;
@@ -2715,19 +3332,20 @@
       const pickPool = s?.kind === 'section-deck' ? visibleSlice.filter(c => c.clickable !== false) : visibleSlice;
       const ch = pickPool[Number(e.key) - 1];
       if (ch) {
+        if (s.id === 'classroom-story') { openStoryBoard(ch.id); return; }
         if (s.kind === 'section-deck') {
           openSectionBoardAction(ch);
           return;
         }
         classroomDriver?.focusBoard(ch.id);
         const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === s.id);
-        if (nar) openItem(nar.id, { tab: 'content', chapterId: ch.id });
+        if (nar) openItem(nar.id, { tab: 'content', chapterId: ch.id, mode: 'companion' });
       }
     }
   });
 
   // ── Public Runtime Control API (window.PresentationApp) & Allowlisted Host postMessage Bridge ──
-  const VALID_VISTAS = new Set(['overview', 'labs', 'media', 'shelf']);
+  const VALID_VISTAS = new Set(['overview', 'labs', 'surface-proof', 'media', 'shelf']);
 
   function getPublicState() {
     return {
@@ -2735,12 +3353,15 @@
       hostId: host.id,
       capabilities: { ...host.capabilities },
       activePresentation,
+      storyAct,
+      activeStation,
       activeSection,
       workspaceDeckId,
       availablePresentations: [...registry.keys()],
       catalogOpen,
       focusOpen,
       activeItemId,
+      activeStoryChapterId,
       drawerTab,
       drawerMode: focusOpen ? (theaterMode ? 'theater' : 'companion') : (catalogOpen ? 'directory' : null),
       boardStudyId,
@@ -2797,6 +3418,10 @@
     const params = new URLSearchParams();
     const pres = overrides.presentation ?? activePresentation;
     if (pres && pres !== 'classroom') params.set('presentation', pres);
+    if (pres === 'story') {
+      const act = overrides.act ?? storyAct;
+      if (act && act > 1) params.set('act', String(act));
+    }
     const sec = overrides.section ?? (activeSection !== 'workspace' ? activeSection : null);
     if (sec && VALID_SECTIONS.has(sec)) params.set('section', sec);
     const vista = overrides.vista ?? (pres === 'classroom' && activeVista !== 'overview' ? activeVista : null);
@@ -2839,6 +3464,9 @@
       return getPublicState();
     },
     focusVista,
+    goToStation: name => goToStation(name),
+    openStoryBoard: chapterId => openStoryBoard(chapterId),
+    openShelfHub: () => openShelfHub(),
     setSection: (sec, opts = {}) => setSection(sec, opts),
     setBoardDeck: (studyId, page = 0) => switchBoardDeck(studyId, page),
     selectRun: (studyId, runId, opts = {}) => selectRun(studyId, runId, opts),
@@ -2860,6 +3488,7 @@
     openDirectory: payload => PresentationApp.openDirectory(payload || {}),
     setPresentation: payload => PresentationApp.setPresentation(payload?.id ?? payload?.presentation, payload || {}),
     focusVista: payload => PresentationApp.focusVista(payload?.vista ?? payload?.name),
+    goToStation: payload => PresentationApp.goToStation(payload?.station ?? payload?.name),
     setSection: payload => PresentationApp.setSection(payload?.section ?? payload?.id, payload || {}),
     setBoardDeck: payload => PresentationApp.setBoardDeck(payload?.studyId ?? payload?.board, payload?.page ?? 0),
     selectRun: payload => PresentationApp.selectRun(payload?.studyId, payload?.runId, payload || {}),
@@ -2910,12 +3539,14 @@
     const presParam = params.get('presentation');
     let presentation = 'classroom';
     let notice = '';
-    if (viewParam === '2d' || presParam === 'editorial') {
-      presentation = 'editorial';
-      if (viewParam === '2d') notice = '通过 ?view=2d 打开：图文导读视图，无需 WebGL，离线完整可用。';
+    if (viewParam === '2d' || presParam === 'editorial' || presParam === 'story') {
+      presentation = 'story';
     } else if (presParam && registry.has(presParam)) {
       presentation = presParam;
     }
+    const actParam = Number(params.get('act') || 0);
+    const act = Number.isInteger(actParam) && actParam >= 1 && actParam <= 4 ? actParam : null;
+    if (act && !presParam) presentation = 'story';
     const sectionParam = params.get('section');
     const section = sectionParam && VALID_SECTIONS.has(sectionParam) ? sectionParam : null;
     const vistaParam = params.get('vista');
@@ -2929,7 +3560,7 @@
     const mode = modeParam === 'companion' || modeParam === 'theater' ? modeParam : undefined;
     const chapter = params.get('chapter') || undefined;
     const directory = params.get('directory') === '1' || params.get('directory') === 'true';
-    return { presentation, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory };
+    return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory };
   }
 
   async function boot() {
@@ -2962,17 +3593,18 @@
     hasExplicitBootFocus = Boolean(link.item || link.vista || link.board || link.section || link.directory || link.presentation !== 'classroom');
     renderBoardControls();
 
-    await activatePresentation(link.presentation, link.notice ? { notice: link.notice } : {});
+    await activatePresentation(link.presentation, { ...(link.notice ? { notice: link.notice } : {}), ...(link.act ? { act: link.act } : {}) });
 
-    if (link.presentation === 'classroom' && link.vista) {
-      focusVista(link.vista);
+    if (link.presentation === 'classroom' && link.vista && activePresentation === 'classroom') {
+      if (link.item) focusVista(link.vista);
+      else goToStation(link.vista);
     }
     if (link.item && itemById.has(link.item)) {
       openItem(link.item, {
         tab: link.tab,
         mode: link.mode,
         chapterId: link.chapter,
-        focusScene: link.presentation === 'classroom' && !link.vista
+        focusScene: activePresentation === 'classroom' && !link.vista
       });
     } else if (link.directory) {
       openCatalogDrawer();
