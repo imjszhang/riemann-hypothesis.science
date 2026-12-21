@@ -25,11 +25,20 @@ test('story driver is transported, inline-safe and has exactly one template slot
   const template = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
   for (const slot of ['/*STORY*/', '/*STORYCSS*/']) assert.equal(template.split(slot).length, 2, slot);
   assert.match(template, /<body class="mode-classroom">/);
-  for (const id of ['roomLoadingVeil', 'spatialRail', 'cursorTooltip', 'spatialPins', 'boardDeckSwitch', 'eastWallCue']) {
+  for (const id of ['roomLoadingVeil', 'spatialRail', 'cursorTooltip', 'spatialPins', 'boardDeckSwitch', 'eastWallCue', 'drawerBackBtn', 'imageLightbox', 'uiToast', 'dirQuickTabs', 'welcomeRibbon', 'glossaryPopover']) {
     assert.match(template, new RegExp(`id="${id}"`), `template must include #${id}`);
+  }
+  const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
+  assert(!/<\/script>/i.test(appSource), 'app.js must stay inline-safe');
+  for (let i = 1; i <= 21; i++) {
+    const key = `'fig-${String(i).padStart(2, '0')}'`;
+    assert(appSource.includes(key), `FIGURE_ZH_GUIDE must cover ${key}`);
   }
   const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
   assert(!/<\/script>/i.test(sceneSource), 'scene.js must stay inline-safe');
+  for (const fn of ['buildSurfaceOverlays', 'setSurfaceView', 'setSurface78Zone', 'highlightSurfaceZero']) {
+    assert(sceneSource.includes(fn), `scene.js must include ${fn}`);
+  }
   for (const key of ['story-strip-half', 'story-strip-78', 'story-legacy', 'story-precision', 'story-limits', 'story-continue']) {
     assert(sceneSource.includes(`'${key}'`), `scene.js must handle chalk diagram ${key}`);
   }
@@ -45,6 +54,29 @@ test('story driver is transported, inline-safe and has exactly one template slot
   for (const fn of ['buildCriticalStripWidget', 'buildPrecisionLadderWidget', 'buildForkCommandWidget']) {
     assert.equal(typeof api[fn], 'function', `RiemannStory must export ${fn}`);
   }
+});
+
+test('normalized zero spacings show level repulsion on the frozen 100 zeros', async () => {
+  const source = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
+  const sandbox = { Math, Number, String, Boolean, Array, Map, Object, Set, Float64Array, Uint8Array, RegExp };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  runInNewContext(source, sandbox, { filename: 'explorable.js' });
+  const api = sandbox.window.RiemannExplorable;
+  assert.equal(typeof api.renderZeroSpacingLab, 'function');
+  assert.equal(typeof api.computeNormalizedSpacings, 'function');
+  const csv = await readFile(join(root, 'data/legacy-classroom/results/zeros.csv'), 'utf8');
+  const zeros = csv.trim().split(/\r?\n/).slice(1).map(line => {
+    const [index, height] = line.split(',');
+    return { index: Number(index), gamma: Number(height) };
+  });
+  assert.equal(zeros.length, 100);
+  const gaps = api.computeNormalizedSpacings(zeros);
+  assert.equal(gaps.length, 99);
+  assert.ok(gaps.every(g => Number.isFinite(g) && g > 0));
+  const nearZero = gaps.filter(g => g < 0.25).length;
+  const nearMean = gaps.filter(g => g >= 0.75 && g <= 1.25).length;
+  assert.ok(nearZero < nearMean, `expected level repulsion near 0 (${nearZero}) < near mean (${nearMean})`);
 });
 
 test('story numbers are derived from the frozen N40 run, not typed by hand', async () => {
@@ -79,4 +111,98 @@ test('story copy stays inside the claim register and keeps internal jargon off t
   assert.match(literals, /7\/8 这条线本身不在结论之内/, 'the 7/8 claim keeps its open half-plane boundary');
   assert.match(literals, /本项目没有复核/, 'external RH claims stay attributed and unreviewed');
   assert.equal(api.scanText('完成了 RH 的 87.5%').forbidden.length, 1);
+});
+
+test('first-layer beginner copy stays free of repo and packaging jargon', async () => {
+  const jargonRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|explore_prime_waves\.py|run_zero_precision\.py/;
+  const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
+  const pageSource = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
+  const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
+
+  const sliceBetween = (src, startMarker, endMarker, label) => {
+    const s = src.indexOf(startMarker);
+    const e = src.indexOf(endMarker, s);
+    assert.ok(s >= 0 && e > s, `could not slice ${label}`);
+    return src.slice(s, e);
+  };
+
+  // 1. scene.js plaques, hover labels & story-legacy/continue chalkboards
+  const sceneChecks = [
+    ['scene plaques & instruments', sliceBetween(sceneSource, 'mountOnBenchFront({', 'function buildMediaScreen', 'scene plaques')],
+    ['scene media & shelf labels', sliceBetween(sceneSource, 'const meta = {', 'const frameMat =', 'scene media') + '\n' + sliceBetween(sceneSource, 'const shelfMeta = {', 'const oakMat =', 'scene shelf')],
+    ['scene describeHit fallbacks', sliceBetween(sceneSource, 'function describeHit(', 'function probeHover(', 'scene describeHit')],
+    ['scene story chalkboards', sliceBetween(sceneSource, "key === 'story-legacy'", "key === 'intro-primes'", 'scene story chalkboards')]
+  ];
+  for (const [label, chunk] of sceneChecks) {
+    const m = chunk.match(jargonRe);
+    assert.equal(m, null, `${label} leaked beginner jargon: ${m?.[0]}`);
+  }
+
+  // 2. page.html HUD, deck switch, welcome ribbon & 5-station rail
+  const htmlChunk = sliceBetween(pageSource, 'id="roomLoadingVeil"', 'id="workspaceSubdock"', 'page.html HUD');
+  const hm = htmlChunk.match(jargonRe);
+  assert.equal(hm, null, `page.html HUD leaked beginner jargon: ${hm?.[0]}`);
+
+  // 3. app.js classroom-story titles/bodies, SPATIAL_PINS, READER_LABELS, RESEARCH_QUESTS card faces
+  const appChecks = [
+    ['classroomStoryDeck', sliceBetween(appSource, 'function buildClassroomStoryDeck()', 'const classroomStoryDeck =', 'classroomStoryDeck')],
+    ['SPATIAL_PINS', sliceBetween(appSource, 'const STATION_LABELS =', 'let spatialPinNodes =', 'SPATIAL_PINS')],
+    ['READER_LABELS', sliceBetween(appSource, 'const READER_LABELS =', 'function provenanceOf(', 'READER_LABELS')]
+  ];
+  for (const [label, chunk] of appChecks) {
+    const m = chunk.match(jargonRe);
+    assert.equal(m, null, `${label} leaked beginner jargon: ${m?.[0]}`);
+  }
+
+  const questsBlock = sliceBetween(appSource, 'const RESEARCH_QUESTS =', 'function openShelfHub(', 'RESEARCH_QUESTS');
+  const questFaces = [...questsBlock.matchAll(/^\s*(?:title|desc):\s*'([^']*)'/gm)].map(m => m[1]).join('\n');
+  assert.ok(questFaces.length > 50, 'expected quest card titles and descriptions');
+  const qm = questFaces.match(jargonRe);
+  assert.equal(qm, null, `RESEARCH_QUESTS card face leaked beginner jargon: ${qm?.[0]}`);
+});
+
+test('3D classroom aesthetics upgrade preserves budgets, Chinese cinema/terminal screens, mood toggle and orbit inspect', async () => {
+  const fxSource = await readFile(join(root, 'presentation/unified/stage-fx.js'), 'utf8');
+  assert.ok(Buffer.byteLength(fxSource, 'utf8') <= 35 * 1024, 'stage-fx.js must stay within 35 KB budget');
+  assert.ok(fxSource.includes('setMood'), 'stage-fx.js must support setMood');
+
+  const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
+  for (const sym of ['makeWoodTexture', 'applyChalkDust', 'buildTerminalDisplay', 'updateModernDial', 'setAtmosphere', 'setOrbitMode', 'setFocusSpot']) {
+    assert.ok(sceneSource.includes(sym), `scene.js must include ${sym}`);
+  }
+  assert.ok(!sceneSource.includes('CLASSROOM SCREEN'), 'East-wall cinema screen must not show English CLASSROOM SCREEN label');
+  assert.ok(!sceneSource.includes('DURATION ${'), 'East-wall cinema screen must not show English DURATION label');
+
+  const pageSource = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
+  assert.match(pageSource, /id="moodToggle"/, 'page.html must include #moodToggle');
+  assert.match(pageSource, /class="pin-dot"|pin-dot/, 'page.html must style pulsing hotspot dots');
+});
+
+test('beginner-first opened panels use progressive disclosure and Chinese gallery labels', async () => {
+  const explSource = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
+  assert.ok(explSource.includes("advFold.dataset.explAdvanced = 'true'"), 'Board 01 must tuck counterfactual controls inside data-expl-advanced fold');
+  assert.ok(explSource.includes('深绿折线：') && explSource.includes('青色曲线：'), 'Board 01 must include color look-here legend');
+
+  const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
+  assert.ok(/initialK:\s*0/.test(appSource), 'Board 01 should start at K=0 for progressive aha reveal');
+  assert.ok(appSource.includes('const CHAPTER_ZH_LABELS = {'), 'Gallery filters must map legacy English chapter names to Chinese');
+  assert.ok(appSource.includes('quest-tier-tabs'), 'Shelf Quest Studio must organize quests into tiered tabs');
+});
+
+test('first-visit calm welcome card and 5-stop 3D guided walkthrough stay inside claim boundaries', async () => {
+  const pageSource = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
+  for (const needle of ['id="guidedBar"', 'id="exploreModeBtn"', 'first-visit-calm', '黎曼猜想 · 3D 教室']) {
+    assert.ok(pageSource.includes(needle), `page.html must include ${needle}`);
+  }
+  const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
+  for (const sym of ['GUIDED_STOPS', 'startGuidedWalkthrough', 'unlockExploreMode', 'appendPitchVolumeBridge', 'appendZetaBridgeWidget', '欧拉', '二维棋盘', 'quickDetune', 'summary-chain', '音高快慢', '音量大小']) {
+    assert.ok(appSource.includes(sym), `app.js must include ${sym}`);
+  }
+  const explSource = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
+  assert.ok(explSource.includes('quickDetune') && explSource.includes('推偏 1 个零点看看'), 'explorable.js must support 1-click detune button');
+  for (const banned of ['RH 仍未解决', 'RH 已被证明', '已获 Clay', '10 万亿']) {
+    assert.ok(!appSource.includes(banned), `app.js must not contain banned claim phrase: ${banned}`);
+    assert.ok(!pageSource.includes(banned), `page.html must not contain banned claim phrase: ${banned}`);
+    assert.ok(!explSource.includes(banned), `explorable.js must not contain banned claim phrase: ${banned}`);
+  }
 });

@@ -1,9 +1,4 @@
-/* Standalone WebGL2 daylight rendering enhancement pipeline for the 3D classroom.
- * Zero external dependencies; operates strictly on embedded global THREE (r160+).
- * Architecture ideas (procedural PMREM IBL, half-res depth SSAO, dual-Kawase HDR bloom,
- * AgX tone mapping with punchy look, static-shadow-masked 3D window volumetrics, dust motes,
- * and smooth flight interpolation) are inspired by js-superslide (MIT).
- */
+/* Standalone WebGL2 daylight FX pipeline (zero deps; embedded THREE r160+). Inspired by js-superslide (MIT). */
 (() => {
   'use strict';
 
@@ -276,9 +271,9 @@ void main(){
     const decision = resolveQualityDecision({ requested: requestedQuality, isWebGL2, hasFloatColorBuffer, rendererName: probeRendererName(gl) });
     const state = {
       active: false, renderMode: 'standard', requestedQuality, fallbackReason: decision.fallbackReason,
-      isWebGL2, msaaSamples: 0, passes: [], shadowBakeCount: 0, dpr: renderer.getPixelRatio()
+      isWebGL2, msaaSamples: 0, passes: [], shadowBakeCount: 0, dpr: renderer.getPixelRatio(), mood: 'day'
     };
-    const noop = { state, resize() {}, bakeShadow() {}, syncMaterials() {}, render(c) { renderer.render(scene, c || camera); }, dispose() {} };
+    const noop = { state, resize() {}, bakeShadow() {}, syncMaterials() {}, setMood() {}, render(c) { renderer.render(scene, c || camera); }, dispose() {} };
     if (decision.mode !== 'enhanced') return noop;
 
     const targets = [], materials = [], tuned = new WeakSet();
@@ -581,8 +576,8 @@ void main(){
         uFrustum.value.set(f.left, f.bottom, f.width, f.height);
 
         const closeToBoards = clamp((5.4 - activeCam.position.z) / 1.8, 0, 1) * clamp(-tmpFw.z, 0, 1);
-        const hazeScale = 1.0 - closeToBoards * 0.78;
-        dust.uTime.value = t; dust.uHeight.value = heightPx; dust.uOpacity.value = 0.36 * hazeScale;
+        const hazeScale = 1.0 - closeToBoards * 0.78, isNight = state.mood === 'night';
+        dust.uTime.value = t; dust.uHeight.value = heightPx; dust.uOpacity.value = (isNight ? 0.06 : 0.36) * hazeScale;
 
         renderer.setRenderTarget(colorRt);
         if (scene.background?.isColor) renderer.setClearColor(scene.background, 1);
@@ -600,7 +595,7 @@ void main(){
         volPass.u.uFw.value.copy(tmpFw); volPass.u.uRt.value.copy(tmpRt); volPass.u.uUp.value.copy(tmpUp);
         volPass.u.uCamPos.value.copy(activeCam.position); volPass.u.tDepth.value = depthRt.depthTexture;
         volPass.u.uNear.value = activeCam.near; volPass.u.uFar.value = activeCam.far;
-        volPass.u.uTime.value = t; volPass.u.uStrength.value = 0.056 * hazeScale;
+        volPass.u.uTime.value = t; volPass.u.uStrength.value = (isNight ? 0.004 : 0.056) * hazeScale;
         volPass.render(volRt);
 
         let srcTex = colorRt.texture, sw = colorRt.width, sh = colorRt.height;
@@ -617,6 +612,8 @@ void main(){
         postPass.u.tColor.value = colorRt.texture; postPass.u.tAo.value = aoBlurRt.texture;
         postPass.u.tVol.value = volRt.texture; postPass.u.tBloom.value = bUp[0].texture;
         postPass.u.uVolSize.value.set(volRt.width, volRt.height);
+        postPass.u.uBloomStr.value = isNight ? 0.3 : 0.17;
+        postPass.u.uExp.value = isNight ? 1.15 : 1.26;
         if (fxaaPass && fxaaRt) { postPass.render(fxaaRt); fxaaPass.u.tA.value = fxaaRt.texture; fxaaPass.render(null); }
         else postPass.render(null);
       };
@@ -624,8 +621,9 @@ void main(){
       state.active = true; state.renderMode = 'enhanced'; state.fallbackReason = null;
       state.msaaSamples = msaaSamples; state.dpr = dpr;
       state.passes = [envRT && 'pmrem-ibl', 'hdr-color', 'depth', 'ssao', 'volumetrics', 'dust', 'bloom', 'agx-dither', fxaaPass && 'fxaa'].filter(Boolean);
+      const setMood = m => { state.mood = m === 'night' ? 'night' : 'day'; };
       return {
-        state, resize, bakeShadow, syncMaterials: root => tuneMaterialEnv(root || scene, tuned), render,
+        state, resize, bakeShadow, setMood, syncMaterials: root => tuneMaterialEnv(root || scene, tuned), render,
         dispose() { if (!disposed) { disposed = true; state.active = false; cleanup(); } }
       };
     } catch (error) {

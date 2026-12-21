@@ -167,3 +167,108 @@
   - `npm test`：**103 pass, 0 fail**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
   - Playwright 无头 Chrome（`--use-angle=metal` 及 `--disable-webgl`）：覆盖 `1440×900`、`1024×700`、`390×844` 及无 WebGL 自动回退；0 `consoleError`、0 `pageError`、0 HTTP≥400、0 外部请求；已通过 `read_file` 人工复核全部 12 张截图（并修复视觉发现的 3 处细节后重跑复查 `05`/`06`/`09`/`11`）。
 - **未做（不升级为已通过）**：用户本人上手预览及下一轮展开页（点开后页面）体验优化；在 Open-Science 1.4.5 真实可写会话内重新构建发布为 `presentation.html` 新 Artifact、原生导出与再导入验收；`introduction.html`（1.4.5 附件）制作；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-20 点开后页面现代前端重构（本地工作树，待用户预览与提交）
+
+基于 `f83d838`，保留 3D 教室首屏、5 站空间栏、冻结 `data/` 与全部科学声明边界，重做全部展开页（伴随侧栏、居中舞台、全屏灯箱与资料库）：
+
+- **统一交互骨架**：新增浏览返回历史栈与面包屑（`#drawerBackBtn`、`← 返回 · <上一页>`）、全屏图片灯箱（`#imageLightbox`，支持 `←`/`→` 切图、`Esc` 优先关灯箱）、顶部浮动提示（`#uiToast`）、可复制 SHA-256 / 路径胶囊与暗松绿代码块（`.code-frame` 一键复制）。
+- **按内容类型定制视图**：
+  - **图集**：移除原生 `<select>` 与裸勾选框，改为横向筛选胶囊、主图点击全屏灯箱、底部缩略图胶片条（伴随模式）与双栏缩略图工作台（放大模式），修复缩略图自动滚动连带滚动移动端底栏的问题。
+  - **文档与指南阅读器**：从资料库打开指南/知识库/文档/证明阅读器默认进入宽松居中舞台（~72ch 版心 + 放大模式左侧粘性目录 `.doc-toc`），Markdown 标题自动生成锚点并支持斜体与可复制代码块。
+  - **五条 Lean 声明阅读器**：放大模式改用 `.is-edge-frame` 全高无双滚动条舞台，顶部保留简洁分段切换与单行历史快照提示；报告文档切换改为胶囊标签。
+  - **旧包 100 零点实验 & 黑板章节**：改为 `前 100 零点 | 素数计数 π(x)` 分段切换 + `.stat-hero` 读数卡 + 统一样式滑块；黑板章节改用 `01`–`06` 编号胶囊步进器。
+  - **交互数据表 & 证据文件**：`renderZeroTable` 升级为 `.dt-shell`（序号/高度筛选、精度胶囊、行数统计、`复制 CSV`、点击任意行联动左侧 3D 游标并弹顶部提示）；证据文件由下拉框改为带扩展名角标的文件胶囊列表。
+  - **外链书目/论文 & 资料库**：外链改为现代引用卡（元数据胶囊、适合基础提示、主 CTA + 复制链接 + 域名徽标）；资料库新增 `#dirQuickTabs` 四组快捷标签与搜索清空按钮。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**45,725,353 字节**，SHA-256 `122f718eaef142c63178806d4fe2409f75b337b80246ac9b631815727ee88909`（绑定 `HEAD f83d838` + 未提交工作树，较上轮仅增约 46 KB）。
+  - 实际检查：`npm test`（**103 pass, 0 fail**）、`npm run validate`（**passed**，`baseline: v1.4.5`）、Playwright 双套端到端回归（`verify-opened-pages.cjs` 与 `verify-3d-core.cjs`，共 24 张截图，0 `consoleErrors` / 0 `pageErrors` / 0 HTTP≥400 / 0 外部请求）；人工复核全部 12 张展开页截图并在修复 3 处细节（Toast 位置避让底栏、图集缩略图滚动防连带、`.notice` 断行）后重跑复查。证据归档于 `.local/acceptance/opened-pages-modern/`。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布为 `presentation.html` 新 Artifact、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-21 “极致平民化”活科学教室升级（本地工作树，待用户预览与提交）
+
+在上一轮点开后页面现代重构基础上，进一步把 3D 教室升级为“可看、可听、可动手验证、零代码也能开干”的平民化科研工作室（不动冻结 `data/`、`catalog-resources.mjs` 与历史验收报告）：
+
+- **活的 3D `ζ(s)` 曲面教学仪器**（`scene.js`）：在真实 `Exhibit_Surface` 网格子层叠放红色 `Re(s)=1/2` 临界中轴线、可开关金色半透明 `Re(s)>7/8` 声明无零区，以及落在真实前 5 个零点深谷里的发光探针；新增 `俯视临界带` / `平视深谷` / `旋转` / `7/8 金色区` 开关与 `#1`–`#5` 深谷高亮，Board 01 粉笔图改为素数台阶与 `1/2` 线波。
+- **可听的素数声波 + 零点排斥沙盒**（`explorable.js`）：`renderPrimeWaveLab` 新增纯离线 Web Audio 合成器（`▶ 听素数节拍`，默认静音需点击触发，扫过素数发声，`σ > 0.505` 时引入失谐颤音）；新增 `computeNormalizedSpacings` 与 `renderZeroSpacingLab`，基于包内真实 100 个零点现场计算 99 个标准化间距，对比泊松随机（`e⁻ˢ`）与量子混沌 GUE 排斥曲线。
+- **北墙 6 块板全面平民化 + 术语词卡 + 博物馆双语展签**（`app.js`、`page.html`）：Board 01 接入素数声波实验室（临界带 SVG 收进折叠），Board 02 接入 1859–2026 历史推进尺，Board 03 接入零点排斥直方图，Board 04 补充量级生活比喻，Board 05 接入 3 张真假直觉翻牌，Board 06 直达科研发射台；为全部 21 幅英文图补充博物馆中文展签（支持带前缀图 ID 如 `legacy-rh:fig-01`），为 5 条 Lean 声明阅读器上方补充可展开中文大白话速览（标注外部声明未复核），新增 9 个高频词轻点解释浮窗（`#glossaryPopover`）与首屏柔和可关闭入口条（`#welcomeRibbon`）。
+- **平民科研发射台（Research Quest Studio）**（`app.js`）：升级「书架与续做」为 5 张按好奇心组织的任务卡（孪生素数、拉高地形图、500 零点间距检验、N40 接力实算、AI 深度陪读），支持背景与参数选择，实时生成双模式 **「发给 Open-Science AI（零代码推荐）」/「Notebook 终端命令」** 并一键复制。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**45,773,023 字节**（较上轮仅增 ~47 KB），SHA-256 `cf932705bad153049374792a76171a3f9c08eef1c9b98125ca5281507c5c3441`。
+  - 实际检查：`npm test`（**104 pass, 0 fail**，新增 100 零点排斥数学断言、21 图中文展签与 3D 曲面控制覆盖校验）、`npm run validate`（**passed**，`baseline: v1.4.5`）、全部 3 套 Playwright 无头 Chrome 校验（`verify-democratized.cjs` 10 张 + `verify-opened-pages.cjs` 12 张 + `verify-3d-core.cjs` 12 张，共 **34 张截图**，0 `consoleErrors` / 0 `pageErrors` / 0 HTTP≥400 / 0 外部请求）；已人工复核全部 10 张新截图并在微调俯视/平视 3D 机位与指标字号后复拍确认。证据归档在 `.local/acceptance/democratized-studio/`。
+- **未做（不升级为已通过）**：用户本人上手体验与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-21 纯小白去术语与叙事连贯重写（本地工作树，待用户预览与提交）
+
+在“活科学教室”基础上，按**“只对黎曼猜想感兴趣的纯小白视角”**完成第一层全面去术语与叙事重写。不动冻结 `data/`、`presentation/adapters/catalog-resources.mjs`、`presentation/catalog.json` 或历史验收报告，所有精确工程身份、文件哈希、`N20→N40` 参数、`30/60 位求根`、`2026-11-23` 历史快照日期与命令均保留在第二层折叠（「查看原始数据与来源」/「查看图片来源与归因」）、CLI 标签与资料库原始档案分组中：
+
+- **3D 教室标牌、悬停提示与黑板粉笔图**（`scene.js`）：展台铭牌与悬停统一为「前 100 个零点音阶尺」「零点地形图（3D 模型）」「高精度算零点实验」「65 秒科普短片放映幕」「书架与研究起点」「计算机怎么验证明」；Board 03（`story-legacy`）粉笔图改为零点排斥直方图，Board 04 改为 `30 位小数` / `60 位小数` 并优化底部留白，Board 05 调整 `不证明定理` 字号，Board 06 改为三步平民探索流程。
+- **顶部导航、5 站底栏与引导条**（`page.html`）：北墙切换改为 `入门 6 课 | 经典推导（英文） | 7/8 前沿专题`；底部 5 站改为 `入门黑板 | 零点实验台 | 地形与证明 | 65秒短片 | 书架与研究`；加载遮罩与首屏引导条同步去术语。
+- **互动实验室与翻牌**（`story.js`、`explorable.js`）：`buildPrecisionLadderWidget` 改为「前 20 个 / 前 40 个」「算到 X 位小数」「两次独立计算」「最大误差」；`renderPrimeWaveLab` 改写为直白提示与指标；`renderZeroFreeTimeline` 在入门 Board 02 精简模式下隐藏工程双研究线对比卡；改写真假翻牌 #1/#3 题面（保留 `mpmath.zetazero` 构造诚实性）；`renderZeroSpacingLab` 优化直方图横轴留白与图例。
+- **第一层读物标签、面包屑与任务卡**（`app.js`）：新增第二层 `READER_LABELS` + `readerLabel(item)`（资料库原始档案分组仍显示原始标题），并修复 `captureCurrentSnapshot` 导致返回面包屑泄漏 `N40` 的问题；将图集 `归因/数据` 收进 `查看图片来源与归因` 折叠（保留完整归因）；改写 5 张任务卡正面标题与描述（移除文件名与 `N40/N60/N100`，`aiPrompt` / `cliCmd` 中保留精确路径与参数）；将音阶尺主读数改为 `第 #1 个零点高度 14.134725` / `1,000,000 以内有 78,498 个素数` 并避免副标题孤字换行。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**45,776,591 字节**（较上轮仅增 3,568 字节），SHA-256 `805e57c03182eb2373ff2ed6752c30094b312b2411cc24e736faebcb3782108e`。
+  - 实际检查：`npm test`（**105 pass, 0 fail**，新增第一层去术语静态门禁测试）、`npm run validate`（**passed**，`baseline: v1.4.5`）、全部 3 套 Playwright 无头 Chrome 校验（`verify-democratized.cjs` 10 张 + `verify-opened-pages.cjs` 12 张 + `verify-3d-core.cjs` 12 张，共 **34 张截图**，0 `consoleErrors` / 0 `pageErrors` / 0 HTTP≥400 / 0 外部请求、0 第一层 DOM 术语命中；随后修复 3 处排版微瑕并复跑 `verify-democratized.cjs` 与 `verify-opened-pages.cjs` 复核截图）。证据归档在 `.local/acceptance/beginner-friendly-copy/`。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-21 3D 教室空间美学与触感交互升级（本地工作树，待用户预览与提交）
+
+在纯小白去术语重写基础上，从空间建筑、博物馆展陈材质与现代 WebGL 触感出发升级 3D 教室本身（不动冻结 `data/`、`catalog-resources.mjs`、`catalog.json` 与历史验收报告）：
+
+- **构图去冗与热点圆点**（`scene.js`、`page.html`、`app.js`）：全景悬浮大胶囊瘦身为 22px 呼吸微光正圆点（悬停/聚焦丝滑展开中文标签，`prefers-reduced-motion` 下关闭脉动），彻底释放中央 3D 曲面与讲台视线；桌面首屏改为微斜 3/4 建筑透视机位（同时收入北墙 6 板、前排高精度仪完整铭牌与东墙放映幕边缘），手机竖屏收紧垂直构图减少天花板留白。
+- **展品重塑与程序化材质统一**（`scene.js`）：
+  - **前排双轨高精度比较仪**：新增程序化胡桃木纹底座（`makeWoodTexture`）+ 侧/后黄铜收边、前金（30 位）/ 后翡翠（60 位）双排高低轨道、黄铜跨轨卡尺与红宝石游标，右侧配实时 3D `CanvasTexture` 读数仪表盘（`updateModernDial`，随零点选择同步更新误差柱）。
+  - **中文高清证明终端 + 第 3 块黄铜台牌**：以 1024×640 深松绿动态中文终端贴图替换原显示器模糊英文静态贴图（5 条声明状态灯与“未复核”提示），并在右后桌前安装配套黄铜铭牌。
+  - **东墙升级**：放映幕重绘为纯中文电影感海报（去掉 `CLASSROOM SCREEN` / `DURATION 65s` 等英文标），配胡桃木纹画框、青铜卷轴盒与双壁灯；书架升级为橡木/胡桃木纹材质，加入顶部壁灯、硬壳书双金带、黄铜 L 型书立与自然斜靠书本，悬停单本书会沿 `z` 轴轻轻抽出。
+  - **黑板擦痕质感与曲面坐标尺**：`boardMaterial` 叠加克制粉笔擦痕与底部粉尘渐变（`applyChalkDust`）；3D 零点地形图右侧加宽刻画 `0 / 1/2 / 7/8 / 1` 金属坐标尺，俯视一眼读懂方位。
+- **触感反馈与 360° 轨道把玩**（`scene.js`）：选中零点时游标平滑滑动、对应立片抬高并联动仪表盘；3D 曲面旋转平滑插值；黑板悬停柔和金框高亮；聚焦 3D 曲面/实验仪后拖拽自动切换为**围绕展品中心的 360° 阻尼轨道旋转**，全景空闲态保留克制的鼠标视差。
+- **午后暖阳 / 深夜自习双氛围与聚焦聚光**（`stage-fx.js`、`scene.js`、`page.html`、`app.js`）：在严格保持 `stage-fx.js` ≤ 35 KB 预算内新增 `setMood`（夜间压低阳光/尘埃/体积光并略提 Bloom），顶部新增 `#moodToggle`（`☀ 暖阳 / ☾ 深夜`）与 `body.room-night` 深色金边玻璃 HUD 适配；深夜模式切换为星夜窗景、点亮 9 盏天花灯与东墙壁灯，并增强 3D 曲面 `1/2` 红线、5 颗零点探针、`7/8` 金色区、卡尺红宝石与证明终端自发光；聚焦展品时柔和开启顶部暖色聚光灯。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**45,811,920 字节**，SHA-256 `422ecde3ed8846c4fcfd7a819c0d0664bd117035cb0a7ffe4dbea95491ecfaa9`。
+  - 实际检查：`npm test`（**106 pass, 0 fail**，含 `stage-fx.js` 35 KB 预算与中文放映幕/终端/双氛围/轨道控制校验）、`npm run validate`（**passed**，`baseline: v1.4.5`）；4 套 Playwright 无头 Chrome 全量通过（新增 `verify-3d-aesthetics.cjs` 9 张 + `verify-democratized.cjs` 10 张 + `verify-opened-pages.cjs` 12 张 + `verify-3d-core.cjs` 12 张，共 **43 张截图**，0 `consoleErrors` / 0 `pageErrors` / 0 HTTP≥400 / 0 外部请求）；人工复核全部 9 张新渲染，并在修复 4 处细节（全景机位框入前排铭牌、黄铜前边避让、正圆热点点、坐标尺加宽）后重新构建并复拍确认。证据归档在 `.local/acceptance/3d-aesthetics/`。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-21 点开浮窗“互动科普书”重构（本地工作树，待用户预览与提交）
+
+针对纯小白点开黑板/展品浮窗后“跳过概念直接操作仪表盘、信息堆砌”的问题，将全部 8 个核心浮窗重构为 **“2 句生活化开场 → 看图指引 + 首屏唯一主动作 → 一句收获 → 折叠进阶与词典”** 的渐进披露节奏（不碰 `data/`、`catalog-resources.mjs`、`catalog.json`、3D 场景与历史报告，科学边界与全部进阶功能 100% 保留）：
+
+- **黑板 01 ·「素数藏着什么秘密？」**（`explorable.js`、`app.js`）：开场 0 希腊字母讲清“素数怪阶梯 = 零点波浪合奏”；默认从 `0 个波浪` 起步，首屏仅保留 **看图色点指引（深绿折线 / 青色曲线）+ 1 个主滑块「加入多少个零点波浪」+ 3 个故事按钮（0 / 15 / 100 个）+ 实时变化提示 + `▶ 听素数节拍`**；将 `σ` 反例滑块、临界带示意、范围切换与 3 个指标框完整收进默认折叠的 **`▸ 想再深挖一步？试试“如果有一个零点跑偏会怎样”`**；词卡与临界带示意图收进「名词小词典 & 临界带示意图」折叠。
+- **黑板 02 ·「1/2 线与 7/8」**（`explorable.js`、`app.js`）：改为“0 到 1 排雷地图”开场，重写 `MILESTONES` 4 个历史节点为大白话描述（去掉公式堆砌，保留“≠ 87.5%”与外部声明未复核）。
+- **黑板 03 ·「零点互相排斥」**（`explorable.js`、`app.js`）：改为“雨点乱落 vs 陌生人/原子核能级互相躲开”直白开场与图例。
+- **前/后排实验台**（`story.js`、`app.js`）：前排高精度比较仪用“除法验算”讲懂误差柱与绿色对齐数字；后排音阶尺用“琴弦音高”解释 14.13，并把素数 tab 副标题改为“平均每 X 个数出现 1 个素数”。
+- **3D 地形图与 21 幅插图 / 证明终端 / 书架任务台**（`app.js`、`page.html`）：地形图用“海拔深坑”开场并把 6 个英文筛选胶囊全部中文化（`CHAPTER_ZH_LABELS`）；证明终端用“代码编译器查错”类比，并在伴随栏直接展示前 2 条人话声明预览 + 折叠其余 3 条；书架任务台按 **`① 零代码好玩实验 (3) | ② 接力算更多 (1) | ③ 让 AI 当私教 (1) | 全部 (5)`** 分档收束。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**45,819,865 字节**，SHA-256 `16bd5e168676deb5b17bb873f9bec24bbf2744965fc9065dd97c795eef497d4b`。
+  - 实际检查：`npm test`（**107 pass, 0 fail**，新增 Board 01 渐进披露、颜色指引、`initialK: 0`、中文图集筛选与分档任务台单测）、`npm run validate`（**passed**，`baseline: v1.4.5`）、4 套 Playwright 无头 Chrome 全绿（`verify-democratized.cjs` 10 张含 Board 01 首屏单滑块 & 无裸露 `σ`/`RMSE` 检查 + `verify-opened-pages.cjs` 12 张 + `verify-3d-aesthetics.cjs` 9 张 + `verify-3d-core.cjs` 12 张，0 `consoleErrors` / 0 `pageErrors` / 0 HTTP≥400 / 0 外部请求）；逐张视觉复核全部 9 张更新后的浮窗桌面/手机截图。证据归档在 `.local/acceptance/beginner-book-panels/`。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-21 零迷茫首屏欢迎卡 + 5 站 3D 实景导游（本地工作树，待用户预览与提交）
+
+针对纯数学小白“打开教室依然迷茫、面对 20+ 控件不知从何下手”的问题，在不改动冻结 `data/`、`catalog-resources.mjs`、`catalog.json`、3D 场景几何与历史报告的前提下，为首屏加入渐进解锁安静态与 5 站 3D 实景导游：
+
+- **极简安静态首屏**（`page.html`、`app.js`）：首次进入默认处于 `body.first-visit-calm`，收起顶部切换条、5 站底栏、空间热点圆点与东墙提示，只留暖阳 3D 教室与居中轻量欢迎卡（品牌 `黎曼猜想 · 3D 教室`、`Clay 千禧年大奖难题 · 跨越 167 年的数学谜题`、一句悬念），提供唯一主动作 **`▶ 3 分钟带我逛懂（5 站 3D 漫游）`** 与两个次要入口 **`▶ 先看 65 秒动画`** / **`我自己随便逛`**。
+- **5 站 3D 实景导游**（`app.js`、`page.html`）：底部常驻轻盈进度条 `#guidedBar`（`pointer-events: auto`，支持上一步 / 下一步 / 自由逛）串联 5 个运镜站点：
+  1. **为什么重要**（东墙放映幕）：用 65 秒短片入口和素数悬念建立直觉。
+  2. **素数波浪**（北墙 Board 01）：保留首屏单滑块声波实验，并新增「音高 vs 音量」桥接卡（纵向高度 `14.13…` = 音高快慢，横向位置 `0–1` = 音量大小），同步也挂入普通 Board 01。
+  3. **地形与 `1/2` 红线**（中央 3D 地形）：聚焦 `#1` 零点深谷并开启 360° 轨道视角，把“猜想”落到肉眼可见的中轴线。
+  4. **走到哪了**（前排双轨比较仪）：展示 60 位小数误差检验与 `7/8` 排雷地图（保留 `≠ 87.5%` 与外部声明未复核），进阶翻牌默认折叠。
+  5. **还有哪些未知**（东墙书架）：用零点排斥直方图解释“原子核能级式躲避”，底部提供 3 个毕业分流按钮（打开任务台 / 重看导游 / 自由探索）。
+- **自由探索解锁与回归保护**（`app.js`）：修复启动时 `switchBoardDeck` 提前解除 `first-visit-calm` 的问题；一旦进入导游、点开任意展品或选择自由逛即永久解锁完整 UI，右上角保留 `#exploreModeBtn`（`▶ 3 分钟导游`）方便随时重走。`window.PresentationApp` 新增 `startGuidedWalkthrough` / `unlockExploreMode`，状态导出新增 `guidedActive` / `guidedStop` / `exploreUnlocked`。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**45,837,966 字节**，SHA-256 `037e2dfe5b6064ede8c890ca2afadef844a536e81ed06deff15dfede8c4d3f82`。
+  - 实际检查：`node --check presentation/unified/app.js` 通过；`npm test`（**108 pass, 0 fail**，新增首屏安静态与 5 站导游声明边界单测）；`npm run validate`（**passed**，`baseline: v1.4.5`）；全部 5 套 Playwright 无头 Chrome 校验全绿（新增 `verify-guided-walkthrough.cjs` 8 张 + `verify-democratized.cjs` 10 张 + `verify-opened-pages.cjs` 12 张 + `verify-3d-aesthetics.cjs` 9 张 + `verify-3d-core.cjs` 12 张，共 **51 张截图**，0 `consoleErrors` / 0 `pageErrors` / 0 HTTP≥400 / 0 外部请求）；修复 3 个旧 Playwright 脚本中次级视口未先点击 `#welcomeDismissBtn` 的断言后全部复跑通过，人工视觉复核全部 8 张导游与安静态截图。证据归档在 `.local/acceptance/guided-walkthrough/`。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-21 6 项内容缺口与因果桥接重构（本地工作树，待用户预览与提交）
+
+针对用户实测反馈“界面已简洁但仍有点看不懂”排查出的 6 个知识断层，补齐从素数到 3D 山脉、再到 `1/2` 红线意义与现状边界的完整因果链（不动冻结 `data/`、`catalog-resources.mjs`、`catalog.json`、`scene.js`、`stage-fx.js`、`story.js` 与历史验收报告）：
+
+- **第 1 站 · 起点（全景不打断）**（`app.js`、`page.html`）：改停在暖阳全景教室，补入 `.myth-note` 澄清“就算猜想被证明，银行密码也不会立刻被破解”；主按钮直接推进到第 2 站，不再因跳转 65 秒短片而中途退出导游。欢迎卡文案更新为 `不需要高数基础：3 分钟带你亲眼看懂，为什么“素数的秘密”藏在一条红色 1/2 线上。`（添加 `text-wrap: balance;`）。
+- **第 2 站 · 造桥（3 步图解卡片）**（`app.js`、`page.html`）：新增 `appendZetaBridgeWidget`（`.zeta-bridge-card`）串联 **① 素数打包**（欧拉将所有自然数倒数之和等价为只用素数连乘的 `ζ` 机器，`6 = 2×3`、`12 = 2×2×3`）→ **② 变二维图**（一维数轴扩展为二维棋盘、算出大小当海拔）→ **③ 深坑 = 零点**（海拔归 0 处落在红色 `1/2` 线，直连左侧 3D 山脉与 `#1` 发光探针）。自由浏览的 Board 01 上方也同步提供同款折叠图解入口。
+- **第 3 站 · 核心秘密（一键反例体验）**（`explorable.js`、`app.js`）：为 `renderPrimeWaveLab` 新增 `quickDetune` 开关与醒目按钮 **`⚠️ 推偏 1 个零点看看`**（切换 `σ = 0.78` 与 `↺ 放回 1/2 红线`，若 `K < 25` 自动升至 `30`），并在 `compact` 模式下确保可见提示、音频状态与图例均不裸露希腊字母 `σ`；把最能解释“为什么非要在 `1/2` 线上”的失控波动与走音体验拉进主线。
+- **第 4 站 · 现状与边界（双角色分层卡）**（`app.js`、`page.html`）：先补一句“关于 `1/2` 左右对称，清光右边等于清光左边”；再用两张 `.status-layer-card` 明确区分 **「外部前沿推进声明 · 本地未复核」**（OpenAI 2026 排除严格大于 `7/8` 空白区，不含 `7/8` 线本身、≠ 87.5%，并独立提及 Alpöge / Lean 社区档案互不混用）与 **「本教室亲手复现的小实验」**（澄清并非人类算零点极限，并用 `√2` 代回验算类比 30/60 位误差从约 `10⁻²⁹` 降到约 `10⁻⁵⁹`）。
+- **第 5 站 · 全景收尾（4 步回放链 + 彩蛋折叠）**（`app.js`、`explorable.js`）：用 `.summary-chain` 四步回放卡片串联整条主线；把原子核能级排斥直方图收进默认折叠彩蛋（并将横轴标签改为 `相邻零点距离倍数（1.0 = 平均间距；靠近 0 几乎为空说明彼此躲开）`），毕业按钮改提供“挑 AI 小实验 / 自由逛 3D 教室 / 看 65 秒浓缩复盘短片”，并在第 5 站隐藏底栏重复的「自由逛」按钮。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**45,853,713 字节**，SHA-256 `ff2f2b1c7870d0bf1ff29827e2d5f236430b2e45b303b6443be6b9f47effee2e`（首次构建 `45,853,507` 字节通过全部 5 套 Playwright，视觉复核发现 `.zb-tab` 悬停对比度与欢迎卡断行 2 处微瑕后修复并重建复跑 `verify-guided-walkthrough.cjs` 确认）。
+  - 实际检查：`node --check` 通过；`npm test`（**108 pass, 0 fail**，扩展测试覆盖 `appendZetaBridgeWidget`、`欧拉`、`二维棋盘`、`quickDetune`、`summary-chain` 与声明边界）；`npm run validate`（**passed**，`baseline: v1.4.5`）；5 套 Playwright 共 **51 张截图**零报错（`0 consoleErrors / 0 pageErrors / 0 badHttp / 0 externalRequests`）；人工逐张视觉复核 `.local/acceptance/content-bridge-upgrade/` 全部 8 张截图及 2 张修复后复拍图。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。

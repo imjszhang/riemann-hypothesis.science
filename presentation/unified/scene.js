@@ -51,6 +51,10 @@
       selectedZero: null,
       chapterId: null,
       surfaceTurns: 0,
+      surface78Visible: true,
+      surfaceHighlightZero: null,
+      atmosphere: 'day',
+      orbitActive: false,
       rendererCount: 1,
       renderCount: 0,
       renderMode: 'standard',
@@ -78,15 +82,40 @@
     const controller = new AbortController(), signal = controller.signal;
     const keys = new Set(), legacyTicks = new Map(), modernTicks = new Map();
     const boards = [], originalBoardMaterials = [], legacyExhibits = [];
-    const dynamicMaterials = new Set(), interactiveGroups = [];
+    const dynamicMaterials = new Set(), interactiveGroups = [], proceduralTextures = new Set();
     let room, renderer, camera, world, observer, stageFx = null, animation = 0, lastFrame = 0;
+    let hemiLight = null, sunLight = null, fillLight = null, focusSpot = null, focusSpotTarget = null;
+    let nightLightsGroup = null, skyMeshes = [], nightSkyTex = null;
+    const diffuserMats = [], sconceMats = [], shelfBookEntries = [];
+    let atmosphere = 'day', targetSpotIntensity = 0;
+    const spotTargetGoal = new THREE.Vector3(0, 1.4, 1.5);
+    let surfaceHalfMat = null, surfaceZoneGlassMat = null, surface78LineMat = null;
+    let terminalFaceMat = null, modernJewelMat = null;
+    let modernDialCtx = null, modernDialTex = null;
+    let modernFrontTicks = new Map();
     let boardStudy = null, boardRun = null, boardChapters = [];
     let modernRun = null, modernRulerGroup = null, modernCursor = null;
     let mediaScreenGroup = null, shelfGroup = null, legacyPlaquesGroup = null;
     let legacyCursor = null, surface = null;
+    let surfaceOverlayGroup = null, surfaceZone78Mesh = null;
+    const surfaceZeroBeacons = new Map();
+    let surface78Visible = true;
+    let surfaceTargetRotY = 0;
+    let legacyCursorTargetX = null;
+    let modernCursorTargetPos = null;
+    let activeModernZeroIdx = 1;
+    let hoverBoardFrame = null, hoverBoardTargetOpacity = 0, hoverShelfBookId = null;
     let pointer = null, tween = null, chalk = null, boardPulse = null;
-    let visible = true, disposed = false, overviewActive = true, yaw = 0, pitch = 0;
+    let visible = true, disposed = false, overviewActive = true, yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0;
     let viewOffsetX = 0, targetViewOffsetX = 0;
+    let parallaxX = 0, parallaxY = 0, targetParallaxX = 0, targetParallaxY = 0;
+    const orbit = {
+      active: false, pending: null,
+      target: new THREE.Vector3(),
+      radius: 3.4, theta: 0, phi: 0.78,
+      targetRadius: 3.4, targetTheta: 0, targetPhi: 0.78,
+      minR: 1.45, maxR: 5.2
+    };
     let lastHoverKey = '';
     const raycaster = new THREE.Raycaster();
     const savedCamPos = new THREE.Vector3();
@@ -120,6 +149,35 @@
       const d = camera.getWorldDirection(vec(0, 0, 0));
       yaw = Math.atan2(d.x, -d.z);
       pitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
+      targetYaw = yaw;
+      targetPitch = pitch;
+    }
+    function setOrbitMode(cfg) {
+      if (!cfg) {
+        orbit.active = false;
+        orbit.pending = null;
+        diagnostics.orbitActive = false;
+        return;
+      }
+      const target = vec(cfg.target[0], cfg.target[1], cfg.target[2]);
+      const pos = cfg.pos ? vec(cfg.pos[0], cfg.pos[1], cfg.pos[2]) : camera.position.clone();
+      const offset = pos.clone().sub(target);
+      const radius = Math.max(cfg.minR || 1.45, Math.min(cfg.maxR || 5.2, offset.length() || 3.2));
+      const phi = THREE.MathUtils.clamp(Math.acos(THREE.MathUtils.clamp(offset.y / radius, -1, 1)), 0.18, 1.44);
+      const theta = Math.atan2(offset.x, offset.z);
+      orbit.target.copy(target);
+      orbit.radius = orbit.targetRadius = radius;
+      orbit.phi = orbit.targetPhi = phi;
+      orbit.theta = orbit.targetTheta = theta;
+      orbit.minR = cfg.minR || 1.45;
+      orbit.maxR = cfg.maxR || 5.2;
+      orbit.active = true;
+      orbit.pending = null;
+      diagnostics.orbitActive = true;
+    }
+    function setFocusSpot(targetArr, active = true) {
+      if (targetArr) spotTargetGoal.set(targetArr[0], targetArr[1], targetArr[2]);
+      targetSpotIntensity = active ? (atmosphere === 'night' ? 2.85 : 1.55) : 0;
     }
     function look() {
       camera.lookAt(camera.position.clone().add(vec(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))));
@@ -186,6 +244,8 @@
       dynamicMaterials.clear();
     }
     function clearHover() {
+      hoverBoardTargetOpacity = 0;
+      hoverShelfBookId = null;
       if (!lastHoverKey) return;
       lastHoverKey = '';
       if (renderer?.domElement) renderer.domElement.style.cursor = pointer ? 'grabbing' : 'grab';
@@ -197,16 +257,21 @@
       boards.filter(b => b.visible).forEach(b => box.expandByObject(b));
       if (box.isEmpty()) return;
       const size = box.getSize(vec(0, 0, 0)), center = box.getCenter(vec(0, 0, 0));
-      // Panoramic view framing North chalkboards, all 3 front oak benches AND the entire foreground OpenAI desk instrument.
+      orbit.active = false;
+      orbit.pending = null;
+      diagnostics.orbitActive = false;
+      setFocusSpot(null, false);
+      // Subtle architectural 3/4 perspective on desktop framing West sun depth, 6 boards, all benches & foreground comparator.
+      // Tighter vertical framing on mobile portrait removes excess ceiling space.
       const portrait = camera.aspect < 0.85;
-      const distance = portrait ? 9.4 : 10.15;
+      const distance = portrait ? 8.35 : 10.65;
       const halfWidth = size.x * 0.56;
-      const halfHeight = Math.max(portrait ? 2.55 : 2.35, size.y * 0.75);
+      const halfHeight = Math.max(portrait ? 2.35 : 2.38, size.y * 0.72);
       const fov = portrait
-        ? Math.max(54, Math.min(70, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(size.x * 0.42 / (distance * camera.aspect), halfHeight / distance)))))
-        : Math.max(50, Math.min(68, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(halfWidth / (distance * camera.aspect), halfHeight / distance)))));
-      const target = portrait ? [center.x, center.y - 0.18, center.z + 0.55] : [center.x, center.y - 0.56, center.z + 0.72];
-      const position = portrait ? [center.x, center.y + 0.15, center.z + distance] : [center.x, center.y - 0.2, center.z + distance];
+        ? Math.max(56, Math.min(66, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(size.x * 0.38 / (distance * camera.aspect), halfHeight / distance)))))
+        : Math.max(50, Math.min(65, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(halfWidth / (distance * camera.aspect), halfHeight / distance)))));
+      const target = portrait ? [center.x, center.y - 0.56, center.z + 0.60] : [center.x + 0.04, center.y - 0.54, center.z + 0.72];
+      const position = portrait ? [center.x, center.y - 0.16, center.z + distance] : [center.x - 0.42, center.y - 0.16, center.z + distance];
       if (immediate) {
         camera.fov = fov;
         applyViewOffset();
@@ -226,16 +291,26 @@
         fitOverview(false);
       } else if (name === 'labs') {
         overviewActive = false;
-        fly([-1.25, 2.28, 7.15], [-3.30, 1.12, 3.15], 50);
+        const pos = [-1.25, 2.24, 7.05], tgt = [-3.22, 1.05, 3.35];
+        fly(pos, tgt, 50);
+        orbit.pending = { target: tgt, pos, minR: 1.8, maxR: 5.8 };
+        setFocusSpot([-3.25, 1.0, 3.1], true);
       } else if (name === 'surface-proof') {
         overviewActive = false;
-        fly([1.65, 2.24, 4.55], [1.45, 1.44, 1.47], 50);
+        const pos = [0.75, 2.22, 3.92], tgt = [0.05, 1.44, 1.47];
+        fly(pos, tgt, 48);
+        orbit.pending = { target: tgt, pos, minR: 1.5, maxR: 4.9 };
+        setFocusSpot([0.05, 1.45, 1.47], true);
       } else if (name === 'media') {
         overviewActive = false;
+        orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
         fly([2.35, 2.75, 1.32], [7.52, 2.82, 1.32], 46);
+        setFocusSpot([7.4, 2.8, 1.32], true);
       } else if (name === 'shelf') {
         overviewActive = false;
+        orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
         fly([2.15, 2.15, 4.90], [7.36, 1.92, 4.90], 48);
+        setFocusSpot([7.3, 1.9, 4.9], true);
       }
       onVistaChange(name);
     }
@@ -326,26 +401,43 @@
       ctx.strokeRect(x0, y0, w, h);
 
       if (key === 'story-strip-half') {
-        const px = x0 + 64, py = y0 + 38, pw = w - 128, ph = h - 98;
-        const sx = v => px + v * pw;
-        ctx.fillStyle = 'rgba(232,226,204,0.05)';
+        // Chalk diagram: Prime Staircase (2, 3, 5, 7, 11...) + hidden frequency wave from 1/2 line
+        const px = x0 + 52, py = y0 + 36, pw = w - 104, ph = h - 94;
+        ctx.fillStyle = 'rgba(232,226,204,0.04)';
         ctx.fillRect(px, py, pw, ph);
-        ctx.strokeStyle = '#d7e0cf'; ctx.lineWidth = 2.2;
-        ctx.strokeRect(px, py, pw, ph);
-        // Vermilion 1/2 critical line (brightened for dark chalkboard contrast)
-        ctx.strokeStyle = '#e07b67'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(sx(0.5), py); ctx.lineTo(sx(0.5), py + ph); ctx.stroke();
-        ctx.fillStyle = '#f5efdb';
-        for (let k = 0; k < 7; k++) {
-          ctx.beginPath(); ctx.arc(sx(0.5), py + 24 + k * 30, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(215,224,207,0.42)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.stroke();
+        // Smooth approximation wave (gold dashed)
+        ctx.strokeStyle = 'rgba(229,184,109,0.75)'; ctx.lineWidth = 2.6; ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const u = i / 40;
+          const xx = px + u * pw;
+          const yy = py + ph - u * (ph * 0.78) - 8 + Math.sin(u * Math.PI * 5) * 9;
+          if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
         }
-        ctx.font = 'bold 22px ui-monospace, monospace';
-        ctx.fillStyle = '#c5d6c5'; ctx.fillText('0', sx(0) - 6, py + ph + 32);
-        ctx.fillStyle = '#e8907d'; ctx.fillText('1/2', sx(0.5) - 18, py + ph + 32);
-        ctx.fillStyle = '#c5d6c5'; ctx.fillText('1', sx(1) - 6, py + ph + 32);
-        ctx.font = 'bold 21px "PingFang SC", sans-serif';
-        ctx.fillStyle = '#f7f2df'; ctx.fillText('ζ(s) = 0 ?', sx(0.08), py + 44);
-        ctx.fillStyle = '#e8907d'; ctx.fillText('临界线 Re(s) = 1/2', sx(0.54), py + 44);
+        ctx.stroke(); ctx.setLineDash([]);
+        // Prime staircase steps
+        const primes = [2, 3, 5, 7, 11, 13, 17, 19];
+        ctx.strokeStyle = '#9fe2c2'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        let prevX = px, prevY = py + ph - 8;
+        ctx.moveTo(prevX, prevY);
+        primes.forEach((p, idx) => {
+          const nx = px + (p / 21) * pw;
+          const ny = py + ph - 12 - ((idx + 1) / primes.length) * (ph * 0.76);
+          ctx.lineTo(nx, prevY); ctx.lineTo(nx, ny);
+          prevX = nx; prevY = ny;
+        });
+        ctx.lineTo(px + pw, prevY); ctx.stroke();
+        ctx.font = 'bold 18px ui-monospace, monospace'; ctx.fillStyle = '#d8f3e4';
+        [2, 3, 5, 7, 11, 13].forEach((p, idx) => {
+          const nx = px + (p / 21) * pw;
+          ctx.fillText(String(p), nx - 6, py + ph + 24);
+        });
+        ctx.font = 'bold 19px "PingFang SC", sans-serif';
+        ctx.fillStyle = '#9fe2c2'; ctx.fillText('素数台阶', px + 18, py + 32);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText('1/2 线零点波', px + pw - 140, py + ph - 18);
       } else if (key === 'story-strip-78') {
         const px = x0 + 64, py = y0 + 38, pw = w - 128, ph = h - 98;
         const sx = v => px + v * pw;
@@ -387,33 +479,55 @@
         ctx.font = '18px "PingFang SC", sans-serif';
         ctx.fillStyle = '#d7e0cf'; ctx.fillText('≠ 87.5%', sx(0.5) + 18, by - 16);
       } else if (key === 'story-legacy') {
-        const px = x0 + 36, py = y0 + 28, pw = w - 72;
-        // Chalk ζ wave header
-        ctx.strokeStyle = 'rgba(138,209,187,0.75)'; ctx.lineWidth = 3;
+        // Chalk zero-spacing level-repulsion histogram (pure RH math discovery, zero packaging jargon)
+        const px = x0 + 52, py = y0 + 54, pw = w - 104, ph = h - 112;
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
+        ctx.fillText('零点互相排斥 · 前 100 个零点', x0 + 36, y0 + 34);
+        ctx.strokeStyle = 'rgba(215,224,207,0.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
+        // Schematic normalized gap bars peaking near s = 1.0, empty near s = 0
+        const bars = [0.02, 0.14, 0.42, 0.78, 0.96, 0.84, 0.56, 0.30, 0.14, 0.06];
+        const slot = pw / bars.length;
+        bars.forEach((v, i) => {
+          const bw = slot - 10;
+          const bx = px + i * slot + 5;
+          const bh = v * (ph - 18);
+          ctx.fillStyle = 'rgba(128,204,180,0.72)';
+          ctx.fillRect(bx, py + ph - bh, bw, bh);
+        });
+        // Dashed random Poisson curve (peaks at s = 0)
+        ctx.strokeStyle = 'rgba(229,184,109,0.85)'; ctx.lineWidth = 2.6; ctx.setLineDash([8, 6]);
         ctx.beginPath();
-        for (let i = 0; i <= 80; i++) {
-          const u = i / 80;
+        for (let i = 0; i <= 50; i++) {
+          const u = i / 50;
+          const s = u * 2.5;
+          const val = Math.exp(-s);
           const x = px + u * pw;
-          const y = py + 38 + Math.sin(u * 21) * 18 * Math.cos(u * 4.2);
+          const y = py + ph - val * (ph - 14);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+        // Solid repulsion curve (GUE)
+        ctx.strokeStyle = '#f7f2df'; ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        for (let i = 0; i <= 50; i++) {
+          const u = i / 50;
+          const s = u * 2.5;
+          const val = (32 / (Math.PI * Math.PI)) * s * s * Math.exp(-(4 / Math.PI) * s * s);
+          const x = px + u * pw;
+          const y = py + ph - val * (ph - 14);
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
-        const rows = [
-          ['6 章英文讲义', '原作者快照 · 2026-11-23', '#8ad1bb'],
-          ['21 幅图 + 3D 曲面', '前 100 个零点高度', '#8ad1bb'],
-          ['5 条 Lean 声明', '外部声明 · 本项目未复核', '#e5b86d']
-        ];
-        rows.forEach(([t, sub, col], i) => {
-          const ry = py + 84 + i * 68;
-          ctx.strokeStyle = col; ctx.lineWidth = 2.2;
-          ctx.strokeRect(px, ry, pw, 54);
-          ctx.fillStyle = '#f7f2df'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
-          ctx.fillText(t, px + 18, ry + 34);
-          ctx.fillStyle = col; ctx.font = '17px "PingFang SC", sans-serif';
-          ctx.textAlign = 'right';
-          ctx.fillText(sub, px + pw - 16, ry + 33);
-          ctx.textAlign = 'left';
-        });
+        ctx.font = '16px "PingFang SC", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#f3cf8e'; ctx.fillText('--- 完全随机（容易挤在一起）', px + pw - 4, py + 24);
+        ctx.fillStyle = '#f7f2df'; ctx.fillText('— 互相避开（像原子能级）', px + pw - 4, py + 50);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#c5d6c5'; ctx.font = '16px ui-monospace, monospace';
+        ctx.fillText('0', px - 4, py + ph + 24);
+        ctx.fillText('1.0（平均间距）', px + pw * 0.4 - 52, py + ph + 24);
+        ctx.fillText('2.5', px + pw - 22, py + ph + 24);
       } else if (key === 'story-precision' && run?.rows?.length) {
         const precs = (run.parameters?.precisions || []).slice().sort((a, b) => a - b);
         const storyApi = window.RiemannStory;
@@ -424,9 +538,9 @@
           const label = storyApi?.formatSci ? storyApi.formatSci(maxV).text : maxV.toExponential(1);
           return { d, maxV, logV, label };
         });
-        const px = x0 + 50, py = y0 + 78, pw = w - 100, ph = h - 134;
+        const px = x0 + 50, py = y0 + 74, pw = w - 100, ph = h - 150;
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
-        ctx.fillText(`代回 ζ 的最大剩余值（共 ${run.parameters?.n ?? run.rows.length / 2} 个零点）`, x0 + 36, y0 + 44);
+        ctx.fillText(`代回 ζ 的最大剩余值（共 ${run.parameters?.n ?? run.rows.length / 2} 个零点）`, x0 + 36, y0 + 42);
         ctx.strokeStyle = 'rgba(215,224,207,0.35)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
         stats.forEach((st, i) => {
@@ -438,14 +552,16 @@
           ctx.strokeStyle = '#f2ebd4'; ctx.lineWidth = 2; ctx.strokeRect(bx, py + ph - bh, barW, bh);
           ctx.textAlign = 'center';
           ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
-          ctx.fillText(`${st.d} 位求根`, bx + barW / 2, py + ph + 34);
+          ctx.fillText(`${st.d} 位小数`, bx + barW / 2, py + ph + 30);
           ctx.font = 'bold 20px ui-monospace, monospace';
           ctx.fillStyle = i === 0 ? '#f3cf8e' : '#a8e6d1';
           ctx.fillText(st.label, bx + barW / 2, py + ph - bh - 12);
           ctx.textAlign = 'left';
         });
-        ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillStyle = 'rgba(215,224,207,0.68)';
-        ctx.fillText('柱子越高 → 剩余值越小 → 算得越准', px + 88, y0 + h - 8);
+        ctx.textAlign = 'center';
+        ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillStyle = 'rgba(215,224,207,0.72)';
+        ctx.fillText('柱子越高 → 剩余值越小 → 算得越准', px + pw / 2, y0 + h - 10);
+        ctx.textAlign = 'left';
       } else if (key === 'story-limits') {
         const cy = y0 + h / 2 - 4;
         ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5;
@@ -460,7 +576,7 @@
         ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 58px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillText('⇏', x0 + w / 2, cy + 16);
-        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillText('不证明定理', x0 + w / 2, cy + 54);
+        ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillText('不证明定理', x0 + w / 2, cy + 52);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
         ctx.fillText('全平面定理', x0 + w - 188, cy - 36);
@@ -470,9 +586,9 @@
       } else if (key === 'story-continue') {
         const nextN = (run?.parameters?.n ?? 40) + 20;
         const steps = [
-          ['1. 导入并 Fork', '保留原记录，得到可写副本'],
-          [`2. 改 N = ${nextN}`, '也可以换一组求根精度'],
-          ['3. 运行并重建', '把结果写进你自己的副本']
+          ['1. 挑一个好奇问题', '书架里有 5 个入门小实验'],
+          ['2. 复制给 AI 的指令', `比如试试前 ${nextN} 个零点`],
+          ['3. 在副本里跑出你的新图', '不怕改坏原有结果']
         ];
         steps.forEach(([t, sub], i) => {
           const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
@@ -599,7 +715,7 @@
         ctx.fillStyle = '#b65430';
         ctx.beginPath(); ctx.arc(px + 26 + 5 * ((pw - 52) / 13), py + 20, 10, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 19px sans-serif';
-        ctx.fillText('OpenAI N40 仪台 · 原研究 100 零点尺 · ζ(s) 曲面', px + 4, py + 132);
+        ctx.fillText('零点音阶尺 · 高精度实验台 · 3D 零点地形', px + 4, py + 132);
         ctx.fillStyle = '#8ad1bb'; ctx.font = '19px sans-serif';
         ctx.fillText('↙ 点击此板：飞往左侧实验台拖动零点滑块', px + 4, py + 186);
       } else if (key === 'intro-route-east') {
@@ -632,8 +748,8 @@
       } else if (key === 'intro-route-archive') {
         const steps = [
           ['1. 看懂概念', '入门导览 · 书课选读'],
-          ['2. 核对严谨档案', '底部切「原研究」或「OpenAI 7/8」'],
-          ['3. Fork 亲手续做', 'Open-Science 内改参数复算']
+          ['2. 核对严谨资料', '底部可切「经典推导」或「7/8 专题」'],
+          ['3. 亲手续做实验', '在副本里改参数跑新图']
         ];
         steps.forEach(([t, sub], i) => {
           const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
@@ -788,6 +904,95 @@
       ctx.restore();
     }
 
+    // Procedural seamless wood-grain & subtle chalk-eraser textures (zero external assets)
+    function makeWoodTexture(baseHex, grainHex, seed = 1, repeatX = 1, repeatY = 1) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
+      let s = (seed * 9301 + 49297) >>> 0;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      for (let i = 0; i < 64; i++) {
+        const y = rnd() * 512;
+        const amp = 1.5 + rnd() * 5;
+        const freq = 0.012 + rnd() * 0.018;
+        const ph = rnd() * Math.PI * 2;
+        ctx.strokeStyle = grainHex;
+        ctx.globalAlpha = 0.08 + rnd() * 0.14;
+        ctx.lineWidth = 1 + rnd() * 3.5;
+        ctx.beginPath();
+        for (let x = 0; x <= 512; x += 16) {
+          const yy = y + Math.sin(x * freq + ph) * amp;
+          if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+      for (let i = 0; i < 120; i++) {
+        ctx.fillStyle = i % 2 === 0 ? grainHex : '#fff8e8';
+        ctx.globalAlpha = i % 2 === 0 ? 0.05 : 0.025;
+        ctx.fillRect(rnd() * 512, rnd() * 512, 18 + rnd() * 88, 1 + rnd() * 1.4);
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      proceduralTextures.add(tex);
+      return tex;
+    }
+
+    function applyChalkDust(ctx, w, h) {
+      // Subtle diagonal eraser smudge streaks + faint chalk dust near bottom rail
+      ctx.save();
+      const dustGrad = ctx.createLinearGradient(0, h * 0.65, 0, h);
+      dustGrad.addColorStop(0, 'rgba(235,232,220,0)');
+      dustGrad.addColorStop(1, 'rgba(235,232,220,0.065)');
+      ctx.fillStyle = dustGrad; ctx.fillRect(0, h * 0.65, w, h * 0.35);
+      for (let i = 0; i < 18; i++) {
+        const x = ((i * 97) % w) - 40;
+        const y = ((i * 61) % h);
+        const rw = 160 + (i % 4) * 70;
+        const rh = 24 + (i % 3) * 14;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-0.14 + (i % 3) * 0.05);
+        ctx.fillStyle = 'rgba(226,232,220,0.024)';
+        ctx.fillRect(0, 0, rw, rh);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function makeNightSkyTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, '#070e1d');
+      g.addColorStop(0.55, '#10203a');
+      g.addColorStop(1, '#1c3150');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512);
+      // Soft crescent moon glow
+      const mg = ctx.createRadialGradient(740, 128, 6, 740, 128, 96);
+      mg.addColorStop(0, 'rgba(244,238,214,0.88)');
+      mg.addColorStop(0.18, 'rgba(204,220,248,0.28)');
+      mg.addColorStop(1, 'rgba(204,220,248,0)');
+      ctx.fillStyle = mg; ctx.fillRect(620, 20, 240, 220);
+      let s = 20261221;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      for (let i = 0; i < 120; i++) {
+        const sx = rnd() * 1024, sy = rnd() * 380;
+        const r = 0.6 + rnd() * 1.4;
+        ctx.fillStyle = `rgba(232,240,255,${0.25 + rnd() * 0.65})`;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      proceduralTextures.add(tex);
+      return tex;
+    }
+
     function boardMaterial(chapter, index, study, run) {
       const canvas = document.createElement('canvas');
       canvas.width = 1440; canvas.height = 500;
@@ -850,6 +1055,7 @@
         const bg = ctx.createLinearGradient(0, 0, 1440, 500);
         bg.addColorStop(0, '#184035'); bg.addColorStop(0.55, '#15372d'); bg.addColorStop(1, '#122f26');
         ctx.fillStyle = bg; ctx.fillRect(0, 0, 1440, 500);
+        applyChalkDust(ctx, 1440, 500);
         ctx.strokeStyle = 'rgba(232,226,204,0.16)'; ctx.lineWidth = 3; ctx.strokeRect(26, 22, 1388, 456);
         ctx.fillStyle = '#dfba78'; ctx.font = 'bold 22px ui-monospace, SFMono-Regular, monospace';
         const num = String(index + 1).padStart(2, '0');
@@ -861,7 +1067,7 @@
         ctx.fillStyle = '#d3dfd0'; ctx.font = '25px -apple-system, BlinkMacSystemFont, sans-serif';
         wrap(ctx, chapter.body, 56, 168 + titleLines * 58, 740, 38, 4);
         ctx.fillStyle = '#dfba78'; ctx.font = '21px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
-        const foot = chapter.footer || (run ? `运行 ${run.label ?? run.id} · N=${run.parameters?.n ?? '—'} · 30/60 位求根` : `${study.title} · 来源阅读`);
+        const foot = chapter.footer || (run ? `实验记录 · 前 ${run.parameters?.n ?? '—'} 个零点 · 30/60 位小数` : `${study.title} · 来源阅读`);
         ctx.fillText(foot.slice(0, 68), 56, 452);
         drawChalkDiagram(ctx, chapter, index, study, run);
       }
@@ -994,14 +1200,14 @@
           width: 1.32,
           height: 0.26,
           tilt: 0.12,
-          title: '原研究 · 100 零点标尺',
-          subtitle: `原作者 2026-11-23 · N=${legacyTicks.size}`,
+          title: '前 100 个零点音阶尺',
+          subtitle: '把前 100 个零点按高度排成尺',
           userData: {
             itemId: mapped.legacyExperiment.id,
             groupKind: 'legacy-exhibit',
             category: 'deliverable',
-            label: '旧包 100 零点标尺',
-            hint: '点击查看原作者历史数据'
+            label: '前 100 个零点音阶尺',
+            hint: '点击看前 100 个零点与素数个数'
           }
         });
       }
@@ -1014,16 +1220,37 @@
           width: 1.32,
           height: 0.26,
           tilt: 0.12,
-          title: 'ζ(s) 复平面曲面',
-          subtitle: '原作者模型 · 点击旋转与看图',
+          title: '零点地形图（3D 模型）',
+          subtitle: '每个深谷就是一个零点',
           userData: {
             itemId: mapped.galleryDeliverable.id,
             groupKind: 'legacy-exhibit',
             category: 'author',
-            label: 'ζ(s) 复平面曲面',
-            hint: '点击旋转模型与看 21 幅图'
+            label: '零点地形图（3D 模型）',
+            hint: '点击旋转模型、看深谷与 21 幅图'
           }
         });
+      }
+      if (mapped.proofDeliverable) {
+        const termBase = room.getObjectByName('Exhibit_TerminalBase') || room.getObjectByName('Exhibit_Terminal');
+        if (termBase) {
+          mountOnBenchFront({
+            baseObj: termBase,
+            benchName: 'Bench top.002',
+            width: 1.32,
+            height: 0.26,
+            tilt: 0.12,
+            title: '计算机怎么验证明',
+            subtitle: '5 条形式化声明 · 外部声明未复核',
+            userData: {
+              itemId: mapped.proofDeliverable.id,
+              groupKind: 'legacy-exhibit',
+              category: 'author',
+              label: '计算机怎么验证明',
+              hint: '点击看 5 条声明的人话解读（未复核）'
+            }
+          });
+        }
       }
       if (!group.children.length) return;
       legacyPlaquesGroup = group;
@@ -1035,7 +1262,98 @@
       }
     }
 
-    // Coexisting Foreground Desk Instrument for OpenAI 7/8 Experiment (always present alongside Legacy exhibits!)
+    // Crisp Chinese dynamic display texture replacing the blurry English static texture on Exhibit_TerminalFace
+    function buildTerminalDisplay() {
+      const face = room?.getObjectByName('Exhibit_TerminalFace');
+      if (!face?.isMesh) return;
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 640;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 1024, 640);
+      g.addColorStop(0, '#0f2720'); g.addColorStop(1, '#091813');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 640);
+      ctx.strokeStyle = 'rgba(229,184,109,0.45)'; ctx.lineWidth = 6; ctx.strokeRect(18, 18, 988, 604);
+      ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 26px "PingFang SC", sans-serif';
+      ctx.fillText('● 计算机形式化验证 · 外部声明速览', 52, 76);
+      ctx.strokeStyle = 'rgba(138,209,187,0.32)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(52, 102); ctx.lineTo(972, 102); ctx.stroke();
+
+      const rows = [
+        ['声明 01', '核心零点定理入口', '已记录 · 未复核'],
+        ['声明 02', '临界带对称性与函数方程', '已记录 · 未复核'],
+        ['声明 03', '零点计数与增长估计', '已记录 · 未复核'],
+        ['声明 04', '文件导入与依赖链边界', '已记录 · 未复核'],
+        ['声明 05', '结论适用范围声明', '已记录 · 未复核']
+      ];
+      rows.forEach(([tag, desc, status], i) => {
+        const y = 148 + i * 82;
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        ctx.fillRect(52, y - 26, 920, 62);
+        ctx.fillStyle = '#e5b86d';
+        ctx.beginPath(); ctx.arc(82, y + 5, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9fe2c2'; ctx.font = 'bold 24px ui-monospace, "PingFang SC", monospace';
+        ctx.fillText(tag, 108, y + 13);
+        ctx.fillStyle = '#f5efdb'; ctx.font = '26px "PingFang SC", sans-serif';
+        ctx.fillText(desc, 232, y + 13);
+        ctx.fillStyle = '#dfba78'; ctx.font = '22px "PingFang SC", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(status, 948, y + 13);
+        ctx.textAlign = 'left';
+      });
+
+      ctx.fillStyle = 'rgba(229,184,109,0.92)'; ctx.font = 'bold 24px "PingFang SC", sans-serif';
+      ctx.fillText('提示：点击此终端，打开 5 条声明的大白话解读（本项目未重跑验证）', 52, 586);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.flipY = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      proceduralTextures.add(tex);
+      terminalFaceMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        emissiveMap: tex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: atmosphere === 'night' ? 0.62 : 0.24,
+        roughness: 0.42,
+        metalness: 0.05
+      });
+      face.material = terminalFaceMat;
+    }
+
+    function updateModernDial(zeroIndex = activeModernZeroIdx) {
+      if (!modernDialCtx || !modernDialTex || !modernRun?.rows?.length) return;
+      const ctx = modernDialCtx;
+      const precs = (modernRun.parameters?.precisions || [30, 60]).slice().sort((a, b) => a - b);
+      const lo = precs[0] ?? 30, hi = precs.at(-1) ?? 60;
+      const rowLo = modernRun.rows.find(r => r.index === zeroIndex && r.rootDps === lo);
+      const rowHi = modernRun.rows.find(r => r.index === zeroIndex && r.rootDps === hi);
+      const fmtExp = r => {
+        const v = Number(r?.evaluationResidual);
+        if (!Number.isFinite(v) || v <= 0) return '—';
+        const e = Math.round(Math.log10(v));
+        return `10^${e}`;
+      };
+      ctx.fillStyle = '#122a22'; ctx.fillRect(0, 0, 384, 192);
+      ctx.strokeStyle = '#d4b370'; ctx.lineWidth = 6; ctx.strokeRect(5, 5, 374, 182);
+      ctx.fillStyle = '#f5efdb'; ctx.font = 'bold 30px "PingFang SC", sans-serif';
+      ctx.fillText(`第 #${zeroIndex} 个零点`, 22, 46);
+      ctx.fillStyle = '#d8b66f'; ctx.font = '22px "PingFang SC", sans-serif';
+      ctx.fillText(`${lo} 位`, 22, 100);
+      ctx.fillStyle = 'rgba(216,168,85,0.22)'; ctx.fillRect(92, 80, 178, 22);
+      ctx.fillStyle = '#d8a855'; ctx.fillRect(92, 80, 82, 22);
+      ctx.fillStyle = '#f3cf8e'; ctx.font = 'bold 20px ui-monospace, monospace';
+      ctx.fillText(fmtExp(rowLo), 282, 99);
+
+      ctx.fillStyle = '#9fe2c2'; ctx.font = '22px "PingFang SC", sans-serif';
+      ctx.fillText(`${hi} 位`, 22, 148);
+      ctx.fillStyle = 'rgba(78,163,135,0.22)'; ctx.fillRect(92, 128, 178, 22);
+      ctx.fillStyle = '#4ea387'; ctx.fillRect(92, 128, 168, 22);
+      ctx.fillStyle = '#a8e6d1'; ctx.font = 'bold 20px ui-monospace, monospace';
+      ctx.fillText(fmtExp(rowHi), 282, 147);
+      modernDialTex.needsUpdate = true;
+    }
+
+    // Coexisting Foreground Dual-Track Precision Comparator (clearly distinct from the back 100-zero ruler!)
     function buildModernInstrument(study, run) {
       if (modernRulerGroup) {
         const idx = interactiveGroups.indexOf(modernRulerGroup);
@@ -1043,7 +1361,12 @@
         disposeGroup(modernRulerGroup);
         modernRulerGroup = null;
         modernCursor = null;
+        modernCursorTargetPos = null;
+        modernJewelMat = null;
+        modernDialCtx = null;
+        modernDialTex = null;
         modernTicks.clear();
+        modernFrontTicks.clear();
       }
       modernRun = run;
       if (!run?.rows?.length || !Number.isInteger(run.parameters?.n)) {
@@ -1054,76 +1377,128 @@
       const rows = run.rows.filter(r => dps === undefined || r.rootDps === dps).sort((a, b) => a.index - b.index);
       if (!rows.length) return;
       const first = Number(rows[0].height), last = Number(rows.at(-1).height);
-      const width = 2.02, ox = -3.28, oy = 1.07, oz = 4.55;
+      const width = 1.92, ox = -3.28, oy = 1.07, oz = 4.55;
       const itemId = mapped.modernExperiment?.id || `deliverable:experiment:${study.id}`;
 
       modernRulerGroup = new THREE.Group();
       modernRulerGroup.name = 'Classroom_OpenAI_PrecisionLab';
 
-      // Walnut plinth sitting cleanly on the front-left oak writing surface (y=0.82)
+      // Procedural oiled-walnut plinth with brass trim rails
+      const walnutTex = makeWoodTexture('#553d28', '#332215', 11, 2, 1);
       const plinth = new THREE.Mesh(
-        new THREE.BoxGeometry(width + 0.26, 0.08, 0.48),
-        new THREE.MeshStandardMaterial({ color: 0x4c3a27, roughness: 0.72 })
+        new THREE.BoxGeometry(width + 0.36, 0.085, 0.56),
+        new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.62, metalness: 0.05 })
       );
       plinth.position.set(ox, 0.87, oz);
       plinth.castShadow = true; plinth.receiveShadow = true;
-      plinth.userData = { itemId, category: 'ours', label: `OpenAI 7/8 实验仪（${run.parameters.n} 个零点）`, hint: '点击对比 30/60 位精度与残差' };
+      plinth.userData = { itemId, category: 'ours', label: `高精度算零点实验（前 ${run.parameters.n} 个）`, hint: '点击对比 30 位与 60 位小数精度' };
       modernRulerGroup.add(plinth);
 
-      // Brass end posts & horizontal precision rail
-      const brass = new THREE.MeshStandardMaterial({ color: 0xcab072, metalness: 0.58, roughness: 0.38 });
-      for (const side of [-1, 1]) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.22, 12), brass);
-        post.position.set(ox + side * (width / 2 + 0.05), 0.99, oz - 0.04);
-        post.userData = plinth.userData;
-        modernRulerGroup.add(post);
+      const brass = new THREE.MeshStandardMaterial({ color: 0xcab072, metalness: 0.62, roughness: 0.34 });
+      // Side & rear brushed-brass trim (front kept flush so slanted plaque & dial sit cleanly without overlap)
+      const rearTrim = new THREE.Mesh(new THREE.BoxGeometry(width + 0.38, 0.02, 0.016), brass);
+      rearTrim.position.set(ox, 0.905, oz - 0.28);
+      rearTrim.userData = plinth.userData;
+      modernRulerGroup.add(rearTrim);
+      for (const s of [-1, 1]) {
+        const sideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.02, 0.56), brass);
+        sideTrim.position.set(ox + s * (width / 2 + 0.18), 0.905, oz);
+        sideTrim.userData = plinth.userData;
+        modernRulerGroup.add(sideTrim);
       }
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(width + 0.1, 0.024, 0.024), brass);
-      rail.position.set(ox, oy, oz - 0.04);
-      rail.userData = plinth.userData;
-      modernRulerGroup.add(rail);
 
-      const tickMat = new THREE.MeshStandardMaterial({ color: 0x4ea387, roughness: 0.38, metalness: 0.2 });
+      // Dual parallel brass rails: front gold track (30 digits) + rear emerald track (60 digits)
+      const zFront = oz + 0.04, zRear = oz - 0.11;
+      for (const rz of [zFront, zRear]) {
+        for (const side of [-1, 1]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, rz === zRear ? 0.24 : 0.17, 12), brass);
+          post.position.set(ox + side * (width / 2 + 0.06), 0.91 + (rz === zRear ? 0.12 : 0.085), rz);
+          post.userData = plinth.userData;
+          modernRulerGroup.add(post);
+        }
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, 0.022, 0.022), brass);
+        rail.position.set(ox, rz === zRear ? 1.11 : 1.03, rz);
+        rail.userData = plinth.userData;
+        modernRulerGroup.add(rail);
+      }
+
+      const rearMat = new THREE.MeshStandardMaterial({ color: 0x4ea387, roughness: 0.34, metalness: 0.22 });
+      const frontMat = new THREE.MeshStandardMaterial({ color: 0xd8a855, roughness: 0.36, metalness: 0.38 });
       for (const row of rows) {
-        const tick = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.16, 0.032), tickMat);
-        tick.name = `Unified_Zero_${row.index}`;
-        tick.position.set(ox - width / 2 + width * (Number(row.height) - first) / (last - first || 1), oy - 0.05, oz - 0.04);
-        tick.userData = {
+        const tx = ox - width / 2 + width * (Number(row.height) - first) / (last - first || 1);
+        const meta = {
           itemId,
           studyId: study.id,
           zeroIndex: row.index,
           category: 'ours',
-          label: `OpenAI ${run.label} · 零点 #${row.index}`,
-          hint: '点击对比精度与剩余值'
+          label: `高精度实验 · 第 ${row.index} 个零点`,
+          hint: '点击看小数精度对比'
         };
-        modernRulerGroup.add(tick);
-        modernTicks.set(row.index, tick);
+        const rTick = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.19, 0.028), rearMat);
+        rTick.name = `Unified_Zero_${row.index}`;
+        rTick.position.set(tx, 1.01, zRear);
+        rTick.userData = meta;
+        rTick.userData.baseY = 1.01;
+        modernRulerGroup.add(rTick);
+        modernTicks.set(row.index, rTick);
+
+        const fTick = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.12, 0.028), frontMat);
+        fTick.position.set(tx, 0.975, zFront);
+        fTick.userData = { ...meta, baseY: 0.975 };
+        modernRulerGroup.add(fTick);
+        modernFrontTicks.set(row.index, fTick);
       }
 
-      modernCursor = new THREE.Mesh(
-        new THREE.SphereGeometry(0.062, 18, 12),
-        new THREE.MeshStandardMaterial({ color: 0xb65430, roughness: 0.36 })
-      );
+      // Precision bridging caliper yoke + glowing ruby jewel cursor
+      modernCursor = new THREE.Group();
       modernCursor.name = 'Unified_ZeroCursor';
+      const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.032, 0.22), brass);
+      yoke.position.set(0, 0.14, (zFront + zRear) * 0.5 - zRear);
+      yoke.userData = plinth.userData;
+      modernJewelMat = new THREE.MeshStandardMaterial({ color: 0xd94b34, emissive: 0x992616, emissiveIntensity: atmosphere === 'night' ? 1.5 : 0.45, roughness: 0.22 });
+      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.044, 18, 12), modernJewelMat);
+      jewel.position.set(0, 0.19, (zFront + zRear) * 0.5 - zRear);
+      jewel.userData = plinth.userData;
+      modernCursor.add(yoke, jewel);
       modernCursor.userData = plinth.userData;
       modernRulerGroup.add(modernCursor);
 
-      // Physical slanted dark-slate brass nameplate mounted directly on front edge of plinth
+      // Slanted dark-slate brass nameplate on left-front edge
       const plaque = createDeskPlaque({
-        title: `OpenAI 7/8 · ${run.label}`,
-        subtitle: `N=${run.parameters.n} · 30/60 位求根`,
+        title: '高精度算零点实验',
+        subtitle: `前 ${run.parameters.n} 个零点 · 30 位 vs 60 位小数`,
         width: 0.92,
         height: 0.2,
         userData: plinth.userData
       });
-      plaque.position.set(ox, 0.96, oz + 0.21);
+      plaque.position.set(ox - 0.36, 0.97, oz + 0.24);
       plaque.rotation.x = -0.52;
       modernRulerGroup.add(plaque);
+
+      // Live 3D Readout Dial sitting on right-front edge of the walnut plinth
+      const dc = document.createElement('canvas');
+      dc.width = 384; dc.height = 192;
+      modernDialCtx = dc.getContext('2d');
+      modernDialTex = new THREE.CanvasTexture(dc);
+      modernDialTex.colorSpace = THREE.SRGBColorSpace;
+      const dialBack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.28, 0.022), brass);
+      dialBack.position.set(ox + 0.62, 1.00, oz + 0.22);
+      dialBack.rotation.x = -0.48;
+      dialBack.userData = plinth.userData;
+      const dialFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.53, 0.26),
+        new THREE.MeshStandardMaterial({ map: modernDialTex, emissiveMap: modernDialTex, emissive: 0xffffff, emissiveIntensity: 0.18, roughness: 0.35 })
+      );
+      dialFace.position.set(ox + 0.62, 1.004, oz + 0.233);
+      dialFace.rotation.x = -0.48;
+      dialFace.userData = plinth.userData;
+      modernRulerGroup.add(dialBack, dialFace);
 
       world.add(modernRulerGroup);
       interactiveGroups.push(modernRulerGroup);
       diagnostics.dynamicZeroCount = modernTicks.size;
-      selectZero(study.id, 1, false);
+      selectZero(study.id, activeModernZeroIdx || 1, false);
+      updateModernDial(activeModernZeroIdx || 1);
       if (stageFx?.state?.active) {
         stageFx.syncMaterials(modernRulerGroup);
         stageFx.bakeShadow();
@@ -1131,7 +1506,7 @@
       }
     }
 
-    // East-Wall Oak-Framed Cinema Screen positioned cleanly in Bay 1 (z=1.32, clear of East pilaster at z=3.0 and front desks!)
+    // East-Wall Walnut-Framed Cinematic Chinese Screen + bronze roll housing + twin warm sconces
     function buildMediaScreen() {
       mediaScreenGroup = new THREE.Group();
       mediaScreenGroup.name = 'Classroom_EastWall_MediaScreen';
@@ -1145,64 +1520,95 @@
         itemId: primary?.id || '__media__',
         groupKind: 'media',
         category: 'ours',
-        label: primary ? `东墙放映幕 · ${primary.title}` : '东墙放映幕（待挂载视频资源）',
-        hint: count > 1 ? '点击播放 65 秒短片（可切原生讲解）' : '点击自动播放研究短片'
+        label: '65 秒科普短片放映幕',
+        hint: count > 1 ? '点击看 65 秒动画短片（可切英文讲解）' : '点击自动播放研究短片'
       };
 
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x523c26, roughness: 0.72 });
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.86, 1.72, 0.09), frameMat);
+      const walnutTex = makeWoodTexture('#4e3824', '#312114', 22, 2, 1);
+      const frameMat = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.68 });
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.88, 1.72, 0.09), frameMat);
       frame.castShadow = true; frame.receiveShadow = true;
       frame.userData = meta;
       mediaScreenGroup.add(frame);
 
-      const brassBar = new THREE.Mesh(
-        new THREE.BoxGeometry(2.92, 0.045, 0.12),
-        new THREE.MeshStandardMaterial({ color: 0xc5a86b, metalness: 0.55, roughness: 0.42 })
-      );
-      brassBar.position.set(0, 0.88, 0.01);
-      brassBar.userData = meta;
-      mediaScreenGroup.add(brassBar);
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb79658, metalness: 0.62, roughness: 0.34 });
+      const rollBox = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.94, 18), bronzeMat);
+      rollBox.rotation.z = Math.PI / 2;
+      rollBox.position.set(0, 0.90, 0.04);
+      rollBox.userData = meta;
+      mediaScreenGroup.add(rollBox);
+
+      // Twin miniature brass picture-light sconces
+      for (const sx of [-0.78, 0.78]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.16), bronzeMat);
+        arm.position.set(sx, 0.99, 0.09);
+        const shade = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.08), bronzeMat);
+        shade.position.set(sx, 0.98, 0.17);
+        const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffcf7d, emissiveIntensity: 0.65, roughness: 0.3 });
+        sconceMats.push(bulbMat);
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.05), bulbMat);
+        bulb.position.set(sx, 0.955, 0.17);
+        mediaScreenGroup.add(arm, shade, bulb);
+      }
 
       const sc = document.createElement('canvas');
       sc.width = 1280; sc.height = 720;
       const ctx = sc.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, 1280, 720);
-      g.addColorStop(0, '#133128'); g.addColorStop(0.55, '#1a4236'); g.addColorStop(1, '#0e251e');
+      const g = ctx.createRadialGradient(900, 320, 60, 640, 360, 820);
+      g.addColorStop(0, '#215444'); g.addColorStop(0.55, '#15372d'); g.addColorStop(1, '#0b1e18');
       ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
-      ctx.strokeStyle = 'rgba(229,184,109,0.28)'; ctx.lineWidth = 4; ctx.strokeRect(28, 28, 1224, 664);
+      ctx.strokeStyle = 'rgba(229,184,109,0.34)'; ctx.lineWidth = 4; ctx.strokeRect(28, 28, 1224, 664);
 
-      ctx.strokeStyle = 'rgba(138,209,187,0.18)'; ctx.lineWidth = 3; ctx.setLineDash([12, 10]);
-      ctx.beginPath(); ctx.moveTo(960, 56); ctx.lineTo(960, 664); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(229,184,109,0.15)'; ctx.fillRect(1080, 56, 144, 608);
+      // Subtle decorative prime staircase & wave artwork
+      ctx.strokeStyle = 'rgba(138,209,187,0.18)'; ctx.lineWidth = 3;
+      const pts = [2, 3, 5, 7, 11, 13, 17, 19];
+      ctx.beginPath();
+      let px0 = 60, py0 = 540;
+      ctx.moveTo(px0, py0);
+      pts.forEach((p, idx) => {
+        const nx = 60 + (p / 21) * 520;
+        const ny = 540 - (idx + 1) * 34;
+        ctx.lineTo(nx, py0); ctx.lineTo(nx, ny); px0 = nx; py0 = ny;
+      });
+      ctx.stroke();
 
-      ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 24px ui-monospace, monospace';
-      ctx.fillText(`CLASSROOM SCREEN · ${count} MOUNTED MEDIA`, 72, 92);
+      ctx.strokeStyle = 'rgba(229,184,109,0.22)'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const u = i / 80;
+        const wx = 60 + u * 1160;
+        const wy = 510 + Math.sin(u * 18) * 26 * Math.cos(u * 3.5);
+        if (i === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+      }
+      ctx.stroke();
 
+      ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 26px "PingFang SC", sans-serif';
+      ctx.fillText('● 教室放映幕 · 科普动画短片', 74, 98);
+
+      // Glowing play button
       ctx.strokeStyle = '#e5b86d'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(1020, 360, 66, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(1035, 345, 76, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = 'rgba(229,184,109,0.18)'; ctx.fill();
       ctx.fillStyle = '#f8f3df';
-      ctx.beginPath(); ctx.moveTo(1002, 330); ctx.lineTo(1002, 390); ctx.lineTo(1054, 360); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(1014, 308); ctx.lineTo(1014, 382); ctx.lineTo(1078, 345); ctx.closePath(); ctx.fill();
 
-      ctx.fillStyle = '#f8f3df'; ctx.font = 'bold 54px Georgia, "Songti SC", serif';
-      wrap(ctx, primary ? primary.title : 'Research Film & HTML Videos', 72, 220, 820, 68, 2);
+      ctx.fillStyle = '#f8f3df'; ctx.font = 'bold 62px Georgia, "Songti SC", "PingFang SC", serif';
+      ctx.fillText('65 秒看懂黎曼猜想', 74, 248);
+      ctx.fillStyle = '#d3dfd0'; ctx.font = '30px "PingFang SC", sans-serif';
+      wrap(ctx, '从 2、3、5、7 出发，听见素数的隐藏节拍，看懂 1/2 临界线与 7/8 无零区。', 74, 330, 810, 48, 2);
 
-      ctx.fillStyle = '#c8dac9'; ctx.font = '27px -apple-system, BlinkMacSystemFont, sans-serif';
-      wrap(ctx, primary?.subtitle || '点击放映幕播放或浏览所有已挂载的研究短片与课程视频。', 72, 388, 810, 42, 3);
-
-      ctx.fillStyle = '#e5b86d'; ctx.font = '24px ui-monospace, monospace';
-      const footer = primary?.meta?.duration
-        ? `DURATION ${primary.meta.duration} · ${primary.kind === 'native-film' ? 'RESEARCH FILM' : primary.category === 'deliverable' ? 'CLASSROOM VIDEO' : 'REFERENCE VIDEO'}`
-        : 'EXTENSIBLE MEDIA MOUNT · HTML VIDEO & COURSE FILM';
-      ctx.fillText(footer, 72, 624);
+      ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 26px "PingFang SC", sans-serif';
+      ctx.fillText('▶ 点击播放短片 · 也可切换 89.5 秒英文讲解', 74, 622);
 
       const tex = new THREE.CanvasTexture(sc);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      proceduralTextures.add(tex);
       const screenFace = new THREE.Mesh(
         new THREE.PlaneGeometry(2.68, 1.51),
-        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.05 })
+        new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.14, roughness: 0.42, metalness: 0.04 })
       );
-      screenFace.position.set(0, 0, 0.05);
+      screenFace.position.set(0, 0, 0.052);
       screenFace.userData = meta;
       mediaScreenGroup.add(screenFace);
 
@@ -1226,12 +1632,15 @@
         groupKind: 'shelf',
         isShelfFrame: true,
         category: 'ours',
-        label: `东墙书架与续做（${items.length} 份资料）`,
-        hint: '点击看 Fork 续做命令与精选书课'
+        label: `书架与研究起点（${items.length} 份资料）`,
+        hint: '点击选研究问题、看书单与入门课'
       };
 
-      const oakMat = new THREE.MeshStandardMaterial({ color: 0x7b5a38, roughness: 0.74 });
-      const oakDark = new THREE.MeshStandardMaterial({ color: 0x5c4228, roughness: 0.78 });
+      const oakTex = makeWoodTexture('#8a6640', '#5e4226', 33, 2, 1);
+      const walnutTex = makeWoodTexture('#5c4128', '#3a2818', 44, 2, 2);
+      const oakMat = new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.72 });
+      const oakDark = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.78 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb79658, metalness: 0.62, roughness: 0.34 });
       const W = 2.98, H = 2.86, D = 0.36;
 
       // Solid lower cabinet credenza (y=0..1.02) + upper bookcase back & uprights
@@ -1250,6 +1659,19 @@
       const cornice = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, 0.09, D + 0.05), oakDark);
       cornice.position.set(0, H + 0.03, 0.02); cornice.userData = shelfMeta; shelfGroup.add(cornice);
 
+      // Twin miniature brass gallery sconces above the bookcase cornice
+      for (const sx of [-0.95, 0.95]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.16), bronzeMat);
+        arm.position.set(sx, H + 0.15, 0.10);
+        const shade = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.045, 0.075), bronzeMat);
+        shade.position.set(sx, H + 0.14, 0.18);
+        const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffcf7d, emissiveIntensity: 0.65, roughness: 0.3 });
+        sconceMats.push(bulbMat);
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.045), bulbMat);
+        bulb.position.set(sx, H + 0.118, 0.18);
+        shelfGroup.add(arm, shade, bulb);
+      }
+
       // 3 open sunlit display tiers completely above the student desk level (y = 1.04, 1.64, 2.24, top 2.82)
       const shelfYs = [1.04, 1.64, 2.24, 2.82];
       for (const sy of shelfYs) {
@@ -1263,11 +1685,11 @@
       const hctx = hCanvas.getContext('2d');
       hctx.fillStyle = '#18392f'; hctx.fillRect(0, 0, 640, 96);
       hctx.strokeStyle = '#d4b370'; hctx.lineWidth = 4; hctx.strokeRect(4, 4, 632, 88);
-      hctx.fillStyle = '#f5efdb'; hctx.font = 'bold 28px Georgia, "Songti SC", serif';
+      hctx.fillStyle = '#f5efdb'; hctx.font = 'bold 27px Georgia, "Songti SC", serif';
       hctx.textAlign = 'center';
-      hctx.fillText(`指引 · 书目 · 文献知识架（${items.length}）`, 320, 60);
+      hctx.fillText(`黎曼猜想书架与研究起点（${items.length}）`, 320, 60);
       const hTex = new THREE.CanvasTexture(hCanvas); hTex.colorSpace = THREE.SRGBColorSpace;
-      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.24), new THREE.MeshStandardMaterial({ map: hTex, roughness: 0.6 }));
+      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.24), new THREE.MeshStandardMaterial({ map: hTex, roughness: 0.6 }));
       plaque.position.set(0, H + 0.2, 0.07);
       plaque.userData = shelfMeta;
       shelfGroup.add(plaque);
@@ -1286,44 +1708,74 @@
         knowledge: '知识库',
         'source-snapshot': '来源快照'
       };
+      shelfBookEntries.length = 0;
       const usableRows = [2.27, 1.67, 1.07];
       const perRow = Math.max(6, Math.ceil(items.length / usableRows.length));
-      const innerSpan = W - 0.44;
-      const step = perRow > 1 ? Math.min(0.28, innerSpan / (perRow - 1)) : 0;
-      const baseBw = Math.min(0.105, Math.max(0.055, step * 0.62));
+      const innerSpan = W - 0.62;
+      const step = perRow > 1 ? Math.min(0.24, innerSpan / (perRow - 1)) : 0;
+      const baseBw = Math.min(0.11, Math.max(0.06, step * 0.68));
+      const rowCounts = [0, 0, 0];
+      items.forEach((_, idx) => { rowCounts[Math.min(2, Math.floor(idx / perRow))]++; });
+
+      // Subtle brushed-brass L-shaped bookends per shelf row
+      usableRows.forEach((ry, rIdx) => {
+        const cnt = rowCounts[rIdx];
+        if (cnt <= 0) return;
+        const endX = -innerSpan / 2 + (cnt - 1) * step + 0.14;
+        const beBase = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.014, 0.18), bronzeMat);
+        beBase.position.set(endX + 0.02, ry + 0.007, 0.02);
+        const beWall = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.16, 0.16), bronzeMat);
+        beWall.position.set(endX + 0.06, ry + 0.08, 0.02);
+        shelfGroup.add(beBase, beWall);
+      });
+
       items.forEach((item, idx) => {
         const row = Math.min(usableRows.length - 1, Math.floor(idx / perRow));
         const col = idx % perRow;
+        const isLastInRow = col === rowCounts[row] - 1 && row < 2;
         const colors = palette[item.kind] || [0x3d544c];
         const color = colors[idx % colors.length];
-        const bw = baseBw + (idx % 3) * 0.008;
-        const bh = 0.35 + ((idx * 7) % 5) * 0.032;
-        const bd = 0.24 + (idx % 2) * 0.025;
+        const bw = baseBw + (idx % 3) * 0.012;
+        const bh = 0.34 + ((idx * 7) % 5) * 0.036;
+        const bd = 0.24 + (idx % 2) * 0.028;
         const bx = -innerSpan / 2 + col * step;
         const by = usableRows[row] + bh / 2;
-        const book = new THREE.Mesh(
-          new THREE.BoxGeometry(bw, bh, bd),
-          new THREE.MeshStandardMaterial({ color, roughness: 0.78 })
-        );
-        book.position.set(bx, by, 0.02);
-        book.castShadow = true;
+
+        const bookGrp = new THREE.Group();
+        bookGrp.position.set(bx, by, 0.02);
+        if (isLastInRow) {
+          bookGrp.rotation.z = -0.18;
+          bookGrp.position.x += 0.03;
+          bookGrp.position.y -= 0.01;
+        }
         const kindLabel = kindLabels[item.kind] || '参考';
-        book.userData = {
+        const bMeta = {
           itemId: item.id,
           groupKind: 'shelf',
           category: 'reference',
           label: `${kindLabel} · ${item.title}`,
           hint: '点击打开阅读'
         };
-        shelfGroup.add(book);
-
-        const band = new THREE.Mesh(
-          new THREE.BoxGeometry(bw + 0.004, 0.018, 0.01),
-          new THREE.MeshStandardMaterial({ color: 0xd8ba79, metalness: 0.5, roughness: 0.4 })
+        const book = new THREE.Mesh(
+          new THREE.BoxGeometry(bw, bh, bd),
+          new THREE.MeshStandardMaterial({ color, roughness: 0.78 })
         );
-        band.position.set(bx, by + bh * 0.26, bd / 2 + 0.02);
-        band.userData = book.userData;
-        shelfGroup.add(band);
+        book.castShadow = true;
+        book.userData = bMeta;
+        bookGrp.add(book);
+
+        // Twin fine gold spine bands for hardcover craft
+        for (const bandY of [0.28, -0.26]) {
+          const band = new THREE.Mesh(
+            new THREE.BoxGeometry(bw + 0.004, 0.014, 0.012),
+            new THREE.MeshStandardMaterial({ color: 0xd8ba79, metalness: 0.52, roughness: 0.38 })
+          );
+          band.position.set(0, bh * bandY, bd / 2 + 0.003);
+          band.userData = bMeta;
+          bookGrp.add(band);
+        }
+        shelfGroup.add(bookGrp);
+        shelfBookEntries.push({ itemId: item.id, group: bookGrp, baseZ: 0.02 });
       });
 
       world.add(shelfGroup);
@@ -1336,10 +1788,14 @@
       const tick = (isLegacy ? legacyTicks : modernTicks).get(index);
       if (!tick) return;
       if (isLegacy && legacyCursor) {
-        legacyCursor.position.x = tick.position.x;
+        legacyCursorTargetX = tick.position.x;
+        if (isReducedMotion()) legacyCursor.position.x = tick.position.x;
       } else if (modernCursor) {
-        modernCursor.position.copy(tick.position);
-        modernCursor.position.y += 0.12;
+        activeModernZeroIdx = index;
+        const targetPos = tick.position.clone();
+        modernCursorTargetPos = targetPos;
+        if (isReducedMotion()) modernCursor.position.copy(targetPos);
+        updateModernDial(index);
       }
       diagnostics.selectedZero = index;
       if (focus) {
@@ -1351,7 +1807,11 @@
           target.x = (first.x + last.x) / 2;
           overviewActive = false;
           const dist = isLegacy ? 2.3 : 2.1;
-          fly([target.x, target.y + 0.65, target.z + dist], [target.x, target.y, target.z], 50);
+          const pos = [target.x, target.y + 0.65, target.z + dist];
+          const tgt = [target.x, target.y, target.z];
+          fly(pos, tgt, 50);
+          orbit.pending = { target: tgt, pos, minR: 1.5, maxR: 4.8 };
+          setFocusSpot(tgt, true);
         }
       }
     }
@@ -1362,31 +1822,47 @@
       clearBoardPulse();
       diagnostics.chapterId = chapterId;
       overviewActive = false;
+      orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
       const p = boards[idx].getWorldPosition(vec(0, 0, 0));
       fly([p.x, p.y, 4.45], [p.x, p.y, p.z], 50);
+      setFocusSpot([p.x, p.y, p.z], true);
     }
 
     function focusItem(item) {
       if (!item) return;
       if (item.kind === 'study-narrative') {
         overviewActive = false;
+        orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
         fly([0, 3.05, 7.6], [0, 3.05, -0.13], 52);
+        setFocusSpot(null, false);
         onVistaChange('');
       } else if (item.kind === 'experiment' && item.meta?.studyKind === 'legacy') {
         overviewActive = false;
-        fly([-3.1, 2.08, 3.85], [-3.42, 1.32, 1.48], 50);
+        const pos = [-3.1, 2.08, 3.85], tgt = [-3.42, 1.32, 1.48];
+        fly(pos, tgt, 50);
+        orbit.pending = { target: tgt, pos, minR: 1.6, maxR: 4.8 };
+        setFocusSpot(tgt, true);
         onVistaChange('labs');
       } else if (item.kind === 'experiment' && item.meta?.studyKind === 'zero-precision') {
         overviewActive = false;
-        fly([-2.9, 1.85, 6.75], [-3.28, 1.0, 4.55], 50);
+        const pos = [-2.9, 1.85, 6.75], tgt = [-3.28, 1.0, 4.55];
+        fly(pos, tgt, 50);
+        orbit.pending = { target: tgt, pos, minR: 1.6, maxR: 4.8 };
+        setFocusSpot(tgt, true);
         onVistaChange('labs');
       } else if (item.kind === 'gallery') {
         overviewActive = false;
-        fly([0.65, 2.15, 3.55], [0.05, 1.42, 1.47], 50);
+        const pos = [0.65, 2.15, 3.55], tgt = [0.05, 1.42, 1.47];
+        fly(pos, tgt, 50);
+        orbit.pending = { target: tgt, pos, minR: 1.45, maxR: 4.8 };
+        setFocusSpot(tgt, true);
         onVistaChange('');
       } else if (item.kind === 'proof-reader' || item.kind === 'document') {
         overviewActive = false;
-        fly([3.75, 2.02, 3.65], [3.65, 1.46, 1.47], 50);
+        const pos = [3.75, 2.02, 3.65], tgt = [3.65, 1.46, 1.47];
+        fly(pos, tgt, 50);
+        orbit.pending = { target: tgt, pos, minR: 1.6, maxR: 4.6 };
+        setFocusSpot(tgt, true);
         onVistaChange('');
       } else if (['native-film', 'html-video', 'course-video'].includes(item.kind)) {
         focusVista('media');
@@ -1395,12 +1871,186 @@
       }
     }
 
+    function buildSurfaceOverlays() {
+      if (!surface?.geometry) return;
+      if (surfaceOverlayGroup) { surface.remove(surfaceOverlayGroup); surfaceOverlayGroup = null; }
+      surfaceZeroBeacons.clear();
+      surface.geometry.computeBoundingBox();
+      const bb = surface.geometry.boundingBox;
+      if (!bb) return;
+
+      const xMin = bb.min.x, xMax = bb.max.x, xSpan = xMax - xMin || 1.79;
+      const yMin = bb.min.y, yMax = bb.max.y, ySpan = Math.max(0.28, yMax - yMin);
+      const zMin = bb.min.z, zMax = bb.max.z, zSpan = zMax - zMin || 0.67;
+      const zHalf = (zMin + zMax) * 0.5;
+      const z78 = zMin + 0.875 * zSpan;
+
+      surfaceOverlayGroup = new THREE.Group();
+      surfaceOverlayGroup.name = 'Surface_TeachingOverlays';
+
+      // Red Re(s) = 1/2 critical line meridian running right through the zero valleys
+      surfaceHalfMat = new THREE.MeshStandardMaterial({ color: 0xc2452d, emissive: 0x7a2112, emissiveIntensity: 0.75, roughness: 0.35 });
+      const halfLine = new THREE.Mesh(
+        new THREE.BoxGeometry(xSpan + 0.04, 0.018, 0.022),
+        surfaceHalfMat
+      );
+      halfLine.position.set((xMin + xMax) * 0.5, yMin + 0.016, zHalf);
+      halfLine.userData = { itemId: mapped.galleryDeliverable?.id, category: 'ext', label: '临界中轴线 Re(s) = 1/2', hint: '黎曼猜想断言所有深谷都在这条线上' };
+      surfaceOverlayGroup.add(halfLine);
+
+      // Toggleable golden translucent glass slab for Re(s) > 7/8 OpenAI claim zone
+      surfaceZone78Mesh = new THREE.Group();
+      const zoneW = Math.max(0.05, zMax - z78);
+      const glassH = ySpan * 0.62;
+      surfaceZoneGlassMat = new THREE.MeshStandardMaterial({ color: 0xd49b35, emissive: 0x6b4a0d, emissiveIntensity: 0.35, transparent: true, opacity: 0.28, depthWrite: false, roughness: 0.25 });
+      const glass = new THREE.Mesh(
+        new THREE.BoxGeometry(xSpan, glassH, zoneW),
+        surfaceZoneGlassMat
+      );
+      glass.position.set((xMin + xMax) * 0.5, yMin + glassH * 0.5, z78 + zoneW * 0.5);
+      glass.userData = { itemId: mapped.galleryDeliverable?.id, category: 'ext', label: 'Re(s) > 7/8 声明无零区', hint: 'OpenAI 稿件声称这 1/8 区域无零（外部声明）' };
+      surfaceZone78Mesh.add(glass);
+
+      surface78LineMat = new THREE.MeshStandardMaterial({ color: 0xe5b86d, emissive: 0x8b6216, emissiveIntensity: 0.65, roughness: 0.3 });
+      const line78 = new THREE.Mesh(
+        new THREE.BoxGeometry(xSpan + 0.04, 0.018, 0.016),
+        surface78LineMat
+      );
+      line78.position.set((xMin + xMax) * 0.5, yMin + 0.016, z78);
+      line78.userData = glass.userData;
+      surfaceZone78Mesh.add(line78);
+      surfaceZone78Mesh.visible = surface78Visible;
+      surfaceOverlayGroup.add(surfaceZone78Mesh);
+
+      // Engraved brass/slate coordinate strip along the right side edge showing 0 / 1/2 / 7/8 / 1
+      const coordC = document.createElement('canvas');
+      coordC.width = 512; coordC.height = 96;
+      const cctx = coordC.getContext('2d');
+      cctx.fillStyle = '#142f26'; cctx.fillRect(0, 0, 512, 96);
+      cctx.strokeStyle = '#d4b370'; cctx.lineWidth = 4; cctx.strokeRect(2, 2, 508, 92);
+      const ticks = [[0, '0', '#d3dfd0'], [0.5, '1/2', '#e88a76'], [0.875, '7/8', '#f0c472'], [1, '1', '#d3dfd0']];
+      cctx.font = 'bold 30px ui-monospace, monospace';
+      ticks.forEach(([u, lbl, col]) => {
+        const tx = 28 + u * 456;
+        cctx.fillStyle = col; cctx.fillRect(tx - 2, 6, 4, 24);
+        cctx.textAlign = u === 0 ? 'left' : u === 1 ? 'right' : 'center';
+        cctx.fillText(lbl, u === 0 ? tx - 6 : u === 1 ? tx + 6 : tx, 72);
+      });
+      const coordTex = new THREE.CanvasTexture(coordC);
+      coordTex.colorSpace = THREE.SRGBColorSpace;
+      proceduralTextures.add(coordTex);
+      const coordStrip = new THREE.Mesh(
+        new THREE.PlaneGeometry(zSpan, 0.19),
+        new THREE.MeshStandardMaterial({ map: coordTex, roughness: 0.48, metalness: 0.15 })
+      );
+      coordStrip.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
+      coordStrip.position.set(xMax + 0.12, yMin + 0.014, (zMin + zMax) * 0.5);
+      coordStrip.userData = { itemId: mapped.galleryDeliverable?.id, category: 'ext', label: '临界带实部坐标 0 → 1/2 → 7/8 → 1', hint: '俯视即可看清 1/2 线与 7/8 区域宽度' };
+      surfaceOverlayGroup.add(coordStrip);
+
+      // Glowing zero-valley beacons at the real stored zeros inside t ∈ [10, 36]
+      const legacyZeros = (data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [])
+        .map(r => ({ index: Number(r[0]), t: Number(r[1]) }))
+        .filter(z => Number.isFinite(z.index) && Number.isFinite(z.t) && z.t >= 10 && z.t <= 36);
+
+      for (const z of legacyZeros) {
+        const bx = xMin + ((z.t - 10) / 26) * xSpan;
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.008, 0.008, 0.16, 10),
+          new THREE.MeshStandardMaterial({ color: 0xf4e8c4, emissive: 0x8c6e2f, emissiveIntensity: 0.45, roughness: 0.35 })
+        );
+        stem.position.set(bx, yMin + 0.08, zHalf);
+        const beadMat = new THREE.MeshStandardMaterial({ color: 0xfff0c2, emissive: 0xd96b43, emissiveIntensity: 0.8, roughness: 0.25 });
+        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.036, 16, 12), beadMat);
+        bead.position.set(bx, yMin + 0.165, zHalf);
+        const meta = {
+          itemId: mapped.galleryDeliverable?.id,
+          surfaceZeroIndex: z.index,
+          category: 'author',
+          label: `零点深谷 #${z.index} · t ≈ ${z.t.toFixed(2)}`,
+          hint: '点击定位此零点深谷'
+        };
+        stem.userData = meta;
+        bead.userData = meta;
+        surfaceOverlayGroup.add(stem, bead);
+        surfaceZeroBeacons.set(z.index, { bead, stem, mat: beadMat });
+      }
+
+      surface.add(surfaceOverlayGroup);
+      interactiveGroups.push(surfaceOverlayGroup);
+    }
+
+    function setSurfaceView(mode) {
+      keys.clear();
+      overviewActive = false;
+      const tgt = [0.05, 1.38, 1.47];
+      const pos = mode === 'top' ? [0.04, 4.10, 2.15] : mode === 'valley' ? [0.05, 1.78, 3.72] : [0.92, 2.28, 3.75];
+      fly(pos, tgt, mode === 'perspective' ? 46 : 44);
+      orbit.pending = { target: tgt, pos, minR: 1.45, maxR: 4.8 };
+      setFocusSpot(tgt, true);
+      onVistaChange('surface-proof');
+    }
+
+    function setAtmosphere(mode = 'day') {
+      const isNight = mode === 'night';
+      atmosphere = isNight ? 'night' : 'day';
+      diagnostics.atmosphere = atmosphere;
+      if (world?.background?.isColor) world.background.setHex(isNight ? 0x0b1320 : 0xe3dfd2);
+      if (sunLight) {
+        sunLight.intensity = isNight ? 0.16 : (stageFx?.state?.active ? 2.42 : 1.72);
+        sunLight.color.setHex(isNight ? 0x7a9dd6 : 0xffedd0);
+      }
+      if (hemiLight) {
+        hemiLight.intensity = isNight ? 0.44 : (stageFx?.state?.active ? 1.18 : 1.8);
+        hemiLight.color.setHex(isNight ? 0xffdeb0 : 0xfff2d7);
+        hemiLight.groundColor.setHex(isNight ? 0x1a2230 : (stageFx?.state?.active ? 0x9c9282 : 0xa0a89b));
+      }
+      if (fillLight) fillLight.intensity = isNight ? 0.18 : (stageFx?.state?.active ? 0.36 : 0.8);
+      if (nightLightsGroup) nightLightsGroup.children.forEach(l => { l.intensity = isNight ? (l.userData.nightIntensity || 1.9) : 0; });
+      if (targetSpotIntensity > 0) targetSpotIntensity = isNight ? 2.85 : 1.55;
+      diffuserMats.forEach(m => {
+        m.emissive.setHex(0xffd28a);
+        m.emissiveIntensity = isNight ? 1.85 : 0.22;
+      });
+      sconceMats.forEach(m => { m.emissiveIntensity = isNight ? 2.4 : 0.65; });
+      for (const sm of skyMeshes) {
+        if (isNight) {
+          if (!nightSkyTex) nightSkyTex = makeNightSkyTexture();
+          sm.material.map = nightSkyTex;
+          sm.material.emissiveMap = nightSkyTex;
+          sm.material.emissive.setHex(0xffffff);
+          sm.material.emissiveIntensity = 0.72;
+        } else if (sm.userData.origSkyMap !== undefined) {
+          sm.material.map = sm.userData.origSkyMap;
+          sm.material.emissiveMap = null;
+          sm.material.emissive.setHex(0x000000);
+          sm.material.emissiveIntensity = 0;
+        }
+        sm.material.needsUpdate = true;
+      }
+      if (surfaceHalfMat) surfaceHalfMat.emissiveIntensity = isNight ? 1.65 : 0.75;
+      if (surfaceZoneGlassMat) surfaceZoneGlassMat.emissiveIntensity = isNight ? 0.95 : 0.35;
+      if (surface78LineMat) surface78LineMat.emissiveIntensity = isNight ? 1.55 : 0.65;
+      if (terminalFaceMat) terminalFaceMat.emissiveIntensity = isNight ? 0.68 : 0.24;
+      if (modernJewelMat) modernJewelMat.emissiveIntensity = isNight ? 1.6 : 0.45;
+      for (const [idx, entry] of surfaceZeroBeacons) {
+        const active = idx === diagnostics.surfaceHighlightZero;
+        entry.mat.emissiveIntensity = active ? (isNight ? 2.2 : 1.45) : (isNight ? 1.65 : 0.8);
+      }
+      stageFx?.setMood?.(atmosphere);
+      return atmosphere;
+    }
+
     function rotateSurface() {
       if (!surface) return;
-      surface.rotation.y += Math.PI / 6;
+      surfaceTargetRotY += Math.PI / 6;
+      if (isReducedMotion()) surface.rotation.y = surfaceTargetRotY;
       diagnostics.surfaceTurns++;
       overviewActive = false;
-      fly([0.75, 2.15, 3.25], [0, 1.42, 1.47], 50);
+      const pos = [0.75, 2.15, 3.25], tgt = [0, 1.42, 1.47];
+      fly(pos, tgt, 50);
+      orbit.pending = { target: tgt, pos, minR: 1.45, maxR: 4.8 };
+      setFocusSpot(tgt, true);
     }
 
     function pulseBoardFrame(id = diagnostics.chapterId, durationMs = 1400) {
@@ -1469,6 +2119,14 @@
           hint: ch.hoverHint || '点击拉近并打开章节'
         } : null;
       }
+      if (obj.userData.surfaceZeroIndex) {
+        return {
+          key: 'surface-zero:' + obj.userData.surfaceZeroIndex,
+          category: obj.userData.category || 'author',
+          label: obj.userData.label || '零点深谷',
+          hint: obj.userData.hint || '点击定位此零点深谷'
+        };
+      }
       if (obj.userData.itemId) {
         return {
           key: 'item:' + obj.userData.itemId + ':' + (obj.userData.zeroIndex || ''),
@@ -1479,22 +2137,60 @@
       }
       if (obj.name.startsWith('Exhibit_Zero_')) {
         const idx = Number(obj.name.split('_').at(-1));
-        return { key: 'legacy-zero:' + idx, category: 'author', label: `旧包 100 零点尺 · #${idx}`, hint: '点击查看原作者零点数据' };
+        return { key: 'legacy-zero:' + idx, category: 'author', label: `前 100 个零点音阶尺 · #${idx}`, hint: '点击看前 100 个零点与素数个数' };
       }
       const n = obj.name || '';
-      if (n.includes('Surface')) return { key: 'legacy-surface', category: 'author', label: 'ζ(s) 复平面曲面', hint: '点击旋转模型与看 21 幅图' };
-      if (n.includes('Terminal') || n.includes('Sources') || n.includes('Monitor')) return { key: 'legacy-docs', category: 'author', label: '5 条 Lean 声明与研究报告', hint: '点击查看阅读器（外部声明，未复核）' };
-      if (n.includes('Ruler') || n.includes('Zero')) return { key: 'legacy-ruler', category: 'author', label: '旧包 100 零点标尺', hint: '点击查看原作者零点数据' };
+      if (n.includes('Surface')) return { key: 'legacy-surface', category: 'author', label: '零点地形图（3D 模型）', hint: '点击旋转模型、看深谷与 21 幅图' };
+      if (n.includes('Terminal') || n.includes('Sources') || n.includes('Monitor')) return { key: 'legacy-docs', category: 'author', label: '计算机怎么验证明', hint: '点击看 5 条声明的人话解读（未复核）' };
+      if (n.includes('Ruler') || n.includes('Zero')) return { key: 'legacy-ruler', category: 'author', label: '前 100 个零点音阶尺', hint: '点击看前 100 个零点与素数个数' };
       return null;
+    }
+
+    function setSurface78Zone(nextVisible) {
+      surface78Visible = Boolean(nextVisible);
+      if (surfaceZone78Mesh) surfaceZone78Mesh.visible = surface78Visible;
+      diagnostics.surface78Visible = surface78Visible;
+    }
+
+    function highlightSurfaceZero(index) {
+      const targetIdx = Number(index) || null;
+      const isNight = atmosphere === 'night';
+      for (const [idx, entry] of surfaceZeroBeacons) {
+        const active = idx === targetIdx;
+        entry.bead.scale.setScalar(active ? 1.55 : 1);
+        entry.mat.color.setHex(active ? 0xffffff : 0xfff0c2);
+        entry.mat.emissive.setHex(active ? 0xc2452d : 0xd96b43);
+        entry.mat.emissiveIntensity = active ? (isNight ? 2.2 : 1.45) : (isNight ? 1.65 : 0.8);
+      }
+      diagnostics.surfaceHighlightZero = targetIdx;
     }
 
     function probeHover(clientX, clientY) {
       if (!visible || pointer) return;
       const rect = renderer.domElement.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1) return;
+      if (overviewActive && !isReducedMotion()) {
+        targetParallaxX = (((clientX - rect.left) / rect.width) - 0.5) * 0.14;
+        targetParallaxY = -(((clientY - rect.top) / rect.height) - 0.5) * 0.06;
+      } else {
+        targetParallaxX = 0; targetParallaxY = 0;
+      }
       raycaster.setFromCamera({ x: (clientX - rect.left) / rect.width * 2 - 1, y: 1 - (clientY - rect.top) / rect.height * 2 }, camera);
       const hit = raycaster.intersectObjects(interactiveTargets(), false)[0];
-      const info = describeHit(hit?.object);
+      const hitObj = hit?.object || null;
+      const info = describeHit(hitObj);
+      // Tactile hover states: board rim glow + bookshelf book pull-out
+      if (hitObj?.userData?.boardChapterId && hoverBoardFrame) {
+        const bi = boardChapters.findIndex(c => c.id === hitObj.userData.boardChapterId);
+        if (bi >= 0 && boards[bi]) {
+          const bp = boards[bi].getWorldPosition(vec(0, 0, 0));
+          hoverBoardFrame.position.set(bp.x, bp.y, bp.z + 0.012);
+          hoverBoardTargetOpacity = 0.5;
+        }
+      } else {
+        hoverBoardTargetOpacity = 0;
+      }
+      hoverShelfBookId = (hitObj?.userData?.groupKind === 'shelf' && !hitObj.userData.isShelfFrame) ? hitObj.userData.itemId : null;
       const key = info?.key || '';
       renderer.domElement.style.cursor = info ? 'pointer' : 'grab';
       if (key === lastHoverKey && !info) return;
@@ -1518,6 +2214,14 @@
         selectZero(obj.userData.studyId, obj.userData.zeroIndex, true);
         onZeroPick(obj.userData.studyId, obj.userData.zeroIndex);
         if (obj.userData.itemId) onOpenItem(obj.userData.itemId);
+        return;
+      }
+      if (obj.userData.surfaceZeroIndex) {
+        highlightSurfaceZero(obj.userData.surfaceZeroIndex);
+        if (mapped.galleryDeliverable) {
+          focusItem(mapped.galleryDeliverable);
+          onOpenItem(mapped.galleryDeliverable.id, obj.userData);
+        }
         return;
       }
       if (obj.userData.itemId) {
@@ -1583,14 +2287,71 @@
           camera.fov = tween.fovTo;
           applyViewOffset();
           tween = null;
-          angles();
+          if (orbit.pending) {
+            setOrbitMode(orbit.pending);
+          } else {
+            angles();
+          }
         }
+      } else if (orbit.active && !keys.size) {
+        const damp = 1 - Math.exp(-dt * 10);
+        orbit.radius += (orbit.targetRadius - orbit.radius) * damp;
+        orbit.theta += (orbit.targetTheta - orbit.theta) * damp;
+        orbit.phi += (orbit.targetPhi - orbit.phi) * damp;
+        const sinPhi = Math.sin(orbit.phi);
+        camera.position.set(
+          orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+          orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+          orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+        );
+        camera.lookAt(orbit.target);
+      } else if (!keys.size && (Math.abs(targetYaw - yaw) > 1e-4 || Math.abs(targetPitch - pitch) > 1e-4)) {
+        const damp = 1 - Math.exp(-dt * 12);
+        yaw += (targetYaw - yaw) * damp;
+        pitch += (targetPitch - pitch) * damp;
+        look();
+      }
+      // Tactile micro-animations: cursor glide, active tick lift, smooth surface turn, book pull-out, board hover rim, spotlight
+      const tDamp = isReducedMotion() ? 1 : (1 - Math.exp(-dt * 11));
+      if (legacyCursor && legacyCursorTargetX !== null && Math.abs(legacyCursorTargetX - legacyCursor.position.x) > 1e-4) {
+        legacyCursor.position.x += (legacyCursorTargetX - legacyCursor.position.x) * tDamp;
+      }
+      if (modernCursor && modernCursorTargetPos && modernCursor.position.distanceTo(modernCursorTargetPos) > 1e-4) {
+        modernCursor.position.lerp(modernCursorTargetPos, tDamp);
+      }
+      for (const [idx, rTick] of modernTicks) {
+        const lift = idx === activeModernZeroIdx ? 0.032 : 0;
+        const gy = (rTick.userData.baseY || 1.01) + lift;
+        if (Math.abs(gy - rTick.position.y) > 1e-4) rTick.position.y += (gy - rTick.position.y) * tDamp;
+        const fTick = modernFrontTicks.get(idx);
+        if (fTick) {
+          const fgy = (fTick.userData.baseY || 0.975) + lift * 0.7;
+          if (Math.abs(fgy - fTick.position.y) > 1e-4) fTick.position.y += (fgy - fTick.position.y) * tDamp;
+        }
+      }
+      if (surface && Math.abs(surfaceTargetRotY - surface.rotation.y) > 1e-4) {
+        surface.rotation.y += (surfaceTargetRotY - surface.rotation.y) * tDamp;
+      }
+      for (const entry of shelfBookEntries) {
+        const tz = entry.itemId === hoverShelfBookId ? entry.baseZ + 0.068 : entry.baseZ;
+        if (Math.abs(tz - entry.group.position.z) > 1e-4) entry.group.position.z += (tz - entry.group.position.z) * tDamp;
+      }
+      if (hoverBoardFrame?.userData?.mat) {
+        const hm = hoverBoardFrame.userData.mat;
+        hm.opacity += (hoverBoardTargetOpacity - hm.opacity) * tDamp;
+        hoverBoardFrame.visible = hm.opacity > 0.01;
+      }
+      if (focusSpot && focusSpotTarget) {
+        focusSpotTarget.position.lerp(spotTargetGoal, tDamp);
+        focusSpot.intensity += (targetSpotIntensity - focusSpot.intensity) * (1 - Math.exp(-dt * 5));
       }
       if (keys.size) {
         tween = null;
         overviewActive = false;
+        orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
         angles();
         yaw += ((keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0)) * dt * 1.3;
+        targetYaw = yaw;
         move(
           ((keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0)) * dt * 2.25,
           ((keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0)) * dt * 2.25
@@ -1608,11 +2369,13 @@
         if (!k) clearChalk();
       }
       const reduced = isReducedMotion();
-      const applyIdle = Boolean(stageFx?.state?.active && fxApi && !tween && !pointer && !keys.size && !reduced);
+      parallaxX += ((overviewActive && !reduced ? targetParallaxX : 0) - parallaxX) * (1 - Math.exp(-dt * 4));
+      parallaxY += ((overviewActive && !reduced ? targetParallaxY : 0) - parallaxY) * (1 - Math.exp(-dt * 4));
+      const applyIdle = Boolean(!tween && !pointer && !keys.size && !reduced && (stageFx?.state?.active || Math.abs(parallaxX) > 1e-4 || Math.abs(parallaxY) > 1e-4));
       if (applyIdle) {
-        const ofs = fxApi.evalIdleOffset(time * 0.001, false);
+        const ofs = (stageFx?.state?.active && fxApi) ? fxApi.evalIdleOffset(time * 0.001, false) : { x: 0, y: 0, z: 0 };
         savedCamPos.copy(camera.position);
-        camera.position.set(savedCamPos.x + ofs.x, savedCamPos.y + ofs.y, savedCamPos.z + ofs.z);
+        camera.position.set(savedCamPos.x + ofs.x + parallaxX, savedCamPos.y + ofs.y + parallaxY, savedCamPos.z + ofs.z);
         camera.updateMatrixWorld(true);
       }
       try {
@@ -1679,6 +2442,8 @@
           m.dispose();
         }
         texs.forEach(t => t.dispose());
+        proceduralTextures.forEach(t => t.dispose());
+        proceduralTextures.clear();
         geoms.forEach(g => g.dispose());
       }
       renderer?.dispose();
@@ -1710,16 +2475,41 @@
       canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
 
       const hemi = new THREE.HemisphereLight(0xfff2d7, 0xa0a89b, 1.8);
+      hemiLight = hemi;
       world.add(hemi);
       const sun = new THREE.DirectionalLight(0xffedd0, 1.72);
+      sunLight = sun;
       sun.position.set(-6.8, 7.1, 5.5); sun.target.position.set(1, 1.2, 2);
       sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
       Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -9, near: 0.5, far: 32 });
       sun.shadow.normalBias = 0.018; sun.shadow.bias = -0.00025;
       world.add(sun, sun.target);
       const fill = new THREE.DirectionalLight(0xdde8fc, 0.8);
+      fillLight = fill;
       fill.position.set(4.5, 4.2, 7.5);
       world.add(fill);
+
+      // Soft museum exhibit focus spotlight + Night-Study warm ambient pools (0 in Day mode)
+      focusSpotTarget = new THREE.Object3D();
+      focusSpotTarget.position.copy(spotTargetGoal);
+      focusSpot = new THREE.SpotLight(0xffe5b8, 0, 15, Math.PI / 5.2, 0.72, 1.35);
+      focusSpot.position.set(0, 4.75, 4.2);
+      focusSpot.target = focusSpotTarget;
+      world.add(focusSpot, focusSpotTarget);
+
+      nightLightsGroup = new THREE.Group();
+      nightLightsGroup.name = 'Classroom_NightLights';
+      [
+        { pos: [0, 4.35, 1.4], color: 0xffd28e, intensity: 4.2, dist: 14 },
+        { pos: [-3.4, 3.6, 3.6], color: 0xffc97d, intensity: 3.1, dist: 11 },
+        { pos: [5.9, 3.8, 3.1], color: 0xffcf88, intensity: 3.4, dist: 10 }
+      ].forEach(cfg => {
+        const pt = new THREE.PointLight(cfg.color, 0, cfg.dist, 1.6);
+        pt.position.set(...cfg.pos);
+        pt.userData.nightIntensity = cfg.intensity;
+        nightLightsGroup.add(pt);
+      });
+      world.add(nightLightsGroup);
 
       let bytes = null;
       if (typeof hostBridge?.readBinary === 'function') {
@@ -1762,6 +2552,17 @@
           legacyExhibits.push(node);
         }
         if (/^Exhibit_Zero_\d+$/.test(node.name)) legacyTicks.set(Number(node.name.split('_').at(-1)), node);
+        const mList = Array.isArray(node.material) ? node.material : [node.material];
+        for (const m of mList) {
+          if (!m) continue;
+          if (/western sky/i.test(String(m.name || '')) && !skyMeshes.includes(node)) {
+            node.userData.origSkyMap = m.map || null;
+            node.material = m.clone();
+            skyMeshes.push(node);
+          } else if (/diffuser/i.test(String(m.name || '')) && !diffuserMats.includes(m)) {
+            diffuserMats.push(m);
+          }
+        }
       });
       for (let i = 1; i <= 6; i++) {
         const board = room.getObjectByName(`Board_${i}`);
@@ -1781,8 +2582,24 @@
         buildModernInstrument(modernStudy, defRun);
       }
       buildLegacyPlaques();
+      buildTerminalDisplay();
+      buildSurfaceOverlays();
       buildMediaScreen();
       buildReferenceShelf();
+
+      // Reusable subtle warm-gold hover rim frame for the 6 North chalkboards
+      {
+        const w = 4.10, h = 1.42, t = 0.032;
+        const hMat = new THREE.MeshBasicMaterial({ color: 0xf0c97a, transparent: true, opacity: 0, depthWrite: false });
+        hoverBoardFrame = new THREE.Group();
+        hoverBoardFrame.visible = false;
+        hoverBoardFrame.userData = { mat: hMat, fxIgnoreDepth: true };
+        [[w, t, 0, (h - t) * 0.5], [w, t, 0, -(h - t) * 0.5], [t, h - t * 2, -(w - t) * 0.5, 0], [t, h - t * 2, (w - t) * 0.5, 0]].forEach(([sw, sh, sx, sy]) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), hMat);
+          m.position.set(sx, sy, 0); m.userData = { fxIgnoreDepth: true }; hoverBoardFrame.add(m);
+        });
+        world.add(hoverBoardFrame);
+      }
 
       // Default boards (use initialBoardDeck when supplied to avoid redundant initial texture draws)
       const initDeck = initialBoardDeck || data.studies[0];
@@ -1829,9 +2646,13 @@
         if (pointer.moved) {
           if (!wasMoved) onUserNavigate('drag');
           overviewActive = false;
-          yaw += dx * 0.004;
-          pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, -1.05, 1.05);
-          look();
+          if (orbit.active) {
+            orbit.targetTheta -= dx * 0.007;
+            orbit.targetPhi = THREE.MathUtils.clamp(orbit.targetPhi - dy * 0.006, 0.18, 1.44);
+          } else {
+            targetYaw += dx * 0.004;
+            targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.004, -1.05, 1.05);
+          }
         }
         pointer.lastX = e.clientX; pointer.lastY = e.clientY;
       });
@@ -1847,8 +2668,13 @@
       listen(canvas, 'pointerleave', clearHover);
       listen(canvas, 'pointercancel', () => { pointer = null; canvas.style.cursor = 'grab'; clearHover(); });
       listen(canvas, 'wheel', e => {
-        e.preventDefault(); tween = null; overviewActive = false; onUserNavigate('wheel'); angles();
-        move(-Math.sign(e.deltaY) * 0.42, 0);
+        e.preventDefault(); tween = null; overviewActive = false; onUserNavigate('wheel');
+        if (orbit.active) {
+          orbit.targetRadius = THREE.MathUtils.clamp(orbit.targetRadius + Math.sign(e.deltaY) * 0.28, orbit.minR, orbit.maxR);
+        } else {
+          angles();
+          move(-Math.sign(e.deltaY) * 0.42, 0);
+        }
       }, { passive: false });
       listen(canvas, 'keydown', e => {
         const key = e.key.toLowerCase();
@@ -1882,6 +2708,12 @@
         isOverview: () => overviewActive,
         selectZero,
         rotateSurface,
+        setSurfaceView,
+        setSurface78Zone,
+        highlightSurfaceZero,
+        setAtmosphere,
+        getAtmosphere: () => atmosphere,
+        setOrbitMode,
         pulseBoardFrame,
         replayBoard,
         setPanelOffset,

@@ -255,7 +255,7 @@
         }
       },
       h('strong', { text: `${sm.n} 个零点` }),
-      h('span', { text: i === 0 ? '先做' : '续做' }));
+      h('span', { text: i === 0 ? '前 20 个' : '前 40 个' }));
       seg.append(b);
       return b;
     });
@@ -308,9 +308,9 @@
       const z = sm.zeros[state.zeroIndex - 1];
       if (!z) return;
       zeroLabel.textContent = `第 ${z.index} 个零点（共 ${sm.n} 个）`;
-      digitsRow(digitsLow, `${sm.low} 位求根`, z['h' + sm.low], z.agree, 'is-low');
-      digitsRow(digitsHigh, `${sm.high} 位求根`, z['h' + sm.high], z.agree, 'is-high');
-      agreeLine.replaceChildren('两次分别求根，前 ', h('strong', { text: String(z.agree) }), ' 位数字完全一致（按二进制保存，实际精度会略多于标称位数）。灰色部分超出该次求根的精度，不是有效数字。');
+      digitsRow(digitsLow, `算到 ${sm.low} 位小数`, z['h' + sm.low], z.agree, 'is-low');
+      digitsRow(digitsHigh, `算到 ${sm.high} 位小数`, z['h' + sm.high], z.agree, 'is-high');
+      agreeLine.replaceChildren('两次独立计算，前 ', h('strong', { text: String(z.agree) }), ' 位绿色数字完全一致；后面的灰色数字超出了那次计算的精度。');
       barTagLow.textContent = `${sm.low} 位`;
       barTagHigh.textContent = `${sm.high} 位`;
       const lo = z['r' + sm.low], hi = z['r' + sm.high];
@@ -322,8 +322,8 @@
       barHighVal.textContent = `≈ ${formatSci(hi).text}`;
       maxLow.textContent = formatSci(sm.maxByPrecision[sm.low]).text;
       maxHigh.textContent = formatSci(sm.maxByPrecision[sm.high]).text;
-      maxLowLabel.textContent = `${sm.low} 位求根 · 全部 ${sm.n} 个零点中的最大剩余值`;
-      maxHighLabel.textContent = `${sm.high} 位求根 · 全部 ${sm.n} 个零点中的最大剩余值`;
+      maxLowLabel.textContent = `${sm.low} 位小数 · ${sm.n} 个里最大验算误差`;
+      maxHighLabel.textContent = `${sm.high} 位小数 · ${sm.n} 个里最大验算误差`;
       onResultLine?.(sm);
     }
 
@@ -331,10 +331,10 @@
       h('div', { class: 'st-control-row st-precision-head' }, seg, zeroLabel),
       zeroRange,
       h('div', { class: 'st-panel' },
-        h('div', { class: 'st-panel-title', text: '同一个零点，两次计算' }),
+        h('div', { class: 'st-panel-title', text: '把同一个零点算两遍，看看哪几位靠谱' }),
         digitsLow, digitsHigh, agreeLine),
       h('div', { class: 'st-panel' },
-        h('div', { class: 'st-panel-title', text: '把这个零点代回 ζ，还剩多少（条越长，剩下的越小，越准）' }),
+        h('div', { class: 'st-panel-title', text: '把零点代回公式验算：结果离 0 越近越准（条越长 = 越准）' }),
         h('div', { class: 'st-bar' }, barTagLow, h('div', { class: 'st-bar-track' }, barLow), barLowVal),
         h('div', { class: 'st-bar' }, barTagHigh, h('div', { class: 'st-bar-track' }, barHigh), barHighVal),
         axis),
