@@ -195,7 +195,7 @@
   const chapterSub = c => CHAPTER_SUBTITLES[String(c?.id || '').split(':').at(-1)] || '';
   const shortDeckName = s => {
     if (s.kind === 'section-deck') return s.title;
-    if (s.kind === 'legacy') return 'RH 2026（原作者）';
+    if (s.kind === 'legacy') return '经典推导（英文）';
     if (s.kind === 'zero-precision') return 'OpenAI · 7/8';
     return s.title;
   };
@@ -203,10 +203,10 @@
   const VALID_SECTIONS = new Set(PRIMARY_SECTIONS);
   const VALID_DIR_FILTERS = new Set(['all', 'workspace', 'topic', 'continue', 'provenance']);
   const SECTION_LABELS = {
-    workspace: '本包',
+    workspace: '实验',
     topic: '背景',
-    continue: '续做',
-    provenance: '档案'
+    continue: '探索',
+    provenance: '来源'
   };
   const BOARD_ALIASES = {
     intro: 'topic-overview',
@@ -224,11 +224,11 @@
   };
   const groupWorkspaceItems = items => {
     const buckets = [
-      { key: 'openai-new', title: '本轮新增 · OpenAI/math 7/8（Open-Science Fork）', badge: 'Open-Science 新增', badgeClass: 'is-level-beginner', items: [] },
-      { key: 'legacy-base', title: '继承基线 · RH 2026 历史包快照', badge: '2026-11-23 只读导入 · 独立归因', badgeClass: 'is-snapshot', items: [] },
+      { key: 'openai-new', title: '7/8 无零区前沿专题与高精度实验', badge: '前沿专题', badgeClass: 'is-level-beginner', items: [] },
+      { key: 'legacy-base', title: '经典黎曼猜想推导与 21 幅插图', badge: '经典资料 · 独立归因', badgeClass: 'is-snapshot', items: [] },
       { key: 'other-study', title: '其他研究专题', badge: '', badgeClass: '', items: [] },
-      { key: 'session-media', title: '教室放映幕', badge: '独立短片与原生 Research Film', badgeClass: 'is-media', items: [] },
-      { key: 'other-del', title: '其他包内交付物', badge: '', badgeClass: '', items: [] }
+      { key: 'session-media', title: '科普与讲解短片', badge: '65 秒科普 / 89.5 秒英文讲解', badgeClass: 'is-media', items: [] },
+      { key: 'other-del', title: '其他实验与讲义', badge: '', badgeClass: '', items: [] }
     ];
     for (const item of items) {
       if (item.kind === 'native-film' || item.kind === 'html-video') {
@@ -245,8 +245,8 @@
   };
   const groupTopicItems = items => {
     const buckets = [
-      { key: 'topic-guides', title: '主题入门导读', note: '离线随包携带，快速建立整体画面', items: [] },
-      { key: 'topic-lit', title: '外部一手与前沿文献', note: '学界坐标，归属各自原作者，非本包产出', items: [] },
+      { key: 'topic-guides', title: '主题入门导读', note: '离线可用，快速建立整体画面', items: [] },
+      { key: 'topic-lit', title: '一手与前沿文献', note: '公开学术文献，归属各自作者', items: [] },
       { key: 'topic-courses-books', title: '精选书籍与公开视频课', note: '按需联网查阅外部公开课程与出版书页', items: [] },
       { key: 'topic-other', title: '其他主题资料', note: '', items: [] }
     ];
@@ -261,7 +261,7 @@
   const groupProvenanceItems = items => {
     const buckets = [
       { key: 'prov-docs', title: '边界与方法说明', note: '主张边界、来源注册表与精度实验导读', items: [] },
-      { key: 'prov-snapshots', title: '原始参考快照与上游工具引用', note: '归档核查快照与外部原始仓 / 文档链接', items: [] }
+      { key: 'prov-snapshots', title: '参考文献与上游工具链接', note: '外部来源说明与公开文档链接', items: [] }
     ];
     for (const item of items) {
       if (item.kind === 'knowledge' || item.kind === 'guide') buckets[0].items.push(item);
@@ -295,9 +295,9 @@
           id: 'ws:hero',
           layout: 'hero',
           clickable: false,
-          eyebrow: 'OPEN-SCIENCE · .SCIENCE 研究实录',
-          title: '本包实际做了什么',
-          subtitle: '2 项独立研究 · 1 支短片 · 未做证明复核'
+          eyebrow: '黎曼猜想互动教室',
+          title: '实验与讲义总览',
+          subtitle: '2 项专题 · 1 支短片 · 未做证明验证'
         },
         blankBoard('ws:blank-r'),
         {
@@ -307,9 +307,9 @@
           tag: '新增',
           category: 'workspace',
           title: 'OpenAI 7/8 实验',
-          subtitle: 'N20 → N40 精度实算',
+          subtitle: '前 20 / 40 个零点精度实验',
           actionLabel: '打开实验 →',
-          hoverHint: '前往实验台查看 N40 零点与残差',
+          hoverHint: '前往实验台查看高精度误差对比',
           targetAction: 'labs',
           targetItemId: pickFirstItemId('deliverable:experiment:openai-7-8', 'deliverable:narrative:openai-7-8')
         },
@@ -319,10 +319,10 @@
           slotLabel: '02',
           tag: '基线',
           category: 'workspace',
-          title: 'RH 2026 原研究',
-          subtitle: '继承旧包 · 6 章与 21 图',
+          title: '经典推导（英文）',
+          subtitle: '6 章讲义与 21 幅插图',
           actionLabel: '展开黑板 →',
-          hoverHint: '切换至原研究 6 块历史黑板',
+          hoverHint: '切换至 6 块经典推导黑板',
           targetAction: 'deck',
           targetDeckId: 'legacy-rh',
           targetItemId: pickFirstItemId('deliverable:narrative:legacy-rh')
@@ -671,8 +671,8 @@
     'fig-15': { zhTitle: 'Euler 乘积收敛有多慢', plain: '越往 1 这条边靠近，需要乘进来的素数越多，曲线贴近真实值就越慢。' },
     'fig-16': { zhTitle: '函数方程的对称精度检验', plain: '检验 ζ 函数左右对称公式两边算出的差值，差值越小说明数值计算越自洽。' },
     'fig-17': { zhTitle: 'Lean 主定理入口的文件引用关系', plain: '展示检查过的 3 个 Lean 源码文件之间的 import 连线（不是完整依赖证明）。' },
-    'fig-18': { zhTitle: '五条导出定理用了哪些公理', plain: '解析自外部验证日志，标出三条标准公理与声明匹配情况；本项目未重跑 Lean。' },
-    'fig-19': { zhTitle: '完整 RH 论证的阅读路线图', plain: '把长篇分析论证拆成 13 个输入假设到 (M) 再到 RH 的概念结构（非本项目证明）。' },
+    'fig-18': { zhTitle: '五条导出定理用了哪些公理', plain: '整理自外部声明，标出三条标准公理与声明对应关系；此处未重跑 Lean 验证。' },
+    'fig-19': { zhTitle: '完整 RH 论证的阅读路线图', plain: '把长篇分析论证拆成 13 个输入假设到 (M) 再到 RH 的概念结构（外部论证导图，未在此验证）。' },
     'fig-20': { zhTitle: '数值核对的时间线', plain: '记录当时运行计算、对比和校验的时间顺序与耗时。' },
     'fig-21': { zhTitle: '链长平衡曲线 X/m + m', plain: '演示怎么选中间参数 m 让两项代价之和最小（X=10,000 时 m=100 达到最低点 200）。' }
   };
@@ -779,14 +779,14 @@
     continue: allItems.filter(x => itemSection(x) === 'continue').length,
     provenance: allItems.filter(x => itemSection(x) === 'provenance').length
   };
-  $('edFooterContext').textContent = `${sectionCounts.workspace} 项本包实作 · ${sectionCounts.topic} 份主题资料 · ${sectionCounts.continue} 项续做 · ${sectionCounts.provenance} 项核查归档`;
+  $('edFooterContext').textContent = `${sectionCounts.workspace} 项实验与讲义 · ${sectionCounts.topic} 份主题资料 · ${sectionCounts.continue} 项探索指引 · ${sectionCounts.provenance} 项来源`;
   if ($('catalogCount')) $('catalogCount').textContent = `${allItems.length} 项`;
   const dirFilterLabels = {
     all: `全部 (${allItems.length})`,
-    workspace: `本包实作 (${sectionCounts.workspace})`,
+    workspace: `实验与讲义 (${sectionCounts.workspace})`,
     topic: `主题背景 (${sectionCounts.topic})`,
-    continue: `动手续做 (${sectionCounts.continue})`,
-    provenance: `核查归档 (${sectionCounts.provenance})`
+    continue: `动手探索 (${sectionCounts.continue})`,
+    provenance: `来源与文献 (${sectionCounts.provenance})`
   };
   document.querySelectorAll('[data-dir-filter]').forEach(b => {
     const lbl = dirFilterLabels[b.dataset.dirFilter];
@@ -1120,7 +1120,7 @@
 
     $('toggleDrawerMode').hidden = activePresentation !== 'classroom' || activeCompanionMode === 'story-board' || activeCompanionMode === 'shelf-hub';
     $('toggleDrawerMode').textContent = theaterMode ? '⤡ 侧栏' : '⤢ 放大';
-    $('toggleDrawerMode').title = theaterMode ? '收为右侧伴随面板（保留左侧 3D 教室联动）' : '展开为居中影院/精读舞台';
+    $('toggleDrawerMode').title = theaterMode ? '收为侧栏（边看 3D 教室）' : '放大全屏阅读';
     syncHistoryChrome();
     diagnostics.drawerMode = focusOpen ? (theaterMode ? 'theater' : 'companion') : (catalogOpen ? 'directory' : null);
     syncSpatialPinsVisibility();
@@ -1198,6 +1198,11 @@
     exploreUnlocked = true;
     welcomeDismissed = true;
     guidedActive = false;
+    classroomDriver?.setPrimeGalaxyState?.({ visible: false });
+    classroomDriver?.setSurfaceTheaterMode?.(false);
+    classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
+    classroomDriver?.setSurfaceProbe?.(0.5, false);
+    if (roomAtmosphere === 'night') setAtmosphere('day', { silent: true });
     syncSectionChrome();
     emitEvent('statechange', getPublicState());
     return true;
@@ -1224,6 +1229,8 @@
     if (wr) wr.hidden = !showCalm;
     const gb = $('guidedBar');
     if (gb) gb.hidden = !showGuided;
+    const gsc = $('guidedStageCard');
+    if (gsc) gsc.hidden = !showGuided;
     const expBtn = $('exploreModeBtn');
     if (expBtn) {
       expBtn.hidden = activePresentation !== 'classroom';
@@ -1563,6 +1570,10 @@
       activeStation = 'surface-proof'; userNavigatedAway = true; syncSectionChrome();
       const it = itemById.get('deliverable:proof:legacy-rh');
       if (it) { classroomDriver?.focusItem(it); openItem(it.id, { mode: 'companion', focusScene: false }); }
+    } },
+    { id: 'pin-desk-ipad', kind: 'ours', label: '桌上的 iPad', pos: [2.68, 1.15, 4.56], action: () => {
+      closeDrawers(false);
+      activatePresentation('story', { transition: 'pickup' });
     } }
   ];
   let spatialPinNodes = new Map();
@@ -1580,7 +1591,7 @@
     }
     updateSpatialPins();
   }
-  function setAtmosphere(mode) {
+  function setAtmosphere(mode, { silent = false } = {}) {
     const next = mode === 'night' ? 'night' : 'day';
     roomAtmosphere = next;
     document.body.classList.toggle('room-night', next === 'night');
@@ -1590,7 +1601,8 @@
       btn.textContent = next === 'night' ? '☾ 深夜' : '☀ 暖阳';
     }
     classroomDriver?.setAtmosphere?.(next);
-    showToast(next === 'night' ? '已切换至深夜自习氛围' : '已切换至午后暖阳氛围');
+    storyDriver?.setAtmosphere?.(next);
+    if (!silent) showToast(next === 'night' ? '已切换至深夜自习氛围' : '已切换至午后暖阳氛围');
     emitEvent('statechange', getPublicState());
     return next;
   }
@@ -1706,12 +1718,164 @@
     return card;
   }
 
+  // Lightweight offline Web Audio chime synthesizer (strictly user-triggered)
+  let sharedAudioCtx = null;
+  function playExhibitTone({ freqs = [392], detune = 0, duration = 0.34, wave = 'triangle', gain = 0.06 } = {}) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sharedAudioCtx) sharedAudioCtx = new AC();
+      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
+      const now = sharedAudioCtx.currentTime;
+      freqs.forEach((freq, i) => {
+        const osc = sharedAudioCtx.createOscillator();
+        const g = sharedAudioCtx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, now + i * 0.045);
+        if (detune) osc.detune.setValueAtTime((i % 2 === 0 ? 1 : -1) * detune, now + i * 0.045);
+        g.gain.setValueAtTime(0.0001, now + i * 0.045);
+        g.gain.exponentialRampToValueAtTime(gain, now + i * 0.045 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + duration);
+        osc.connect(g);
+        g.connect(sharedAudioCtx.destination);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + duration + 0.02);
+      });
+    } catch {}
+  }
+
+  // Subtle offline Web Audio foley for picking up / putting down the iPad (user-triggered only)
+  function playIpadFoley(kind) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sharedAudioCtx) sharedAudioCtx = new AC();
+      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
+      const ctx = sharedAudioCtx;
+      const now = ctx.currentTime;
+
+      // Soft filtered air-whoosh
+      const dur = 0.14;
+      const sampleCount = Math.floor(ctx.sampleRate * dur);
+      const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+      const dataArr = buffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) dataArr[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.setValueAtTime(1.4, now);
+      const ng = ctx.createGain();
+      if (kind === 'pickup') {
+        filter.frequency.setValueAtTime(320, now);
+        filter.frequency.exponentialRampToValueAtTime(920, now + dur);
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.exponentialRampToValueAtTime(0.032, now + 0.03);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      } else {
+        filter.frequency.setValueAtTime(760, now);
+        filter.frequency.exponentialRampToValueAtTime(240, now + dur);
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.exponentialRampToValueAtTime(0.026, now + 0.025);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      }
+      noise.connect(filter);
+      filter.connect(ng);
+      ng.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + dur + 0.02);
+
+      if (kind === 'pickup') {
+        // Gentle screen-wake glass harmonic
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now + 0.05);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.19);
+        g.gain.setValueAtTime(0.0001, now + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.02, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + 0.05);
+        osc.stop(now + 0.23);
+      } else {
+        // Warm soft wooden-desk settle thud as the iPad lands
+        const thudAt = now + 0.28;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(148, thudAt);
+        osc.frequency.exponentialRampToValueAtTime(62, thudAt + 0.09);
+        g.gain.setValueAtTime(0.0001, thudAt);
+        g.gain.exponentialRampToValueAtTime(0.048, thudAt + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, thudAt + 0.11);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(thudAt);
+        osc.stop(thudAt + 0.13);
+      }
+    } catch {}
+  }
+
+  // Pure deterministic Birthday / Lucky-Number Prime Analyzer
+  function isPrimeInt(n) {
+    if (n < 2) return false;
+    if (n % 2 === 0) return n === 2;
+    if (n % 3 === 0) return n === 3;
+    for (let d = 5; d * d <= n; d += 6) {
+      if (n % d === 0 || n % (d + 2) === 0) return false;
+    }
+    return true;
+  }
+  function factorizeInt(n) {
+    const out = [];
+    let rem = n;
+    for (const small of [2, 3]) {
+      while (rem % small === 0) { out.push(small); rem /= small; }
+    }
+    for (let d = 5; d * d <= rem; d += 6) {
+      while (rem % d === 0) { out.push(d); rem /= d; }
+      while (rem % (d + 2) === 0) { out.push(d + 2); rem /= (d + 2); }
+      if (out.length > 24) break;
+    }
+    if (rem > 1) out.push(rem);
+    return out;
+  }
+  function analyzeUserNumber(raw) {
+    const digits = String(raw ?? '2026').replace(/\D+/g, '').slice(0, 12);
+    let n = Number(digits);
+    if (!Number.isFinite(n) || n < 2) n = 2026;
+    n = Math.min(999999999999, Math.floor(n));
+    const prime = isPrimeInt(n);
+    const factors = prime ? [n] : factorizeInt(n);
+    let nearestPrime = n, delta = 0;
+    if (!prime) {
+      for (let step = 1; step <= 2000; step++) {
+        if (n - step >= 2 && isPrimeInt(n - step)) { nearestPrime = n - step; delta = step; break; }
+        if (isPrimeInt(n + step)) { nearestPrime = n + step; delta = step; break; }
+      }
+    }
+    return { n, isPrime: prime, factors, factorExpr: factors.join(' × '), nearestPrime, delta };
+  }
+  let userLuckyResult = analyzeUserNumber(2026);
+
+  function openExhibitCompanion(action) {
+    unlockExploreMode();
+    if (action?.kind === 'open-ipad') {
+      closeDrawers(false);
+      activatePresentation('story', { transition: 'pickup' });
+      return true;
+    }
+    return false;
+  }
+
   const GUIDED_STOPS = [
-    { id: 'why', badge: '第 1 / 5 站 · 起点', title: '素数为什么让数学家着迷？', prov: ['ext', '3 分钟导游'] },
-    { id: 'bridge', badge: '第 2 / 5 站 · 造桥', title: '素数怎么变成一座 3D 山脉？', prov: ['author', '3 分钟导游'] },
-    { id: 'waves', badge: '第 3 / 5 站 · 核心秘密', title: '为什么非要在 1/2 线上？', prov: ['ext', '3 分钟导游'] },
-    { id: 'status', badge: '第 4 / 5 站 · 现状与边界', title: '167 年走到哪了？这间教室做了什么？', prov: ['ours', '3 分钟导游'] },
-    { id: 'beyond', badge: '第 5 / 5 站 · 全景收尾', title: '一图串起全貌 · 轮到你出发', prov: ['ours', '3 分钟导游'] }
+    { id: 'news', badge: '第 1 / 5 幕 · 2026 热搜直击', title: '为什么 167 年后的今天，它又全网刷屏？' },
+    { id: 'galaxy', badge: '第 2 / 5 幕 · 素数银河星云', title: '2,500 颗星里的神秘斜纹 · 找到你的专属素数' },
+    { id: 'heartbeat', badge: '第 3 / 5 幕 · 素数宇宙的心跳', title: '为什么全网紧盯那条红色 1/2 线？' },
+    { id: 'hunter', badge: '第 4 / 5 幕 · 零点猎人', title: '发射探测器撞击 >7/8 金色能量力场！' },
+    { id: 'card', badge: '第 5 / 5 幕 · 探索者纪念卡', title: '3 分钟看懂 2026 热搜 · 带走你的专属星光卡' }
   ];
 
   function renderGuidedBarChrome() {
@@ -1729,9 +1893,9 @@
         if (i === guidedStop) d.setAttribute('aria-current', 'step');
       });
     }
-    if (lbl) lbl.textContent = `第 ${guidedStop + 1} / ${GUIDED_STOPS.length} 站`;
+    if (lbl) lbl.textContent = `第 ${guidedStop + 1} / ${GUIDED_STOPS.length} 幕`;
     if (prevBtn) prevBtn.disabled = guidedStop === 0;
-    if (nextBtn) nextBtn.textContent = guidedStop === GUIDED_STOPS.length - 1 ? '完成 · 自由逛教室' : '下一站 →';
+    if (nextBtn) nextBtn.textContent = guidedStop === GUIDED_STOPS.length - 1 ? '☀ 亮灯 · 自由逛' : '下一幕 →';
     if (exitBtn) exitBtn.hidden = guidedStop === GUIDED_STOPS.length - 1;
   }
 
@@ -1742,173 +1906,234 @@
       guidedActive = true;
       guidedStop = clamped;
       welcomeDismissed = true;
-      activeCompanionMode = 'guided-stop';
+      activeCompanionMode = null;
       activeStoryChapterId = null;
       activeItemId = null;
       activeGalleryEntries = null;
       catalogOpen = false;
       theaterMode = false;
-      focusOpen = true;
+      focusOpen = false;
       userNavigatedAway = true;
       diagnostics.activeItemId = null;
 
+      // Turn down the lights into the cinematic Midnight Planetarium!
+      if (roomAtmosphere !== 'night') setAtmosphere('night', { silent: true });
       const st = GUIDED_STOPS[clamped];
-      if (activePresentation === 'classroom') {
-        if (st.id === 'why') classroomDriver?.focusVista('overview');
-        else if (st.id === 'bridge') {
-          classroomDriver?.setSurfaceView?.('valley');
-          classroomDriver?.highlightSurfaceZero?.(1);
-        } else if (st.id === 'waves') classroomDriver?.focusBoard('story:strip');
-        else if (st.id === 'status') {
-          const modern = itemById.get('deliverable:experiment:openai-7-8');
-          if (modern) classroomDriver?.focusItem(modern);
-          else classroomDriver?.focusVista('labs');
-        } else if (st.id === 'beyond') {
-          classroomDriver?.focusVista('shelf');
-        }
-      }
-
-      setCardHeader({ provKind: st.prov[0], provLabel: st.prov[1], title: st.title, subtitle: st.badge });
       syncSurfaceLayout();
+      syncSectionChrome();
       renderGuidedBarChrome();
 
-      const body = $('drawerBody');
-      body.replaceChildren();
-      body.scrollTop = 0;
-      const ctx = precisionContext();
+      const card = $('guidedStageCard');
+      if (!card) return false;
+      card.replaceChildren();
+      const head = add('div', null, card, 'gsc-head');
+      const tg = add('div', null, head, 'gsc-title-grp');
+      add('span', st.badge, tg, 'gsc-badge');
+      add('h3', st.title, tg, 'gsc-title');
 
-      if (st.id === 'why') {
-        add('p', '2、3、5、7、11……素数是拼出所有整数的积木（例如 12 = 2×2×3）。近看它们出现的位置乱七八糟，远看整体密度却异常光滑。', body, 'story-hook');
-        add('p', '1859 年黎曼提出了一个关于素数规律的猜想；2000 年，Clay 数学研究所把它列为七大千禧年大奖难题之一。', body, 'story-hook');
-        const myth = add('div', null, body, 'myth-note');
-        add('strong', '先破一个常见误解：', myth);
-        myth.append('就算黎曼猜想被证明，银行和互联网密码也不会立刻被破解。它真正管的是“素数分布的误差有多紧”——一旦确立，大量以它为前提的数学定理就能顺理成章成立。');
-        add('p', '接下来我们花 30 秒搭一座桥：看看素数是怎么变成教室中央那座 3D 绿色山脉的。', body, 'cc-take');
-        const acts = add('div', null, body, 'cc-actions');
-        button('下一站：素数怎么变成 3D 山脉？ →', acts, () => startGuidedWalkthrough(1), 'primary');
-      } else if (st.id === 'bridge') {
-        add('p', '前面最容易卡住的问题是：“素数明明是一串整数，凭什么突然变成一座 3D 绿色山脉？”点下面 3 步，亲眼把桥搭起来：', body, 'story-hook');
-        appendZetaBridgeWidget(body, {
-          onStepChange: stepIdx => {
-            if (stepIdx === 2) classroomDriver?.highlightSurfaceZero?.(1);
+      if (st.id === 'news') {
+        classroomDriver?.setPrimeGalaxyState?.({ visible: false });
+        classroomDriver?.setSurfaceTheaterMode?.(true);
+        classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
+        classroomDriver?.setSurfaceProbe?.(0.5, false);
+        classroomDriver?.setSurfaceHistoryYear?.('2026');
+        classroomDriver?.focusVista?.('overview');
+        button('☀ 切回白天教室', head, () => unlockExploreMode(), 'gsc-deep-link');
+        add('p', '灯光已暗下——中央升起 5 道真实零点光柱。点下面 3 张卡，10 秒分清 2026 热搜里最容易吵混的三件事：', card, 'gsc-prompt');
+        const tl = add('div', null, card, 'gsc-timeline');
+        const fb = add('p', '提示：这是 2026 年两条完全独立的前沿进展，彼此无关；这里仅做客观介绍，未运行计算机证明验证。', card, 'gsc-feedback is-gold');
+        const btns = [];
+        [
+          ['1859 · 黎曼 8 页手稿', '百万美元悬案源头', '黎曼猜想：所有决定素数节奏的零点，都排在正中红色 1/2 线上。', ''],
+          ['2026 · OpenAI >7/8', '2026 前沿论文（未验证）', 'OpenAI 2026 论文声称排除了严格大于 7/8 区域（不含 7/8 线本身），不是“完成了 87.5%”！', 'is-gold'],
+          ['2026 · Alpöge / Lean', '独立形式化进展（未验证）', '这是另一条独立的完整猜想形式化进展，与 OpenAI 7/8 互不混用；此处仅作介绍，未运行证明检查器。', '']
+        ].forEach(([t, sub, msg, tone], i) => {
+          const b = button('', tl, () => {
+            btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+            fb.className = `gsc-feedback${tone ? ' ' + tone : ''}`;
+            fb.textContent = msg;
+            playExhibitTone({ freqs: [i === 1 ? 523.2 : 392, i === 2 ? 587.3 : 493.9], duration: 0.25 });
+          }, 'gsc-tl-btn');
+          b.dataset.newsChip = String(i);
+          b.setAttribute('aria-pressed', String(i === 1));
+          add('strong', t, b);
+          add('span', sub, b);
+          btns.push(b);
+        });
+      } else if (st.id === 'galaxy') {
+        classroomDriver?.setSurfaceTheaterMode?.(false);
+        classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
+        classroomDriver?.setSurfaceProbe?.(0.5, false);
+        classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: 'spiral', lockNumber: userLuckyResult.n });
+        classroomDriver?.focusPrimeGalaxy?.();
+        button('打开完整黑板讲义 ↗', head, () => { unlockExploreMode(); openStoryBoard('story:strip'); }, 'gsc-deep-link');
+        add('p', '半空悬浮着 2,500 颗星——亮金色的全都是素数，混乱中竟排成银河斜纹！输入你的生日或幸运数字，锁定专属星光：', card, 'gsc-prompt');
+        const inRow = add('div', null, card, 'gsc-input-row');
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = String(userLuckyResult.n);
+        inp.placeholder = '例如 19980520 或 2026';
+        inp.className = 'gsc-num-input'; inp.dataset.galaxyInput = 'true';
+        inp.setAttribute('aria-label', '输入你的生日或幸运数字');
+        inRow.append(inp);
+        const fb = add('p', '', card, 'gsc-feedback is-gold');
+        const updateLucky = (raw, play = true) => {
+          userLuckyResult = analyzeUserNumber(raw);
+          inp.value = String(userLuckyResult.n);
+          const curMode = classroomDriver?.diagnostics?.primeGalaxyMode || 'spiral';
+          classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: curMode, lockNumber: userLuckyResult.n });
+          if (userLuckyResult.isPrime) {
+            fb.className = 'gsc-feedback is-gold';
+            fb.textContent = `✦ 哇！${userLuckyResult.n} 本身就是一颗罕见的素数恒星！它不能再被拆成更小的素数积木。`;
+          } else {
+            fb.className = 'gsc-feedback is-gold';
+            fb.textContent = `${userLuckyResult.n} = ${userLuckyResult.factorExpr}；离它最近的「专属守护素数」是 ${userLuckyResult.nearestPrime}（只差 ${userLuckyResult.delta} 步）！`;
           }
+          if (play) playExhibitTone({ freqs: [523.2, 659.2, 784], duration: 0.32, gain: 0.055 });
+        };
+        button('✦ 锁定星光', inRow, () => updateLucky(inp.value, true), 'is-gold-btn').dataset.galaxyLockBtn = 'true';
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') updateLucky(inp.value, true); });
+        const ctrl = add('div', null, card, 'gsc-controls');
+        for (const preset of ['2026', '520', '19990101']) {
+          button(preset, ctrl, () => updateLucky(preset, true)).dataset.galaxyPreset = preset;
+        }
+        const mBtns = [];
+        [['乌兰星河', 'spiral'], ['共振光环', 'wave']].forEach(([lbl, md], i) => {
+          const mb = button(lbl, ctrl, () => {
+            mBtns.forEach(x => x.setAttribute('aria-pressed', String(x === mb)));
+            classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: md, lockNumber: userLuckyResult.n });
+            playExhibitTone({ freqs: md === 'wave' ? [440, 554.4, 659.2] : [392, 493.9], duration: 0.25 });
+          });
+          mb.dataset.galaxyModeBtn = md;
+          mb.setAttribute('aria-pressed', String(i === 0));
+          mBtns.push(mb);
         });
-        const lab = add('div', null, body, 'surface-lab-bar');
-        add('p', '用鼠标直接拖拽左侧绿色山脉 360° 把玩，或者点下面切换角度看 1/2 红线上的 5 颗发光探针：', lab);
-        const row = add('div', null, lab, 'surface-lab-row');
-        button('俯视 1/2 红线', row, () => classroomDriver?.setSurfaceView?.('top'));
-        button('平视深谷', row, () => classroomDriver?.setSurfaceView?.('valley'));
-        button('↻ 旋转', row, () => classroomDriver?.rotateSurface(), 'primary');
-      } else if (st.id === 'waves') {
-        add('p', '左侧那些山脉深坑（零点），每一个都对应一根波浪。先把滑块从 0 拖到 15 或 100 看波浪拼出素数，再点「⚠️ 推偏 1 个零点看看」感受一下为什么绝不能偏离 1/2 线：', body, 'story-hook');
-        const labMount = add('div', null, body);
-        if (explorable?.renderPrimeWaveLab) {
-          explorable.renderPrimeWaveLab(labMount, {
-            data,
-            compact: true,
-            initialK: 0,
-            initialMaxX: 60,
-            quickDetune: true,
-            onZeroCountChange: n => {
-              const legacyId = data.studies.find(s => s.kind === 'legacy')?.id || 'legacy-rh';
-              zeroIndices.set(legacyId, n);
-              classroomDriver?.selectZero(legacyId, n, false);
-            }
+        updateLucky(userLuckyResult.n, false);
+      } else if (st.id === 'heartbeat') {
+        classroomDriver?.setPrimeGalaxyState?.({ visible: false });
+        classroomDriver?.setSurfaceTheaterMode?.(true);
+        classroomDriver?.setSurfaceProbe?.(0.5, false);
+        classroomDriver?.setSurfaceHistoryYear?.('2026');
+        classroomDriver?.triggerSurfaceHeartbeat?.({ active: true, detuned: false });
+        classroomDriver?.setSurfaceView?.('valley');
+        button('打开声波实验室 ↗', head, () => { unlockExploreMode(); openStoryBoard('story:strip'); }, 'gsc-deep-link');
+        add('p', '100 万以内预测 78,628 个素数，实际 78,498 个（只差 130 个）！全靠这 5 道光柱背后的零点死守红线 1/2：', card, 'gsc-prompt');
+        const ctrl = add('div', null, card, 'gsc-controls');
+        const fb = add('p', '🎵 和谐共鸣中：如果所有零点都在红线上，100 万处的素数误差量级被死死锁在 ±1,000 以内！', card, 'gsc-feedback');
+        const bHarm = button('🎵 聆听素数宇宙的心跳', ctrl, () => {
+          bHarm.setAttribute('aria-pressed', 'true');
+          bRogue.setAttribute('aria-pressed', 'false');
+          classroomDriver?.triggerSurfaceHeartbeat?.({ active: true, detuned: false });
+          [1, 2, 3, 4, 5].forEach((n, idx) => {
+            setTimeout(() => {
+              if (!guidedActive || guidedStop !== 2) return;
+              classroomDriver?.playSurfaceBeaconPulse?.(n);
+              playExhibitTone({ freqs: [261.6 * Math.pow(2, idx / 6)], duration: 0.24 });
+            }, idx * 240);
           });
-        }
-        appendPitchVolumeBridge(body);
-        add('p', '现在你真正懂了黎曼猜想：它问的就是哪怕往无穷远处一直延伸，所有深坑是不是都守在 1/2 红线上，一个都不跑偏？', body, 'cc-take');
-      } else if (st.id === 'status') {
-        add('p', '整张 0 到 1 地图关于正中 1/2 左右对称，只要清光右边就等于清光左边。所以 167 年来，数学家都在从最右边 1 往 1/2 方向“排雷”。下面把外部前沿进展和这间教室亲手做的小实验分开看：', body, 'story-hook');
-        const extCard = add('div', null, body, 'status-layer-card is-ext');
-        add('span', '外部前沿推进声明 · 本地未复核', extCard, 'status-role-tag');
-        const gapCard = add('div', null, extCard, 'cc-gap-card');
-        add('div', '2026 年 OpenAI 稿件排到了哪？（0 到 1 地图）', gapCard, 'cc-curated-title');
-        const bar = add('div', null, gapCard, 'cc-gap-bar');
-        add('div', '仍未排清', bar, 'cc-gap-mid');
-        add('div', '', bar, 'cc-gap-free');
-        add('div', '', bar, 'cc-gap-half');
-        add('div', '', bar, 'cc-gap-78');
-        const ticks = add('div', null, gapCard, 'cc-gap-ticks');
-        add('span', '0', ticks, 'is-0');
-        add('span', '1/2', ticks, 'is-half');
-        add('span', '7/8', ticks, 'is-78');
-        add('span', '1', ticks, 'is-1');
-        add('p', '声称排除严格大于 7/8 的空白区（不含 7/8 线本身），只走了右半边路程的四分之一（25%），不是 87.5%。另有一条独立的 Alpöge / Lean 社区完整猜想档案，两者互不混用、均未由本机复核。', extCard);
-
-        const ourCard = add('div', null, body, 'status-layer-card is-ours');
-        add('span', '本教室亲手复现的小实验', ourCard, 'status-role-tag');
-        add('p', '这不是人类算零点的极限，而是本项目透明复现的检验实验：就像算 √2 ≈ 1.414 再代回平方检查差多少，我们把前 40 个零点分别算到 30 位与 60 位小数并代回检验，误差从约 10⁻²⁹ 降到约 10⁻⁵⁹。', ourCard);
-        if (storyApi?.buildPrecisionLadderWidget && ctx.summaries.length) {
-          const w = storyApi.buildPrecisionLadderWidget({
-            summaries: ctx.summaries,
-            initialRunIndex: Math.max(0, ctx.summaries.length - 1),
-            initialZeroIndex: 1,
-            compact: true,
-            onZeroChange: index => {
-              const modernStudy = data.studies.find(s => s.kind === 'zero-precision');
-              if (modernStudy) {
-                zeroIndices.set(modernStudy.id, index);
-                classroomDriver?.selectZero(modernStudy.id, index, false);
-              }
-            }
-          });
-          ourCard.append(w.element);
-        }
-        add('p', '算得再准也覆盖不了无穷多个零点，所以计算不等于证明。', ourCard, 'expl-disclaimer');
-
-        const bonus = add('details', null, body, 'expl-adv-fold');
-        add('summary', '想测测直觉？展开 3 张真假翻牌', bonus);
-        const bonusIn = add('div', null, bonus, 'expl-adv-inner');
-        explorable?.renderMisconceptionsAndLedger?.(bonusIn, { showCards: true, showLedger: false, compact: true, onOpenItem: id => { unlockExploreMode(); openItem(id); } });
-      } else if (st.id === 'beyond') {
-        add('p', '恭喜你，3 分钟已经把黎曼猜想从头到尾真正串起来了！临走前用 4 句话回放一遍：', body, 'story-hook');
-        const chain = add('div', null, body, 'summary-chain');
-        for (const [num, title, desc] of [
-          ['1', '素数难题', '2、3、5、7… 像整数的积木，出现得看似毫无规律。'],
-          ['2', 'ζ 机器与 3D 山脉', '欧拉把素数打包成 ζ 函数，铺到二维棋盘上长出山脉，海拔归 0 的深坑就是零点。'],
-          ['3', '1/2 红线的意义', '每个零点控制一根波浪；一旦有零点偏离 1/2，误差波就会越震越失控。'],
-          ['4', '现状与科学底线', '外部 7/8 推进声明与独立 RH 档案均待分别核查；算准 40 个零点不等于证明无穷多个。']
-        ]) {
-          const item = add('div', null, chain, 'sc-step');
-          add('span', num, item, 'sc-num');
-          const txt = add('div', null, item, 'sc-text');
-          add('strong', title, txt);
-          add('span', desc, txt);
-        }
-        const egg = add('details', null, body, 'expl-adv-fold');
-        add('summary', '🎁 额外彩蛋：零点还藏着一个和“原子核”撞脸的神秘规律', egg);
-        const eggIn = add('div', null, egg, 'expl-adv-inner');
-        explorable?.renderZeroSpacingLab?.(eggIn, {
-          data,
-          compact: true,
-          onOpenQuest: () => {
-            unlockExploreMode();
-            activeQuestId = 'spacing-500';
-            questTier = 'explore';
-            goToStation('shelf');
+          fb.className = 'gsc-feedback';
+          fb.textContent = '🎵 和谐共鸣中：零点像精准节拍器一样守住红线 1/2，误差量级稳在 ±1,000（100 万处）！';
+        });
+        bHarm.dataset.hbBtn = 'harmony'; bHarm.setAttribute('aria-pressed', 'true');
+        const bRogue = button('⚡ 放出 1 颗“叛徒零点”', ctrl, () => {
+          bHarm.setAttribute('aria-pressed', 'false');
+          bRogue.setAttribute('aria-pressed', 'true');
+          classroomDriver?.triggerSurfaceHeartbeat?.({ active: true, detuned: true });
+          playExhibitTone({ freqs: [220, 238, 311], detune: 35, wave: 'sawtooth', duration: 0.36, gain: 0.05 });
+          fb.className = 'gsc-feedback is-warn';
+          fb.textContent = '⚡ 红色警报！纯假设演示：只要真出现 1 颗偏离 1/2 的零点，素数分布的整齐节奏就会剧烈失控！';
+        }, 'is-warn-btn');
+        bRogue.dataset.hbBtn = 'detune'; bRogue.setAttribute('aria-pressed', 'false');
+      } else if (st.id === 'hunter') {
+        classroomDriver?.setPrimeGalaxyState?.({ visible: false });
+        classroomDriver?.setSurfaceTheaterMode?.(true);
+        classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
+        classroomDriver?.setSurfaceHistoryYear?.('2026');
+        classroomDriver?.setSurfaceView?.('perspective');
+        classroomDriver?.setSurfaceProbe?.(0.5, true);
+        button('看 40 零点 60 位实验 ↗', head, () => { unlockExploreMode(); goToStation('labs'); }, 'gsc-deep-link');
+        add('p', '红色激光是 1/2 线，金色能量罩是 2026 OpenAI 声称排清的 >7/8 区。发射探测器撞一下，看真实差距有多大：', card, 'gsc-prompt');
+        const ctrl = add('div', null, card, 'gsc-controls');
+        const sRow = add('div', null, ctrl, 'gsc-slider-row');
+        const sLbl = add('span', '探测器 0.50（在 1/2 红线上）', sRow, 'gsc-slider-lbl');
+        const slider = document.createElement('input');
+        slider.type = 'range'; slider.min = '0.50'; slider.max = '0.94'; slider.step = '0.01'; slider.value = '0.50';
+        slider.dataset.probeSlider = 'true';
+        slider.setAttribute('aria-label', '发射零点探测器');
+        sRow.append(slider);
+        const fb = add('p', '把探测器射向金色力场，亲眼看看热搜说的 7/8 到底挡住了多大一块！', card, 'gsc-feedback');
+        const applyProbe = (val, play = true) => {
+          const v = Number(val);
+          classroomDriver?.setSurfaceHistoryYear?.('2026');
+          const res = classroomDriver?.setSurfaceProbe?.(v, true) || { bounced: v > 0.875, clampedSigma: Math.min(0.86, v) };
+          slider.value = String(res.bounced ? 0.86 : v);
+          if (res.bounced) {
+            sLbl.textContent = '被 7/8 金色力场弹回！';
+            fb.className = 'gsc-feedback is-gold';
+            fb.textContent = '砰！被 >7/8 力场弹飞！换算 100 万处误差量级仍高达 ±177,828（比黎曼 ±1,000 宽 177 倍，≠ 87.5%，外部论文未验证）！';
+            if (play) playExhibitTone({ freqs: [196, 587.3, 784], wave: 'triangle', duration: 0.30, gain: 0.075 });
+          } else if (v > 0.51) {
+            sLbl.textContent = `扫描迷雾区 ${v.toFixed(2)}`;
+            fb.className = 'gsc-feedback is-warn';
+            fb.textContent = '1/2 到 7/8 之间这大片迷雾尚未排清（占右半边路的 75%）——真正的世纪难题还在这里！';
+            if (play) playExhibitTone({ freqs: [261.6, 293.7], detune: 18, wave: 'sawtooth', duration: 0.22, gain: 0.042 });
+          } else {
+            sLbl.textContent = '探测器 0.50（在 1/2 红线上）';
+            fb.className = 'gsc-feedback';
+            fb.textContent = '探测器停靠在红色 1/2 线上。';
+            if (play) playExhibitTone({ freqs: [392], duration: 0.2 });
           }
+        };
+        slider.addEventListener('input', () => applyProbe(slider.value, false));
+        button('🚀 射向 >7/8 金色力场', ctrl, () => applyProbe(0.92), 'is-gold-btn').dataset.probeBtn = 'bounce';
+        button('🔍 扫描 1/2—7/8 迷雾', ctrl, () => applyProbe(0.70), 'is-warn-btn').dataset.probeBtn = 'scan';
+        button('📜 1958 蓝楔', ctrl, () => {
+          classroomDriver?.setSurfaceHistoryYear?.('1958');
+          fb.className = 'gsc-feedback';
+          fb.textContent = '1958 年挖出的靠边蓝条，越往高处越窄，无法圈出固定宽度。';
+        }).dataset.wallYear = '1958';
+        button('2026 金墙', ctrl, () => {
+          classroomDriver?.setSurfaceHistoryYear?.('2026');
+          fb.className = 'gsc-feedback is-gold';
+          fb.textContent = '2026 OpenAI 论文声称排除严格大于 7/8 固定宽金墙（不含 7/8 线本身，未独立验证）。';
+        }).dataset.wallYear = '2026';
+      } else if (st.id === 'card') {
+        classroomDriver?.setSurfaceProbe?.(0.5, false);
+        classroomDriver?.setSurfaceHistoryYear?.('2026');
+        classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
+        classroomDriver?.setSurfaceTheaterMode?.(true);
+        classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: 'spiral', lockNumber: userLuckyResult.n });
+        classroomDriver?.focusVista?.('overview');
+
+        const sv = add('div', null, card, 'gsc-souvenir');
+        const svMain = add('div', null, sv, 'gsc-souvenir-main');
+        add('span', '✦ 你的专属守护素数', svMain, 'gsc-souvenir-lbl');
+        add('strong', String(userLuckyResult.nearestPrime), svMain, 'gsc-souvenir-num');
+        add('span', userLuckyResult.isPrime ? `（${userLuckyResult.n} 本身就是素数！）` : `（来自 ${userLuckyResult.n} · 只差 ${userLuckyResult.delta} 步）`, sv, 'gsc-souvenir-sub');
+
+        const qGrid = add('div', null, card, 'gsc-quiz');
+        [
+          ['7/8 = 证明了 87.5%？', '错！仅推进右半边（1→1/2）的 25%，量级差 177 倍，且不含 7/8 线。'],
+          ['算到 60 位 = 证明了？', '错！40 个零点算再准也覆盖不了无穷多个，且脚本在 1/2 线上找根。'],
+          ['证出会秒破银行密码？', '错！猜想管素数误差界，密码靠大数分解难，两者并非一回事。']
+        ].forEach(([q, a]) => {
+          const qb = button('', qGrid, () => {
+            const open = qb.getAttribute('aria-expanded') === 'true';
+            qb.setAttribute('aria-expanded', String(!open));
+            span.textContent = open ? '点我揭晓真相' : a;
+            if (!open) playExhibitTone({ freqs: [523.2, 659.2], duration: 0.22 });
+          }, 'gsc-quiz-btn');
+          qb.setAttribute('aria-expanded', 'false');
+          add('strong', q, qb);
+          const span = add('span', '点我揭晓真相', qb);
         });
-        const grad = add('div', null, body, 'guided-grad-acts');
-        button('挑一个零代码 AI 小实验 →', grad, () => {
-          unlockExploreMode();
-          goToStation('shelf');
-        }, 'primary');
-        button('自由逛整间 3D 教室', grad, () => {
-          unlockExploreMode();
-          goToStation('overview');
-        });
+        const grad = add('div', null, card, 'gsc-grad');
+        button('☀ 亮灯 · 自由逛教室', grad, () => { unlockExploreMode(); goToStation('overview'); }, 'is-primary');
+        button('挑一个零代码 AI 小实验 →', grad, () => { unlockExploreMode(); goToStation('shelf'); });
         if (itemById.has('film:classroom-cut')) {
-          button('▶ 看 65 秒浓缩复盘短片', grad, () => {
-            unlockExploreMode();
-            goToStation('media');
-          });
-        } else {
-          button('↺ 再从第 1 站逛一遍', grad, () => startGuidedWalkthrough(0));
+          button('▶ 看 65 秒复盘短片', grad, () => { unlockExploreMode(); goToStation('media'); });
         }
       }
 
-      syncSectionChrome();
       emitEvent('statechange', getPublicState());
     } finally {
       guidedTransitioning = false;
@@ -1986,21 +2211,23 @@
       syncSectionChrome();
       return true;
     }
+    const is2D = activePresentation === 'story';
+    const openMode = is2D ? 'theater' : 'companion';
     if (name === 'labs') {
       const target = itemById.get('deliverable:experiment:openai-7-8') || itemById.get('deliverable:experiment:legacy-rh');
-      classroomDriver?.focusVista('labs');
-      if (target) openItem(target.id, { mode: 'companion', focusScene: false });
+      if (!is2D) classroomDriver?.focusVista('labs');
+      if (target) openItem(target.id, { mode: openMode, focusScene: false });
     } else if (name === 'surface-proof') {
       const target = itemById.get('deliverable:gallery:legacy-rh') || itemById.get('deliverable:proof:legacy-rh');
-      classroomDriver?.focusVista('surface-proof');
-      if (target) openItem(target.id, { mode: 'companion', focusScene: false });
+      if (!is2D) classroomDriver?.focusVista('surface-proof');
+      if (target) openItem(target.id, { mode: openMode, focusScene: false });
     } else if (name === 'media') {
       const target = itemById.get('film:classroom-cut') || itemById.get('film:riemann-zeros-residuals');
-      classroomDriver?.focusVista('media');
-      if (target) openItem(target.id, { mode: 'companion', focusScene: false });
+      if (!is2D) classroomDriver?.focusVista('media');
+      if (target) openItem(target.id, { mode: openMode, focusScene: false });
     } else if (name === 'shelf') {
-      classroomDriver?.focusVista('shelf');
-      openShelfHub();
+      if (!is2D) classroomDriver?.focusVista('shelf');
+      openShelfHub({ mode: openMode });
     }
     syncSectionChrome();
     return true;
@@ -2023,28 +2250,43 @@
     'deliverable:experiment:openai-7-8': { title: '高精度算零点实验', subtitle: '前 20 / 前 40 个零点 · 30 位 vs 60 位小数精度对比' },
     'deliverable:experiment:legacy-rh': { title: '前 100 个零点音阶尺', subtitle: '前 100 个零点高度 · 百万以内素数个数' },
     'deliverable:gallery:legacy-rh': { title: '零点地形图与 21 幅插图', subtitle: '可旋转的 3D 模型，每个深谷就是一个零点' },
-    'deliverable:proof:legacy-rh': { title: '计算机怎么验证明（5 条声明）', subtitle: '用大白话速览 5 条 Lean 形式化声明（外部声明 · 未复核）' },
-    'deliverable:narrative:legacy-rh': { title: '经典推导（英文 6 章）', subtitle: '前人撰写的完整黎曼猜想 6 章英文黑板导读' },
-    'deliverable:narrative:openai-7-8': { title: '7/8 无零区前沿专题（6 章）', subtitle: 'OpenAI 2026 年 7/8 稿件导读与高精度实验说明' },
+    'deliverable:proof:legacy-rh': { title: '计算机怎么验证明（5 条声明）', subtitle: '用大白话速览 5 条 Lean 形式化声明（未重跑验证）' },
+    'deliverable:narrative:legacy-rh': { title: '经典推导（英文 6 章）', subtitle: '完整黎曼猜想 6 章英文黑板导读与插图' },
+    'deliverable:narrative:openai-7-8': { title: '7/8 无零区前沿专题（6 章）', subtitle: '2026 年 7/8 论文导读与高精度实验说明' },
     'deliverable:docs:openai-7-8': { title: '高精度实验报告与笔记', subtitle: '记录实验参数、误差对比与科学局限' },
     'film:classroom-cut': { title: '65 秒科普短片', subtitle: '快速看懂素数、零点与 7/8 无零区' },
-    'film:riemann-zeros-residuals': { title: '89.5 秒英文讲解短片', subtitle: '完整讲解零点计算与小数误差变化' }
+    'film:riemann-zeros-residuals': { title: '89.5 秒英文讲解短片', subtitle: '完整讲解零点计算与小数误差变化' },
+    'guide:beginner-start': { title: '零基础入门与学习地图', subtitle: '无需高等数学 · 3 分钟看懂素数、零点与 7/8 边界' },
+    'guide:interactive-research': { title: '互动学习与探索指引', subtitle: '从零开始用 AI 问答与 Python 模板做小实验' },
+    'guide:resource-roadmap': { title: '书目、课程与论文选读路线', subtitle: '按零基础 → 进阶 → 前沿整理的学习资料总表' },
+    'guide:starter-templates': { title: '新手 Python 探索脚本说明', subtitle: '零点声波与临界带地形图两份可运行模板' },
+    'kb:source-guide': { title: '7/8 无零区与 1/2 线概念导读', subtitle: '辨析 1/2 临界线与 >7/8 无零区的区别' },
+    'kb:sources': { title: '参考资料与论文来源索引', subtitle: '区分 OpenAI/math、Alpöge/Lean 与经典数学文献' },
+    'kb:claims': { title: '研究结论与科学边界说明', subtitle: '说明哪些是有限实算、哪些是外部论文未验证' },
+    'kb:questions': { title: '还能接着探索哪些问题？', subtitle: '从更多零点精度检验到形式化证明阅读清单' },
+    'lit:openai-quasi-rh-2026': { title: 'The Quasi-Riemann Hypothesis (2026-09-30)', subtitle: 'OpenAI/math 2026 年 9 月预印本 · >7/8 无零区声明' },
+    'lit:alpoge-remark-2026': { title: 'Alpöge (2026) — Author Remark on Riemann Hypothesis', subtitle: '独立学术线索 · Alpöge 与 Lean 社区相关声明参考' }
   };
-  const readerLabel = item => (item && READER_LABELS[item.id]) ? READER_LABELS[item.id] : { title: item?.title || '', subtitle: item?.subtitle || '' };
+  const readerLabel = item => {
+    if (!item) return { title: '', subtitle: '' };
+    if (READER_LABELS[item.id]) return READER_LABELS[item.id];
+    if (item.kind === 'source-snapshot') return { title: item.title || '', subtitle: '公开参考资料（未在此重跑验证）' };
+    return { title: item.title || '', subtitle: item.subtitle || '' };
+  };
 
   function provenanceOf(item) {
     if (!item) return null;
-    if (item.kind === 'source-snapshot') return { kind: 'ext', label: '外部声明 · 原文存档' };
+    if (item.kind === 'source-snapshot') return { kind: 'ext', label: '外部声明' };
     if (item.category === 'deliverable') {
-      if (item.kind === 'proof-reader') return { kind: 'author', label: '外部声明 · 未复核' };
-      if (item.scope === 'legacy-rh') return { kind: 'author', label: '历史数据' };
-      if (item.kind === 'native-film') return { kind: 'ours', label: '英文讲解短片' };
+      if (item.kind === 'proof-reader') return { kind: 'author', label: '外部声明' };
+      if (item.scope === 'legacy-rh') return { kind: 'author', label: '经典资料' };
+      if (item.kind === 'native-film') return { kind: 'ours', label: '英文短片' };
       if (item.kind === 'html-video') return { kind: 'ours', label: '科普短片' };
-      if (item.kind === 'experiment') return { kind: 'ours', label: '本页实算' };
-      return { kind: 'ours', label: '本页导读' };
+      if (item.kind === 'experiment') return { kind: 'ours', label: '实测数据' };
+      return { kind: 'ours', label: '专题导读' };
     }
-    if (item.kind === 'guide' || item.kind === 'knowledge') return { kind: 'ours', label: '本页导读' };
-    return { kind: 'ext', label: '外部资料' };
+    if (item.kind === 'guide' || item.kind === 'knowledge') return { kind: 'ours', label: '学习导读' };
+    return { kind: 'ext', label: '外部文献' };
   }
   function libraryGroupOf(item) {
     if (item.category === 'deliverable') return ['html-video', 'native-film'].includes(item.kind) ? 'film' : 'research';
@@ -2052,10 +2294,10 @@
     return 'reading';
   }
   const LIBRARY_GROUPS = [
-    { key: 'research', title: '研究' },
-    { key: 'film', title: '影片' },
-    { key: 'reading', title: '读物与续做' },
-    { key: 'archive', title: '原始档案与来源' }
+    { key: 'research', title: '实验与讲义' },
+    { key: 'film', title: '科普短片' },
+    { key: 'reading', title: '进阶读物与探索' },
+    { key: 'archive', title: '参考来源与文献' }
   ];
   function renderDirQuickTabs() {
     const bar = $('dirQuickTabs');
@@ -2065,7 +2307,7 @@
       { key: 'all', label: `全部 ${allItems.length}` },
       ...LIBRARY_GROUPS.map(g => ({
         key: g.key,
-        label: `${g.title === '原始档案与来源' ? '原始档案' : g.title} ${allItems.filter(it => libraryGroupOf(it) === g.key).length}`
+        label: `${g.title === '参考来源与文献' ? '来源' : g.title === '进阶读物与探索' ? '读物' : g.title} ${allItems.filter(it => libraryGroupOf(it) === g.key).length}`
       }))
     ];
     for (const t of tabs) {
@@ -2085,7 +2327,7 @@
       return `${item.title} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[item.kind] || ''} ${(item.meta?.tags || []).join(' ')} ${(item.meta?.authors || []).join(' ')}`.toLowerCase().includes(q);
     };
     const visible = allItems.filter(match);
-    $('dirSummary').textContent = (q || dirGroupFilter !== 'all') ? `找到 ${visible.length} 项（共 ${allItems.length} 项）` : `这个包里的全部内容，共 ${allItems.length} 项`;
+    $('dirSummary').textContent = (q || dirGroupFilter !== 'all') ? `找到 ${visible.length} 项（共 ${allItems.length} 项）` : `共收录 ${allItems.length} 项学习与研究资料`;
     if (!visible.length) { add('p', '没有匹配的条目。试试清空搜索词或切换上方分组。', body, 'muted'); return; }
     for (const group of LIBRARY_GROUPS) {
       const groupItems = visible.filter(item => libraryGroupOf(item) === group.key);
@@ -2107,7 +2349,7 @@
           }
         }, 'dir-item');
         b.setAttribute('aria-current', String(item.id === activeItemId));
-        const disp = group.key === 'archive' ? { title: item.title, subtitle: item.subtitle || item.summary } : readerLabel(item);
+        const disp = readerLabel(item);
         const top = add('div', null, b, 'dir-item-top');
         add('strong', disp.title, top);
         const badgeWrap = add('span', null, top);
@@ -2179,7 +2421,7 @@
     $('drawerSubtitle').hidden = !subtitle;
     $('drawerTierBar').hidden = true;
   }
-  function appendEvidenceFold(parent, { label = '查看证据、数据与原件', open = false, build }) {
+  function appendEvidenceFold(parent, { label = '查看数据与文献来源', open = false, build }) {
     const fold = add('details', null, parent, 'cc-evidence-fold');
     if (open) fold.open = true;
     add('summary', label, fold);
@@ -2262,7 +2504,7 @@
     activeStoryChapterId = ch.id;
     activeItemId = null;
     activeGalleryEntries = null;
-    theaterMode = false;
+    theaterMode = opts.mode === 'theater' || activePresentation === 'story';
     catalogOpen = false;
     focusOpen = true;
     userNavigatedAway = true;
@@ -2273,7 +2515,7 @@
     }
     const provMap = {
       'story:strip': ['ext', '经典问题'],
-      'story:seven-eighths': ['ext', '外部声明 · 未复核'],
+      'story:seven-eighths': ['ext', '前沿进展（未验证）'],
       'story:legacy': ['author', '数学发现'],
       'story:limits': ['ours', '科学边界'],
       'story:continue': ['ours', '动手探索']
@@ -2345,7 +2587,13 @@
         explorable.renderZeroFreeTimeline(tlMount, {
           data,
           compact: true,
-          onSwitchDeck: deckId => { closeDrawers(false); switchBoardDeck(deckId, 0); classroomDriver?.focusVista('overview'); },
+          onSwitchDeck: deckId => {
+            if (activePresentation === 'story') {
+              const targetId = deckId === 'legacy-rh' ? 'deliverable:narrative:legacy-rh' : 'deliverable:narrative:openai-7-8';
+              if (itemById.has(targetId)) { openItem(targetId, { mode: 'theater' }); return; }
+            }
+            closeDrawers(false); switchBoardDeck(deckId, 0); classroomDriver?.focusVista('overview');
+          },
           onOpenItem: id => openItem(id)
         });
       }
@@ -2353,8 +2601,8 @@
       appendEvidenceFold(body, {
         build: ev => {
           appendResourceMeta(ev, itemById.get('kb:source-guide')?.content?.resourceId, null, [
-            ['依据', '固定提交 OpenAI/math Family 003 稿件 Theorem 1.1 阅读记录'],
-            ['状态', '外部声明，本项目没有复核其证明']
+            ['依据', 'OpenAI/math 2026 年 9 月预印本 Theorem 1.1 导读记录'],
+            ['状态', '外部论文声明，未在此重跑验证']
           ]);
           const acts = add('div', null, ev, 'cc-actions');
           if (itemById.has('kb:source-guide')) button('读来源导读全文', acts, () => openItem('kb:source-guide', { mode: 'theater' }));
@@ -2373,6 +2621,10 @@
       const acts = add('div', null, body, 'cc-actions');
       if (itemById.has('deliverable:gallery:legacy-rh')) button('看 3D 零点地形图', acts, () => goToStation('surface-proof'), 'primary');
       button('看经典英文原版推导', acts, () => {
+        if (activePresentation === 'story' && itemById.has('deliverable:narrative:legacy-rh')) {
+          openItem('deliverable:narrative:legacy-rh', { mode: 'theater' });
+          return;
+        }
         closeDrawers(false);
         userNavigatedAway = false;
         activeStation = 'overview';
@@ -2382,11 +2634,11 @@
       if (itemById.has('deliverable:proof:legacy-rh')) button('看 5 条计算机验证声明', acts, () => openItem('deliverable:proof:legacy-rh', { mode: 'theater' }));
       appendGlossaryFold(body, ['非平凡零点', '解析延拓', 'Lean']);
       appendEvidenceFold(body, {
-        label: '查看原始数据与来源（历史档案）',
+        label: '查看数据与文献来源',
         build: ev => {
           appendResourceMeta(ev, itemById.get('reference:source:legacy-rh:source:1')?.content?.resourceId, null, [
-            ['来源', '旧原生包历史快照（2026-11-23）：6 章英文讲义、21 幅图、100 个零点与 5 条 Lean 声明阅读记录'],
-            ['边界', '其中的“本地审计”指原作者当时记录，本项目未重跑']
+            ['来源', '完整黎曼猜想 6 章英文讲义、21 幅插图、前 100 个零点与 5 条 Lean 声明阅读记录'],
+            ['边界', '外部声明与历史计算记录，未在此重跑证明验证']
           ]);
         }
       });
@@ -2406,8 +2658,8 @@
       appendEvidenceFold(body, {
         build: ev => {
           appendResourceMeta(ev, ctx.reportId, ctx.latestRun, [
-            ['依据', '运行报告“局限”一节'],
-            ['证明检查', '本地未执行 Lean / Comparator']
+            ['依据', '实验局限说明'],
+            ['证明检查', '未运行 Lean 等形式化证明检查器']
           ]);
           if (ctx.reportId) {
             const box = add('pre', '正在读取运行报告…', ev, 'st-ev-pre');
@@ -2459,7 +2711,7 @@
     activeGalleryEntries = null;
     focusOpen = true;
     theaterMode = true;
-    setCardHeader({ provKind: 'ours', provLabel: '本包计算', title: 'run_zero_precision.py', subtitle: '实际运行保存的脚本快照' });
+    setCardHeader({ provKind: 'ours', provLabel: '实测脚本', title: 'run_zero_precision.py', subtitle: '本次实验使用的 Python 计算脚本' });
     syncSurfaceLayout();
     const body = $('drawerBody');
     body.classList.remove('is-edge-frame');
@@ -2468,7 +2720,7 @@
     const metaBar = add('div', null, body, 'doc-footer-meta');
     metaBar.style.cssText = 'margin:0 0 12px;padding:0;border:0';
     if (r?.sha256) appendHashPill(metaBar, 'SHA-256', r.sha256);
-    if (r?.storagePath || r?.path) appendHashPill(metaBar, '路径', r.storagePath || r.path, '已复制包内路径');
+    if (r?.storagePath || r?.path) appendHashPill(metaBar, '路径', r.storagePath || r.path, '已复制文件路径');
     const holder = add('div', null, body);
     add('p', '正在读取脚本…', holder, 'muted');
     applyTextResource(ctx.scriptId, holder, text => {
@@ -2512,7 +2764,7 @@
       id: 'precision-extend',
       tag: '接力实算 · 推荐',
       title: '把高精度算零点实验继续推到 60 / 100 个',
-      desc: '在副本里接力多算一批零点，检验 30 位与 60 位小数的误差缩小规律是否依然成立。',
+      desc: '接力多算一批零点，检验 30 位与 60 位小数的误差缩小规律是否依然成立。',
       params: [60, 80, 100],
       paramLabel: '零点个数',
       aiPrompt: (p, bg, ctx) => `我 Fork 了这个研究包（我的背景：${bg}）。请基于包里的 ${ctx.scriptPath} 接力跑一次新实验：把 --n 设为 ${p}，结果写入 runs/n${p}，传入 --previous-run-id ${ctx.latestRun?.id || ''}，并把 30 位和 60 位求根的最大 80 位重评估残差和上一轮 N40 对比成表格，明确写出“残差更小只说明计算更准，不证明定理”。`,
@@ -2536,7 +2788,7 @@
     activeStoryChapterId = null;
     activeItemId = null;
     activeGalleryEntries = null;
-    theaterMode = false;
+    theaterMode = opts.mode === 'theater' || activePresentation === 'story';
     catalogOpen = false;
     focusOpen = true;
     activeStation = 'shelf';
@@ -2551,7 +2803,7 @@
 
     const bgLabels = { beginner: '零高数基础', coder: '懂点编程', math: '数学/科研专业' };
     const studio = add('div', null, body, 'quest-studio');
-    add('p', '不用自己写代码：先选你想做的事，点一下复制，在 Open-Science 1.4.5 里导入并 Fork 本包后粘贴给 AI，就能亲手跑出你的新结果。', studio, 'story-hook');
+    add('p', '不用自己写代码：先选一个感兴趣的小实验，点一下复制发给 AI，就能亲手跑出你的新结果。', studio, 'story-hook');
 
     const tierBar = add('div', null, studio, 'quest-tier-tabs');
     tierBar.setAttribute('role', 'group');
@@ -2619,21 +2871,21 @@
       outWrap.replaceChildren();
       const modeSeg = add('div', null, outWrap, 'seg-control');
       modeSeg.style.marginBottom = '6px';
-      const bAi = button('发给 Open-Science AI（推荐）', modeSeg, () => { questOutMode = 'ai'; renderQuestStudio(); });
+      const bAi = button('发给 AI 助手（推荐）', modeSeg, () => { questOutMode = 'ai'; renderQuestStudio(); });
       bAi.setAttribute('aria-pressed', String(questOutMode === 'ai'));
-      const bCli = button('Notebook 终端命令', modeSeg, () => { questOutMode = 'cli'; renderQuestStudio(); });
+      const bCli = button('终端运行命令', modeSeg, () => { questOutMode = 'cli'; renderQuestStudio(); });
       bCli.setAttribute('aria-pressed', String(questOutMode === 'cli'));
 
       if (questOutMode === 'ai') {
         const promptText = q.aiPrompt(questParamChoice, bgLabels[questBg], ctx);
-        appendCodeFrame(outWrap, promptText, { lang: '发给 AI 的中文指令', wrap: true, copyLabel: '已复制 AI 指令，去 Open-Science 粘贴开跑' });
-        add('p', '不需要记任何命令。Fork 后直接发给 AI，它会按你的背景跑脚本、画图、讲结果。', outWrap, 'quest-output-hint');
+        appendCodeFrame(outWrap, promptText, { lang: '发给 AI 的中文指令', wrap: true, copyLabel: '已复制 AI 指令，直接粘贴给 AI 开跑' });
+        add('p', '不需要记任何命令。复制后发给 AI，它会按你的背景跑脚本、画图、讲结果。', outWrap, 'quest-output-hint');
       } else {
         const cmdText = q.cliCmd(questParamChoice, ctx);
         appendCodeFrame(outWrap, cmdText, { lang: 'bash', wrap: true, copyLabel: '已复制终端命令' });
         if (q.id === 'precision-extend' && ctx.scriptId) {
           const sActs = add('div', null, outWrap, 'cc-actions');
-          button('看实际运行脚本原文', sActs, () => openEvidenceScript(ctx));
+          button('查看 Python 计算脚本', sActs, () => openEvidenceScript(ctx));
         }
       }
     }
@@ -2647,8 +2899,9 @@
       const list = add('div', null, g, 'cc-curated-list');
       for (const it of listItems) {
         const b = button('', list, () => openItem(it.id, { mode: 'theater', focusScene: false }), 'cc-curated-item');
-        add('strong', it.title, b);
-        if (it.subtitle) add('small', it.subtitle, b);
+        const disp = readerLabel(it);
+        add('strong', disp.title, b);
+        if (disp.subtitle) add('small', disp.subtitle, b);
       }
     };
     addGroup('入门指引（离线可读）', ['guide:beginner-start', 'guide:interactive-research', 'guide:starter-templates']);
@@ -2718,7 +2971,7 @@
     const requestedTheater = typeof opts.mode === 'string'
       ? (opts.mode === 'theater' ? true : opts.mode === 'companion' ? false : undefined)
       : opts.theater;
-    theaterMode = requestedTheater ?? defaultTheaterForItem(item, drawerTab);
+    theaterMode = activePresentation === 'story' ? true : (requestedTheater ?? defaultTheaterForItem(item, drawerTab));
     catalogOpen = false;
     focusOpen = true;
     userNavigatedAway = true;
@@ -2814,7 +3067,7 @@
       }
     } else if (study.kind === 'zero-precision') {
       const exp = catalog.deliverables.find(d => d.kind === 'experiment' && d.scope === study.id);
-      if (exp) button('走近 N40 实验仪台', actions, () => { classroomDriver?.focusItem(exp); openItem(exp.id); }, 'primary');
+      if (exp) button('打开高精度算零点实验台', actions, () => { classroomDriver?.focusItem(exp); openItem(exp.id); }, 'primary');
     }
     if (activePresentation === 'classroom') {
       button('重播黑板', actions, () => classroomDriver?.replayBoard(chapter.id));
@@ -2837,9 +3090,9 @@
       let idx = Math.min(count, Math.max(1, zeroIndices.get(study.id) || 1));
       let prec = activePrecisions.get(study.id) ?? run?.parameters?.precisions?.[0] ?? null;
       if (run?.parameters?.precisions?.length) {
-        const l = add('label', '求根精度', parent); l.htmlFor = 'rootPrecision';
+        const l = add('label', '计算精度', parent); l.htmlFor = 'rootPrecision';
         const sel = add('select', null, parent); sel.id = 'rootPrecision';
-        for (const d of run.parameters.precisions) option(`${d} 位求根`, d, sel);
+        for (const d of run.parameters.precisions) option(`${d} 位小数`, d, sel);
         sel.value = prec;
         sel.addEventListener('change', () => { prec = Number(sel.value); activePrecisions.set(study.id, prec); paint(); });
       }
@@ -2853,18 +3106,18 @@
         const r = run ? rows.find(x => x.index === idx && x.rootDps === prec) : null;
         const z = legacy?.find(x => Number(x[0]) === idx);
         val.textContent = r
-          ? `#${r.index} · Im(ρ) = ${r.height}\n80 位重评估 |ζ(ρ)| = ${r.evaluationResidual}\n求根 ${r.rootDps} dps · 重评估 ${r.evaluationDps} dps`
-          : z ? `#${z[0]} · Im(ρ) = ${z[1]}` : '无记录';
+          ? `#${r.index} · 高度 = ${r.height}\n80 位高精度验算误差 = ${r.evaluationResidual}\n计算精度 ${r.rootDps} 位 · 验算精度 ${r.evaluationDps} 位`
+          : z ? `#${z[0]} · 高度 = ${z[1]}` : '无记录';
         chart(run ? rows.filter(x => x.rootDps === prec).sort((a, b) => a.index - b.index).map(x => [x.index, x.height]) : legacy, idx - 1);
       }
       paint();
       if (kind === 'precision' && run) {
         for (const d of run.parameters.precisions || []) {
           const rs = rows.filter(x => x.rootDps === d).map(x => Number(x.evaluationResidual));
-          add('p', `${d} 位求根 · 最大 80 位重评估残差 ${Math.max(...rs).toExponential(4)}`, parent, 'metric');
+          add('p', `${d} 位小数 · 最大验算误差 ${Math.max(...rs).toExponential(4)}`, parent, 'metric');
         }
       }
-      add('p', '拖动滑块将同步移动左侧 3D 零点仪游标（仅读取已保存数据，不执行新求根）。', parent, 'muted');
+      add('p', '拖动滑块将同步移动左侧 3D 零点仪游标（仅读取已保存数据，不重新计算）。', parent, 'muted');
     } else if (kind === 'primes') {
       const vals = study.legacyData?.primes || [];
       if (!vals.length) return;
@@ -2878,7 +3131,7 @@
       rangeControl('primeIndex', '历史素数计数上界', vals.length - 1, vals.length - 1, parent, paint);
       paint(vals.length - 1);
     } else if (kind === 'surface') {
-      add('p', '原研究 ζ(s) 网格：49 个实部 × 131 个高度；σ ∈ [0, 1]，t ∈ [10, 36]。', parent, 'metric');
+      add('p', '3D 零点地形网格：49 个实部 × 131 个高度；σ ∈ [0, 1]，t ∈ [10, 36]。', parent, 'metric');
       const b = button('旋转左侧 3D ζ 曲面模型', parent, () => classroomDriver?.rotateSurface(), 'primary');
       b.id = 'rotateSurface';
       b.disabled = activePresentation !== 'classroom';
@@ -3062,8 +3315,8 @@
 
     const countEl = add('span', '', toolbar, 'dt-count');
     const headers = run
-      ? ['索引', '求根精度', '重评估精度', 'Im(ρ) · 保存的小数', '工作精度残差', '重评估残差']
-      : ['索引', '保存的零点高度'];
+      ? ['序号', '计算精度', '验算精度', '零点高度 Im(ρ)', '工作精度误差', '高精度验算误差']
+      : ['序号', '零点高度'];
     const rowValues = row => run
       ? ['index', 'rootDps', 'evaluationDps', 'height', 'workingResidual', 'evaluationResidual'].map(k => row[k])
       : row;
@@ -3342,7 +3595,7 @@
 
     const foot = add('div', null, prose, 'doc-footer-meta');
     for (const [k, v] of extraMetaRows) appendHashPill(foot, k, v, `已复制${k}`);
-    if (r?.storagePath || r?.path) appendHashPill(foot, '包内路径', r.storagePath || r.path, '已复制包内路径');
+    if (r?.storagePath || r?.path) appendHashPill(foot, '文件路径', r.storagePath || r.path, '已复制文件路径');
     if (r?.sha256) appendHashPill(foot, 'SHA-256', r.sha256);
     if (host.capabilities.openFile && r) {
       const btn = button('在 Open-Science 打开原文件 ↗', foot, () => triggerHostAction(btn, foot, 'openFile', {
@@ -3373,7 +3626,7 @@
 
     if (proofSubTab === 'reader' && hasReader) {
       if (!theaterMode && activePresentation === 'classroom') {
-        add('p', '就像代码写错语法会被编译器立刻抓出来一样，数学家也可以用一种叫 Lean 的程序语言，让电脑逐行检查证明有没有漏步。这里收录了 5 条关于黎曼猜想的外部形式化声明（本项目没有在本机重跑检查）。', parent, 'story-hook');
+        add('p', '就像代码写错语法会被编译器立刻抓出来一样，数学家也可以用一种叫 Lean 的程序语言，让电脑逐行检查证明有没有漏步。这里收录了 5 条关于黎曼猜想的外部形式化声明（未在此重跑验证）。', parent, 'story-hook');
         const preview = add('div', null, parent, 'lean-preview-list');
         LEAN_DECLARATIONS_ZH.slice(0, 2).forEach(dec => {
           const itemBox = add('div', null, preview, 'lean-preview-item');
@@ -3400,9 +3653,9 @@
         appendStationNav(parent, 'surface-proof');
         return;
       }
-      add('span', '外部形式化声明记录 · 本项目未执行 Lean 复核', bar, 'proof-slim-note');
+      add('span', '外部 Lean 形式化声明（未重跑验证）', bar, 'proof-slim-note');
       const zhFold = add('details', null, parent, 'lean-zh-fold');
-      add('summary', '先看人话版：这 5 条声明各自在说什么（外部声明 · 未复核）', zhFold);
+      add('summary', '先看人话版：这 5 条声明各自在说什么', zhFold);
       const grid = add('div', null, zhFold, 'lean-zh-grid');
       for (const dec of LEAN_DECLARATIONS_ZH) {
         const card = add('div', null, grid, 'lean-zh-item');
@@ -3730,9 +3983,9 @@
     if (kind === 'workspace-overview') {
       const card = add('section', null, mount, 'expl-card is-compact');
       card.dataset.explWidget = 'workspace-overview';
-      add('div', 'THIS .SCIENCE PACKAGE · 通过 Open-Science 开展的研究', card, 'eyebrow');
-      add('h3', '本包由三部分实作构成（与主题背景分离）', card, 'expl-title');
-      add('p', '大主题是研究了 167 年的黎曼猜想；下面才是这个 .science 文件里实际沉淀或运行的内容，各自独立归因：', card, 'expl-lead');
+      add('div', '黎曼猜想互动教室', card, 'eyebrow');
+      add('h3', '三大内容模块', card, 'expl-title');
+      add('p', '这里汇总了关于黎曼猜想的数值实验、经典推导与讲解短片，各部分来源独立：', card, 'expl-lead');
       const lines = add('div', null, card, 'ws-overview-lines');
       const addLine = (tag, tagCls, title, desc, fn) => {
         const b = button('', lines, fn, 'ws-line-card');
@@ -3741,13 +3994,13 @@
         add('small', desc, b);
       };
       if (itemById.has('deliverable:experiment:openai-7-8')) {
-        addLine('① 本轮新增 · OPEN-SCIENCE FORK', 'is-new', 'OpenAI/math 7/8 精度实算（N20 → N40）', '30/60 位求根、80 位重评估（40 / 80 行真实记录），点击前往左桌 N40 仪台。', () => jumpItem('deliverable:experiment:openai-7-8', { mode: 'companion' }));
+        addLine('① 高精度实验', 'is-new', '7/8 无零区专题与高精度算零点实验', '对比前 20 / 40 个零点在 30 位与 60 位小数精度下的验算误差。', () => jumpItem('deliverable:experiment:openai-7-8', { mode: 'companion' }));
       }
       if (studyById.has('legacy-rh')) {
-        addLine('② 继承基线 · 2026-11-23 历史包快照', '', '原研究 · RH 2026（6 章 · 21 图 · 100 零点）', '只读继承 Alpöge / Lean 完整 RH 档案与五条声明阅读器，不与 OpenAI 混用。', () => jumpDeck('legacy-rh'));
+        addLine('② 经典资料', '', '经典推导（英文 6 章 · 21 图 · 100 零点）', '收录 Alpöge / Lean 完整 RH 外部声明与五条声明速览，不与 OpenAI 混用。', () => jumpDeck('legacy-rh'));
       }
       if (filmItem) {
-        addLine('③ 会话产物 · RESEARCH FILM', 'is-media', '89.5 秒原生研究讲解短片', '基于会话快照 revision 284 生成，英文旁白 + 字幕，点击影院模式播放。', () => jumpItem(filmItem.id, { mode: 'theater' }));
+        addLine('③ 讲解短片', 'is-media', '89.5 秒英文讲解短片', '英文旁白 + 字幕，点击全屏播放。', () => jumpItem(filmItem.id, { mode: 'theater' }));
       }
       const ledgerMount = add('div', null, mount);
       ledgerMount.style.marginTop = '10px';
@@ -3768,9 +4021,9 @@
     } else if (kind === 'cross-doors') {
       const card = add('section', null, mount, 'expl-card is-compact');
       card.dataset.explWidget = 'cross-doors';
-      add('div', 'SWITCH LAYER · 切换一级内容层级', card, 'eyebrow');
-      add('h3', '离开「本包实作」，前往另两大独立域', card, 'expl-title');
-      add('p', '本页将“数学主题背景”“本 .science 包内实作”与“Fork 动手续做”三层并列分开，随时可切换且 3D 与 2D 同步：', card, 'expl-lead');
+      add('div', '切换模块', card, 'eyebrow');
+      add('h3', '前往主题背景或动手探索', card, 'expl-title');
+      add('p', '随时可在“数学背景”“实验与讲义”与“动手探索”之间切换：', card, 'expl-lead');
       const list = add('div', null, card, 'expl-next-list');
       const bTopic = button('', list, () => setSection('topic', { closeDrawer: true, easeHome: true }), 'expl-next-btn is-primary');
       add('strong', '进入「主题背景」· 黎曼猜想是什么？', bTopic);
@@ -4184,19 +4437,19 @@
   // ── Presentation Driver 2: Peer 2D Layered Editorial Guide (Synced activeSection) ──
   const ED_HERO_COPY = {
     workspace: {
-      eyebrow: 'THIS .SCIENCE PACKAGE · 通过 Open-Science 开展的研究',
-      title: '围绕黎曼猜想的两段独立研究实录',
-      summary: '这里只列本 .science 包内实际沉淀或运行的工作：保留 1 份继承自旧原生包的 RH 2026 历史基线，并在 Open-Science Fork 中新增 OpenAI/math 7/8 精度实算（N20 → N40）、65 秒独立短片与 89.5 秒原生讲解短片。'
+      eyebrow: '黎曼猜想互动教室',
+      title: '实验与讲义总览',
+      summary: '这里汇集了黎曼猜想经典推导（英文 6 章与 21 幅插图）、OpenAI/math 2026 年 7/8 无零区专题导读、高精度算零点实验与科普讲解短片。'
     },
     topic: {
-      eyebrow: 'RESEARCH TOPIC · 独立于本包的数学背景与外部文献',
+      eyebrow: '主题背景 · 数学直觉与文献',
       title: '素数看似毫无规律，却为何暗藏隐秘节奏？',
-      summary: '这一区只介绍「黎曼猜想」本身的问题直觉、167 年领域坐标与外部一手文献——学界成果与声明归属各自原作者，不代表本 .science 包完成了数学证明。'
+      summary: '这一区介绍「黎曼猜想」本身的问题直觉、167 年进展坐标与公开参考文献——所有文献成果归属各自作者。'
     },
     continue: {
-      eyebrow: 'CONTINUE IN OPEN-SCIENCE · 从阅读到复现与探索',
-      title: 'Fork 这个 .science，按你的问题接着往下做',
-      summary: '所有续做均建议在 Open-Science 1.4.5 的 Fork 可写副本中进行：新结果写入独立目录、保留原始证据，不会高数或编程也可借助 AI 协学与随包 Python 模板起步。'
+      eyebrow: '动手探索 · 从阅读到实验',
+      title: '挑一个好奇问题，亲手跑出你的新结果',
+      summary: '无需高数或编程基础，复制指令发给 AI 助手或运行 Python 探索模板即可开始，原始数据默认只读保护。'
     }
   };
   function mountEditorialWidgetsOnce() {
@@ -4294,7 +4547,7 @@
       const foot = add('div', null, card, 'res-card-foot');
       button(item.category === 'deliverable' ? '查看详情' : '打开阅读', foot, () => openItem(item.id, { tab: 'content', theater: true, introWidget: null }), 'primary');
       if (item.category === 'deliverable') {
-        button('过程与溯源', foot, () => openItem(item.id, { tab: 'process', theater: true, introWidget: null }));
+        button('查看来源说明', foot, () => openItem(item.id, { tab: 'process', theater: true, introWidget: null }));
       }
     };
     const renderSubgroups = (groups, parent) => {
@@ -4316,7 +4569,7 @@
       const provFold = $('edProvenanceFold');
       if (provFold) {
         provFold.hidden = !provItems.length;
-        $('edProvenanceSummary').textContent = `底层核查与归档（${provItems.length} 项 · 边界说明 / 来源快照 / 工具引用）`;
+        $('edProvenanceSummary').textContent = `参考来源与文献（${provItems.length} 项）`;
         renderSubgroups(groupProvenanceItems(provItems), $('edProvenanceGroups'));
       }
     } else if (activeSection === 'topic') {
@@ -4364,11 +4617,11 @@
   registry.set('classroom', {
     id: 'classroom',
     label: '3D 教室',
-    async activate() {
+    async activate(opts = {}) {
       $('presentation-editorial').hidden = true;
-      $('presentation-story').hidden = true;
+      if (!opts.keepStoryOverlay) $('presentation-story').hidden = true;
       $('presentation-classroom').hidden = false;
-      document.body.classList.remove('mode-story');
+      if (!opts.keepStoryOverlay) document.body.classList.remove('mode-story');
       document.body.classList.add('mode-classroom');
       diagnostics.readingMode = false;
       if (!classroomDriver) {
@@ -4415,6 +4668,7 @@
                 if (nar) openItem(nar.id, { tab: 'content', chapterId, mode: 'companion', focusScene: false });
               },
               onZeroPick: (studyId, idx) => { zeroIndices.set(studyId, idx); },
+              onExhibitAction: (action) => openExhibitCompanion(action),
               onHover: info => updateCursorTooltip(info),
               onVistaChange: name => {
                 if (name) activeVista = name;
@@ -4430,7 +4684,7 @@
               onError: msg => {
                 diagnostics.errors.push(String(msg));
                 hideRoomLoadingVeil();
-                activatePresentation('story', { notice: '无法载入 3D 教室；已自动切换至纯文字版，故事与全部资料均可离线阅读。' });
+                activatePresentation('story', { notice: '当前设备无法载入 3D 教室；已自动切换至 iPad 交互展台，全部互动实验、短片与资料均可离线使用。' });
               }
             });
             diagnostics.scene = classroomDriver.diagnostics;
@@ -4469,30 +4723,53 @@
 
   registry.set('story', {
     id: 'story',
-    label: '纯文字版',
+    label: 'iPad 交互展台',
     async activate(opts = {}) {
-      $('presentation-classroom').hidden = true;
+      if (!opts.keepClassroomUnderlay) $('presentation-classroom').hidden = true;
       $('presentation-editorial').hidden = true;
       const rootEl = $('presentation-story');
       rootEl.hidden = false;
-      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater');
+      if (!opts.keepClassroomUnderlay) {
+        document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater', 'has-ipad-overlay');
+      }
       document.body.classList.add('mode-story');
       diagnostics.readingMode = true;
       hideRoomLoadingVeil();
       if (!storyDriver) {
-        if (typeof window.createStoryPresentation !== 'function') throw new Error('纯文字版组件未提供');
+        if (typeof window.createStoryPresentation !== 'function') throw new Error('iPad 交互展台组件未提供');
         storyDriver = window.createStoryPresentation({
           root: rootEl,
           data,
           services: {
             openItem: (id, o = {}) => openItem(id, { mode: 'theater', focusScene: false, ...o }),
+            openStoryBoard: chapterId => openStoryBoard(chapterId, { mode: 'theater' }),
+            openShelfHub: () => openShelfHub({ mode: 'theater' }),
             openLibrary: () => openCatalogDrawer(),
+            analyzeUserNumber: raw => analyzeUserNumber(raw),
+            setLaunchOrigin: (x, y) => {
+              const dr = $('focusDrawer');
+              if (!dr) return;
+              const dx = Math.round(x - window.innerWidth / 2);
+              const dy = Math.round(y - window.innerHeight / 2);
+              dr.style.setProperty('--app-ox-dx', `${dx}px`);
+              dr.style.setProperty('--app-oy-dy', `${dy}px`);
+            },
             enterClassroom: () => {
               closeDrawers(false);
               userNavigatedAway = false;
               activeStation = 'overview';
-              activatePresentation('classroom');
+              activatePresentation('classroom', { transition: 'putdown' });
             },
+            enterPlanetarium: () => {
+              closeDrawers(false);
+              userNavigatedAway = false;
+              activeStation = 'overview';
+              activatePresentation('classroom', { transition: 'putdown' }).then(() => {
+                startGuidedWalkthrough(0);
+              });
+            },
+            toggleAtmosphere: () => setAtmosphere(roomAtmosphere === 'night' ? 'day' : 'night'),
+            getAtmosphere: () => roomAtmosphere,
             readText: id => {
               const sync = host.readTextSync(id);
               if (sync !== null && sync !== undefined) return sync;
@@ -4506,6 +4783,7 @@
         });
         diagnostics.story = storyDriver.diagnostics;
       }
+      storyDriver.setAtmosphere?.(roomAtmosphere);
       storyDriver.show();
       storyDriver.showNotice(opts.notice || '');
       if (opts.act) requestAnimationFrame(() => storyDriver.goToAct(opts.act, { smooth: false }));
@@ -4538,10 +4816,148 @@
     }
   });
 
+  let ipadTransitionToken = 0;
+  let ipadTransitionCleanup = null;
+  function clearIpadTransitionClasses() {
+    if (ipadTransitionCleanup) { ipadTransitionCleanup(); ipadTransitionCleanup = null; }
+    const storyEl = $('presentation-story');
+    if (storyEl) {
+      storyEl.classList.remove('is-ipad-prep-pickup', 'is-ipad-picking-up', 'is-ipad-putting-down', 'is-ipad-transition');
+    }
+    document.body.classList.remove('ipad-transitioning', 'ipad-stage-dim');
+  }
+  function nextTwoFrames() {
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
+  function waitAnimDone(el, animName, fallbackMs) {
+    return new Promise(resolve => {
+      let done = false;
+      let timer = null;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        el?.removeEventListener?.('animationend', onEnd);
+        if (ipadTransitionCleanup === finish) ipadTransitionCleanup = null;
+        resolve();
+      };
+      const onEnd = e => {
+        if (e.target === el && (!animName || e.animationName === animName)) finish();
+      };
+      if (ipadTransitionCleanup) ipadTransitionCleanup();
+      ipadTransitionCleanup = finish;
+      el?.addEventListener?.('animationend', onEnd);
+      timer = setTimeout(finish, fallbackMs);
+    });
+  }
+
   async function activatePresentation(id, opts = {}) {
-    if (id === 'editorial') id = 'story';
+    if (id === 'editorial' || id === '2d' || id === 'ipad') id = 'story';
     const next = registry.get(id);
     if (!next) return false;
+    const prevId = activePresentation;
+    const reduce = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+
+    // Live-backdrop dual-layer transition: 3D Classroom → Handheld iPad ("Pick up iPad")
+    if (opts.transition === 'pickup' && prevId === 'classroom' && id === 'story' && !opts.notice) {
+      clearIpadTransitionClasses();
+      const token = ++ipadTransitionToken;
+      const storyEl = $('presentation-story');
+      exitTour({ silent: true });
+      updateCursorTooltip(null);
+      // Set invisible offscreen start pose BEFORE unhiding #presentation-story (zero start flash)
+      storyEl.classList.add('is-ipad-prep-pickup');
+      activePresentation = 'story';
+      diagnostics.activePresentation = 'story';
+      try {
+        await next.activate({ ...opts, keepClassroomUnderlay: true });
+      } catch (err) {
+        clearIpadTransitionClasses();
+        document.body.classList.remove('has-ipad-overlay');
+        diagnostics.errors.push(String(err?.message ?? err));
+        hideRoomLoadingVeil();
+        return false;
+      }
+      if (token !== ipadTransitionToken) return false;
+      // Commit initial offscreen frame before launching keyframe
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (token !== ipadTransitionToken) return false;
+      const deviceEl = storyEl.querySelector('.ipad-device') || storyEl;
+      document.body.classList.add('ipad-transitioning', 'ipad-stage-dim', 'has-ipad-overlay');
+      storyEl.classList.remove('is-ipad-prep-pickup');
+      void deviceEl.offsetWidth;
+      storyEl.classList.add('is-ipad-picking-up');
+      classroomDriver?.setIpadPropState?.('pickup');
+      playIpadFoley('pickup');
+      await waitAnimDone(deviceEl, reduce ? 'ipadSimpleIn' : 'ipadDevicePickUp', reduce ? 260 : 760);
+      if (token !== ipadTransitionToken) return false;
+      // Keep the live 3D classroom visible & gently blurred behind the iPad, throttled for smooth iPad 3D FPS
+      classroomDriver?.setIpadPropState?.('held');
+      classroomDriver?.setBackgroundIdle?.(true);
+      clearIpadTransitionClasses();
+      document.body.classList.add('mode-story', 'has-ipad-overlay');
+      emitEvent('presentationchange', { presentation: activePresentation });
+      emitEvent('statechange', getPublicState());
+      return true;
+    }
+
+    // Live-backdrop dual-layer transition: Handheld iPad → 3D Classroom ("Put down iPad")
+    if (opts.transition === 'putdown' && prevId === 'story' && id === 'classroom') {
+      clearIpadTransitionClasses();
+      const token = ++ipadTransitionToken;
+      const storyEl = $('presentation-story');
+      const wasLiveUnderlay = document.body.classList.contains('has-ipad-overlay') && !$('presentation-classroom').hidden;
+      document.body.classList.add('ipad-transitioning', 'ipad-stage-dim');
+      activePresentation = 'classroom';
+      diagnostics.activePresentation = 'classroom';
+      classroomDriver?.setBackgroundIdle?.(false);
+      if (!wasLiveUnderlay) {
+        try {
+          await next.activate({ ...opts, keepStoryOverlay: true });
+        } catch (err) {
+          clearIpadTransitionClasses();
+          document.body.classList.remove('has-ipad-overlay');
+          diagnostics.errors.push(String(err?.message ?? err));
+          hideRoomLoadingVeil();
+          await activatePresentation('story', { notice: '当前设备无法载入 3D 教室；已自动切换至 iPad 交互展台，全部互动实验、短片与资料均可离线使用。' });
+          return false;
+        }
+        await nextTwoFrames();
+      } else {
+        document.body.classList.add('mode-classroom');
+        classroomDriver?.setVisible?.(true);
+        classroomDriver?.resize?.();
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      }
+      if (token !== ipadTransitionToken) return false;
+      const deviceEl = storyEl.querySelector('.ipad-device') || storyEl;
+      void deviceEl.offsetWidth;
+      storyEl.classList.add('is-ipad-putting-down');
+      classroomDriver?.setIpadPropState?.('putdown');
+      playIpadFoley('putdown');
+      requestAnimationFrame(() => {
+        if (token === ipadTransitionToken) {
+          document.body.classList.remove('ipad-stage-dim', 'has-ipad-overlay');
+        }
+      });
+      await waitAnimDone(deviceEl, reduce ? 'ipadSimpleOut' : 'ipadDevicePutDown', reduce ? 260 : 680);
+      if (token !== ipadTransitionToken) return false;
+      // Hide #presentation-story FIRST while keyframes still hold opacity: 0 (zero snap-back flash)
+      registry.get('story')?.deactivate?.();
+      classroomDriver?.setIpadPropState?.('desk');
+      clearIpadTransitionClasses();
+      document.body.classList.remove('has-ipad-overlay');
+      updateSpatialPins();
+      emitEvent('presentationchange', { presentation: activePresentation });
+      emitEvent('statechange', getPublicState());
+      return true;
+    }
+
+    // Default immediate switch (boot, ?view=2d, No-WebGL fallback, etc.)
+    ++ipadTransitionToken;
+    clearIpadTransitionClasses();
+    document.body.classList.remove('has-ipad-overlay');
+    classroomDriver?.setBackgroundIdle?.(false);
     if (activePresentation && activePresentation !== id) {
       registry.get(activePresentation)?.deactivate?.();
     }
@@ -4549,11 +4965,12 @@
     diagnostics.activePresentation = id;
     try {
       await next.activate(opts);
+      if (id === 'classroom') classroomDriver?.setIpadPropState?.('desk');
     } catch (err) {
       diagnostics.errors.push(String(err?.message ?? err));
       hideRoomLoadingVeil();
       if (id !== 'story') {
-        await activatePresentation('story', { notice: '无法载入 3D 教室；已自动切换至纯文字版，故事与全部资料均可离线阅读。' });
+        await activatePresentation('story', { notice: '当前设备无法载入 3D 教室；已自动切换至 iPad 交互展台，全部互动实验、短片与资料均可离线使用。' });
       }
     }
     emitEvent('presentationchange', { presentation: activePresentation });
@@ -4561,7 +4978,7 @@
     return true;
   }
 
-  $('switchToEditorial').addEventListener('click', () => { closeDrawers(false); activatePresentation('story'); });
+  $('switchToEditorial').addEventListener('click', () => { closeDrawers(false); activatePresentation('story', { transition: 'pickup' }); });
   $('welcomeStartBtn')?.addEventListener('click', () => startGuidedWalkthrough(0));
   $('welcomeFilmBtn')?.addEventListener('click', () => { unlockExploreMode(); goToStation('media'); });
   $('welcomeDismissBtn')?.addEventListener('click', () => unlockExploreMode());
@@ -4742,6 +5159,7 @@
     highlightSurfaceZero: idx => { surfaceHighlightZero = Number(idx) || null; classroomDriver?.highlightSurfaceZero?.(idx); },
     setAtmosphere: mode => setAtmosphere(mode),
     startGuidedWalkthrough: (idx = 0) => startGuidedWalkthrough(idx),
+    analyzeUserNumber,
     unlockExploreMode: () => unlockExploreMode(),
     setSection: (sec, opts = {}) => setSection(sec, opts),
     setBoardDeck: (studyId, page = 0) => switchBoardDeck(studyId, page),

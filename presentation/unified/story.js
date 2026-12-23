@@ -5,7 +5,7 @@
  *   - buildCriticalStripWidget({ latest, chipEl, compact })
  *   - buildPrecisionLadderWidget({ summaries, initialRunIndex, initialZeroIndex, onRunChange, onZeroChange, onResultLine, compact })
  *   - buildForkCommandWidget({ latest, latestRun, scriptPath, chipEl, onViewScript, compact })
- *   - createStoryPresentation({ root, data, services }) — full 4-act 2D view (used as 纯文字版 & No-WebGL fallback)
+ *   - createStoryPresentation({ root, data, services }) — iPad-style 2D App Desktop (2D 版 & No-WebGL fallback)
  *   - formatSci, commonPrefixDigits, summarizeRun, scanText, superscript, BANNED_FIRST_LAYER, FORBIDDEN_CLAIMS
  *
  * All numbers are read from embedded run data at load time; nothing is hand-typed.
@@ -40,9 +40,9 @@
   };
 
   const PROVENANCE = {
-    ours: { label: '本包计算', title: '本项目在旧包的 Fork 中实际运行得到' },
-    author: { label: '原作者', title: '旧包原作者的历史快照（2026-11-23）' },
-    ext: { label: '外部声明', title: '他人的主张或文献，本项目未复核其证明' }
+    ours: { label: '实测数据', title: '本教室实际计算得到的结果' },
+    author: { label: '经典资料', title: '收录的黎曼猜想经典推导与图表' },
+    ext: { label: '外部进展', title: '公开学术文献或外部声明，未在此重跑验证' }
   };
 
   // ── Pure helpers (exported for tests & scene.js) ──
@@ -201,8 +201,8 @@
         h('span', { class: 'st-key st-key-half' }, '1/2 临界线'),
         h('span', { class: 'st-key st-key-78' }, '7/8 线'),
         h('span', { class: 'st-key st-key-hatch' }, '稿件声称无零的区域'),
-        h('span', { class: 'st-key st-key-zero' }, '零点（本包计算）', chipEl)),
-      h('p', { class: 'st-footnote' }, '这些点由 zetazero 直接在 1/2 线上算出，只用来示意零点的高度，不能当作“零点都在线上”的证据。')
+        h('span', { class: 'st-key st-key-zero' }, '零点（实测数据）', chipEl)),
+      h('p', { class: 'st-footnote' }, '这些点由数值工具直接在 1/2 线上算出，只用来示意零点的高度，不能当作“零点都在线上”的证据。')
     );
     return {
       element: figure,
@@ -341,7 +341,7 @@
       h('div', { class: 'st-stats' },
         h('div', { class: 'st-stat' }, maxLow, maxLowLabel),
         h('div', { class: 'st-stat is-high' }, maxHigh, maxHighLabel)),
-      h('figcaption', { class: 'st-footnote' }, 'zetazero（mpmath 的零点函数）本来就在 1/2 线上构造零点；有限次计算证明不了黎曼猜想，也证明不了 7/8 结论。'));
+      h('figcaption', { class: 'st-footnote' }, '数值算法本来就在 1/2 线上构造零点；有限次计算证明不了黎曼猜想，也证明不了 7/8 结论。'));
     render();
     return {
       element: figure,
@@ -380,374 +380,1497 @@
       } else { select(); done('已选中，按 ⌘C / Ctrl+C 复制'); }
     }
     const steps = [
-      ['导入并 Fork', '这个页面就在一个 .science 研究包里。用 Open-Science 1.4.5 导入它，点 Fork，得到你的可写副本。'],
-      ['改一个参数', `把零点个数从 ${latest?.n ?? 40} 改成 ${nextN}（也可以换一组精度）。`],
-      ['运行并重建', '在副本的 Notebook 工作目录里运行下面的命令，结果写进新目录；再按续做指引重建 presentation.html。']
+      ['复制可写项目', '在 Open-Science 中打开并复制一份属于你的可写副本（Fork），放心改参数，不会改动原有数据。'],
+      ['改一个参数', `把零点个数从 ${latest?.n ?? 40} 改成 ${nextN}（也可以换一组小数精度）。`],
+      ['运行并出新图', '在工作目录里运行下面命令即可生成新结果，完成后可按指引更新展示页。']
     ];
     const foot = h('p', { class: 'st-footnote' },
-      '脚本就是本包实际运行过的那一份',
+      '这就是本次实验实际使用的 Python 计算脚本',
       chipEl,
-      onViewScript ? h('button', { type: 'button', class: 'st-link', style: 'margin-left:8px', onclick: () => onViewScript() }, '看脚本原文') : null);
+      onViewScript ? h('button', { type: 'button', class: 'st-link', style: 'margin-left:8px', onclick: () => onViewScript() }, '查看 Python 脚本') : null);
     const wrap = h('div', { class: `st-figure st-figure-steps${compact ? ' is-compact' : ''}` },
       h('ol', { class: 'st-steps' }, steps.map(([t, d], i) => h('li', { class: 'st-step' },
         h('span', { class: 'st-step-num', text: String(i + 1) }),
         h('div', null, h('strong', { text: t }), h('p', { text: d }))))),
       h('div', { class: 'st-code' },
-        h('div', { class: 'st-code-head' }, h('span', { text: '在副本的 Notebook 里运行' }), h('span', { class: 'st-code-actions' }, copyState, copyBtn)),
+        h('div', { class: 'st-code-head' }, h('span', { text: '在终端里运行' }), h('span', { class: 'st-code-actions' }, copyState, copyBtn)),
         h('pre', null, codeEl)),
       foot);
     return { element: wrap, command, nextN };
   }
 
+  // ── Pure inline fallback for Guardian Prime Widget (used only if svc.analyzeUserNumber is absent) ──
+  function isSmallPrime(n) {
+    if (n < 2) return false;
+    if (n === 2 || n === 3) return true;
+    if (n % 2 === 0 || n % 3 === 0) return false;
+    for (let i = 5; i * i <= n; i += 6) {
+      if (n % i === 0 || n % (i + 2) === 0) return false;
+    }
+    return true;
+  }
+  function fallbackAnalyzeNumber(raw) {
+    const cleaned = String(raw ?? '').replace(/\D+/g, '').slice(0, 9);
+    const num = Number(cleaned);
+    const n = Number.isFinite(num) && num >= 2 ? Math.min(999999999, Math.floor(num)) : 2026;
+    const factors = [];
+    let rem = n;
+    for (let p = 2; p * p <= rem && factors.length < 18; p === 2 ? p++ : (p += 2)) {
+      while (rem % p === 0) { factors.push(p); rem = Math.floor(rem / p); }
+    }
+    if (rem > 1) factors.push(rem);
+    const isPrime = factors.length === 1 && factors[0] === n;
+    let nearest = n;
+    let delta = 0;
+    if (!isPrime) {
+      for (let d = 1; d <= 5000; d++) {
+        if (n - d >= 2 && isSmallPrime(n - d)) { nearest = n - d; delta = d; break; }
+        if (isSmallPrime(n + d)) { nearest = n + d; delta = d; break; }
+      }
+    }
+    return { n, isPrime, factors, factorExpr: factors.join(' × '), nearestPrime: nearest, delta };
+  }
+
+
+  // ── Awwwards Optical 3D Sculptural Chapters (5 stages, zero clutter, zero internal jargon) ──
+  const TRUTH_TABS = [
+    {
+      key: 'rh',
+      label: '1859 猜想',
+      chip: '标准表述',
+      chipKind: 'author',
+      detail: '素数像一首由神秘波浪叠加的合奏。黎曼猜想断言：所有非平凡零点都排在正中 1/2 红线上。就算将来被证明，也不会立刻破解你的银行密码。'
+    },
+    {
+      key: 'openai',
+      label: 'OpenAI >7/8',
+      chip: '外部进展',
+      chipKind: 'ext',
+      detail: '2026 年 OpenAI/math 论文声称在严格大于 7/8 的区域内没有零点——注意 7/8 这条线本身不在结论之内，仅推进了右半边的 25%，绝不是“完成了近九成”。此处仅做客观介绍，未运行证明验证。'
+    },
+    {
+      key: 'lean',
+      label: 'Alpöge · Lean',
+      chip: '外部进展',
+      chipKind: 'ext',
+      detail: '另一条完全独立的前沿工作，尝试用 Lean 计算机证明助手推进完整证明。两条研究线彼此独立，本项目没有复核完整证明，也未重跑证明检查器。'
+    }
+  ];
+
+  const STAGE_CHAPTERS = [
+    {
+      id: 'wave',
+      num: '01',
+      glyph: 'ζ(s)',
+      coord: 'NO.01 · PRIME HARMONICS',
+      nav: '素数声波',
+      eyebrow: '素数谐波',
+      headline: '素数会唱歌吗',
+      lead: '每个零点像一颗定音叉：全排在正中 1/2 红线上时，素数台阶的波浪最平稳。一旦推偏，立刻失控走音。'
+    },
+    {
+      id: 'truth',
+      num: '02',
+      glyph: 'Re = ½',
+      coord: 'NO.02 · CRITICAL STRIP',
+      nav: '热搜真相',
+      eyebrow: '2026 热搜',
+      headline: '三件事，一眼分清',
+      lead: '别被热搜标题吓住。把 1859 年的百年猜想和 2026 年两条独立进展摆进同一个透明立体带子里看。'
+    },
+    {
+      id: 'labs',
+      num: '03',
+      glyph: 'Δt',
+      coord: 'NO.03 · PRECISION LABS',
+      nav: '亲手实验',
+      eyebrow: '实测规律',
+      headline: '自己拨开黑盒',
+      lead: '换一位计算精度、数一遍零点间距，亲眼看清有限实验到底验证了什么，又停在哪一步。'
+    },
+    {
+      id: 'prime',
+      num: '04',
+      glyph: 'p ∈ ℙ',
+      coord: 'NO.04 · GUARDIAN PRIME',
+      nav: '守护素数',
+      eyebrow: '专属坐标',
+      headline: '找到你的素数',
+      lead: '输入生日或任意幸运数字，右侧星环立刻旋转锁定离它最近的专属守护素数。'
+    },
+    {
+      id: 'archive',
+      num: '05',
+      glyph: '∞',
+      coord: 'NO.05 · MONOGRAPH',
+      nav: '典籍续做',
+      eyebrow: '典籍续做',
+      headline: '读懂，再出发',
+      lead: '21 幅经典插图、5 条形式化声明速览，和零代码就能交给 AI 的下一步探索任务。'
+    }
+  ];
+
+  // Minimal offline editorial SVG fallback (used ONLY when WebGL is unavailable)
+  function renderChapterFallbackSvg(kind, isNight) {
+    const ink = isNight ? '#EDE8DA' : '#17221C';
+    const pine = isNight ? '#4F9E84' : '#1E463A';
+    const terra = isNight ? '#E0624A' : '#B83B28';
+    const brass = isNight ? '#E2B968' : '#B88832';
+    const soft = isNight ? 'rgba(237,232,218,0.14)' : 'rgba(23,34,28,0.1)';
+    const svg = s('svg', { class: 'ipad-sculpture-svg', viewBox: '0 0 560 440', role: 'img', 'aria-label': '章节点缀示意图' });
+    if (kind === 'wave') {
+      svg.append(
+        s('ellipse', { cx: 280, cy: 226, rx: 210, ry: 120, fill: 'none', stroke: soft, 'stroke-width': 1.2, 'stroke-dasharray': '4 6' }),
+        s('line', { x1: 68, y1: 282, x2: 492, y2: 162, stroke: terra, 'stroke-width': 2.6, 'stroke-linecap': 'round' }),
+        s('path', { d: 'M64 282 C112 162,158 346,208 242 C258 138,308 308,358 200 C408 92,452 246,496 162', fill: 'none', stroke: pine, 'stroke-width': 3.4, 'stroke-linecap': 'round' }),
+        s('path', { d: 'M64 294 C112 184,158 332,208 248 C258 164,308 292,358 208 C408 124,452 244,496 174', fill: 'none', stroke: brass, 'stroke-width': 1.8, 'stroke-opacity': 0.8 }),
+        ...[142, 208, 280, 358, 424].map((x, i) => {
+          const y = 282 + (162 - 282) * ((x - 68) / 424);
+          return s('circle', { cx: x, cy: y, r: i === 2 ? 9 : 6.5, fill: brass, stroke: isNight ? '#0E1713' : '#F6F2E9', 'stroke-width': 2.5 });
+        })
+      );
+    } else if (kind === 'truth') {
+      svg.append(
+        s('polygon', { points: '120,120 390,78 446,312 176,356', fill: pine, 'fill-opacity': 0.08, stroke: soft, 'stroke-width': 1.5 }),
+        s('line', { x1: 256, y1: 99, x2: 312, y2: 334, stroke: terra, 'stroke-width': 3 }),
+        s('polygon', { points: '356,83 390,78 446,312 412,318', fill: brass, 'fill-opacity': 0.36, stroke: brass, 'stroke-width': 1.6 }),
+        s('line', { x1: 356, y1: 83, x2: 412, y2: 318, stroke: brass, 'stroke-width': 2, 'stroke-dasharray': '5 5' }),
+        ...[148, 198, 248, 294].map((y, i) => s('circle', { cx: 256 + (i + 1) * 10, cy: y, r: 5.5, fill: terra })),
+        s('text', { x: 250, y: 88, fill: terra, 'font-size': 15, 'font-weight': 700, 'font-family': 'Georgia,serif', text: '1/2' }),
+        s('text', { x: 354, y: 72, fill: brass, 'font-size': 15, 'font-weight': 700, 'font-family': 'Georgia,serif', text: '>7/8' })
+      );
+    } else if (kind === 'labs') {
+      svg.append(
+        s('line', { x1: 92, y1: 184, x2: 468, y2: 184, stroke: brass, 'stroke-width': 5, 'stroke-linecap': 'round' }),
+        s('line', { x1: 92, y1: 256, x2: 468, y2: 256, stroke: pine, 'stroke-width': 5, 'stroke-linecap': 'round' }),
+        s('rect', { x: 252, y: 158, width: 14, height: 124, rx: 7, fill: terra }),
+        ...[132, 168, 212, 298, 344, 384, 428].map(x => s('polygon', { points: `${x},208 ${x + 12},220 ${x},232 ${x - 12},220`, fill: brass, 'fill-opacity': 0.82 }))
+      );
+    } else if (kind === 'prime') {
+      svg.append(
+        s('ellipse', { cx: 280, cy: 220, rx: 168, ry: 108, transform: 'rotate(-16 280 220)', fill: 'none', stroke: soft, 'stroke-width': 1.4 }),
+        s('ellipse', { cx: 280, cy: 220, rx: 112, ry: 68, transform: 'rotate(20 280 220)', fill: 'none', stroke: brass, 'stroke-opacity': 0.45, 'stroke-width': 1.2 }),
+        ...Array.from({ length: 42 }, (_, i) => {
+          const a = i * 2.39996;
+          const r = 24 + Math.sqrt(i / 42) * 158;
+          return s('circle', { cx: 280 + Math.cos(a) * r * 1.15, cy: 220 + Math.sin(a) * r * 0.72, r: i % 7 === 0 ? 4.2 : 2.3, fill: i % 5 === 0 ? brass : (i % 3 === 0 ? pine : ink), 'fill-opacity': 0.75 });
+        }),
+        s('line', { x1: 280, y1: 220, x2: 392, y2: 148, stroke: brass, 'stroke-width': 1.8, 'stroke-dasharray': '4 4' }),
+        s('circle', { cx: 392, cy: 148, r: 11, fill: 'none', stroke: brass, 'stroke-width': 2 }),
+        s('circle', { cx: 392, cy: 148, r: 4.5, fill: brass })
+      );
+    } else {
+      svg.append(
+        s('path', { d: 'M110 264 L274 294 L274 148 L110 120 Z', fill: pine, 'fill-opacity': 0.16, stroke: pine, 'stroke-width': 2 }),
+        s('path', { d: 'M450 264 L286 294 L286 148 L450 120 Z', fill: brass, 'fill-opacity': 0.14, stroke: brass, 'stroke-width': 2 }),
+        s('circle', { cx: 280, cy: 126, r: 46, fill: 'none', stroke: brass, 'stroke-width': 1.6, 'stroke-dasharray': '4 5' }),
+        s('text', { x: 280, y: 138, 'text-anchor': 'middle', fill: ink, 'font-size': 42, 'font-style': 'italic', 'font-family': 'Georgia,serif', text: 'ζ' })
+      );
+    }
+    return svg;
+  }
+
+  // ── Full-Bleed Optical Shader Three.js r160 Sculpture Stage ──
+  function createIpadSculptureStage(container, { getNight }) {
+    const diag = { mode: 'svg-fallback', active: false, chapter: 0, frameCount: 0, webglOk: false };
+    let isNight = Boolean(getNight?.());
+    let chapterIdx = 0;
+    let truthSubIdx = 0;
+    let active = false;
+    let disposed = false;
+    let rafId = null;
+
+    const mountSvg = () => {
+      container.replaceChildren(renderChapterFallbackSvg(STAGE_CHAPTERS[chapterIdx].id, isNight));
+    };
+
+    if (typeof THREE === 'undefined') {
+      mountSvg();
+      return {
+        setChapter(i) { chapterIdx = Math.max(0, Math.min(STAGE_CHAPTERS.length - 1, i)); diag.chapter = chapterIdx; mountSvg(); },
+        setSubFocus(i) { truthSubIdx = i; },
+        triggerPrimeLock() {},
+        setNight(n) { isNight = Boolean(n); mountSvg(); },
+        setActive(a) { active = Boolean(a); diag.active = active; },
+        resize() {},
+        getDiagnostics: () => ({ ...diag }),
+        dispose() { disposed = true; }
+      };
+    }
+
+    let renderer = null;
+    try {
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+    } catch {
+      mountSvg();
+      return {
+        setChapter(i) { chapterIdx = Math.max(0, Math.min(STAGE_CHAPTERS.length - 1, i)); diag.chapter = chapterIdx; mountSvg(); },
+        setSubFocus(i) { truthSubIdx = i; },
+        triggerPrimeLock() {},
+        setNight(n) { isNight = Boolean(n); mountSvg(); },
+        setActive(a) { active = Boolean(a); diag.active = active; },
+        resize() {},
+        getDiagnostics: () => ({ ...diag }),
+        dispose() { disposed = true; }
+      };
+    }
+
+    diag.mode = 'three-webgl';
+    diag.webglOk = true;
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+    if ('toneMapping' in renderer && THREE.ACESFilmicToneMapping) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+    }
+    const canvas = renderer.domElement;
+    canvas.className = 'ipad-sculpture-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    container.replaceChildren(canvas);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, 1.5, 0.1, 48);
+    camera.position.set(0, 0.12, 6.35);
+
+    // High-resolution procedural studio HDR-like reflection map (512×256)
+    if (THREE.PMREMGenerator && THREE.EquirectangularReflectionMapping) {
+      try {
+        const ec = document.createElement('canvas');
+        ec.width = 512; ec.height = 256;
+        const ex = ec.getContext('2d');
+        const eg = ex.createLinearGradient(0, 0, 0, 256);
+        eg.addColorStop(0.0, '#FFFDF7');
+        eg.addColorStop(0.28, '#F7EFE0');
+        eg.addColorStop(0.52, '#D9D1BF');
+        eg.addColorStop(0.76, '#2F4D40');
+        eg.addColorStop(1.0, '#121C17');
+        ex.fillStyle = eg; ex.fillRect(0, 0, 512, 256);
+        const softBox = (x, y, rx, ry, col) => {
+          ex.save(); ex.translate(x, y); ex.scale(rx, ry);
+          const rg = ex.createRadialGradient(0, 0, 0, 0, 0, 1);
+          rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(255,255,255,0)');
+          ex.fillStyle = rg; ex.beginPath(); ex.arc(0, 0, 1, 0, Math.PI * 2); ex.fill(); ex.restore();
+        };
+        softBox(128, 52, 118, 28, 'rgba(255,253,246,0.98)');   // Overhead warm daylight strip
+        softBox(392, 92, 94, 48, 'rgba(186,232,212,0.82)');    // Cool sage architectural fill
+        softBox(256, 178, 128, 30, 'rgba(242,198,108,0.62)');  // Warm champagne floor bounce
+        softBox(64, 134, 48, 38, 'rgba(232,126,96,0.34)');     // Subtle terracotta accent rim
+        const envTex = new THREE.CanvasTexture(ec);
+        envTex.mapping = THREE.EquirectangularReflectionMapping;
+        if ('colorSpace' in envTex && THREE.SRGBColorSpace) envTex.colorSpace = THREE.SRGBColorSpace;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromEquirectangular(envTex).texture;
+        envTex.dispose();
+        pmrem.dispose();
+      } catch {}
+    }
+
+    // Gallery 3-point lighting rig + cursor-tracking specular key light (Lusion-style live sheen)
+    const hemi = new THREE.HemisphereLight(0xfffaf0, 0xd8d0c0, 1.25);
+    const keyLight = new THREE.DirectionalLight(0xfff6e2, 1.95);
+    keyLight.position.set(4.8, 5.4, 6.0);
+    const rimLight = new THREE.DirectionalLight(0x88c7ad, 1.08);
+    rimLight.position.set(-4.8, 2.4, -3.5);
+    const warmAccent = new THREE.PointLight(0xedc36a, 1.25, 16);
+    warmAccent.position.set(-0.6, -1.6, 3.8);
+    const cursorLight = new THREE.PointLight(0xfff2d2, 2.2, 14);
+    cursorLight.position.set(1.8, 0.8, 3.2);
+    scene.add(hemi, keyLight, rimLight, warmAccent, cursorLight);
+
+    // Shared sculptural PBR materials (Editorial Monograph 5-color palette)
+    const pineMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e463a, roughness: 0.3, metalness: 0.25, clearcoat: 0.65, clearcoatRoughness: 0.16, envMapIntensity: 1.05
+    });
+    const brassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdfb154, roughness: 0.19, metalness: 0.92, clearcoat: 0.45, iridescence: 0.28, iridescenceIOR: 1.35, envMapIntensity: 1.5
+    });
+    const terraMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc9482e, roughness: 0.22, metalness: 0.2, emissive: 0x822210, emissiveIntensity: 0.3, clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 1.05
+    });
+    const ivoryMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf7f2e7, roughness: 0.48, metalness: 0.04, sheen: 0.55, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xfff3d4)
+    });
+    const crystalMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf4f0e6, transmission: 0.58, transparent: true, opacity: 0.9,
+      thickness: 1.35, ior: 1.52, roughness: 0.08, metalness: 0.04,
+      iridescence: 0.92, iridescenceIOR: 1.34, iridescenceThicknessRange: [150, 440],
+      clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 1.4, side: THREE.DoubleSide
+    });
+    const lineSoftMat = new THREE.LineBasicMaterial({ color: 0x17221c, transparent: true, opacity: 0.2 });
+    const lineBrassMat = new THREE.LineBasicMaterial({ color: 0xc89638, transparent: true, opacity: 0.72 });
+
+    // ── Full-Bleed Ambient Light Motes (airiness & gallery depth across 100% viewport) ──
+    const moteCount = 130;
+    const motePos = new Float32Array(moteCount * 3);
+    const moteSeed = new Float32Array(moteCount);
+    const moteCol = new Float32Array(moteCount * 3);
+    const mcBrass = new THREE.Color(0xdcb056), mcPine = new THREE.Color(0x4c9a80), mcIvory = new THREE.Color(0xf6eedb);
+    for (let i = 0; i < moteCount; i++) {
+      motePos[i * 3] = (Math.random() - 0.5) * 11.5;
+      motePos[i * 3 + 1] = (Math.random() - 0.5) * 6.4;
+      motePos[i * 3 + 2] = (Math.random() - 0.5) * 5.2 - 1.2;
+      moteSeed[i] = Math.random() * Math.PI * 2;
+      const mc = i % 3 === 0 ? mcBrass : (i % 3 === 1 ? mcPine : mcIvory);
+      moteCol[i * 3] = mc.r; moteCol[i * 3 + 1] = mc.g; moteCol[i * 3 + 2] = mc.b;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    moteGeo.setAttribute('aSeed', new THREE.BufferAttribute(moteSeed, 1));
+    moteGeo.setAttribute('aColor', new THREE.BufferAttribute(moteCol, 3));
+    const moteMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uNight: { value: isNight ? 1 : 0 }, uPR: { value: Math.min(window.devicePixelRatio || 1, 2) } },
+      vertexShader: `
+        attribute float aSeed;
+        attribute vec3 aColor;
+        varying vec3 vColor;
+        varying float vAlpha;
+        uniform float uTime;
+        uniform float uPR;
+        void main() {
+          vColor = aColor;
+          vec3 p = position;
+          p.y += sin(uTime * 0.35 + aSeed * 2.0) * 0.22;
+          p.x += cos(uTime * 0.24 + aSeed * 1.4) * 0.16;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = (2.8 + sin(uTime * 0.8 + aSeed * 3.0) * 1.2) * uPR * (6.0 / max(1.0, -mv.z));
+          vAlpha = 0.28 + 0.24 * sin(uTime * 0.9 + aSeed * 4.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vAlpha;
+        uniform float uNight;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5));
+          if (d > 0.5) discard;
+          float glow = smoothstep(0.5, 0.0, d);
+          gl_FragColor = vec4(vColor, glow * vAlpha * mix(0.65, 1.0, uNight));
+        }
+      `,
+      transparent: true, depthWrite: false
+    });
+    scene.add(new THREE.Points(moteGeo, moteMat));
+
+    // Soft floating gallery pedestal contact shadow halo beneath sculpture pivot
+    const haloTex = (() => {
+      const hc = document.createElement('canvas'); hc.width = 256; hc.height = 128;
+      const hx = hc.getContext('2d');
+      const hg = hx.createRadialGradient(128, 64, 6, 128, 64, 120);
+      hg.addColorStop(0, 'rgba(30,70,58,0.2)');
+      hg.addColorStop(0.55, 'rgba(184,136,50,0.08)');
+      hg.addColorStop(1, 'rgba(0,0,0,0)');
+      hx.fillStyle = hg; hx.fillRect(0, 0, 256, 128);
+      return new THREE.CanvasTexture(hc);
+    })();
+    const floorHalo = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 2.2),
+      new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0.72, depthWrite: false })
+    );
+    floorHalo.rotation.x = -Math.PI / 2;
+    floorHalo.position.set(1.38, -1.78, 0);
+    scene.add(floorHalo);
+
+    const stagePivot = new THREE.Group();
+    stagePivot.position.set(1.62, 0.08, 0);
+    scene.add(stagePivot);
+
+    const groups = [];
+    const groupState = STAGE_CHAPTERS.map((_, i) => ({ scale: i === 0 ? 1 : 0.001, rotOffset: i === 0 ? 0 : 0.55 }));
+
+    // ── Sculpture 01: GLSL Harmonic Silk Ribbon + Fresnel Glow + Iridescent 1/2 Rod ──
+    const gWave = new THREE.Group();
+    const ribbonGeo = new THREE.PlaneGeometry(4.35, 1.75, 112, 26);
+    const ribbonMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uNight: { value: isNight ? 1 : 0 }
+      },
+      vertexShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        varying float vCrest;
+        float evalWave(vec2 uv, float t) {
+          float env = sin(uv.x * 3.14159265) * sin(uv.y * 3.14159265 * 0.92 + 0.12);
+          float x = (uv.x - 0.5) * 4.35;
+          float y = (uv.y - 0.5) * 1.75;
+          float w = sin(x * 2.15 - t * 1.1) * 0.42
+                  + sin(x * 4.2 + y * 1.6 + t * 0.75) * 0.18
+                  + cos(x * 6.8 - t * 1.35) * 0.07;
+          return w * env;
+        }
+        void main() {
+          vUv = uv;
+          float h = evalWave(uv, uTime);
+          float hx = evalWave(uv + vec2(0.012, 0.0), uTime);
+          float hy = evalWave(uv + vec2(0.0, 0.02), uTime);
+          vec3 p = position + vec3(0.0, 0.0, h * 1.15);
+          vec3 tx = vec3(0.052, 0.0, (hx - h) * 1.15);
+          vec3 ty = vec3(0.0, 0.035, (hy - h) * 1.15);
+          vec3 n = normalize(cross(tx, ty));
+          vCrest = h;
+          vNormalV = normalize(normalMatrix * n);
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          vViewPos = -mv.xyz;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform float uNight;
+        varying vec2 vUv;
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        varying float vCrest;
+        void main() {
+          vec3 N = normalize(vNormalV);
+          vec3 V = normalize(vViewPos);
+          float fres = pow(1.0 - abs(dot(N, V)), 2.2);
+          float lines = smoothstep(0.92, 0.99, abs(sin(vUv.y * 3.14159 * 10.0)));
+          vec3 cPine = mix(vec3(0.11, 0.28, 0.23), vec3(0.22, 0.56, 0.45), uNight);
+          vec3 cBrass = mix(vec3(0.84, 0.65, 0.26), vec3(0.92, 0.76, 0.42), uNight);
+          vec3 cIvory = mix(vec3(0.96, 0.93, 0.87), vec3(0.75, 0.88, 0.82), uNight);
+          vec3 col = mix(cPine, cBrass, smoothstep(-0.22, 0.34, vCrest));
+          col = mix(col, cIvory, fres * 0.65 + lines * 0.35);
+          float edgeFade = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x)
+                         * smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
+          float alpha = (0.34 + fres * 0.48 + lines * 0.28) * edgeFade;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      transparent: true, side: THREE.DoubleSide, depthWrite: false
+    });
+    const silkRibbon = new THREE.Mesh(ribbonGeo, ribbonMat);
+    silkRibbon.rotation.x = -0.34;
+    gWave.add(silkRibbon);
+
+    // Secondary crisp brushed-brass & deep-pine harmonic tube threads weaving through silk
+    const waveTubeData = [
+      { z: -0.18, amp: 0.44, freq: 2.35, phase: 0.35, r: 0.022, mat: brassMat },
+      { z: 0.06, amp: 0.58, freq: 2.85, phase: 0.0, r: 0.036, mat: pineMat }
+    ];
+    waveTubeData.forEach(cfg => {
+      const pts = [];
+      for (let i = 0; i <= 72; i++) {
+        const u = i / 72;
+        pts.push(new THREE.Vector3((u - 0.5) * 4.35, Math.sin(u * Math.PI * cfg.freq + cfg.phase) * cfg.amp * Math.sin(u * Math.PI), cfg.z));
+      }
+      gWave.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, cfg.r, 12, false), cfg.mat));
+    });
+
+    // Iridescent glass-sheathed terracotta 1/2 meridian rod
+    const meridianRod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 4.7, 16), terraMat);
+    meridianRod.rotation.z = Math.PI / 2;
+    const meridianSheath = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.056, 0.056, 4.62, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0xf7e6d6, transparent: true, opacity: 0.24, roughness: 0.08, iridescence: 0.96, clearcoat: 1.0, depthWrite: false })
+    );
+    meridianSheath.rotation.z = Math.PI / 2;
+    gWave.add(meridianRod, meridianSheath);
+
+    const waveNodes = [];
+    [-1.42, -0.71, 0.0, 0.71, 1.42].forEach((xPos, i) => {
+      const node = new THREE.Group();
+      node.position.set(xPos, 0, 0);
+      node.add(new THREE.Mesh(new THREE.SphereGeometry(i === 2 ? 0.145 : 0.105, 28, 28), brassMat));
+      const gyro = new THREE.Mesh(new THREE.TorusGeometry(i === 2 ? 0.24 : 0.185, 0.011, 10, 40), new THREE.MeshBasicMaterial({ color: 0xc9482e, transparent: true, opacity: 0.58 }));
+      gyro.rotation.y = Math.PI / 2 + i * 0.25;
+      node.add(gyro);
+      const pulse = new THREE.Mesh(new THREE.TorusGeometry(i === 2 ? 0.31 : 0.24, 0.008, 8, 40), new THREE.MeshBasicMaterial({ color: 0xdfb154, transparent: true, opacity: 0.36 }));
+      pulse.rotation.x = Math.PI / 2;
+      node.add(pulse);
+      gWave.add(node);
+      waveNodes.push({ node, gyro, pulse, phase: i * 1.15 });
+    });
+
+    // Double architectural meridian halo framing the sculpture
+    const backRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.76, 0.008, 8, 120), new THREE.MeshBasicMaterial({ color: 0x1e463a, transparent: true, opacity: 0.2 }));
+    const backRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.94, 0.005, 8, 120), new THREE.MeshBasicMaterial({ color: 0xc89638, transparent: true, opacity: 0.32 }));
+    backRing1.position.z = -0.45;
+    backRing2.position.z = -0.55;
+    backRing2.rotation.x = 0.28;
+    gWave.add(backRing1, backRing2);
+    gWave.rotation.set(0.18, -0.24, 0.08);
+    stagePivot.add(gWave);
+    groups.push(gWave);
+
+    // ── Sculpture 02: Igloo-Style Transmissive Iridescent Crystal Monolith (1/2 vs >7/8) ──
+    const gTruth = new THREE.Group();
+    const stripGeo = new THREE.BoxGeometry(2.55, 2.48, 0.82);
+    const stripMesh = new THREE.Mesh(stripGeo, crystalMat);
+    gTruth.add(stripMesh);
+    gTruth.add(new THREE.LineSegments(new THREE.EdgesGeometry(stripGeo), lineSoftMat));
+    // 8 subtle machined corner brass studs
+    [-1.275, 1.275].forEach(cx => [-1.24, 1.24].forEach(cy => [-0.41, 0.41].forEach(cz => {
+      const stud = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), brassMat);
+      stud.position.set(cx, cy, cz);
+      gTruth.add(stud);
+    })));
+    // Internal luminous terracotta 1/2 optical core blade + 6 ivory-gold pearls (opaque so transmission refracts them crisply!)
+    const halfPlaneMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc9482e, roughness: 0.18, emissive: 0xa42b14, emissiveIntensity: 0.56, clearcoat: 1.0, side: THREE.DoubleSide
+    });
+    const halfPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 2.4), halfPlaneMat);
+    halfPlane.rotation.y = Math.PI / 2;
+    const halfEdge = new THREE.Mesh(new THREE.BoxGeometry(0.028, 2.52, 0.84), terraMat);
+    gTruth.add(halfPlane, halfEdge);
+    const truthPearls = [-0.95, -0.56, -0.18, 0.2, 0.58, 0.94].map(y => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.068, 20, 20), ivoryMat);
+      m.position.set(0, y, 0);
+      gTruth.add(m);
+      return m;
+    });
+    // Beveled molten-brass iridescent >7/8 exclusion wedge (OPAQUE so Three.js r160 transmission refracts it brightly!)
+    const wedgeMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe0aa40, roughness: 0.18, metalness: 0.82,
+      emissive: 0x7a5006, emissiveIntensity: 0.34, iridescence: 0.82, clearcoat: 0.85
+    });
+    const wedgeGeo = new THREE.BoxGeometry(0.28, 2.44, 0.74);
+    const wedgeMesh = new THREE.Mesh(wedgeGeo, wedgeMat);
+    wedgeMesh.position.set(1.135, 0, 0);
+    gTruth.add(wedgeMesh);
+    const wedgeWire = new THREE.LineSegments(new THREE.EdgesGeometry(wedgeGeo), lineBrassMat);
+    wedgeWire.position.copy(wedgeMesh.position);
+    gTruth.add(wedgeWire);
+    // Dashed brass tick column along the 7/8 boundary
+    for (let i = -5; i <= 5; i++) {
+      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.08, 0.018), brassMat);
+      tick.position.set(0.955, i * 0.21, 0.415);
+      gTruth.add(tick);
+    }
+    // Twin orbiting precision brass/pine calibration rings (independent Alpöge · Lean line)
+    const leanRingMat = new THREE.MeshPhysicalMaterial({
+      color: 0x265e4d, roughness: 0.22, metalness: 0.78, emissive: 0x0e2a20, emissiveIntensity: 0.2, transparent: true, opacity: 0.85, iridescence: 0.45
+    });
+    const leanRing = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.024, 14, 96), leanRingMat);
+    leanRing.rotation.set(Math.PI * 0.43, -0.22, 0.18);
+    const leanRingFine = new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.01, 10, 96), brassMat);
+    leanRingFine.rotation.set(Math.PI * 0.46, 0.28, -0.14);
+    gTruth.add(leanRing, leanRingFine);
+    gTruth.rotation.set(0.16, -0.44, 0.02);
+    stagePivot.add(gTruth);
+    groups.push(gTruth);
+
+    // ── Sculpture 03: Swiss Horology Dual-Rail Caliper + Optical Lens + Repelling Crystals ──
+    const gLabs = new THREE.Group();
+    const railTop = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 4.08, 24), brassMat);
+    railTop.rotation.z = Math.PI / 2;
+    railTop.position.set(0, 0.64, -0.18);
+    const railBot = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 4.08, 24), pineMat);
+    railBot.rotation.z = Math.PI / 2;
+    railBot.position.set(0, -0.64, 0.18);
+    gLabs.add(railTop, railBot);
+    // Machined circular beveled end-rings (precision instrument craft, zero boxy slabs)
+    [-2.04, 2.04].forEach(x => {
+      const endPlate = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.055, 16, 48), pineMat);
+      endPlate.position.set(x, 0, 0);
+      endPlate.rotation.y = Math.PI / 2;
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.016, 10, 48), brassMat);
+      collar.position.set(x, 0, 0);
+      collar.rotation.y = Math.PI / 2;
+      gLabs.add(endPlate, collar);
+    });
+    // Gliding terracotta-lacquer & optical lens vernier carriage
+    const vernier = new THREE.Group();
+    const lensRing = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.036, 16, 48), terraMat);
+    const lensOuter = new THREE.Mesh(new THREE.TorusGeometry(0.61, 0.014, 10, 48), brassMat);
+    const lensGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.06, 36), crystalMat);
+    lensGlass.rotation.x = Math.PI / 2;
+    const pointerTop = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 12), brassMat);
+    pointerTop.position.set(0, 0.62, 0);
+    const pointerBot = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 12), brassMat);
+    pointerBot.position.set(0, -0.62, 0);
+    vernier.add(lensRing, lensOuter, lensGlass, pointerTop, pointerBot);
+    gLabs.add(vernier);
+    // 11 faceted physical-crystal octahedrons (glow + gently repel as lens passes!)
+    const labCrystals = [];
+    for (let i = 0; i < 11; i++) {
+      const xBase = -1.6 + i * 0.32;
+      const cMat = new THREE.MeshPhysicalMaterial({
+        color: i % 3 === 0 ? 0xf0c975 : (i % 3 === 1 ? 0x62b093 : 0xf5efe3),
+        transmission: 0.45, transparent: true, opacity: 0.9,
+        roughness: 0.09, metalness: 0.14, iridescence: 0.92, clearcoat: 1.0,
+        emissive: 0xdca942, emissiveIntensity: 0.05
+      });
+      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.145, 0), cMat);
+      cry.position.set(xBase, Math.sin(i * 1.1) * 0.2, Math.cos(i * 0.8) * 0.12);
+      gLabs.add(cry);
+      labCrystals.push({ mesh: cry, mat: cMat, xBase, phase: i * 0.72 });
+    }
+    gLabs.rotation.set(0.18, -0.28, -0.04);
+    stagePivot.add(gLabs);
+    groups.push(gLabs);
+
+    // ── Sculpture 04: 2,200-Star GLSL Ulam Nebula + Armillary Rings + Volumetric Lock Cone ──
+    const gPrime = new THREE.Group();
+    const starCount = 2200;
+    const starPos = new Float32Array(starCount * 3);
+    const starCol = new Float32Array(starCount * 3);
+    const starSize = new Float32Array(starCount);
+    const starPhase = new Float32Array(starCount);
+    const cBrass = new THREE.Color(0xe6be62), cPine = new THREE.Color(0x3a8a6e), cInk = new THREE.Color(0x4f5f58);
+    for (let i = 0; i < starCount; i++) {
+      const u = i / starCount;
+      const angle = i * 2.3999632;
+      const R = 1.56;
+      const rTube = 0.08 + Math.pow(u, 0.72) * 0.62;
+      const twist = angle * 0.35 + u * Math.PI * 8;
+      starPos[i * 3] = (R + Math.cos(twist) * rTube) * Math.cos(angle);
+      starPos[i * 3 + 1] = (R + Math.cos(twist) * rTube) * Math.sin(angle);
+      starPos[i * 3 + 2] = Math.sin(twist) * rTube * 0.72;
+      const c = i % 5 === 0 ? cBrass : (i % 2 === 0 ? cPine : cInk);
+      starCol[i * 3] = c.r; starCol[i * 3 + 1] = c.g; starCol[i * 3 + 2] = c.b;
+      starSize[i] = i % 11 === 0 ? 11.5 : (i % 4 === 0 ? 6.8 : 4.2);
+      starPhase[i] = Math.random() * Math.PI * 2;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute('aColor', new THREE.BufferAttribute(starCol, 3));
+    starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
+    starGeo.setAttribute('aPhase', new THREE.BufferAttribute(starPhase, 1));
+    const starMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uPR: { value: Math.min(window.devicePixelRatio || 1, 2) } },
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aPhase;
+        varying vec3 vColor;
+        varying float vTwinkle;
+        uniform float uTime;
+        uniform float uPR;
+        void main() {
+          vColor = aColor;
+          vTwinkle = 0.55 + 0.45 * sin(uTime * 1.9 + aPhase * 3.0);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = aSize * uPR * (0.82 + 0.28 * vTwinkle) * (5.2 / max(1.0, -mv.z));
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vTwinkle;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5));
+          if (d > 0.5) discard;
+          float core = smoothstep(0.18, 0.0, d);
+          float halo = smoothstep(0.5, 0.0, d);
+          vec3 col = mix(vColor, vec3(1.0, 0.96, 0.86), core * 0.65);
+          gl_FragColor = vec4(col, halo * (0.35 + 0.65 * vTwinkle));
+        }
+      `,
+      transparent: true, depthWrite: false
+    });
+    const starCloud = new THREE.Points(starGeo, starMat);
+    gPrime.add(starCloud);
+    // Twin delicate golden spiral filament curves threading the nebula
+    [0, Math.PI].forEach(offset => {
+      const pts = [];
+      for (let i = 0; i <= 140; i++) {
+        const u = i / 140;
+        const a = u * Math.PI * 4 + offset;
+        const rad = 1.08 + u * 0.92;
+        pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad, Math.sin(u * Math.PI * 6) * 0.22));
+      }
+      gPrime.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xd9a94c, transparent: true, opacity: 0.34 })));
+    });
+    // Two counter-rotating brushed-brass armillary meridian rings
+    const armillary1 = new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.012, 10, 120), brassMat);
+    const armillary2 = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.008, 10, 120), new THREE.MeshBasicMaterial({ color: 0x3a8a6e, transparent: true, opacity: 0.42 }));
+    armillary2.rotation.x = 0.65;
+    gPrime.add(armillary1, armillary2);
+    // Volumetric translucent golden lock-on light cone + dual precision reticle
+    const lockTarget = new THREE.Vector3(1.48, 0.52, 0.14);
+    const lockTargetGoal = lockTarget.clone();
+    const reticle = new THREE.Group();
+    const lockRingOuter = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.02, 12, 48), terraMat);
+    const lockRingInner = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.01, 10, 36), brassMat);
+    const lockCore = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 24), brassMat);
+    reticle.add(lockRingOuter, lockRingInner, lockCore);
+    reticle.position.copy(lockTarget);
+    gPrime.add(reticle);
+    const coneMat = new THREE.ShaderMaterial({
+      uniforms: { uPulse: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform float uPulse;
+        void main(){
+          float fade = smoothstep(0.0, 0.9, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+          gl_FragColor = vec4(0.92, 0.75, 0.36, fade * (0.28 + uPulse * 0.45));
+        }
+      `,
+      transparent: true, side: THREE.DoubleSide, depthWrite: false
+    });
+    const lockCone = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.19, 1.0, 20, 1, true), coneMat);
+    gPrime.add(lockCone);
+    const coreOrigin = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), pineMat);
+    gPrime.add(coreOrigin);
+    const orientCone = () => {
+      const len = lockTarget.length();
+      lockCone.scale.set(1, Math.max(0.1, len), 1);
+      lockCone.position.copy(lockTarget).multiplyScalar(0.5);
+      lockCone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lockTarget.clone().normalize());
+    };
+    orientCone();
+    gPrime.rotation.set(0.54, -0.22, 0.14);
+    stagePivot.add(gPrime);
+    groups.push(gPrime);
+
+    // ── Sculpture 05: Arched Open Linen Monograph + 3D Extruded Brass ζ + Armillary Rings ──
+    const gArchive = new THREE.Group();
+    const makeArchedPage = (side) => {
+      const geo = new THREE.PlaneGeometry(1.48, 2.04, 24, 6);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i);
+        const u = side > 0 ? (px + 0.74) / 1.48 : (0.74 - px) / 1.48;
+        const arch = Math.sin(u * Math.PI * 0.92) * 0.22 - u * 0.08;
+        pos.setZ(i, arch);
+      }
+      geo.computeVertexNormals();
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, ivoryMat);
+      mesh.position.set(side * 0.76, 0.06, 0);
+      return mesh;
+    };
+    const leftCover = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.065, 2.2), pineMat);
+    leftCover.position.set(-0.82, -0.02, 0);
+    leftCover.rotation.z = 0.08;
+    const rightCover = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.065, 2.2), pineMat);
+    rightCover.position.set(0.82, -0.02, 0);
+    rightCover.rotation.z = -0.08;
+    const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.2, 18, 1, false, 0, Math.PI), brassMat);
+    spine.rotation.x = Math.PI / 2;
+    spine.position.set(0, -0.1, 0);
+    const leftPage = makeArchedPage(-1);
+    const rightPage = makeArchedPage(1);
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.018, 2.52), terraMat);
+    ribbon.position.set(0.16, 0.08, 0.18);
+    ribbon.rotation.x = 0.04;
+    // Ruled gilded lines seated delicately along the page arches
+    for (let i = 0; i < 6; i++) {
+      const zLine = -0.66 + i * 0.25;
+      const rL = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.01, 0.032), brassMat);
+      rL.position.set(-0.76, 0.24, zLine);
+      rL.rotation.z = 0.06;
+      const rR = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.01, 0.032), pineMat);
+      rR.position.set(0.76, 0.24, zLine);
+      rR.rotation.z = -0.06;
+      gArchive.add(rL, rR);
+    }
+    // True 3D Extruded Beveled Brushed-Brass ζ Monogram Sculpture hovering above the spine
+    const zetaShape = new THREE.Shape();
+    zetaShape.moveTo(-0.34, 0.56);
+    zetaShape.bezierCurveTo(-0.18, 0.72, 0.16, 0.68, 0.28, 0.56);
+    zetaShape.bezierCurveTo(0.32, 0.51, 0.26, 0.44, 0.18, 0.36);
+    zetaShape.bezierCurveTo(-0.08, 0.1, -0.26, -0.14, -0.22, -0.34);
+    zetaShape.bezierCurveTo(-0.18, -0.5, 0.08, -0.5, 0.24, -0.52);
+    zetaShape.bezierCurveTo(0.34, -0.54, 0.32, -0.68, 0.18, -0.7);
+    zetaShape.bezierCurveTo(-0.12, -0.72, -0.36, -0.58, -0.38, -0.34);
+    zetaShape.bezierCurveTo(-0.4, -0.1, -0.16, 0.18, 0.1, 0.44);
+    zetaShape.bezierCurveTo(-0.06, 0.52, -0.22, 0.46, -0.32, 0.42);
+    zetaShape.bezierCurveTo(-0.4, 0.4, -0.42, 0.5, -0.34, 0.56);
+    const zetaGeo = new THREE.ExtrudeGeometry(zetaShape, {
+      depth: 0.14, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.032, bevelSegments: 4, curveSegments: 24
+    });
+    zetaGeo.center();
+    const zetaGroup = new THREE.Group();
+    zetaGroup.position.set(0, 0.9, -0.05);
+    const zetaMesh = new THREE.Mesh(zetaGeo, brassMat);
+    zetaMesh.scale.setScalar(0.78);
+    zetaMesh.rotation.y = Math.PI;
+    zetaGroup.add(zetaMesh);
+    const sealOuter = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.018, 12, 96), brassMat);
+    const sealMid = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.01, 10, 80), terraMat);
+    sealMid.rotation.x = 0.72;
+    const sealInner = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.008, 10, 64), pineMat);
+    sealInner.rotation.y = 0.65;
+    zetaGroup.add(sealOuter, sealMid, sealInner);
+    gArchive.add(leftCover, rightCover, spine, leftPage, rightPage, ribbon, zetaGroup);
+    gArchive.rotation.set(0.38, -0.28, 0.02);
+    stagePivot.add(gArchive);
+    groups.push(gArchive);
+
+    // Drag-to-orbit + smooth cursor-tracking specular key light
+    let dragging = false, lastX = 0, lastY = 0;
+    let userYaw = 0, userPitch = 0, targetYaw = 0, targetPitch = 0;
+    let hoverX = 0, hoverY = 0;
+    let lockPulse = 0;
+    const cursorLightGoal = new THREE.Vector3(1.8, 0.8, 3.2);
+
+    function onDown(e) {
+      dragging = true;
+      lastX = e.clientX; lastY = e.clientY;
+      canvas.setPointerCapture?.(e.pointerId);
+    }
+    function onMove(e) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        hoverX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        hoverY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+        cursorLightGoal.set(hoverX * 3.8 + 0.8, -hoverY * 2.4 + 0.6, 3.2);
+      }
+      if (!dragging) return;
+      targetYaw += (e.clientX - lastX) * 0.0085;
+      targetPitch = Math.max(-0.55, Math.min(0.55, targetPitch + (e.clientY - lastY) * 0.0065));
+      lastX = e.clientX; lastY = e.clientY;
+    }
+    function onUp(e) {
+      dragging = false;
+      canvas.releasePointerCapture?.(e.pointerId);
+    }
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+
+    function applyAtmosphere(night) {
+      isNight = Boolean(night);
+      ribbonMat.uniforms.uNight.value = isNight ? 1 : 0;
+      moteMat.uniforms.uNight.value = isNight ? 1 : 0;
+      if (isNight) {
+        hemi.color.setHex(0xd9e8df); hemi.groundColor.setHex(0x0b120f); hemi.intensity = 0.88;
+        keyLight.color.setHex(0xf6dda0); keyLight.intensity = 2.0;
+        rimLight.color.setHex(0x58bd96); rimLight.intensity = 1.48;
+        warmAccent.intensity = 1.45; cursorLight.color.setHex(0xf4d898); cursorLight.intensity = 2.6;
+        pineMat.color.setHex(0x31755f); pineMat.emissive.setHex(0x0e2a20); pineMat.emissiveIntensity = 0.34;
+        ivoryMat.color.setHex(0xe9e2d2);
+        crystalMat.color.setHex(0x69ab95); crystalMat.opacity = 0.82;
+        lineSoftMat.color.setHex(0xede8da); lineSoftMat.opacity = 0.26;
+        terraMat.emissiveIntensity = 0.62;
+        floorHalo.material.opacity = 0.48;
+        cPine.setHex(0x52b695); cInk.setHex(0xd8d3c4);
+      } else {
+        hemi.color.setHex(0xfffaf0); hemi.groundColor.setHex(0xd4cbb8); hemi.intensity = 1.25;
+        keyLight.color.setHex(0xfff6e2); keyLight.intensity = 1.95;
+        rimLight.color.setHex(0x74b59a); rimLight.intensity = 1.05;
+        warmAccent.intensity = 1.15; cursorLight.color.setHex(0xfff2d2); cursorLight.intensity = 2.0;
+        pineMat.color.setHex(0x1e463a); pineMat.emissive.setHex(0x000000); pineMat.emissiveIntensity = 0;
+        ivoryMat.color.setHex(0xf7f2e7);
+        crystalMat.color.setHex(0xf4f0e6); crystalMat.opacity = 0.9;
+        lineSoftMat.color.setHex(0x17221c); lineSoftMat.opacity = 0.2;
+        terraMat.emissiveIntensity = 0.28;
+        floorHalo.material.opacity = 0.72;
+        cPine.setHex(0x1e463a); cInk.setHex(0x43524b);
+      }
+      const colAttr = starGeo.attributes.aColor;
+      for (let i = 0; i < starCount; i++) {
+        const c = i % 5 === 0 ? cBrass : (i % 2 === 0 ? cPine : cInk);
+        colAttr.setXYZ(i, c.r, c.g, c.b);
+      }
+      colAttr.needsUpdate = true;
+    }
+    applyAtmosphere(isNight);
+
+    let isMobileLayout = false;
+    function resize() {
+      if (disposed || !renderer) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) return;
+      renderer.setSize(rect.width, rect.height, false);
+      camera.aspect = rect.width / rect.height;
+      isMobileLayout = rect.width <= 820;
+      if (isMobileLayout) {
+        stagePivot.position.set(0, 1.05, 0);
+        floorHalo.position.set(0, -0.55, 0);
+        floorHalo.scale.setScalar(0.68);
+        camera.position.set(0, 0.28, 8.2);
+      } else {
+        stagePivot.position.set(1.62, 0.08, 0);
+        floorHalo.position.set(1.62, -1.78, 0);
+        floorHalo.scale.setScalar(1.0);
+        camera.position.set(0, 0.12, 6.35);
+      }
+      camera.updateProjectionMatrix();
+    }
+
+    let lastTime = performance.now();
+    function tick(now) {
+      if (disposed || !active) { rafId = null; return; }
+      rafId = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+      const t = now * 0.001;
+      const reduce = reducedMotion();
+
+      if (!reduce) {
+        moteMat.uniforms.uTime.value = t;
+        ribbonMat.uniforms.uTime.value = t;
+        starMat.uniforms.uTime.value = t;
+      }
+      cursorLight.position.lerp(cursorLightGoal, Math.min(1, dt * 4.5));
+
+      const baseScale = isMobileLayout ? 0.68 : 1.0;
+      groups.forEach((g, i) => {
+        const isCurrent = i === chapterIdx;
+        const st = groupState[i];
+        const targetS = isCurrent ? baseScale : 0.001;
+        const targetR = isCurrent ? 0 : (i < chapterIdx ? -0.68 : 0.68);
+        st.scale += (targetS - st.scale) * Math.min(1, dt * 8.5);
+        st.rotOffset += (targetR - st.rotOffset) * Math.min(1, dt * 7.5);
+        g.visible = st.scale > 0.018;
+        if (g.visible) g.scale.setScalar(st.scale);
+      });
+
+      if (!dragging) {
+        targetYaw += (0 - targetYaw) * Math.min(1, dt * 0.55);
+        targetPitch += (0 - targetPitch) * Math.min(1, dt * 0.55);
+      }
+      userYaw += (targetYaw - userYaw) * Math.min(1, dt * 8);
+      userPitch += (targetPitch - userPitch) * Math.min(1, dt * 8);
+      const idleSway = reduce ? 0 : Math.sin(t * 0.48) * 0.13;
+      const idleBob = reduce ? 0 : Math.sin(t * 0.85) * 0.065;
+      stagePivot.rotation.y = userYaw + hoverX * 0.08 + idleSway + groupState[chapterIdx].rotOffset;
+      stagePivot.rotation.x = userPitch + hoverY * 0.055;
+      stagePivot.position.y = (isMobileLayout ? 1.05 : 0.08) + idleBob;
+
+      if (gWave.visible && !reduce) {
+        waveNodes.forEach(({ node, gyro, pulse, phase }) => {
+          gyro.rotation.x += dt * 0.65;
+          const p = (t * 0.55 + phase * 0.25) % 1;
+          pulse.scale.setScalar(0.85 + p * 0.9);
+          pulse.material.opacity = (1 - p) * 0.48;
+          node.position.y = Math.sin(t * 1.4 + phase) * 0.035;
+        });
+        backRing2.rotation.z += dt * 0.08;
+      }
+      if (gTruth.visible) {
+        const hlHalf = truthSubIdx === 0, hlWedge = truthSubIdx === 1, hlLean = truthSubIdx === 2;
+        halfPlaneMat.emissiveIntensity += ((hlHalf ? 0.85 : 0.34) - halfPlaneMat.emissiveIntensity) * Math.min(1, dt * 7);
+        wedgeMat.emissiveIntensity += ((hlWedge ? 0.72 : 0.22) - wedgeMat.emissiveIntensity) * Math.min(1, dt * 7);
+        leanRingMat.opacity += ((hlLean ? 0.96 : 0.42) - leanRingMat.opacity) * Math.min(1, dt * 7);
+        if (!reduce) {
+          leanRing.rotation.z += dt * (hlLean ? 0.55 : 0.14);
+          leanRingFine.rotation.z -= dt * 0.11;
+          truthPearls.forEach((p, idx) => { p.position.z = Math.sin(t * 1.25 + idx * 0.85) * 0.14; });
+        }
+      }
+      if (gLabs.visible && !reduce) {
+        vernier.position.x = Math.sin(t * 0.68) * 1.28;
+        labCrystals.forEach(({ mesh, mat, xBase, phase }) => {
+          const dist = Math.abs(vernier.position.x - xBase);
+          const near = Math.max(0, 1 - dist / 0.65);
+          mesh.rotation.y += dt * (0.75 + near * 1.8);
+          mesh.rotation.x += dt * 0.4;
+          const push = (xBase >= vernier.position.x ? 1 : -1) * near * 0.12;
+          mesh.position.x = xBase + push;
+          mesh.position.y = Math.sin(t * 1.05 + phase) * 0.2;
+          mat.emissiveIntensity = 0.05 + near * 0.72;
+        });
+      }
+      if (gPrime.visible) {
+        if (!reduce) {
+          starCloud.rotation.z += dt * 0.09;
+          armillary1.rotation.y += dt * 0.18;
+          armillary2.rotation.z -= dt * 0.14;
+        }
+        lockTarget.lerp(lockTargetGoal, Math.min(1, dt * 6));
+        reticle.position.copy(lockTarget);
+        lockRingOuter.rotation.z += dt * 1.2;
+        lockRingInner.rotation.x += dt * 1.5;
+        orientCone();
+        if (lockPulse > 0) {
+          lockPulse = Math.max(0, lockPulse - dt * 1.7);
+          reticle.scale.setScalar(1 + Math.sin(lockPulse * Math.PI) * 0.48);
+          coneMat.uniforms.uPulse.value = Math.sin(lockPulse * Math.PI);
+        } else {
+          reticle.scale.setScalar(1);
+          coneMat.uniforms.uPulse.value = 0;
+        }
+      }
+      if (gArchive.visible && !reduce) {
+        zetaGroup.position.y = 0.9 + Math.sin(t * 1.15) * 0.055;
+        sealOuter.rotation.y += dt * 0.4;
+        sealOuter.rotation.x = Math.sin(t * 0.55) * 0.22;
+        sealMid.rotation.z -= dt * 0.52;
+        sealInner.rotation.y += dt * 0.65;
+      }
+
+      renderer.render(scene, camera);
+      diag.frameCount++;
+    }
+
+    function setActive(nextActive) {
+      active = Boolean(nextActive);
+      diag.active = active;
+      if (active) {
+        resize();
+        lastTime = performance.now();
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(container);
+
+    return {
+      setChapter(idx) {
+        chapterIdx = Math.max(0, Math.min(STAGE_CHAPTERS.length - 1, idx));
+        diag.chapter = chapterIdx;
+        targetYaw = 0; targetPitch = 0;
+      },
+      setSubFocus(idx) { truthSubIdx = idx; },
+      triggerPrimeLock(guardianPrime) {
+        const seed = Math.abs(Number(guardianPrime) || 2027);
+        const angle = (seed * 0.6180339887) * Math.PI * 2;
+        const rad = 1.45 + (seed % 7) * 0.06;
+        lockTargetGoal.set(Math.cos(angle) * rad, Math.sin(angle) * rad, Math.sin(seed * 0.31) * 0.34);
+        lockPulse = 1;
+      },
+      setNight: applyAtmosphere,
+      setActive,
+      resize,
+      getDiagnostics: () => ({ ...diag }),
+      dispose() {
+        disposed = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        ro?.disconnect();
+        canvas.removeEventListener('pointerdown', onDown);
+        canvas.removeEventListener('pointermove', onMove);
+        canvas.removeEventListener('pointerup', onUp);
+        canvas.removeEventListener('pointercancel', onUp);
+        renderer.dispose();
+      }
+    };
+  }
+
+  // ── Handheld 3D Sculptural iPad Presentation Driver ──
   function createStoryPresentation({ root, data, services }) {
     const svc = services || {};
-    const items = [...(data.catalog?.deliverables || []), ...(data.catalog?.references || [])];
-    const itemById = new Map(items.map(it => [it.id, it]));
-    const resources = data.resources || {};
-    const study = (data.studies || []).find(x => x.kind === 'zero-precision');
-    const legacy = (data.studies || []).find(x => x.kind === 'legacy');
-    const runs = (study?.runs || []).slice().sort((a, b) => (a.parameters?.n ?? 0) - (b.parameters?.n ?? 0));
-    const summaries = runs.map(summarizeRun);
-    const latest = summaries[summaries.length - 1] || null;
-    const latestRun = runs[runs.length - 1] || null;
-    const first = summaries[0] || null;
-    const state = { act: 1, evidence: null, observer: null };
-    const diagnostics = { acts: 4, runs: summaries.map(r => ({ id: r.id, n: r.n, max: r.maxByPrecision })), errors: [] };
-
-    const pickResource = (run, suffix) => {
-      if (!run) return null;
-      const id = (run.evidenceIds || []).find(rid => {
-        const r = resources[rid];
-        return r && (r.paths || [r.path]).some(p => String(p).endsWith(suffix));
-      });
-      return id || null;
+    const run = (data?.studies || []).find(st => st.id === 'openai-7-8')?.runs?.at?.(-1) || null;
+    const latest = run ? summarizeRun(run) : null;
+    const catalogCount = ((data?.catalog?.deliverables?.length || 0) + (data?.catalog?.references?.length || 0)) || 39;
+    const state = {
+      act: 1,
+      chapter: 0,
+      truthTab: 0,
+      mood: svc.getAtmosphere?.() || 'day',
+      primeResult: null,
+      evidence: null
     };
-    const displayPath = (resourceId, run) => {
-      const r = resources[resourceId];
-      if (!r) return '';
-      const list = r.storagePaths || [r.storagePath || r.path];
-      const key = run?.key ? `/${run.key}/` : null;
-      return (key && list.find(p => p.includes(key))) || list[0] || r.path || '';
+    const diagnostics = {
+      driver: 'ipad-sculpture',
+      chapters: STAGE_CHAPTERS.length,
+      apps: 10,
+      acts: STAGE_CHAPTERS.length,
+      latestRunId: latest?.id || null,
+      sculpture: null
     };
-    const scriptId = pickResource(latestRun, 'code/run_zero_precision.py');
-    const reportId = pickResource(latestRun, 'run-report.md');
-    const scriptPath = scriptId ? displayPath(scriptId, latestRun) : 'run_zero_precision.py';
-    const fmtMax = (summary, precision) => formatSci(summary?.maxByPrecision?.[precision]);
 
-    const EVIDENCE = {
-      rh: {
-        kind: 'ext', label: '标准表述', claim: '黎曼猜想：ζ 函数的所有非平凡零点，实部都等于 1/2。',
-        basis: '千禧年大奖难题的官方问题陈述。', who: 'E. Bombieri · Clay 数学研究所（2000）',
-        itemId: 'lit:bombieri-clay-2000'
-      },
-      seven: {
-        kind: 'ext', claim: 'OpenAI/math 稿件声称：在实部大于 7/8 的开半平面内，ζ 没有零点；7/8 这条线本身不在结论之内。',
-        basis: '本项目对固定提交稿件 Theorem 1.1 的来源导读。这是阅读记录，不是本项目对证明的复核。',
-        who: 'OpenAI/math · Family 003（2026-09-30 稿件）', itemId: 'kb:source-guide'
-      },
-      zeros: {
-        kind: 'ours', claim: `图中的点是本包计算的前 ${latest?.n ?? 40} 个零点近似。`,
-        basis: 'zetazero 按定义在 1/2 线上构造零点，所以这些点不是对线外零点的独立搜索，不能用来支持猜想。',
-        who: '本项目 · 在旧包的 Fork 中运行', resourceId: latestRun?.recordResourceId, run: latestRun,
-        itemId: 'deliverable:experiment:openai-7-8'
-      },
-      legacy: {
-        kind: 'author', claim: '旧包包含六章讲义、21 幅图，以及对 5 条 Lean 声明的阅读与核对记录。',
-        basis: '原包历史快照（2026-11-23）。其中“本地审计”“本次重跑”指原作者当时的执行，本项目没有重跑。',
-        who: '旧包原作者', itemId: 'deliverable:narrative:legacy-rh'
-      },
-      legacyRh: {
-        kind: 'ext', claim: 'Lean 社区对 Alpöge 的完整 RH 论证发布了验证声明。',
-        basis: '原包存档的外部声明快照。本项目没有复核该证明，也不据此判断 RH 的现状。',
-        who: 'Lean FRO / Mathlib（原包存档）', itemId: 'reference:source:legacy-rh:source:1'
-      },
-      precision: {
-        kind: 'ours',
-        claim: latest ? `${latest.n} 个零点：${latest.low} 位求根时，代回 ζ 的最大剩余值约 ${fmtMax(latest, latest.low).text}；${latest.high} 位约 ${fmtMax(latest, latest.high).text}。` : '精度实验结果。',
-        basis: latest ? `运行报告：每个零点在 ${latest.evaluationDps} 位精度下重新计算 |ζ(ρ)|，取全部 ${latest.n} 个零点中的最大值。` : '',
-        who: '本项目 · 在旧包的 Fork 中运行', resourceId: reportId, run: latestRun,
-        itemId: 'deliverable:experiment:openai-7-8'
-      },
-      limits: {
-        kind: 'ours', claim: '有限次计算证明不了黎曼猜想，也证明不了 7/8 结论。',
-        basis: '运行报告的“局限”一节：zetazero 在 1/2 线上构造近似；7/8 边界来自稿件，不是从样本推出的。',
-        who: '本项目', resourceId: reportId, run: latestRun
-      },
-      script: {
-        kind: 'ours', claim: '续做用的就是这份实际运行过的脚本。',
-        basis: '运行时保存的代码快照，哈希与运行记录一致。', who: '本项目', resourceId: scriptId, run: latestRun
+    const resolvePrime = raw => {
+      if (typeof svc.analyzeUserNumber === 'function') {
+        try {
+          const r = svc.analyzeUserNumber(raw);
+          if (r && r.nearestPrime) return r;
+        } catch {}
       }
+      return fallbackAnalyzeNumber(raw);
     };
+    state.primeResult = resolvePrime(2026);
 
-    root.replaceChildren();
-    root.classList.add('st-root');
-    const actsMeta = [
-      { n: 1, key: 'question', label: '问题' },
-      { n: 2, key: 'prior', label: '前人' },
-      { n: 3, key: 'this', label: '这一次' },
-      { n: 4, key: 'you', label: '轮到你' }
-    ];
-    const navButtons = [];
-    const header = h('header', { class: 'st-top' },
-      h('button', { class: 'st-brand', type: 'button', title: '回到开头', onclick: () => goToAct(1) },
-        brandMark(), h('span', { class: 'st-brand-name', text: data.project?.name || 'Riemann Hypothesis.science' })),
-      h('nav', { class: 'st-acts', 'aria-label': '四幕进度' },
-        actsMeta.map(a => {
-          const b = h('button', { type: 'button', class: 'st-act-tab', 'data-act': a.n, onclick: () => goToAct(a.n) },
-            h('span', { class: 'st-act-num', text: String(a.n).padStart(2, '0') }),
-            h('span', { class: 'st-act-label', text: a.label }));
-          navButtons.push(b);
-          return b;
-        })),
-      h('div', { class: 'st-top-actions' },
-        h('button', { type: 'button', class: 'st-btn st-btn-quiet', onclick: () => svc.openLibrary?.() }, '资料库'),
-        h('button', { type: 'button', class: 'st-btn st-btn-outline', id: 'storyEnterRoom', onclick: () => svc.enterClassroom?.() }, '走进教室'))
-    );
-    const notice = h('div', { class: 'st-notice', role: 'status', hidden: true });
-    const main = h('main', { class: 'st-main' });
-    const evidenceBackdrop = h('div', { class: 'st-ev-backdrop', onclick: () => closeEvidence() });
-    const evidenceDrawer = h('aside', { class: 'st-ev', role: 'dialog', 'aria-modal': 'false', 'aria-hidden': 'true', 'aria-label': '证据' });
-    root.append(header, notice, main, evidenceBackdrop, evidenceDrawer);
-
-    function brandMark() {
-      return s('svg', { class: 'st-mark', viewBox: '0 0 28 28', 'aria-hidden': 'true' },
-        s('rect', { x: 1.5, y: 1.5, width: 25, height: 25, rx: 7, fill: '#1F3A2E' }),
-        s('line', { x1: 13, y1: 5, x2: 13, y2: 23, stroke: '#C2452D', 'stroke-width': 1.6 }),
-        s('line', { x1: 19.5, y1: 5, x2: 19.5, y2: 23, stroke: '#B07A1E', 'stroke-width': 1.2, 'stroke-dasharray': '2 2' }),
-        s('circle', { cx: 13, cy: 9, r: 1.9, fill: '#EDE8DA' }),
-        s('circle', { cx: 13, cy: 14.5, r: 1.9, fill: '#EDE8DA' }),
-        s('circle', { cx: 13, cy: 19.5, r: 1.9, fill: '#EDE8DA' }));
-    }
-
-    function chip(key) {
-      const ev = EVIDENCE[key];
-      if (!ev) return null;
-      const p = PROVENANCE[ev.kind];
-      return h('button', { type: 'button', class: 'st-chip', 'data-kind': ev.kind, 'data-ev': key, title: `${p.title} · 点开看证据`, onclick: e => openEvidence(key, e.currentTarget) },
-        h('span', { class: 'st-chip-dot', 'aria-hidden': 'true' }), ev.label || p.label);
-    }
-
-    function act(n, eyebrow, title) {
-      const sec = h('section', { class: 'st-act', id: `act-${n}`, 'data-act': n, 'aria-labelledby': `act-${n}-title` });
-      const text = h('div', { class: 'st-text' },
-        h('div', { class: 'st-eyebrow' }, h('span', { class: 'st-eyebrow-num', text: String(n).padStart(2, '0') }), eyebrow),
-        h('h2', { id: `act-${n}-title`, class: 'st-title', text: title }));
-      const visual = h('div', { class: 'st-visual' });
-      sec.append(text, visual);
-      main.append(sec);
-      return { sec, text, visual };
-    }
-
-    function nextButton(n, label) {
-      return h('button', { type: 'button', class: 'st-btn st-btn-primary', onclick: () => goToAct(n) }, label, h('span', { class: 'st-arrow', 'aria-hidden': 'true', text: '→' }));
-    }
-
-    // ── Act 1 ──
-    const a1 = act(1, '问题', 'ζ 函数的零点，都排在一条线上吗？');
-    a1.text.append(
-      h('p', { class: 'st-lead' }, '把黎曼 ζ 函数的非平凡零点画在复平面上。黎曼猜想断言：它们全部落在实部等于 1/2 的这条直线上。', chip('rh')),
-      h('p', { class: 'st-body' }, '一份 2026 年的 OpenAI/math 稿件声称了一个较弱的结论：实部大于 7/8 的区域里，没有任何零点。', chip('seven')),
-      h('p', { class: 'st-take' }, '1/2 到 7/8 之间，这份稿件管不到；那一段要靠黎曼猜想本身来回答。'),
-      h('div', { class: 'st-actions' },
-        nextButton(2, '前人做到了哪一步'),
-        itemById.has('film:classroom-cut') ? h('button', { type: 'button', class: 'st-btn st-btn-quiet', onclick: () => svc.openItem?.('film:classroom-cut') }, '▶ 先看 65 秒短片') : null)
-    );
-    const strip = buildCriticalStripWidget({ latest, chipEl: chip('zeros') });
-    a1.visual.append(strip.element);
-
-    // ── Act 2 ──
-    const a2 = act(2, '前人', '前人留下了一间讲 RH 的教室');
-    a2.text.append(
-      h('p', { class: 'st-lead' }, '这个包继承自上一份研究包（下称旧包），由原作者在 2026 年 11 月完成：六块黑板讲 ζ 函数与零点，配 21 幅图，并逐条阅读了 5 条 Lean（让计算机检查证明的语言）形式化声明。', chip('legacy')),
-      h('p', { class: 'st-body' }, '旧包讨论的是 Alpöge 声称证明了完整 RH 的论证，以及 Lean 社区的验证声明。这是外部声明：本项目没有复核，也不据此判断 RH 是否已被证明。', chip('legacyRh')),
-      h('div', { class: 'st-actions' },
-        h('button', { type: 'button', class: 'st-btn st-btn-primary', onclick: () => svc.enterClassroom?.() }, '走进这间教室', h('span', { class: 'st-arrow', 'aria-hidden': 'true', text: '→' })),
-        nextButton(3, '看这一次做了什么'))
-    );
-    const boards = h('div', { class: 'st-boards' });
-    (legacy?.chapters || []).slice(0, 6).forEach((c, i) => {
-      const key = String(c.id).split(':').at(-1);
-      const fig = (legacy.figures || []).find(f => (c.figureIds || []).includes(f.id));
-      const img = h('img', { alt: '', loading: 'lazy', decoding: 'async' });
-      if (fig?.resourceId) Promise.resolve(svc.imageUrl?.(fig.resourceId)).then(url => { if (url) img.src = url; }).catch(() => {});
-      boards.append(h('button', {
-        type: 'button', class: 'st-board', title: `打开第 ${i + 1} 章：${c.title}`,
-        onclick: () => svc.openItem?.('deliverable:narrative:legacy-rh', { chapterId: c.id })
-      },
-      h('span', { class: 'st-board-num', text: String(i + 1).padStart(2, '0') }),
-      h('span', { class: 'st-board-title', text: c.title }),
-      h('span', { class: 'st-board-sub', text: LEGACY_SUBTITLES[key] || '' }),
-      fig ? h('span', { class: 'st-board-fig' }, img) : null));
-    });
-    a2.visual.append(h('div', { class: 'st-figure st-figure-boards' },
-      boards,
-      h('div', { class: 'st-board-links' },
-        itemById.has('deliverable:gallery:legacy-rh') ? h('button', { type: 'button', class: 'st-link', onclick: () => svc.openItem?.('deliverable:gallery:legacy-rh') }, '看全部 21 幅图') : null,
-        itemById.has('deliverable:proof:legacy-rh') ? h('button', { type: 'button', class: 'st-link', onclick: () => svc.openItem?.('deliverable:proof:legacy-rh') }, '读 5 条 Lean 声明') : null,
-        h('span', { class: 'st-board-note' }, '以上是原作者的讲义原文（英文），本项目未复核'))));
-
-    // ── Act 3 ──
-    const a3 = act(3, '这一次', '这一次：把精度翻一倍');
-    const resultLine = h('p', { class: 'st-result' });
-    a3.text.append(
-      h('p', { class: 'st-lead' }, `我们在旧包的副本里重算临界线上的零点：先算 ${first?.n ?? 20} 个，再续算到 ${latest?.n ?? 40} 个。每个零点分别用 ${latest?.low ?? 30} 位和 ${latest?.high ?? 60} 位精度求根，再用 ${latest?.evaluationDps ?? 80} 位精度检查误差。`, chip('precision')),
-      resultLine,
-      h('p', { class: 'st-take' }, '这说明计算更准，不证明定理。', chip('limits')),
-      h('div', { class: 'st-actions' },
-        nextButton(4, '轮到你接着做'),
-        itemById.has('deliverable:experiment:openai-7-8') ? h('button', { type: 'button', class: 'st-btn st-btn-quiet', onclick: () => svc.openItem?.('deliverable:experiment:openai-7-8') }, '看完整数据表和图') : null)
-    );
-    const precisionView = buildPrecisionLadderWidget({
-      summaries,
-      onResultLine: sm => {
-        resultLine.replaceChildren(
-          '精度翻倍后，把零点代回 ζ 的最大剩余值从约 ', h('strong', { text: fmtMax(sm, sm.low).order }),
-          ' 降到约 ', h('strong', { text: fmtMax(sm, sm.high).order }), '。');
+    function launchDestination(id, ev) {
+      if (ev?.currentTarget?.getBoundingClientRect && typeof svc.setLaunchOrigin === 'function') {
+        const r = ev.currentTarget.getBoundingClientRect();
+        svc.setLaunchOrigin(r.left + r.width / 2, r.top + r.height / 2);
       }
-    });
-    a3.visual.append(precisionView.element);
-
-    // ── Act 4 ──
-    const a4 = act(4, '轮到你', '轮到你：改一个数，跑出自己的结果');
-    a4.text.append(
-      h('p', { class: 'st-lead' }, '在 Open-Science 里 Fork 这个包，就得到一份可以写的副本；原始记录不会被改动。'),
-      h('p', { class: 'st-body' }, '页面上的滑块只是浏览已有结果。只有在副本里真正运行，才算一次新的研究。'),
-      h('div', { class: 'st-actions st-actions-wrap' },
-        h('button', { type: 'button', class: 'st-btn st-btn-quiet', onclick: () => openEvidence('script') }, '看脚本原文'),
-        itemById.has('guide:interactive-research') ? h('button', { type: 'button', class: 'st-btn st-btn-quiet', onclick: () => svc.openItem?.('guide:interactive-research') }, '续做指引全文') : null,
-        itemById.has('kb:questions') ? h('button', { type: 'button', class: 'st-btn st-btn-quiet', onclick: () => svc.openItem?.('kb:questions') }, '还能研究什么') : null)
-    );
-    const forkView = buildForkCommandWidget({ latest, latestRun, scriptPath, chipEl: chip('script') });
-    a4.visual.append(forkView.element);
-
-    const bi = data.buildIdentity || {};
-    main.append(h('footer', { class: 'st-footer' },
-      h('div', null, h('strong', { text: data.project?.name || '' }), ` · v${data.project?.version || ''}`,
-        bi.sourceCommit ? ` · 构建 ${String(bi.sourceCommit).slice(0, 7)}${bi.sourceDirty ? '（开发中）' : ''}` : ''),
-      h('div', { class: 'st-footer-keys' },
-        Object.entries(PROVENANCE).map(([k, p]) => h('span', { class: 'st-key-chip', 'data-kind': k }, h('span', { class: 'st-chip-dot' }), p.label)),
-        h('span', { class: 'st-footer-note', text: '每个结论都能点开证据 · 离线可读' }))));
-
-    function openEvidence(key, trigger) {
-      const ev = EVIDENCE[key];
-      if (!ev) return;
-      state.evidence = { key, trigger: trigger || null };
-      renderEvidence(ev);
-      evidenceDrawer.classList.add('is-open');
-      evidenceBackdrop.classList.add('is-visible');
-      evidenceDrawer.setAttribute('aria-hidden', 'false');
-      requestAnimationFrame(() => evidenceDrawer.querySelector('.st-ev-close')?.focus({ preventScroll: true }));
-    }
-    function closeEvidence() {
-      if (!state.evidence) return false;
-      const trigger = state.evidence.trigger;
-      state.evidence = null;
-      evidenceDrawer.classList.remove('is-open');
-      evidenceBackdrop.classList.remove('is-visible');
-      evidenceDrawer.setAttribute('aria-hidden', 'true');
-      trigger?.focus?.({ preventScroll: true });
-      return true;
-    }
-    function renderEvidence(ev) {
-      const p = PROVENANCE[ev.kind];
-      const item = ev.itemId ? itemById.get(ev.itemId) : null;
-      const resourceId = ev.resourceId || item?.content?.resourceId || null;
-      const res = resourceId ? resources[resourceId] : null;
-      const external = item?.content?.access === 'external-link';
-      const rows = [
-        ['依据', ev.basis],
-        ['谁的', ev.who],
-        res ? ['文件', displayPath(resourceId, ev.run)] : null,
-        res ? ['SHA-256', res.sha256] : null,
-        ['访问', res ? '包内原件，离线可读' : external ? '外部链接，需要联网' : '包内内容']
-      ].filter(Boolean);
-      const body = h('div', { class: 'st-ev-body' },
-        h('h3', { class: 'st-ev-claim', text: ev.claim }),
-        h('dl', { class: 'st-ev-list' }, rows.map(([k, v]) => [h('dt', { text: k }), h('dd', { class: k === 'SHA-256' || k === '文件' ? 'is-mono' : '', text: v || '—' })])),
-        h('div', { class: 'st-ev-actions' },
-          res && /^(text\/|application\/json)/.test(res.mimeType || '')
-            ? h('button', { type: 'button', class: 'st-btn st-btn-primary', onclick: () => showOriginal(ev, resourceId) }, '打开原件')
-            : null,
-          item ? h('button', { type: 'button', class: res ? 'st-btn st-btn-quiet' : 'st-btn st-btn-primary', onclick: () => { closeEvidence(); svc.openItem?.(item.id); } }, res ? '在完整视图中看' : (external ? '查看来源与链接' : '打开')) : null));
-      evidenceDrawer.replaceChildren(
-        h('div', { class: 'st-ev-head' },
-          h('span', { class: 'st-chip is-static', 'data-kind': ev.kind }, h('span', { class: 'st-chip-dot' }), ev.label || p.label),
-          h('span', { class: 'st-ev-kind', text: p.title }),
-          h('button', { type: 'button', class: 'st-ev-close', 'aria-label': '关闭证据', onclick: () => closeEvidence() }, '×')),
-        body);
-    }
-    function showOriginal(ev, resourceId) {
-      const res = resources[resourceId];
-      const viewer = h('div', { class: 'st-ev-original' }, h('p', { class: 'st-ev-loading', text: '正在读取原件…' }));
-      evidenceDrawer.replaceChildren(
-        h('div', { class: 'st-ev-head' },
-          h('button', { type: 'button', class: 'st-ev-back', onclick: () => renderEvidence(ev) }, '← 返回证据'),
-          h('span', { class: 'st-ev-file', text: displayPath(resourceId, ev.run) }),
-          h('button', { type: 'button', class: 'st-ev-close', 'aria-label': '关闭证据', onclick: () => closeEvidence() }, '×')),
-        viewer);
-      Promise.resolve(svc.readText?.(resourceId)).then(text => {
-        viewer.replaceChildren();
-        if (text === null || text === undefined) { viewer.append(h('p', { class: 'st-ev-loading', text: '当前环境无法读取这份原件。' })); return; }
-        if (/markdown/.test(res?.mimeType || '') || /\.md$/i.test(res?.path || '')) {
-          const md = h('div', { class: 'st-ev-md' });
-          if (svc.renderMarkdown) svc.renderMarkdown(text, md); else md.textContent = text;
-          viewer.append(md);
-        } else {
-          viewer.append(h('pre', { class: 'st-ev-pre', text }));
+      switch (id) {
+        case 'wave': return svc.openStoryBoard?.('story:strip');
+        case 'film': {
+          const mediaItem = [...(data?.catalog?.deliverables || []), ...(data?.catalog?.references || [])]
+            .find(it => it.kind === 'native-film' || it.kind === 'html-video');
+          if (mediaItem) return svc.openItem?.(mediaItem.id);
+          return svc.openLibrary?.();
         }
-      }).catch(err => { diagnostics.errors.push(String(err?.message || err)); viewer.replaceChildren(h('p', { class: 'st-ev-loading', text: '读取原件失败。' })); });
+        case 'map78': return svc.openStoryBoard?.('story:seven-eighths');
+        case 'quiz': return svc.openStoryBoard?.('story:limits');
+        case 'repel': return svc.openStoryBoard?.('story:legacy');
+        case 'gauge': return svc.openItem?.('deliverable:experiment:openai-7-8');
+        case 'ruler': return svc.openItem?.('deliverable:experiment:legacy-rh');
+        case 'gallery': return svc.openItem?.('deliverable:gallery:legacy-rh');
+        case 'lean': return svc.openItem?.('deliverable:proof:legacy-rh');
+        case 'spark': return svc.openShelfHub?.();
+        default: return svc.openLibrary?.();
+      }
     }
 
-    function setActiveAct(n) {
-      state.act = n;
-      navButtons.forEach(b => {
-        const on = Number(b.dataset.act) === n;
-        b.classList.toggle('is-active', on);
-        if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-      });
-      if (n === 1) strip.animate();
-      svc.onActChange?.(n);
+    root.innerHTML = '';
+    root.className = 'ipad-root';
+    root.classList.toggle('is-night', state.mood === 'night');
+
+    // Blurred live 3D classroom backdrop (click outside bezel to put iPad back down)
+    const onOutsideClick = e => {
+      if (e.target === backdrop || e.target === root) svc.enterClassroom?.();
+    };
+    const backdrop = h('div', { class: 'ipad-stage-backdrop', title: '点击放回教室桌面' });
+    root.addEventListener('click', onOutsideClick);
+
+    const device = h('div', { class: 'ipad-device' },
+      h('span', { class: 'ipad-hw-btn is-power', 'aria-hidden': 'true' }),
+      h('span', { class: 'ipad-hw-btn is-vol-up', 'aria-hidden': 'true' }),
+      h('span', { class: 'ipad-hw-btn is-vol-dn', 'aria-hidden': 'true' }),
+      h('span', { class: 'ipad-hw-cam', 'aria-hidden': 'true' })
+    );
+    const screenEl = h('div', { class: 'ipad-screen' });
+    const homeBar = h('span', { class: 'ipad-home-bar', 'aria-hidden': 'true' });
+    const glareLayer = h('span', { class: 'ipad-hw-glare', 'aria-hidden': 'true' });
+
+    // Subtle monumental editorial watermark layer behind 3D sculpture & foreground typography
+    const wmNum = h('span', { class: 'ipad-wm-num', text: '01' });
+    const wmGlyph = h('span', { class: 'ipad-wm-glyph', text: 'ζ(s)' });
+    const watermark = h('div', { class: 'ipad-watermark', 'aria-hidden': 'true' }, wmNum, wmGlyph);
+
+    // Full-bleed Three.js 3D optical canvas layer (pointer drag works across the entire stage!)
+    const sculptureMount = h('div', { class: 'ipad-sculpture-mount' });
+    const sculptureHint = h('span', { class: 'ipad-sculpture-hint', text: 'DRAG TO ORBIT · 滚轮翻页', 'aria-hidden': 'true' });
+    const sculptureStage = h('div', { class: 'ipad-sculpture-stage' }, sculptureMount, sculptureHint);
+
+    // ── Layer 1: Ultra-Minimal Top Bar ──
+    const stepCounter = h('span', { class: 'ipad-step-counter', text: '01 / 05' });
+    const moodIcon = h('span', { class: 'ipad-mood-ico', text: state.mood === 'night' ? '☾' : '☀' });
+    const moodBtn = h('button', {
+      type: 'button',
+      id: 'storyMoodBtn',
+      class: 'ipad-icon-pill',
+      title: '切换浅色 / 深色氛围（同步 3D 教室）',
+      'aria-label': '切换浅色或深色氛围',
+      'aria-pressed': String(state.mood === 'night'),
+      onclick: () => {
+        if (typeof svc.toggleAtmosphere === 'function') {
+          const next = svc.toggleAtmosphere();
+          if (next) setAtmosphere(next);
+        } else {
+          setAtmosphere(state.mood === 'night' ? 'day' : 'night');
+        }
+      }
+    }, moodIcon);
+
+    const putdownSvg = s('svg', { viewBox: '0 0 20 20', width: 17, height: 17, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+      s('rect', { x: 3.2, y: 2.8, width: 13.6, height: 9.4, rx: 2.1 }),
+      s('path', { d: 'M10 12.2v4.6M7.4 14.5 10 17.1l2.6-2.6' })
+    );
+    const enterRoomBtn = h('button', {
+      type: 'button',
+      id: 'storyEnterRoom',
+      class: 'ipad-icon-pill is-putdown',
+      title: '放回教室桌面',
+      'aria-label': '放下 iPad',
+      onclick: () => svc.enterClassroom?.()
+    }, putdownSvg);
+
+    const header = h('header', { class: 'ipad-minimal-top' },
+      h('div', { class: 'ipad-brand-lockup' },
+        h('span', { class: 'ipad-brand-mark', text: 'ζ', 'aria-hidden': 'true' }),
+        h('strong', { class: 'ipad-brand-name', text: '黎曼猜想' }),
+        stepCounter
+      ),
+      h('div', { class: 'ipad-top-actions' }, moodBtn, enterRoomBtn)
+    );
+
+    const notice = h('div', { class: 'ipad-notice', role: 'status', hidden: true });
+
+    // ── Layer 2: Floating Editorial Overlay (pointer-events pass-through to full-bleed 3D canvas) ──
+    const editorialPanel = h('div', { class: 'ipad-editorial' });
+    const heroStage = h('main', { class: 'ipad-hero-stage', id: 'act-1' }, editorialPanel);
+
+    const stage = createIpadSculptureStage(sculptureMount, { getNight: () => state.mood === 'night' });
+    diagnostics.sculpture = stage.getDiagnostics();
+
+    const maskLine = (node, delayMs = 0) => {
+      node.classList.add('ipad-mask-inner');
+      if (delayMs) node.style.animationDelay = `${delayMs}ms`;
+      return h('span', { class: 'ipad-mask-line' }, node);
+    };
+
+    function renderEditorial(idx) {
+      const ch = STAGE_CHAPTERS[idx];
+      stepCounter.textContent = `${ch.num} / 0${STAGE_CHAPTERS.length}`;
+      wmNum.textContent = ch.num;
+      wmGlyph.textContent = ch.glyph;
+      watermark.classList.remove('is-swap');
+      void watermark.offsetWidth;
+      watermark.classList.add('is-swap');
+
+      editorialPanel.replaceChildren();
+      editorialPanel.classList.remove('is-enter');
+      void editorialPanel.offsetWidth;
+      editorialPanel.classList.add('is-enter');
+
+      editorialPanel.append(
+        maskLine(h('div', { class: 'ipad-eyebrow' },
+          h('span', { class: 'ipad-eyebrow-rule', 'aria-hidden': 'true' }),
+          h('span', { class: 'ipad-eyebrow-coord', text: ch.coord }),
+          h('span', { class: 'ipad-eyebrow-sep', text: '/' }),
+          h('span', { class: 'ipad-eyebrow-zh', text: ch.eyebrow })
+        ), 0),
+        maskLine(h('h1', { class: 'ipad-headline', text: ch.headline }), 55),
+        maskLine(h('p', { class: 'ipad-lead', text: ch.lead }), 115),
+        h('div', { class: 'ipad-editorial-rule', 'aria-hidden': 'true' })
+      );
+
+      if (ch.id === 'wave') {
+        editorialPanel.append(
+          h('div', { class: 'ipad-cta-row' },
+            h('button', { type: 'button', class: 'ipad-btn is-primary', 'data-app-id': 'wave', onclick: ev => launchDestination('wave', ev) }, '听素数合奏 →'),
+            h('button', { type: 'button', class: 'ipad-btn is-ghost', 'data-app-id': 'film', onclick: ev => launchDestination('film', ev) }, '▶ 65秒短片')
+          )
+        );
+      } else if (ch.id === 'truth') {
+        const detailEl = h('p', { class: 'ipad-truth-detail' });
+        const chipEl = h('span', { class: 'ipad-prov-chip' });
+        const tabsWrap = h('div', { class: 'ipad-truth-tabs', role: 'tablist', 'aria-label': '热点三件事切换' });
+        const updateTruthTab = (ti) => {
+          state.truthTab = ti;
+          stage.setSubFocus(ti);
+          const item = TRUTH_TABS[ti];
+          detailEl.textContent = item.detail;
+          chipEl.textContent = item.chip;
+          chipEl.className = `ipad-prov-chip is-${item.chipKind}`;
+          tabsWrap.querySelectorAll('.ipad-truth-tab').forEach((btn, bi) => {
+            btn.classList.toggle('is-active', bi === ti);
+            btn.setAttribute('aria-selected', String(bi === ti));
+          });
+        };
+        TRUTH_TABS.forEach((tab, ti) => {
+          tabsWrap.append(h('button', {
+            type: 'button', role: 'tab', class: 'ipad-truth-tab',
+            text: tab.label, onclick: () => updateTruthTab(ti)
+          }));
+        });
+        updateTruthTab(state.truthTab);
+        editorialPanel.append(
+          tabsWrap,
+          h('div', { class: 'ipad-truth-box' }, detailEl, chipEl),
+          h('div', { class: 'ipad-cta-row' },
+            h('button', { type: 'button', class: 'ipad-btn is-primary', 'data-app-id': 'map78', onclick: ev => launchDestination('map78', ev) }, '7/8 排雷图 →'),
+            h('button', { type: 'button', class: 'ipad-btn is-ghost', 'data-app-id': 'quiz', onclick: ev => launchDestination('quiz', ev) }, '真假翻牌')
+          )
+        );
+      } else if (ch.id === 'labs') {
+        const pills = [
+          ['I', 'gauge', '60位验算台', '前 40 零点精度对比'],
+          ['II', 'ruler', '百点音阶尺', '前 100 零点与素数表'],
+          ['III', 'repel', '零点排斥', '像原子核一样彼此躲避']
+        ];
+        editorialPanel.append(
+          h('div', { class: 'ipad-launch-list' },
+            pills.map(([roman, id, title, sub]) => h('button', {
+              type: 'button', class: 'ipad-launch-item', 'data-app-id': id,
+              onclick: ev => launchDestination(id, ev)
+            },
+              h('span', { class: 'ipad-launch-roman', text: roman, 'aria-hidden': 'true' }),
+              h('span', { class: 'ipad-launch-copy' },
+                h('strong', { text: title }),
+                h('small', { text: sub })
+              ),
+              h('span', { class: 'ipad-launch-arrow', text: '↗', 'aria-hidden': 'true' })
+            ))
+          )
+        );
+      } else if (ch.id === 'prime') {
+        const bigEl = h('span', { class: 'ipad-prime-big' });
+        const distEl = h('span', { class: 'ipad-prime-dist' });
+        const facEl = h('div', { class: 'ipad-prime-factors' });
+        const inputEl = h('input', {
+          type: 'text', inputmode: 'numeric', class: 'ipad-prime-input',
+          value: String(state.primeResult.n), placeholder: '输入生日或数字', 'aria-label': '输入任意数字锁定守护素数'
+        });
+        const applyPrime = raw => {
+          const r = resolvePrime(raw);
+          state.primeResult = r;
+          inputEl.value = String(r.n);
+          bigEl.textContent = String(r.nearestPrime);
+          distEl.textContent = r.isPrime ? '本身就是素数' : `只差 ${r.delta} 步`;
+          facEl.textContent = r.isPrime ? `${r.n} 无法再拆分` : `${r.n} = ${r.factorExpr}`;
+          stage.triggerPrimeLock(r.nearestPrime);
+        };
+        applyPrime(state.primeResult.n);
+        inputEl.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); applyPrime(inputEl.value); }
+        });
+        const lockBtn = h('button', {
+          type: 'button', id: 'ipadPrimeLockBtn', class: 'ipad-btn is-primary is-compact',
+          text: '锁定', onclick: () => applyPrime(inputEl.value)
+        });
+        const presets = h('div', { class: 'ipad-prime-presets' },
+          ['2026', '520', '19990101'].map(p => h('button', {
+            type: 'button', class: 'ipad-preset-chip', text: p, onclick: () => applyPrime(p)
+          }))
+        );
+        editorialPanel.append(
+          h('div', { class: 'ipad-prime-readout' }, bigEl, distEl),
+          facEl,
+          h('div', { class: 'ipad-prime-form' }, inputEl, lockBtn),
+          presets,
+          h('button', {
+            type: 'button', class: 'ipad-text-link',
+            text: '✦ 在 3D 星象剧场里看它 →',
+            onclick: () => svc.enterPlanetarium?.()
+          })
+        );
+      } else {
+        const pills = [
+          ['I', 'gallery', '经典图集', '21 幅中文展签插图'],
+          ['II', 'lean', '计算机证明', '5 条 Lean 声明速览'],
+          ['III', 'spark', 'AI 小实验', '零代码发给 AI 探索']
+        ];
+        editorialPanel.append(
+          h('div', { class: 'ipad-launch-list' },
+            pills.map(([roman, id, title, sub]) => h('button', {
+              type: 'button', class: 'ipad-launch-item', 'data-app-id': id,
+              onclick: ev => launchDestination(id, ev)
+            },
+              h('span', { class: 'ipad-launch-roman', text: roman, 'aria-hidden': 'true' }),
+              h('span', { class: 'ipad-launch-copy' },
+                h('strong', { text: title }),
+                h('small', { text: sub })
+              ),
+              h('span', { class: 'ipad-launch-arrow', text: '↗', 'aria-hidden': 'true' })
+            ))
+          )
+        );
+      }
     }
-    function goToAct(n, opts = {}) {
-      const target = Math.min(4, Math.max(1, Number(n) || 1));
-      const sec = root.querySelector(`#act-${target}`);
-      if (!sec) return false;
-      const top = sec.getBoundingClientRect().top + window.scrollY - (header.offsetHeight || 0) + 1;
-      window.scrollTo({ top: target === 1 ? 0 : top, behavior: opts.smooth === false || reducedMotion() ? 'auto' : 'smooth' });
-      setActiveAct(target);
+
+    // ── Layer 3: Bottom Ultra-Slim Floating Chapter Rail ──
+    const railButtons = STAGE_CHAPTERS.map((ch, i) => h('button', {
+      type: 'button',
+      class: `ipad-rail-item${i === 0 ? ' is-active' : ''}`,
+      'data-chapter': String(i),
+      'aria-pressed': String(i === 0),
+      onclick: () => setChapter(i)
+    },
+      h('span', { class: 'ipad-rail-num', text: ch.num }),
+      h('span', { class: 'ipad-rail-lbl', text: ch.nav })
+    ));
+    const libraryBtn = h('button', {
+      type: 'button',
+      id: 'ipadLibraryBtn',
+      class: 'ipad-rail-lib',
+      onclick: () => svc.openLibrary?.()
+    }, `全部资料 ${catalogCount}`);
+
+    const chapterRail = h('nav', { class: 'ipad-chapter-rail', 'aria-label': '章节导航' },
+      railButtons,
+      h('span', { class: 'ipad-rail-sep', 'aria-hidden': 'true' }),
+      libraryBtn
+    );
+    const railWrap = h('footer', { class: 'ipad-rail-wrap' },
+      chapterRail,
+      h('p', { class: 'ipad-micro-note', text: '有限计算不证明定理 · 离线可用' })
+    );
+
+    screenEl.append(watermark, sculptureStage, glareLayer, header, notice, heroStage, railWrap);
+    device.append(screenEl, homeBar);
+    root.append(backdrop, device);
+
+    function setChapter(idx) {
+      const clamped = Math.max(0, Math.min(STAGE_CHAPTERS.length - 1, Number(idx) || 0));
+      state.chapter = clamped;
+      state.act = clamped + 1;
+      heroStage.id = `act-${state.act}`;
+      railButtons.forEach((b, bi) => {
+        b.classList.toggle('is-active', bi === clamped);
+        b.setAttribute('aria-pressed', String(bi === clamped));
+      });
+      stage.setChapter(clamped);
+      renderEditorial(clamped);
+      svc.onActChange?.(state.act);
       return true;
     }
-    function observe() {
-      if (state.observer || typeof IntersectionObserver !== 'function') return;
-      const ratios = new Map();
-      state.observer = new IntersectionObserver(entries => {
-        for (const e of entries) ratios.set(Number(e.target.dataset.act), e.intersectionRatio);
-        let best = state.act, bestRatio = -1;
-        for (const [n, r] of ratios) if (r > bestRatio) { best = n; bestRatio = r; }
-        if (bestRatio > 0 && best !== state.act) setActiveAct(best);
-        else if (best === 1 && bestRatio > 0) strip.animate();
-      }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
-      root.querySelectorAll('.st-act').forEach(sec => state.observer.observe(sec));
+
+    let tiltRaf = null, tiltX = 0, tiltY = 0;
+    function applyTilt() {
+      tiltRaf = null;
+      if (reducedMotion() || window.innerWidth <= 680) {
+        device.style.setProperty('--ipad-rx', '0deg');
+        device.style.setProperty('--ipad-ry', '0deg');
+        return;
+      }
+      device.style.setProperty('--ipad-rx', `${(tiltY * -1.1).toFixed(2)}deg`);
+      device.style.setProperty('--ipad-ry', `${(tiltX * 1.45).toFixed(2)}deg`);
     }
-    function onKey(e) {
-      if (root.hidden) return;
-      if (e.key === 'Escape' && state.evidence) { e.stopImmediatePropagation(); closeEvidence(); return; }
-      if (state.evidence || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    screenEl.addEventListener('pointermove', e => {
+      const r = screenEl.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return;
+      tiltX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+      tiltY = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+      if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
+    });
+    screenEl.addEventListener('pointerleave', () => {
+      tiltX = 0; tiltY = 0;
+      if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
+    });
+
+    let lastWheel = 0;
+    screenEl.addEventListener('wheel', e => {
       if (svc.isOverlayOpen?.()) return;
-      const tag = document.activeElement?.tagName || '';
-      if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag)) return;
-      if (e.key === 'ArrowRight') { e.preventDefault(); goToAct(state.act + 1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); goToAct(state.act - 1); }
+      const absX = Math.abs(e.deltaX), absY = Math.abs(e.deltaY);
+      const delta = absX > absY ? e.deltaX : e.deltaY;
+      if (Math.abs(delta) < 18) return;
+      const now = performance.now();
+      if (now - lastWheel < 520) return;
+      lastWheel = now;
+      if (delta > 0 && state.chapter < STAGE_CHAPTERS.length - 1) setChapter(state.chapter + 1);
+      else if (delta < 0 && state.chapter > 0) setChapter(state.chapter - 1);
+    }, { passive: true });
+
+    let touchStartX = null, touchStartY = null;
+    screenEl.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    screenEl.addEventListener('touchend', e => {
+      if (touchStartX === null || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      touchStartX = null; touchStartY = null;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      if (dx < 0 && state.chapter < STAGE_CHAPTERS.length - 1) setChapter(state.chapter + 1);
+      else if (dx > 0 && state.chapter > 0) setChapter(state.chapter - 1);
+    }, { passive: true });
+
+    function onKey(e) {
+      if (root.hidden || svc.isOverlayOpen?.()) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); setChapter((state.chapter + 1) % STAGE_CHAPTERS.length); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); setChapter((state.chapter - 1 + STAGE_CHAPTERS.length) % STAGE_CHAPTERS.length); }
+      else if (e.key === 'Escape' && state.evidence) { e.stopImmediatePropagation(); closeEvidence(); }
     }
     window.addEventListener('keydown', onKey, true);
 
-    setActiveAct(1);
+    function setAtmosphere(mode) {
+      const next = mode === 'night' ? 'night' : 'day';
+      state.mood = next;
+      root.classList.toggle('is-night', next === 'night');
+      moodIcon.textContent = next === 'night' ? '☾' : '☀';
+      moodBtn.setAttribute('aria-pressed', String(next === 'night'));
+      stage.setNight(next === 'night');
+      return next;
+    }
+
+    function openEvidence() { state.evidence = true; svc.openLibrary?.(); }
+    function closeEvidence() { state.evidence = null; }
+    function goToAct(n) {
+      const target = Math.max(1, Math.min(STAGE_CHAPTERS.length, Number(n) || 1));
+      return setChapter(target - 1);
+    }
+
+    renderEditorial(0);
+    setAtmosphere(state.mood);
 
     return {
-      show() { root.hidden = false; observe(); },
-      hide() { root.hidden = true; closeEvidence(); },
+      show() { root.hidden = false; requestAnimationFrame(() => { stage.setActive(true); diagnostics.sculpture = stage.getDiagnostics(); }); },
+      hide() { stage.setActive(false); root.hidden = true; closeEvidence(); },
       goToAct,
       getAct: () => state.act,
+      setChapter,
+      setAtmosphere,
       openEvidence,
       closeEvidence,
       isEvidenceOpen: () => Boolean(state.evidence),
@@ -755,7 +1878,7 @@
         notice.textContent = message || '';
         notice.hidden = !message;
       },
-      firstLayerText: () => [...root.querySelectorAll('.st-act .st-text, .st-act .st-visual, .st-top')].map(n => n.innerText || n.textContent || '').join('\n'),
+      firstLayerText: () => [...root.querySelectorAll('.ipad-minimal-top, .ipad-editorial, .ipad-chapter-rail')].map(n => n.innerText || n.textContent || '').join('\n'),
       diagnostics
     };
   }

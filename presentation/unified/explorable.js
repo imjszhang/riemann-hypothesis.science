@@ -529,7 +529,7 @@
       }
       alertBox.hidden = !res.exceedsSevenEighths;
       if (res.exceedsSevenEighths) {
-        alertBox.textContent = `已越过 7/8 = 0.875 边界（当前 σ = ${state.sigma.toFixed(2)}）：OpenAI/math Family 003 固定提交主稿（Theorem 1.1）声明 Re(s) > 7/8 开半平面内无此类非平凡零点（上游主稿声明，本项目未重跑 Lean 复核）。`;
+        alertBox.textContent = `已越过 7/8 = 0.875 边界（当前 σ = ${state.sigma.toFixed(2)}）：2026 年 OpenAI/math 论文声称 Re(s) > 7/8 区域内没有这类非平凡零点（外部论文声明，未在此重跑验证）。`;
       }
 
       // Draw HiDPI canvas
@@ -684,7 +684,7 @@
       tag: '猜想源头 · 原论文',
       widthNote: '目标：确认右边整片 1/2 到 1 之间没有零点',
       body: '黎曼提出所有零点都排在正中 1/2 这条线上。因为地图左右完全对称，只要证明“1/2 右边没有任何零点”，就等于证明了整个猜想。',
-      attribution: '经典数学史文献（Bernhard Riemann, 1859）；本项目仅提供参考索引与导读。'
+      attribution: '经典数学史文献（Bernhard Riemann, 1859）。'
     },
     {
       id: '1896',
@@ -710,11 +710,11 @@
       id: '2026',
       year: '2026',
       short: '声称 7/8',
-      title: '2026 · OpenAI 稿件声称排除 7/8 右侧区域',
-      tag: '上游主稿声明 · 本地未复核',
+      title: '2026 · OpenAI 论文声称排除 7/8 右侧区域',
+      tag: '2026 前沿论文（未验证）',
       widthNote: '从 1 排到 7/8，只走了右半边路程的 1/4（≠ 87.5%）',
-      body: 'OpenAI/math 固定提交（2026-09-30 主稿 Theorem 1.1）声称：在严格大于 7/8 的整片固定宽度区域里没有零点（7/8 这条线本身不在结论之内）。',
-      attribution: '来源：OpenAI/math 固定提交 3344da59991ed94f9ba711217b29c1d760badfa6；此为上游主稿声明，本项目未在本地重跑 Lean / Comparator 复核，亦与 Alpöge / Lean 社区完整 RH 档案独立归因。'
+      body: '2026 年 OpenAI/math 论文声称：在严格大于 7/8 的整片固定宽度区域里没有零点（7/8 这条线本身不在结论之内）。',
+      attribution: '来源：OpenAI/math 2026 年 9 月预印本；此处仅客观介绍论文结论，未运行计算机证明验证，且与 Alpöge / Lean 完整猜想进展相互独立。'
     }
   ];
 
@@ -836,7 +836,7 @@
       const left = el('div', null, dual, 'expl-dual-box');
       el('span', '资料线 A · 独立来源', left, 'eyebrow');
       el('strong', '经典英文推导与 5 条形式化声明', left);
-      el('p', '收录前人关于完整黎曼猜想的 6 章推导、21 幅图、前 100 个零点与 5 条计算机验证声明阅读器（外部声明，本项目未复核）。', left);
+      el('p', '收录关于完整黎曼猜想的 6 章推导、21 幅插图、前 100 个零点与 5 条计算机证明声明（外部资料，未在此验证）。', left);
       if (onSwitchDeck) {
         const b = el('button', '看经典推导黑板', left);
         b.type = 'button';
@@ -880,7 +880,7 @@
       id: 'residual-vs-verification',
       question: '把前 40 个零点算到小数点后 60 位、代回检查几乎等于 0，为什么还不能验证猜想？',
       shortAnswer: '因为计算程序按构造就在 1/2 线上找根，并未排查线外区域。',
-      detail: '实验脚本调用的 mpmath.zetazero(n) 是在临界线 Re(s) = 1/2 上直接搜索近似零点。代回检查的误差从约 10⁻²⁹ 降到约 10⁻⁵⁹，只说明这 40 个近似值的小数更准了，并没有对 1/2 < Re(s) < 1 整片区域做独立排查。'
+      detail: '计算程序直接在临界线 Re(s) = 1/2 上构造近似零点。代回检查的误差从约 10⁻²⁹ 降到约 10⁻⁵⁹，只说明这 40 个近似值的小数更准了，并没有对 1/2 < Re(s) < 1 整片区域做独立排查。'
     }
   ];
 
@@ -888,9 +888,9 @@
     const strip = el('div', null, container, 'honesty-strip');
     strip.dataset.honestyStrip = 'true';
     const items = [
-      ['is-green', '●', '本机已实算：N20 / N40 零点残差 & 127 文件哈希'],
-      ['is-amber', '●', '外部声明/历史快照：两线独立归因'],
-      ['is-gray', '○', 'Lean / Comparator：not-run（本机未跑证明检查器）']
+      ['is-green', '●', '已实算：前 20 / 40 个零点高精度误差验证'],
+      ['is-amber', '●', '外部进展：7/8 论文与 Alpöge/Lean 独立介绍'],
+      ['is-gray', '○', '未运行计算机证明检查器']
     ];
     for (const [cls, dot, text] of items) {
       const chip = el('span', null, strip, `honesty-chip ${cls}`);
@@ -908,13 +908,13 @@
       const precs = n40Run.parameters?.precisions || [];
       const summaries = precs.map(d => {
         const rs = (n40Run.rows || []).filter(r => r.rootDps === d).map(r => Number(r.evaluationResidual)).filter(Number.isFinite);
-        return rs.length ? `${d} 位求根 → 最大残差 ${Math.max(...rs).toExponential(2)}` : null;
+        return rs.length ? `${d} 位小数 → 最大验算误差 ${Math.max(...rs).toExponential(2)}` : null;
       }).filter(Boolean);
       const snap = el('div', null, wrap, 'expl-n40-snap');
-      el('div', 'ACTUAL RUN SNAPSHOT · 左桌 OpenAI N40 实算摘要', snap, 'eyebrow');
-      el('p', `${n40Run.label} 共 ${n40Run.rows?.length ?? 0} 行真实记录（80 位重评估）：${summaries.join('；')}（残差指代入后接近 0 的数值误差，如 e-59 ≈ 小数点后 58 个 0，仅反映小数精度，非猜想证明）。`, snap);
+      el('div', '实验数据概览 · 高精度算零点', snap, 'eyebrow');
+      el('p', `共 ${n40Run.rows?.length ?? 0} 行实测记录（80 位高精度验算）：${summaries.join('；')}（误差指代入后接近 0 的数值，如 e-59 ≈ 小数点后 58 个 0，仅反映小数精度，不证明猜想）。`, snap);
       if (onOpenItem) {
-        const btn = el('button', '打开完整 N40 交互仪台与图表', snap, 'primary');
+        const btn = el('button', '打开高精度算零点实验台', snap, 'primary');
         btn.type = 'button';
         btn.addEventListener('click', () => onOpenItem('deliverable:experiment:openai-7-8'));
       }
@@ -949,11 +949,11 @@
     if (showLedger) {
       const ledger = el('div', null, wrap, 'expl-ledger');
       ledger.dataset.honestyLedger = 'true';
-      el('div', 'HONESTY LEDGER · 一眼看清本包做到了哪一步', ledger, 'eyebrow');
+      el('div', '研究边界一览 · 哪些是实算，哪些尚未验证', ledger, 'eyebrow');
       const rows = [
-        ['is-green', '本机已实算并核对', 'OpenAI/math 有限精度实验 N20（40 行）与 N40（80 行，30/60 位求根、80 位重评估），以及旧包 127 份历史文件的逐字节 SHA-256 完整性。'],
-        ['is-amber', '继承快照 / 外部来源声明', '原包 2026-11-23 历史归档（Alpöge / Lean 社区完整 RH 声明及五条声明阅读器），以及 OpenAI/math Family 003 固定提交 7/8 主稿声明；两条研究线严格分开归因。'],
-        ['is-gray', '尚未本机执行（not-run，未跑证明检查器）', 'Lean 内核重跑与 Comparator 形式化证明复核均为 not-run；阅读文档、匹配文件哈希或查看外部日志不等于本机复核通过。']
+        ['is-green', '已实际计算', '前 20 / 前 40 个零点在 30 位与 60 位小数精度下的验算误差对比。'],
+        ['is-amber', '外部进展（未验证）', '分别收录 OpenAI/math 2026 年 7/8 论文介绍与 Alpöge / Lean 完整猜想声明，两条线索彼此独立。'],
+        ['is-gray', '未运行计算机证明检查器', 'Lean 等形式化证明检查器未在此运行；阅读资料或查看外部声明不等于已完成证明验证。']
       ];
       for (const [cls, title, desc] of rows) {
         const r = el('div', null, ledger, `expl-ledger-row ${cls}`);
@@ -964,10 +964,10 @@
       }
       if (onOpenItem) {
         const acts = el('div', null, ledger, 'expl-pills');
-        const b1 = el('button', '查看完整主张边界', acts);
+        const b1 = el('button', '查看科学边界说明', acts);
         b1.type = 'button';
         b1.addEventListener('click', () => onOpenItem('kb:claims'));
-        const b2 = el('button', '查看完整来源注册表', acts);
+        const b2 = el('button', '查看参考文献来源', acts);
         b2.type = 'button';
         b2.addEventListener('click', () => onOpenItem('kb:sources'));
       }
@@ -986,23 +986,23 @@
     const actions = [
       {
         title: hasInlineFilm ? '▶ 立即观看 89.5 秒研究短片（自动循环）' : '▶ 查看 89.5 秒研究短片与精选视频课',
-        desc: '串联问题、7/8 区域、精度残差与局限，同架还收录 3Blue1Brown / Quanta 动画课。',
+        desc: '串联问题、7/8 区域、精度误差与局限，同架还收录 3Blue1Brown / Quanta 动画课。',
         primary: true,
         run: () => onOpenItem?.('film:riemann-zeros-residuals', { mode: 'theater' })
       },
       {
         title: '📚 查看新手 Python 探索脚本模板',
-        desc: '随包附带「素数声波」与「临界带地形图」两份可运行模板，在本地 Python 或 Open-Science Fork 后即可改参数出图。',
+        desc: '附带「素数声波」与「临界带地形图」两份可运行模板，在本地 Python 或复制工作区后即可改参数出图。',
         run: () => onOpenItem?.('guide:starter-templates')
       },
       {
-        title: '🧭 如何在 Open-Science 中 Fork 续做',
+        title: '🧭 如何在 Open-Science 中动手探索',
         desc: '查看 4 步交互上手路线与 AI 协学提问起手话术。',
         run: () => onOpenItem?.('guide:interactive-research')
       },
       {
-        title: '🔬 切换硬核黑板墙核对原始细节',
-        desc: '随时在「原研究 · RH 2026」与「OpenAI · 7/8」黑板墙间切换，并在详情里打开「过程与溯源」。',
+        title: '🔬 切换进阶黑板墙核对更多细节',
+        desc: '随时在「经典推导（英文）」与「7/8 前沿专题」黑板墙间切换，并在详情里查看来源说明。',
         run: () => onSwitchDeck?.('legacy-rh')
       }
     ];

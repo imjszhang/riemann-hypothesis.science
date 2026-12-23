@@ -189,13 +189,69 @@ test('beginner-first opened panels use progressive disclosure and Chinese galler
   assert.ok(appSource.includes('quest-tier-tabs'), 'Shelf Quest Studio must organize quests into tiered tabs');
 });
 
+test('handheld iPad trigger uses a 3D miniature component and mounts a sculptural 3D stage', async () => {
+  const pageSource = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
+  assert.ok(!pageSource.includes('>2D 版<'), 'header button must retire plain 2D 版 text label');
+  assert.ok(!pageSource.includes('纯文字版'), 'page.html must retire the 纯文字版 label');
+  assert.ok(pageSource.includes('hud-ipad-3d') && pageSource.includes('mini-ipad-3d'), 'page.html must render a 3D miniature iPad trigger');
+  assert.ok(pageSource.includes('has-ipad-overlay'), 'page.html must keep the live 3D classroom visible behind the iPad');
+
+  const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
+  assert.ok(!appSource.includes('纯文字版'), 'app.js must retire the 纯文字版 label');
+  assert.ok(appSource.includes("label: 'iPad 交互展台'"), 'story registry must identify itself as iPad 交互展台');
+  assert.ok(appSource.includes('pin-desk-ipad'), 'app.js must add a spatial pin for the desk iPad');
+  assert.ok(appSource.includes('setBackgroundIdle'), 'app.js must throttle the live background classroom while iPad is held');
+
+  const storySource = await readFile(join(root, 'presentation/unified/story.js'), 'utf8');
+  for (const sym of ['createIpadSculptureStage', 'ipad-sculpture-stage', 'ipad-chapter-rail', 'analyzeUserNumber', 'setAtmosphere']) {
+    assert.ok(storySource.includes(sym), `story.js must implement ${sym}`);
+  }
+  for (const appName of ['素数声波', '65秒短片', '7/8 排雷图', '真假翻牌', '零点排斥', '60位验算台', '百点音阶尺', '经典图集', '计算机证明', 'AI 小实验']) {
+    assert.ok(storySource.includes(appName), `iPad sculptural stage must include destination ${appName}`);
+  }
+  const jargonRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|explore_prime_waves\.py|run_zero_precision\.py/;
+  const desktopSlice = storySource.slice(storySource.indexOf('const TRUTH_TABS ='), storySource.indexOf('// ── Evidence drawer') > -1 ? storySource.indexOf('// ── Evidence drawer') : storySource.indexOf('function createStoryPresentation('));
+  assert.ok(desktopSlice.length > 300, 'expected desktopSlice');
+  const jm = desktopSlice.match(jargonRe);
+  assert.equal(jm, null, `iPad sculptural stage copy leaked beginner jargon: ${jm?.[0]}`);
+
+  const internalRe = /v0\.|构建 |（开发中）|本包|旧包|原包|随包|包内|原研究|原作者|历史快照|源码快照/;
+  const im = desktopSlice.match(internalRe);
+  assert.equal(im, null, `iPad sculptural stage copy leaked internal text: ${im?.[0]}`);
+
+  const explSource = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
+  const msStart = explSource.indexOf('const MILESTONES =');
+  const msEnd = explSource.indexOf('function renderZeroFreeTimeline', msStart);
+  assert.ok(msStart > 0 && msEnd > msStart);
+  assert.equal(explSource.slice(msStart, msEnd).match(/3344da59|固定提交|上游主稿|本地未复核/), null, 'MILESTONES must not leak internal repo/commit wording');
+
+  const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
+  const termStart = sceneSource.indexOf('function buildTerminalDisplay');
+  const termEnd = sceneSource.indexOf('proceduralTextures.add(tex)', termStart);
+  assert.ok(termStart > 0 && termEnd > termStart);
+  assert.equal(sceneSource.slice(termStart, termEnd).match(/已记录 · 未复核|本项目未重跑/), null, 'Terminal screen must stay free of internal wording');
+  const boardSlice = sceneSource.slice(sceneSource.indexOf("key === 'story-precision'"), sceneSource.indexOf("key === 'story-continue'") + 400);
+  assert.equal(boardSlice.match(/剩余值|在副本里|本地未跑/), null, 'Chalkboards 04-06 must stay free of internal wording');
+
+  const libStart = appSource.indexOf('const READER_LABELS =');
+  const libEnd = appSource.indexOf('function renderDirQuickTabs', libStart);
+  assert.ok(libStart > 0 && libEnd > libStart);
+  const libSlice = appSource.slice(libStart, libEnd);
+  assert.equal(libSlice.match(/原始档案|本包|旧包|原研究|N40|求根|残差/), null, 'Library labels must stay free of internal wording');
+  assert.ok(!appSource.includes('这个包里的全部内容'), 'Library summary must not say 这个包里的全部内容');
+});
+
 test('first-visit calm welcome card and 5-stop 3D guided walkthrough stay inside claim boundaries', async () => {
   const pageSource = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
-  for (const needle of ['id="guidedBar"', 'id="exploreModeBtn"', 'first-visit-calm', '黎曼猜想 · 3D 教室']) {
+  for (const needle of ['id="guidedBar"', 'id="guidedStageCard"', 'id="exploreModeBtn"', 'first-visit-calm', '黎曼猜想 · 3D 教室']) {
     assert.ok(pageSource.includes(needle), `page.html must include ${needle}`);
   }
+  const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
+  for (const sym of ['buildPrimeGalaxyHologram', 'setPrimeGalaxyState', 'focusPrimeGalaxy', 'setSurfaceTheaterMode', 'triggerSurfaceHeartbeat', 'setSurfaceProbe', 'setSurfaceHistoryYear']) {
+    assert.ok(sceneSource.includes(sym), `scene.js must include ${sym}`);
+  }
   const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
-  for (const sym of ['GUIDED_STOPS', 'startGuidedWalkthrough', 'unlockExploreMode', 'appendPitchVolumeBridge', 'appendZetaBridgeWidget', '欧拉', '二维棋盘', 'quickDetune', 'summary-chain', '音高快慢', '音量大小']) {
+  for (const sym of ['GUIDED_STOPS', 'startGuidedWalkthrough', 'unlockExploreMode', 'analyzeUserNumber', 'appendPitchVolumeBridge', 'appendZetaBridgeWidget', 'focusPrimeGalaxy', 'setPrimeGalaxyState', 'setSurfaceTheaterMode', 'triggerSurfaceHeartbeat', '78,498', '177,828', 'setSurfaceProbe', 'setSurfaceHistoryYear', '欧拉', '二维棋盘', 'quickDetune', '音高快慢', '音量大小']) {
     assert.ok(appSource.includes(sym), `app.js must include ${sym}`);
   }
   const explSource = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
@@ -204,5 +260,12 @@ test('first-visit calm welcome card and 5-stop 3D guided walkthrough stay inside
     assert.ok(!appSource.includes(banned), `app.js must not contain banned claim phrase: ${banned}`);
     assert.ok(!pageSource.includes(banned), `page.html must not contain banned claim phrase: ${banned}`);
     assert.ok(!explSource.includes(banned), `explorable.js must not contain banned claim phrase: ${banned}`);
+    assert.ok(!sceneSource.includes(banned), `scene.js must not contain banned claim phrase: ${banned}`);
+  }
+  const jargonRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|explore_prime_waves\.py|run_zero_precision\.py/;
+  const sIdx = sceneSource.indexOf('function buildPrimeGalaxyHologram()');
+  const eIdx = sceneSource.indexOf('function setSurfaceTheaterMode', sIdx);
+  if (sIdx > 0 && eIdx > sIdx) {
+    assert.equal(sceneSource.slice(sIdx, eIdx).match(jargonRe), null, 'Planetarium hologram must stay free of beginner jargon');
   }
 });

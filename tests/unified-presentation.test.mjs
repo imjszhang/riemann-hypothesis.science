@@ -384,7 +384,7 @@ test('explorable comprehension module math matches real stored zeros, respects c
   assert(copyText.includes('不是。'));
   assert(!source.includes('画面左侧的东墙'),'Step 4 copy must avoid ambiguous left/east-wall phrasing');
   assert(source.includes('左侧 3D 视口正对着教室右侧东墙'));
-  assert(source.includes('not-run（本机未跑证明检查器）'));
+  assert(source.includes('未运行计算机证明检查器'));
   const pageHtml=await readFile(join(root,'presentation/unified/page.html'),'utf8');
   assert(!/id="startGuideBtn"[^>]*is-accent/.test(pageHtml),'#startGuideBtn must remain secondary so #startTourBtn is the sole landing accent CTA');
   const appSource=await readFile(join(root,'presentation/unified/app.js'),'utf8');

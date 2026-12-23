@@ -291,7 +291,6 @@ body.mode-story{background:#F6F2E9;overflow-x:hidden}
   .st-acts{justify-self:center}
   .st-act-tab{padding:5px 9px}
   .st-top-actions .st-btn{padding:0 11px;min-height:34px;font-size:13px}
-  #storyEnterRoom{display:none}
   .st-title{font-size:28px}
   .st-boards{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
   .st-board{min-height:132px;padding:12px}
@@ -303,5 +302,608 @@ body.mode-story{background:#F6F2E9;overflow-x:hidden}
   .st-stats{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){
-  .st-root *,.st-root *::before{transition:none!important;animation:none!important}
+  .st-root *,.st-root *::before,.st-root *::after{transition:none!important;animation:none!important}
 }
+
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   Awwwards Optical 3D iPad Stage + Luxury Museum Editorial Monograph
+   Full-bleed Three.js r160 shaders + Monumental Watermarks + Hairline Grid
+   Warm Archival Ivory (#F6F2E9) × Deep Pine (#1E463A) × Terracotta (#B83B28) × Brass (#B88832)
+   Night: Midnight Chalkboard Pine (#0A120E → #121D17)
+   ══════════════════════════════════════════════════════════════════════ */
+.ipad-root{
+  --ip-bg-a:#F8F4EC;
+  --ip-bg-b:#EAE2D3;
+  --ip-ink:#141E19;
+  --ip-ink-2:#3C4942;
+  --ip-muted:#6C746F;
+  --ip-pine:#1E463A;
+  --ip-pine-h:#285A4B;
+  --ip-terra:#B83B28;
+  --ip-brass:#9C6F21;
+  --ip-line:rgba(20,30,25,.12);
+  --ip-line-2:rgba(20,30,25,.22);
+  --ip-glass:rgba(253,251,247,.7);
+  --ip-glass-strong:rgba(254,252,248,.92);
+  --ip-wm:rgba(20,30,25,.046);
+  --ip-pill-on-bg:#1E463A;
+  --ip-pill-on-ink:#F7F3EA;
+  --ip-shadow:0 28px 90px -24px rgba(10,16,13,.56),0 8px 26px -12px rgba(10,16,13,.36);
+  position:fixed;inset:0;z-index:20;
+  display:flex;align-items:center;justify-content:center;
+  padding:clamp(10px,2vh,22px) clamp(12px,2.2vw,30px);
+  background:transparent;
+  color:var(--ip-ink);
+  font-family:var(--st-sans);
+  overflow:clip;
+  -webkit-font-smoothing:antialiased;
+}
+.ipad-root.is-night{
+  --ip-bg-a:#121E18;
+  --ip-bg-b:#080F0C;
+  --ip-ink:#EFEAD9;
+  --ip-ink-2:#C9C5B7;
+  --ip-muted:#8C968F;
+  --ip-pine:#52AE8E;
+  --ip-pine-h:#69C4A5;
+  --ip-terra:#E2654C;
+  --ip-brass:#E4BD6C;
+  --ip-line:rgba(239,234,217,.12);
+  --ip-line-2:rgba(239,234,217,.26);
+  --ip-glass:rgba(19,30,24,.64);
+  --ip-glass-strong:rgba(24,38,31,.88);
+  --ip-wm:rgba(239,234,217,.052);
+  --ip-pill-on-bg:#EFEAD9;
+  --ip-pill-on-ink:#0F1914;
+  --ip-shadow:0 34px 104px -20px rgba(0,0,0,.8),0 10px 30px -12px rgba(0,0,0,.55);
+}
+
+/* Blurred live 3D classroom backdrop */
+.ipad-stage-backdrop{
+  position:absolute;inset:0;z-index:0;cursor:pointer;
+  background:radial-gradient(120% 90% at 50% 42%,#E7E1D4 0%,#CFC8B9 100%);
+  transition:background .42s ease,backdrop-filter .42s ease;
+}
+.ipad-root.is-night .ipad-stage-backdrop{
+  background:radial-gradient(120% 90% at 50% 42%,#131F1A 0%,#060B09 100%);
+}
+body.has-ipad-overlay .ipad-stage-backdrop{
+  background:radial-gradient(110% 90% at 50% 45%,rgba(236,230,218,.24) 0%,rgba(24,32,28,.44) 100%);
+  backdrop-filter:blur(9px) saturate(1.06);
+  -webkit-backdrop-filter:blur(9px) saturate(1.06);
+}
+body.has-ipad-overlay .ipad-root.is-night .ipad-stage-backdrop{
+  background:radial-gradient(110% 90% at 50% 45%,rgba(12,22,18,.28) 0%,rgba(3,6,5,.58) 100%);
+}
+
+/* Persistent Space-Black Titanium iPad Pro Bezel */
+.ipad-device{
+  position:relative;z-index:2;cursor:default;
+  width:min(1310px,100%);
+  height:min(846px,calc(100vh - clamp(20px,4vh,44px)));
+  padding:12px;
+  border-radius:36px;
+  background:linear-gradient(145deg,#333A44 0%,#101318 42%,#1C222B 74%,#0C0F13 100%);
+  box-shadow:
+    var(--ip-shadow),
+    inset 0 0 0 1px rgba(255,255,255,.22),
+    inset 0 1px 1px rgba(255,255,255,.34);
+  transform:perspective(1500px) rotateX(var(--ipad-rx,0deg)) rotateY(var(--ipad-ry,0deg));
+  transition:transform .24s cubic-bezier(.22,1,.36,1),box-shadow .35s ease;
+}
+.ipad-root.is-night .ipad-device{
+  background:linear-gradient(145deg,#2C333C 0%,#0A0D11 45%,#171C24 76%,#080A0D 100%);
+  box-shadow:
+    var(--ip-shadow),
+    inset 0 0 0 1px rgba(255,255,255,.16),
+    inset 0 1px 1px rgba(255,255,255,.26);
+}
+.ipad-hw-btn{
+  position:absolute;border-radius:2px;pointer-events:none;
+  background:linear-gradient(180deg,#4A525F,#1D222B);
+  box-shadow:0 0 0 .5px rgba(255,255,255,.14);
+}
+.ipad-hw-btn.is-power{top:-3.5px;left:50px;width:36px;height:3px}
+.ipad-hw-btn.is-vol-up{top:46px;left:-3.5px;width:3px;height:28px}
+.ipad-hw-btn.is-vol-dn{top:82px;left:-3.5px;width:3px;height:28px}
+
+.ipad-screen{
+  position:relative;
+  width:100%;height:100%;
+  border-radius:25px;
+  overflow:clip;
+  display:flex;
+  flex-direction:column;
+  background:
+    radial-gradient(58% 72% at 69% 48%,rgba(196,154,68,.095) 0%,rgba(196,154,68,0) 68%),
+    radial-gradient(54% 66% at 72% 48%,rgba(30,70,58,.085) 0%,rgba(30,70,58,0) 70%),
+    radial-gradient(48% 58% at 14% 14%,rgba(255,253,248,.86) 0%,rgba(255,253,248,0) 72%),
+    linear-gradient(148deg,var(--ip-bg-a) 0%,var(--ip-bg-b) 100%);
+  transition:background .4s ease;
+}
+.ipad-root.is-night .ipad-screen{
+  background:
+    radial-gradient(56% 68% at 70% 48%,rgba(228,189,108,.12) 0%,rgba(228,189,108,0) 68%),
+    radial-gradient(56% 68% at 68% 48%,rgba(68,154,124,.17) 0%,rgba(68,154,124,0) 70%),
+    linear-gradient(155deg,var(--ip-bg-a) 0%,var(--ip-bg-b) 100%);
+}
+.ipad-home-bar{
+  position:absolute;bottom:4px;left:50%;transform:translateX(-50%);z-index:12;
+  width:128px;height:4px;border-radius:999px;pointer-events:none;
+  background:rgba(20,30,25,.2);
+}
+.ipad-root.is-night .ipad-home-bar{background:rgba(239,234,217,.26)}
+
+/* ── Monumental Editorial Watermark Layer ── */
+.ipad-watermark{
+  position:absolute;inset:0;z-index:1;pointer-events:none;overflow:clip;
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 clamp(24px,4.2vw,60px) clamp(26px,5vh,52px);
+}
+.ipad-watermark.is-swap{animation:ipadWmFade .7s cubic-bezier(.16,1,.3,1) both}
+@keyframes ipadWmFade{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.ipad-wm-num{
+  font-family:var(--st-serif);font-weight:600;
+  font-size:clamp(160px,20vw,260px);line-height:.82;letter-spacing:-.04em;
+  color:var(--ip-wm);user-select:none;
+}
+.ipad-wm-glyph{
+  position:absolute;top:clamp(54px,8vh,88px);right:clamp(36px,5vw,76px);
+  font-family:var(--st-serif);font-style:italic;font-weight:400;
+  font-size:clamp(74px,9vw,126px);line-height:1;letter-spacing:-.02em;
+  color:var(--ip-wm);user-select:none;
+}
+
+/* ── Full-Bleed Three.js 3D Optical Canvas Layer ── */
+.ipad-sculpture-stage{
+  position:absolute;inset:0;z-index:2;
+}
+.ipad-sculpture-mount{
+  position:absolute;inset:0;cursor:grab;
+}
+.ipad-sculpture-mount:active{cursor:grabbing}
+.ipad-sculpture-canvas{display:block;width:100%;height:100%;touch-action:none}
+.ipad-sculpture-svg{
+  position:absolute;right:clamp(24px,4.5vw,72px);top:50%;transform:translateY(-50%);
+  width:min(48%,540px);height:auto;max-height:440px;pointer-events:none;
+}
+.ipad-sculpture-hint{
+  position:absolute;right:clamp(24px,3.6vw,52px);bottom:clamp(74px,11vh,98px);
+  pointer-events:none;font:500 10px/1 var(--st-mono);letter-spacing:.18em;
+  color:var(--ip-muted);opacity:.68;
+}
+
+/* ── Layer 1: Ultra-Minimal Top Bar ── */
+.ipad-minimal-top{
+  position:relative;z-index:8;flex:none;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px clamp(26px,3.8vw,52px) 6px;
+}
+.ipad-brand-lockup{display:inline-flex;align-items:center;gap:11px;min-width:0}
+.ipad-brand-mark{
+  width:28px;height:28px;border-radius:9px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--ip-pine);color:#F7F3EA;
+  font:italic 700 17px/1 var(--st-serif);
+  box-shadow:0 4px 12px -4px rgba(30,70,58,.4);
+}
+.ipad-root.is-night .ipad-brand-mark{color:#0E1713}
+.ipad-brand-name{
+  font:600 15.5px/1 var(--st-serif);letter-spacing:.04em;color:var(--ip-ink);
+}
+.ipad-step-counter{
+  font:500 11.5px/1 var(--st-mono);letter-spacing:.14em;color:var(--ip-muted);
+  padding-left:11px;border-left:1px solid var(--ip-line-2);
+}
+.ipad-top-actions{display:inline-flex;align-items:center;gap:8px}
+.ipad-root .ipad-icon-pill{
+  width:38px;height:38px;padding:0;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--ip-line);
+  background:var(--ip-glass);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  color:var(--ip-ink);font-size:16px;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,color .18s ease;
+}
+.ipad-root .ipad-icon-pill:hover{background:var(--ip-glass-strong)!important;border-color:var(--ip-line-2)!important;color:var(--ip-ink)!important;transform:translateY(-1px)}
+.ipad-root .ipad-icon-pill.is-putdown{background:var(--ip-pill-on-bg);color:var(--ip-pill-on-ink);border-color:transparent}
+.ipad-root .ipad-icon-pill.is-putdown:hover{background:var(--ip-pine-h)!important;color:var(--ip-pill-on-ink)!important}
+.ipad-root.is-night .ipad-icon-pill.is-putdown:hover{background:#FFFFFF!important;color:#0F1914!important}
+
+/* No-WebGL fallback banner */
+.ipad-notice{
+  position:relative;z-index:8;flex:none;
+  margin:4px clamp(26px,3.8vw,52px) 0;
+  padding:7px 14px;border-radius:12px;
+  background:rgba(184,59,40,.09);border:1px solid rgba(184,59,40,.24);
+  font-size:12.5px;line-height:1.5;color:var(--ip-ink-2);
+}
+
+/* ── Layer 2: Luxury Editorial Overlay (passes pointer drag straight to full-bleed 3D canvas) ── */
+.ipad-hero-stage{
+  position:relative;z-index:5;
+  flex:1 1 auto;min-height:0;
+  display:flex;align-items:center;
+  padding:0 clamp(26px,4.4vw,64px);
+  pointer-events:none;
+}
+.ipad-editorial{
+  display:flex;flex-direction:column;align-items:flex-start;
+  width:min(43%,470px);
+  pointer-events:none;
+}
+.ipad-editorial button,
+.ipad-editorial input,
+.ipad-editorial .ipad-truth-tabs,
+.ipad-editorial .ipad-launch-list,
+.ipad-editorial .ipad-prime-form,
+.ipad-editorial .ipad-prime-presets,
+.ipad-editorial .ipad-cta-row,
+.ipad-editorial .ipad-text-link{
+  pointer-events:auto;
+}
+
+/* Awwwards masked upward line-reveal choreography */
+.ipad-mask-line{display:block;overflow:hidden;padding-bottom:3px;margin-bottom:-3px}
+.ipad-mask-inner{display:block}
+.ipad-editorial.is-enter .ipad-mask-inner{
+  animation:ipadMaskUp .62s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes ipadMaskUp{
+  from{opacity:0;transform:translate3d(0,104%,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+
+/* Architectural Coordinate Eyebrow */
+.ipad-eyebrow{
+  display:inline-flex;align-items:center;gap:9px;flex-wrap:wrap;
+  margin-bottom:18px;
+}
+.ipad-eyebrow-rule{width:26px;height:1px;background:var(--ip-brass);flex:none}
+.ipad-eyebrow-coord{
+  font:500 10.5px/1 var(--st-mono);letter-spacing:.18em;color:var(--ip-brass);
+}
+.ipad-eyebrow-sep{font-size:10.5px;color:var(--ip-muted);opacity:.6}
+.ipad-eyebrow-zh{font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--ip-ink-2)}
+
+/* High-Contrast Museum Display Serif Headline */
+.ipad-headline{
+  font-family:var(--st-serif);font-weight:600;
+  font-size:clamp(38px,4.2vw,58px);line-height:1.12;letter-spacing:-.02em;
+  margin:0 0 18px;color:var(--ip-ink);
+  word-break:keep-all;
+}
+.ipad-lead{
+  font-size:15.5px;line-height:1.82;color:var(--ip-ink-2);
+  margin:0;max-width:29em;
+}
+.ipad-editorial-rule{
+  width:100%;max-width:340px;height:1px;margin:24px 0 22px;
+  background:linear-gradient(90deg,var(--ip-line-2) 0%,rgba(20,30,25,0) 100%);
+}
+.ipad-root.is-night .ipad-editorial-rule{
+  background:linear-gradient(90deg,var(--ip-line-2) 0%,rgba(239,234,217,0) 100%);
+}
+
+/* Editorial Action Row & Pills */
+.ipad-cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.ipad-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;padding:0 24px;border-radius:999px;
+  font-size:14px;font-weight:600;letter-spacing:.02em;cursor:pointer;
+  transition:transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.ipad-root .ipad-btn.is-primary{
+  border:0;background:var(--ip-pill-on-bg);color:var(--ip-pill-on-ink);
+  box-shadow:0 12px 26px -14px rgba(20,30,25,.55);
+}
+.ipad-root .ipad-btn.is-primary:hover{background:var(--ip-pine-h)!important;color:var(--ip-pill-on-ink)!important;transform:translateY(-1.5px)}
+.ipad-root.is-night .ipad-btn.is-primary:hover{background:#FFFFFF!important;color:#0F1914!important}
+.ipad-root .ipad-btn.is-ghost{
+  border:1px solid var(--ip-line-2);background:var(--ip-glass);color:var(--ip-ink);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.ipad-root .ipad-btn.is-ghost:hover{background:var(--ip-glass-strong)!important;border-color:var(--ip-ink)!important;color:var(--ip-ink)!important}
+.ipad-btn.is-compact{min-height:40px;padding:0 18px;font-size:13.5px}
+
+/* Chapter 02 Truth micro-tabs */
+.ipad-truth-tabs{
+  display:inline-flex;flex-wrap:wrap;gap:5px;margin-bottom:13px;
+  padding:4px;border-radius:999px;
+  background:rgba(20,30,25,.06);border:1px solid var(--ip-line);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.ipad-root.is-night .ipad-truth-tabs{background:rgba(239,234,217,.07)}
+.ipad-truth-tab{
+  border:0;background:transparent;color:var(--ip-muted);
+  border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600;
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease;
+}
+.ipad-root .ipad-truth-tab:hover{color:var(--ip-ink)!important;background:rgba(20,30,25,.04)!important}
+.ipad-root.is-night .ipad-truth-tab:hover{color:var(--ip-ink)!important;background:rgba(239,234,217,.08)!important}
+.ipad-root .ipad-truth-tab.is-active,
+.ipad-root .ipad-truth-tab.is-active:hover{
+  background:var(--ip-glass-strong)!important;color:var(--ip-ink)!important;
+  box-shadow:0 2px 8px -2px rgba(20,30,25,.16);
+}
+.ipad-truth-box{margin:0 0 20px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.ipad-truth-detail{margin:0;font-size:13.5px;line-height:1.74;color:var(--ip-ink-2);max-width:34em;min-height:4.9em}
+.ipad-prov-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:600;
+  border:1px solid rgba(156,111,33,.32);color:var(--ip-brass);background:rgba(156,111,33,.08);
+}
+.ipad-prov-chip.is-author{border-color:rgba(30,70,58,.28);color:var(--ip-pine);background:rgba(30,70,58,.08)}
+
+/* Chapters 03 & 05 Weightless Museum-Catalog Hairline List (zero bulky boxes) */
+.ipad-launch-list{display:flex;flex-direction:column;width:100%;max-width:360px}
+.ipad-root .ipad-launch-item{
+  position:relative;width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) 20px;
+  align-items:center;gap:12px;
+  padding:14px 4px;text-align:left;border:0;border-radius:0;
+  background:transparent;border-bottom:1px solid var(--ip-line);
+  transition:transform .24s cubic-bezier(.16,1,.3,1),color .2s ease;
+}
+.ipad-root .ipad-launch-item::after{
+  content:"";position:absolute;left:0;bottom:-1px;width:100%;height:1px;
+  background:var(--ip-brass);transform:scaleX(0);transform-origin:left center;
+  transition:transform .34s cubic-bezier(.16,1,.3,1);
+}
+.ipad-root .ipad-launch-item:hover{background:transparent!important;transform:translateX(5px)}
+.ipad-root .ipad-launch-item:hover::after{transform:scaleX(1)}
+.ipad-launch-roman{
+  font-family:var(--st-serif);font-style:italic;font-size:13px;color:var(--ip-brass);
+  letter-spacing:.04em;
+}
+.ipad-launch-copy{display:flex;flex-direction:column;gap:2px}
+.ipad-launch-copy strong{font-family:var(--st-serif);font-size:17px;font-weight:600;color:var(--ip-ink);letter-spacing:.01em}
+.ipad-launch-copy small{font-size:12px;color:var(--ip-muted)}
+.ipad-launch-arrow{font-size:16px;color:var(--ip-muted);justify-self:end;transition:transform .22s ease,color .22s ease}
+.ipad-root .ipad-launch-item:hover .ipad-launch-arrow{color:var(--ip-pine);transform:translate(2px,-2px)}
+
+/* Chapter 04 Guardian Prime */
+.ipad-prime-readout{display:flex;align-items:baseline;gap:12px;margin-bottom:4px}
+.ipad-prime-big{
+  font-family:var(--st-serif);font-size:clamp(42px,4.4vw,58px);font-weight:600;
+  line-height:1;letter-spacing:-.025em;color:var(--ip-ink);
+}
+.ipad-prime-dist{
+  font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;
+  background:rgba(156,111,33,.12);color:var(--ip-brass);
+}
+.ipad-prime-factors{font-family:var(--st-mono);font-size:12.5px;color:var(--ip-muted);margin-bottom:18px}
+.ipad-prime-form{display:flex;align-items:center;gap:8px;width:100%;max-width:340px;margin-bottom:10px}
+.ipad-prime-input{
+  flex:1;min-width:0;height:40px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--ip-line-2);background:var(--ip-glass-strong);
+  font-family:var(--st-mono);font-size:14px;color:var(--ip-ink);outline:none;
+}
+.ipad-prime-input:focus{border-color:var(--ip-pine)}
+.ipad-prime-presets{display:flex;gap:7px;margin-bottom:16px}
+.ipad-root .ipad-preset-chip{
+  padding:4px 11px;border-radius:999px;font-family:var(--st-mono);font-size:12px;
+  border:1px solid var(--ip-line);background:var(--ip-glass);color:var(--ip-muted);
+}
+.ipad-root .ipad-preset-chip:hover{color:var(--ip-ink)!important;border-color:var(--ip-line-2)!important;background:var(--ip-glass-strong)!important}
+.ipad-root .ipad-text-link{
+  border:0;background:none;padding:4px 0;font-size:13px;font-weight:600;
+  color:var(--ip-pine);cursor:pointer;
+}
+.ipad-root .ipad-text-link:hover{background:none!important;text-decoration:underline}
+
+/* ── Layer 3: Bottom Ultra-Slim Floating Chapter Rail ── */
+.ipad-rail-wrap{
+  position:relative;z-index:8;flex:none;margin-top:auto;
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  padding:8px 16px 24px;
+}
+.ipad-chapter-rail{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:5px 7px;border-radius:999px;
+  border:1px solid var(--ip-line);
+  background:var(--ip-glass);
+  backdrop-filter:blur(18px) saturate(1.2);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);
+  box-shadow:0 12px 34px -16px rgba(20,30,25,.24),inset 0 1px 0 rgba(255,255,255,.45);
+  max-width:100%;overflow-x:auto;scrollbar-width:none;
+}
+.ipad-chapter-rail::-webkit-scrollbar{display:none}
+.ipad-root .ipad-rail-item{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px;border-radius:999px;border:0;background:transparent;
+  color:var(--ip-muted);font-size:12.5px;font-weight:500;white-space:nowrap;
+  transition:background .2s ease,color .2s ease;
+}
+.ipad-root .ipad-rail-item:hover{color:var(--ip-ink)!important;background:rgba(20,30,25,.06)!important}
+.ipad-root.is-night .ipad-rail-item:hover{color:var(--ip-ink)!important;background:rgba(239,234,217,.1)!important}
+.ipad-root .ipad-rail-item.is-active,
+.ipad-root .ipad-rail-item.is-active:hover{
+  background:var(--ip-pill-on-bg)!important;color:var(--ip-pill-on-ink)!important;
+  box-shadow:0 4px 12px -4px rgba(20,30,25,.35);
+}
+.ipad-rail-num{font-family:var(--st-mono);font-size:10.5px;opacity:.72}
+.ipad-rail-sep{width:1px;height:18px;margin:0 4px;background:var(--ip-line-2);flex:none}
+.ipad-root .ipad-rail-lib{
+  border:0;background:transparent;padding:8px 14px;border-radius:999px;
+  font-size:12.5px;font-weight:600;color:var(--ip-pine);white-space:nowrap;
+  transition:background .18s ease;
+}
+.ipad-root .ipad-rail-lib:hover{background:rgba(30,70,58,.08)!important}
+.ipad-root.is-night .ipad-rail-lib:hover{background:rgba(82,174,142,.14)!important}
+.ipad-micro-note{
+  margin:0;font-size:11px;letter-spacing:.08em;color:var(--ip-muted);opacity:.78;
+}
+
+/* Keep opened modals strictly above the iPad shell */
+body.mode-story .drawer-backdrop.is-visible{
+  z-index:28;background:rgba(10,16,20,.4);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+body.mode-story .drawer.is-theater,
+body.mode-story #catalogDrawer{
+  --paper:#F6F2E9;
+  --surface:#FCFBF7;
+  --soft:#ECE7DC;
+  --soft-warm:#F3EDE1;
+  --ink:#17221C;
+  --ink-strong:#101914;
+  --muted:#5D6660;
+  --dark:#1E463A;
+  --dark-hover:#275A4B;
+  z-index:34;
+  border-radius:26px;
+  background:rgba(248,244,236,.95);
+  backdrop-filter:blur(28px) saturate(1.4);
+  -webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid rgba(255,254,250,.7);
+  box-shadow:0 32px 84px -20px rgba(23,34,28,.36),0 0 0 1px rgba(23,34,28,.1),inset 0 1px 0 rgba(255,254,250,.9);
+}
+body.mode-story .drawer.is-theater .drawer-head,
+body.mode-story #catalogDrawer .drawer-head{
+  background:rgba(252,250,244,.86);
+  border-bottom-color:rgba(23,34,28,.09);
+}
+body.mode-story.room-night .drawer.is-theater,
+body.mode-story.room-night #catalogDrawer{
+  border-color:rgba(255,255,255,.28);
+  box-shadow:0 34px 88px -18px rgba(0,0,0,.78),0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.45);
+}
+body.mode-story #focusDrawer.is-theater{
+  transform:translate(calc(-50% + var(--app-ox-dx,0px)),calc(-50% + var(--app-oy-dy,24px))) scale(.86);
+  transition:transform .34s cubic-bezier(.18,.94,.28,1),opacity .22s ease,width .22s ease;
+}
+body.mode-story #focusDrawer.is-theater.is-open{
+  transform:translate(-50%,-50%) scale(1);
+}
+
+/* ── Mobile Responsive (390×844) ── */
+@media (max-width:860px){
+  .ipad-root{padding:8px}
+  .ipad-device{
+    width:100%;height:calc(100vh - 16px);
+    padding:7px;border-radius:26px;transform:none!important;
+  }
+  .ipad-hw-btn{display:none}
+  .ipad-screen{border-radius:20px}
+  .ipad-minimal-top{padding:14px 16px 4px}
+  .ipad-step-counter{display:none}
+  .ipad-watermark{padding:0 16px 66px}
+  .ipad-wm-num{font-size:120px}
+  .ipad-wm-glyph{top:56px;right:20px;font-size:56px}
+  .ipad-sculpture-hint{display:none}
+  .ipad-sculpture-svg{right:50%;top:164px;transform:translate(50%,-50%);width:82%;max-height:200px}
+  .ipad-hero-stage{
+    align-items:flex-end;
+    padding:0 20px 16px;
+    overflow-y:auto;
+  }
+  .ipad-editorial{
+    width:100%;max-width:none;
+    padding-top:216px;
+  }
+  .ipad-eyebrow{margin-bottom:10px}
+  .ipad-eyebrow-coord,.ipad-eyebrow-sep{display:none}
+  .ipad-headline{font-size:32px;margin-bottom:10px}
+  .ipad-lead{font-size:14px;line-height:1.68}
+  .ipad-editorial-rule{margin:16px 0 14px}
+  .ipad-truth-detail{min-height:0;font-size:13px}
+  .ipad-prime-big{font-size:36px}
+  .ipad-launch-item{padding:10px 2px}
+  .ipad-rail-wrap{padding:6px 10px 16px;gap:5px}
+  .ipad-chapter-rail{padding:4px 5px}
+  .ipad-rail-item{padding:7px 10px;font-size:11.5px;gap:4px}
+  .ipad-rail-num{display:none}
+  .ipad-rail-lib{padding:7px 10px;font-size:11.5px}
+  .ipad-micro-note{font-size:10px}
+  .ipad-home-bar{width:100px;bottom:3px;height:3.5px}
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   Zero-Flicker "Pick Up iPad / Put Down iPad" Choreography
+   ══════════════════════════════════════════════════════════════════════ */
+.ipad-hw-cam{
+  position:absolute;top:3.5px;left:50%;transform:translateX(-50%);z-index:10;
+  width:46px;height:6px;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,#080A0F 0%,#1B2230 100%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.12),inset 0 1px 1px rgba(0,0,0,.85);
+}
+.ipad-hw-cam::after{
+  content:"";position:absolute;right:8px;top:1.5px;width:3px;height:3px;border-radius:50%;
+  background:radial-gradient(circle,#38BDF8 0%,#0B192C 70%);
+}
+.ipad-hw-glare{
+  position:absolute;inset:-40%;z-index:30;pointer-events:none;opacity:0;
+  background:linear-gradient(118deg,rgba(255,255,255,0) 36%,rgba(255,255,255,.14) 46%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.1) 54%,rgba(255,255,255,0) 64%);
+  transform:translate3d(-35%,35%,0);
+}
+#presentation-story.is-ipad-prep-pickup .ipad-device,
+#presentation-story.is-ipad-picking-up .ipad-device,
+#presentation-story.is-ipad-putting-down .ipad-device{transition:none}
+#presentation-story.is-ipad-prep-pickup .ipad-stage-backdrop{opacity:0}
+#presentation-story.is-ipad-prep-pickup .ipad-device{
+  opacity:0;
+  transform:perspective(1400px) translate3d(0,62vh,-220px) rotateX(46deg) scale(.72);
+}
+#presentation-story.is-ipad-picking-up .ipad-stage-backdrop{
+  animation:ipadBackdropIn .66s cubic-bezier(.22,1,.36,1) both;
+}
+#presentation-story.is-ipad-picking-up .ipad-device{
+  will-change:transform,opacity;
+  animation:ipadDevicePickUp .66s cubic-bezier(.18,.92,.26,1) both;
+}
+#presentation-story.is-ipad-picking-up .ipad-hw-glare{
+  animation:ipadGlarePickup .66s cubic-bezier(.22,.8,.28,1) both;
+}
+#presentation-story.is-ipad-putting-down .ipad-stage-backdrop{
+  animation:ipadBackdropOut .58s cubic-bezier(.32,.08,.58,1) both;
+}
+#presentation-story.is-ipad-putting-down .ipad-device{
+  will-change:transform,opacity;
+  animation:ipadDevicePutDown .58s cubic-bezier(.36,.04,.58,1) both;
+}
+#presentation-story.is-ipad-putting-down .ipad-hw-glare{
+  animation:ipadGlarePutdown .58s cubic-bezier(.32,.1,.6,.9) both;
+}
+@keyframes ipadBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes ipadBackdropOut{from{opacity:1}to{opacity:0}}
+@keyframes ipadDevicePickUp{
+  0%{opacity:0;transform:perspective(1400px) translate3d(0,62vh,-220px) rotateX(46deg) scale(.72)}
+  16%{opacity:1}
+  78%{opacity:1;transform:perspective(1400px) translate3d(0,-1vh,0) rotateX(-1.4deg) scale(1.012)}
+  100%{opacity:1;transform:perspective(1400px) translate3d(0,0,0) rotateX(0deg) scale(1)}
+}
+@keyframes ipadDevicePutDown{
+  0%{opacity:1;transform:perspective(1400px) translate3d(0,0,0) rotateX(0deg) scale(1)}
+  20%{opacity:1;transform:perspective(1400px) translate3d(0,1.5vh,-14px) rotateX(4deg) scale(.97)}
+  82%{opacity:.9;transform:perspective(1400px) translate3d(0,58vh,-200px) rotateX(46deg) scale(.74)}
+  100%{opacity:0;transform:perspective(1400px) translate3d(0,72vh,-260px) rotateX(52deg) scale(.68)}
+}
+@keyframes ipadGlarePickup{
+  0%{opacity:0;transform:translate3d(28%,30%,0)}
+  28%{opacity:.86}
+  76%{opacity:.28;transform:translate3d(-18%,-16%,0)}
+  100%{opacity:0;transform:translate3d(-34%,-32%,0)}
+}
+@keyframes ipadGlarePutdown{
+  0%{opacity:0;transform:translate3d(-32%,-30%,0)}
+  26%{opacity:.76}
+  80%{opacity:.4;transform:translate3d(22%,24%,0)}
+  100%{opacity:0;transform:translate3d(34%,34%,0)}
+}
+@media (max-width:680px){
+  .ipad-hw-cam{top:1.5px;width:36px;height:3.5px}
+  .ipad-hw-cam::after{top:.5px;width:2px;height:2px;right:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ipad-hw-glare,.ipad-watermark.is-swap{animation:none!important}
+  .ipad-editorial.is-enter .ipad-mask-inner{animation:none!important}
+  #presentation-story.is-ipad-prep-pickup .ipad-device{transform:none;opacity:0}
+  #presentation-story.is-ipad-picking-up .ipad-device{animation:ipadSimpleIn .18s ease both}
+  #presentation-story.is-ipad-picking-up .ipad-stage-backdrop{animation:ipadBackdropIn .18s ease both}
+  #presentation-story.is-ipad-putting-down .ipad-device{animation:ipadSimpleOut .18s ease both}
+  #presentation-story.is-ipad-putting-down .ipad-stage-backdrop{animation:ipadBackdropOut .18s ease both}
+}
+@keyframes ipadSimpleIn{from{opacity:0}to{opacity:1}}
+@keyframes ipadSimpleOut{from{opacity:1}to{opacity:0}}

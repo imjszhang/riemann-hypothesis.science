@@ -53,6 +53,15 @@
       surfaceTurns: 0,
       surface78Visible: true,
       surfaceHighlightZero: null,
+      surfaceTheaterMode: false,
+      surfaceHeartbeatActive: false,
+      surfaceHeartbeatDetuned: false,
+      surfaceProbeSigma: 0.5,
+      surfaceProbeActive: false,
+      surfaceHistoryYear: '2026',
+      primeGalaxyVisible: false,
+      primeGalaxyMode: 'spiral',
+      primeGalaxyLock: null,
       atmosphere: 'day',
       orbitActive: false,
       rendererCount: 1,
@@ -98,13 +107,42 @@
     let mediaScreenGroup = null, shelfGroup = null, legacyPlaquesGroup = null;
     let legacyCursor = null, surface = null;
     let surfaceOverlayGroup = null, surfaceZone78Mesh = null;
+    let surfaceWall1896Mesh = null, surfaceWall1958Mesh = null;
+    let surfaceBounds = null, surfaceProbeGroup = null, surfaceProbeOrbMat = null, surfaceProbeRingMesh = null, surfaceProbeRingMat = null, surfaceProbeBeamMat = null;
+    let surfaceProbeActive = false, surfaceProbeTargetSigma = 0.5, surfaceProbeCurrentSigma = 0.5, surfaceProbeBounceFlash = 0, surfaceHistoryYear = '2026';
+    let surfaceTheaterMode = false, surfaceHeartbeatActive = false, surfaceHeartbeatDetuned = false;
+    let surfaceBeaconPulse = { idx: null, time: 0 };
     const surfaceZeroBeacons = new Map();
+    const surfaceLightColumns = [], surfaceRippleRings = [];
+    let primeGalaxyGroup = null, primeGalaxyPoints = null, primeGalaxyGeo = null;
+    let galaxySpiralPos = null, galaxyWavePos = null, galaxyCurPos = null;
+    let galaxySpiralCol = null, galaxyWaveCol = null, galaxyCurCol = null;
+    let galaxyLockGroup = null, galaxyLockTargetPos = new THREE.Vector3(0, 0, 0.06), galaxyHaloMat = null;
+    let galaxyMode = 'spiral', galaxyVisible = false, galaxyLockNum = null, galaxyLockCoords = new Map();
     let surface78Visible = true;
     let surfaceTargetRotY = 0;
     let legacyCursorTargetX = null;
     let modernCursorTargetPos = null;
     let activeModernZeroIdx = 1;
-    let hoverBoardFrame = null, hoverBoardTargetOpacity = 0, hoverShelfBookId = null;
+    let hoverBoardFrame = null, hoverBoardTargetOpacity = 0, hoverShelfBookId = null, hoverDeskIpad = false;
+    let deskIpadGroup = null, deskIpadTablet = null, deskIpadScreenMat = null;
+    let backgroundIdle = false, lastIdleRender = 0, forceIdleFrame = false;
+    const ipadProp = {
+      state: 'desk',
+      t: 0,
+      hover: 0,
+      basePos: new THREE.Vector3(2.68, 0.863, 4.56),
+      baseRot: new THREE.Euler(0, -0.24, 0),
+      tabletRestPos: new THREE.Vector3(2.68, 0.863 + 0.093, 4.56),
+      tabletRestQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.24, 0))
+        .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.34, 0, 0))),
+      startPos: new THREE.Vector3(),
+      startQuat: new THREE.Quaternion(),
+      baseQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.24, 0)),
+      heldOffsetQuat: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
+      tmpQuat: new THREE.Quaternion(),
+      tmpPos: new THREE.Vector3()
+    };
     let pointer = null, tween = null, chalk = null, boardPulse = null;
     let visible = true, disposed = false, overviewActive = true, yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0;
     let viewOffsetX = 0, targetViewOffsetX = 0;
@@ -246,6 +284,7 @@
     function clearHover() {
       hoverBoardTargetOpacity = 0;
       hoverShelfBookId = null;
+      hoverDeskIpad = false;
       if (!lastHoverKey) return;
       lastHoverKey = '';
       if (renderer?.domElement) renderer.domElement.style.cursor = pointer ? 'grabbing' : 'grab';
@@ -315,6 +354,18 @@
       onVistaChange(name);
     }
 
+    function focusPrimeGalaxy() {
+      keys.clear();
+      overviewActive = false;
+      const portrait = camera.aspect < 0.85;
+      const pos = portrait ? [0.0, 2.52, 7.85] : [0.0, 2.48, 6.85];
+      const tgt = [0.0, 2.28, 3.85];
+      fly(pos, tgt, portrait ? 56 : 50);
+      orbit.pending = { target: tgt, pos, minR: 2.0, maxR: 6.2 };
+      setFocusSpot(tgt, true);
+      onVistaChange('');
+    }
+
     function focusEastWall() {
       keys.clear();
       overviewActive = false;
@@ -361,6 +412,7 @@
       camera.aspect = width / height;
       applyViewOffset();
       if (overviewActive) fitOverview(true);
+      forceIdleFrame = true;
       syncFxDiagnostics();
     }
 
@@ -540,7 +592,7 @@
         });
         const px = x0 + 50, py = y0 + 74, pw = w - 100, ph = h - 150;
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
-        ctx.fillText(`代回 ζ 的最大剩余值（共 ${run.parameters?.n ?? run.rows.length / 2} 个零点）`, x0 + 36, y0 + 42);
+        ctx.fillText(`代回公式的最大误差（共 ${run.parameters?.n ?? run.rows.length / 2} 个零点）`, x0 + 36, y0 + 42);
         ctx.strokeStyle = 'rgba(215,224,207,0.35)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
         stats.forEach((st, i) => {
@@ -560,7 +612,7 @@
         });
         ctx.textAlign = 'center';
         ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillStyle = 'rgba(215,224,207,0.72)';
-        ctx.fillText('柱子越高 → 剩余值越小 → 算得越准', px + pw / 2, y0 + h - 10);
+        ctx.fillText('柱子越高 → 误差越小 → 算得越准', px + pw / 2, y0 + h - 10);
         ctx.textAlign = 'left';
       } else if (key === 'story-limits') {
         const cy = y0 + h / 2 - 4;
@@ -582,13 +634,13 @@
         ctx.fillText('全平面定理', x0 + w - 188, cy - 36);
         ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d';
         ctx.fillText('所有无穷个零点', x0 + w - 188, cy + 4);
-        ctx.fillText('本地未跑证明检查', x0 + w - 188, cy + 36);
+        ctx.fillText('未运行证明检查器', x0 + w - 188, cy + 36);
       } else if (key === 'story-continue') {
         const nextN = (run?.parameters?.n ?? 40) + 20;
         const steps = [
           ['1. 挑一个好奇问题', '书架里有 5 个入门小实验'],
           ['2. 复制给 AI 的指令', `比如试试前 ${nextN} 个零点`],
-          ['3. 在副本里跑出你的新图', '不怕改坏原有结果']
+          ['3. 改参数跑出你的新图', '不怕改坏原有结果']
         ];
         steps.forEach(([t, sub], i) => {
           const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
@@ -692,7 +744,7 @@
         ctx.fillText('有限数值实验', x0 + 48, cy - 42);
         ctx.font = '18px sans-serif'; ctx.fillStyle = '#c9dac8';
         ctx.fillText('N = 40 / 100 零点', x0 + 48, cy + 0);
-        ctx.fillText('看懂直觉与残差', x0 + 48, cy + 32);
+        ctx.fillText('看懂素数与误差', x0 + 48, cy + 32);
         ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 58px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillText('⇏', x0 + w / 2, cy + 16);
@@ -749,7 +801,7 @@
         const steps = [
           ['1. 看懂概念', '入门导览 · 书课选读'],
           ['2. 核对严谨资料', '底部可切「经典推导」或「7/8 专题」'],
-          ['3. 亲手续做实验', '在副本里改参数跑新图']
+          ['3. 亲手续做实验', '改参数跑出你的新图']
         ];
         steps.forEach(([t, sub], i) => {
           const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
@@ -1241,13 +1293,13 @@
             height: 0.26,
             tilt: 0.12,
             title: '计算机怎么验证明',
-            subtitle: '5 条形式化声明 · 外部声明未复核',
+            subtitle: '5 条形式化声明 · 外部资料（未验证）',
             userData: {
               itemId: mapped.proofDeliverable.id,
               groupKind: 'legacy-exhibit',
               category: 'author',
               label: '计算机怎么验证明',
-              hint: '点击看 5 条声明的人话解读（未复核）'
+              hint: '点击看 5 条声明的大白话解读'
             }
           });
         }
@@ -1279,11 +1331,11 @@
       ctx.beginPath(); ctx.moveTo(52, 102); ctx.lineTo(972, 102); ctx.stroke();
 
       const rows = [
-        ['声明 01', '核心零点定理入口', '已记录 · 未复核'],
-        ['声明 02', '临界带对称性与函数方程', '已记录 · 未复核'],
-        ['声明 03', '零点计数与增长估计', '已记录 · 未复核'],
-        ['声明 04', '文件导入与依赖链边界', '已记录 · 未复核'],
-        ['声明 05', '结论适用范围声明', '已记录 · 未复核']
+        ['声明 01', '核心零点定理入口', '外部声明（未验证）'],
+        ['声明 02', '临界带对称性与函数方程', '外部声明（未验证）'],
+        ['声明 03', '零点计数与增长估计', '外部声明（未验证）'],
+        ['声明 04', '文件导入与依赖链边界', '外部声明（未验证）'],
+        ['声明 05', '结论适用范围声明', '外部声明（未验证）']
       ];
       rows.forEach(([tag, desc, status], i) => {
         const y = 148 + i * 82;
@@ -1302,7 +1354,7 @@
       });
 
       ctx.fillStyle = 'rgba(229,184,109,0.92)'; ctx.font = 'bold 24px "PingFang SC", sans-serif';
-      ctx.fillText('提示：点击此终端，打开 5 条声明的大白话解读（本项目未重跑验证）', 52, 586);
+      ctx.fillText('提示：点击此屏幕，查看 5 条计算机证明声明的大白话解读（未重跑验证）', 52, 586);
 
       const tex = new THREE.CanvasTexture(c);
       tex.flipY = false;
@@ -1884,6 +1936,7 @@
       const zMin = bb.min.z, zMax = bb.max.z, zSpan = zMax - zMin || 0.67;
       const zHalf = (zMin + zMax) * 0.5;
       const z78 = zMin + 0.875 * zSpan;
+      surfaceBounds = { xMin, xMax, xSpan, yMin, yMax, ySpan, zMin, zMax, zSpan, zHalf, z78 };
 
       surfaceOverlayGroup = new THREE.Group();
       surfaceOverlayGroup.name = 'Surface_TeachingOverlays';
@@ -1921,6 +1974,72 @@
       surfaceZone78Mesh.add(line78);
       surfaceZone78Mesh.visible = surface78Visible;
       surfaceOverlayGroup.add(surfaceZone78Mesh);
+
+      // Historical 1896 wall (line σ = 1) & 1958 narrowing blue wedge
+      surfaceWall1896Mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(xSpan + 0.03, glassH * 1.05, 0.018),
+        new THREE.MeshStandardMaterial({ color: 0x162a23, emissive: 0x2e4a3d, emissiveIntensity: 0.5, transparent: true, opacity: 0.72, roughness: 0.35 })
+      );
+      surfaceWall1896Mesh.position.set((xMin + xMax) * 0.5, yMin + glassH * 0.525, zMax);
+      surfaceWall1896Mesh.visible = false;
+      surfaceOverlayGroup.add(surfaceWall1896Mesh);
+
+      {
+        const wGeo = new THREE.BufferGeometry();
+        const segs = 12, verts = [], idxs = [];
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs;
+          const x = xMin + u * xSpan;
+          const wFrac = 0.095 * (1 - 0.72 * Math.pow(u, 0.8));
+          const zInner = zMax - wFrac * zSpan;
+          verts.push(x, yMin + 0.015, zInner, x, yMin + glassH * 0.88, zInner, x, yMin + glassH * 0.88, zMax, x, yMin + 0.015, zMax);
+        }
+        for (let i = 0; i < segs; i++) {
+          const a = i * 4, b = (i + 1) * 4;
+          idxs.push(a, a + 1, b, a + 1, b + 1, b);
+          idxs.push(a + 1, a + 2, b + 1, a + 2, b + 2, b + 1);
+        }
+        wGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+        wGeo.setIndex(idxs);
+        wGeo.computeVertexNormals();
+        surfaceWall1958Mesh = new THREE.Mesh(
+          wGeo,
+          new THREE.MeshStandardMaterial({ color: 0x3b86b0, emissive: 0x1e6c96, emissiveIntensity: 0.72, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false, roughness: 0.25 })
+        );
+        surfaceWall1958Mesh.visible = false;
+        surfaceOverlayGroup.add(surfaceWall1958Mesh);
+      }
+
+      // Movable 3D Zero-Hunter Probe (bounces off the 7/8 golden energy shield!)
+      surfaceProbeGroup = new THREE.Group();
+      surfaceProbeOrbMat = new THREE.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0x2aa87c, emissiveIntensity: 1.45, roughness: 0.16 });
+      const pOrb = new THREE.Mesh(new THREE.SphereGeometry(0.056, 18, 14), surfaceProbeOrbMat);
+      pOrb.position.set(0, 0.22, 0);
+      surfaceProbeBeamMat = new THREE.MeshBasicMaterial({ color: 0x5be8b5, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false });
+      const pBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.026, 0.54, 12), surfaceProbeBeamMat);
+      pBeam.position.set(0, 0.27, 0);
+      surfaceProbeRingMat = new THREE.MeshBasicMaterial({ color: 0xe85a3c, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+      surfaceProbeRingMesh = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.098, 24), surfaceProbeRingMat);
+      surfaceProbeRingMesh.rotation.x = -Math.PI / 2;
+      surfaceProbeRingMesh.position.set(0, 0.028, 0);
+      surfaceProbeGroup.add(pBeam, pOrb, surfaceProbeRingMesh);
+      const firstZ = (data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [])[0];
+      const probeX = firstZ ? (xMin + ((Number(firstZ[1]) - 10) / 26) * xSpan) : (xMin + xSpan * 0.16);
+      surfaceProbeGroup.position.set(probeX, yMin, zHalf);
+      surfaceProbeGroup.visible = false;
+      surfaceOverlayGroup.add(surfaceProbeGroup);
+
+      // 3 concentric expanding resonance ripple rings around the central 1/2 meridian
+      surfaceRippleRings.length = 0;
+      for (let r = 0; r < 3; r++) {
+        const rMat = new THREE.MeshBasicMaterial({ color: 0x4be3ad, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+        const rMesh = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.215, 48), rMat);
+        rMesh.rotation.x = -Math.PI / 2;
+        rMesh.position.set((xMin + xMax) * 0.5, yMin + 0.032 + r * 0.004, zHalf);
+        rMesh.visible = false;
+        surfaceOverlayGroup.add(rMesh);
+        surfaceRippleRings.push({ mesh: rMesh, mat: rMat, phase: r / 3 });
+      }
 
       // Engraved brass/slate coordinate strip along the right side edge showing 0 / 1/2 / 7/8 / 1
       const coordC = document.createElement('canvas');
@@ -1974,10 +2093,465 @@
         bead.userData = meta;
         surfaceOverlayGroup.add(stem, bead);
         surfaceZeroBeacons.set(z.index, { bead, stem, mat: beadMat });
+
+        // Sky-piercing additive golden-emerald light column (activated in Planetarium Theater mode!)
+        const colMat = new THREE.MeshBasicMaterial({
+          color: 0xf0c975,
+          transparent: true,
+          opacity: 0.28,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const colMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.044, 2.35, 14, 1, true), colMat);
+        colMesh.position.set(bx, yMin + 1.18, zHalf);
+        colMesh.visible = false;
+        surfaceOverlayGroup.add(colMesh);
+        surfaceLightColumns.push({ idx: z.index, mesh: colMesh, mat: colMat, baseOpacity: 0.28 });
       }
 
       surface.add(surfaceOverlayGroup);
       interactiveGroups.push(surfaceOverlayGroup);
+    }
+
+    // ── Holographic 3D Wonder ①: Floating 2,500-Star Prime Galaxy (Ulam Spiral ↔ Resonance Wave Ring) ──
+    function isPrimeFast(n) {
+      if (n < 2) return false;
+      if (n % 2 === 0) return n === 2;
+      if (n % 3 === 0) return n === 3;
+      for (let d = 5; d * d <= n; d += 6) {
+        if (n % d === 0 || n % (d + 2) === 0) return false;
+      }
+      return true;
+    }
+
+    function makeStarGlowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.24, 'rgba(255,244,205,0.92)');
+      g.addColorStop(0.55, 'rgba(255,214,120,0.28)');
+      g.addColorStop(1, 'rgba(255,200,90,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      proceduralTextures.add(tex);
+      return tex;
+    }
+
+    function buildPrimeGalaxyHologram() {
+      if (primeGalaxyGroup) return;
+      const N = 2500;
+      primeGalaxyGroup = new THREE.Group();
+      primeGalaxyGroup.name = 'Hologram_PrimeGalaxy_2500';
+      primeGalaxyGroup.position.set(0.0, 2.38, 3.85);
+      primeGalaxyGroup.rotation.x = 0.24;
+      primeGalaxyGroup.visible = false;
+
+      galaxySpiralPos = new Float32Array(N * 3);
+      galaxyWavePos = new Float32Array(N * 3);
+      galaxyCurPos = new Float32Array(N * 3);
+      galaxySpiralCol = new Float32Array(N * 3);
+      galaxyWaveCol = new Float32Array(N * 3);
+      galaxyCurCol = new Float32Array(N * 3);
+
+      // Exact Ulam spiral coords for 1..2500 (50×50 grid mapped to ±1.48m)
+      let ux = 0, uy = 0;
+      const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+      let dir = 0, stepLen = 1, stepCount = 0, turns = 0;
+      const scale = 2.96 / 50;
+      const gold = new THREE.Color(0xffe084);
+      const ivory = new THREE.Color(0xfff7df);
+      const dust = new THREE.Color(0x1f5c4e);
+      const cyan = new THREE.Color(0x5be8c2);
+
+      for (let n = 1; n <= N; n++) {
+        const i3 = (n - 1) * 3;
+        const prime = isPrimeFast(n);
+        const sx = ux * scale;
+        const sy = uy * scale;
+        const sz = prime ? (0.055 + Math.sin(n * 0.13) * 0.02) : (-0.045 - ((n * 17) % 10) * 0.005);
+        galaxySpiralPos[i3] = sx;
+        galaxySpiralPos[i3 + 1] = sy;
+        galaxySpiralPos[i3 + 2] = sz;
+        galaxyLockCoords.set(n, [sx, sy, sz]);
+
+        // Secondary morph target: Concentric Prime Resonance Wave Ring
+        const theta = Math.sqrt(n) * 2.3999632; // golden angle phyllotaxis
+        const rad = 0.14 + 1.38 * Math.sqrt(n / N);
+        const waveZ = (prime ? 0.14 : -0.04) + Math.cos(rad * 12.5) * 0.14;
+        galaxyWavePos[i3] = Math.cos(theta) * rad;
+        galaxyWavePos[i3 + 1] = Math.sin(theta) * rad * 0.88;
+        galaxyWavePos[i3 + 2] = waveZ;
+
+        galaxyCurPos[i3] = sx;
+        galaxyCurPos[i3 + 1] = sy;
+        galaxyCurPos[i3 + 2] = sz;
+
+        const cSp = prime ? (n % 3 === 1 ? gold : ivory) : dust;
+        galaxySpiralCol[i3] = cSp.r; galaxySpiralCol[i3 + 1] = cSp.g; galaxySpiralCol[i3 + 2] = cSp.b;
+        const cWv = prime ? cyan : dust;
+        galaxyWaveCol[i3] = cWv.r; galaxyWaveCol[i3 + 1] = cWv.g; galaxyWaveCol[i3 + 2] = cWv.b;
+        galaxyCurCol[i3] = cSp.r; galaxyCurCol[i3 + 1] = cSp.g; galaxyCurCol[i3 + 2] = cSp.b;
+
+        ux += dirs[dir][0]; uy += dirs[dir][1];
+        stepCount++;
+        if (stepCount === stepLen) {
+          stepCount = 0;
+          dir = (dir + 1) % 4;
+          turns++;
+          if (turns % 2 === 0) stepLen++;
+        }
+      }
+
+      primeGalaxyGeo = new THREE.BufferGeometry();
+      primeGalaxyGeo.setAttribute('position', new THREE.BufferAttribute(galaxyCurPos, 3));
+      primeGalaxyGeo.setAttribute('color', new THREE.BufferAttribute(galaxyCurCol, 3));
+
+      const starTex = makeStarGlowTexture();
+      const pMat = new THREE.PointsMaterial({
+        map: starTex,
+        size: 0.105,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.96,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true
+      });
+      primeGalaxyPoints = new THREE.Points(primeGalaxyGeo, pMat);
+      primeGalaxyGroup.add(primeGalaxyPoints);
+
+      // Delicate armillary brass-gold halo rings framing the holographic galaxy
+      galaxyHaloMat = new THREE.MeshBasicMaterial({ color: 0xe5b86d, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+      const ringOuter = new THREE.Mesh(new THREE.RingGeometry(1.56, 1.585, 72), galaxyHaloMat);
+      const ringMid = new THREE.Mesh(new THREE.RingGeometry(0.92, 0.934, 64), galaxyHaloMat);
+      ringOuter.position.z = -0.02; ringMid.position.z = -0.02;
+      primeGalaxyGroup.add(ringOuter, ringMid);
+
+      // Target Lock Reticle + Starlight Beam for birthday/lucky-number lock-on!
+      galaxyLockGroup = new THREE.Group();
+      const reticleMat = new THREE.MeshBasicMaterial({ color: 0xffe49c, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+      const r1 = new THREE.Mesh(new THREE.RingGeometry(0.085, 0.115, 32), reticleMat);
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.008, 0.026, 1.35, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffd272, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+      );
+      beam.rotation.x = Math.PI / 2;
+      beam.position.z = 0.68;
+      galaxyLockGroup.add(r1, beam);
+      galaxyLockGroup.visible = false;
+      primeGalaxyGroup.add(galaxyLockGroup);
+
+      world.add(primeGalaxyGroup);
+    }
+
+    function setPrimeGalaxyState({ visible = false, mode = 'spiral', lockNumber = null } = {}) {
+      galaxyVisible = Boolean(visible);
+      galaxyMode = mode === 'wave' ? 'wave' : 'spiral';
+      diagnostics.primeGalaxyVisible = galaxyVisible;
+      diagnostics.primeGalaxyMode = galaxyMode;
+      if (primeGalaxyGroup) primeGalaxyGroup.visible = galaxyVisible;
+      if (lockNumber !== null && lockNumber !== undefined) {
+        const num = Math.max(1, Math.floor(Number(lockNumber) || 1));
+        galaxyLockNum = num;
+        diagnostics.primeGalaxyLock = num;
+        if (num <= 2500 && galaxyLockCoords.has(num)) {
+          const [lx, ly, lz] = galaxyLockCoords.get(num);
+          galaxyLockTargetPos.set(lx, ly, lz + 0.03);
+        } else {
+          // Graceful deterministic projection onto the glowing golden outer halo for large birthdays (e.g. 19980520)
+          const ang = (num * 2.3999632) % (Math.PI * 2);
+          galaxyLockTargetPos.set(Math.cos(ang) * 1.38, Math.sin(ang) * 1.38, 0.08);
+        }
+        if (galaxyLockGroup) {
+          galaxyLockGroup.visible = galaxyVisible;
+          if (isReducedMotion()) galaxyLockGroup.position.copy(galaxyLockTargetPos);
+        }
+      } else if (galaxyLockGroup) {
+        galaxyLockGroup.visible = false;
+        galaxyLockNum = null;
+        diagnostics.primeGalaxyLock = null;
+      }
+      return { visible: galaxyVisible, mode: galaxyMode, lockNumber: galaxyLockNum };
+    }
+
+    function setSurfaceTheaterMode(active = false) {
+      surfaceTheaterMode = Boolean(active);
+      diagnostics.surfaceTheaterMode = surfaceTheaterMode;
+      for (const col of surfaceLightColumns) col.mesh.visible = surfaceTheaterMode;
+      if (surfaceHalfMat) surfaceHalfMat.emissiveIntensity = surfaceTheaterMode ? 2.15 : (atmosphere === 'night' ? 1.65 : 0.75);
+      if (surfaceZoneGlassMat) surfaceZoneGlassMat.opacity = surfaceTheaterMode ? 0.34 : 0.28;
+      if (surface78LineMat) surface78LineMat.emissiveIntensity = surfaceTheaterMode ? 1.85 : (atmosphere === 'night' ? 1.55 : 0.65);
+      if (deskIpadScreenMat) deskIpadScreenMat.emissiveIntensity = surfaceTheaterMode ? 0.16 : (atmosphere === 'night' ? 0.72 : 0.44);
+      return surfaceTheaterMode;
+    }
+
+    // Physical 3D Space-Black Titanium iPad Pro + Apple Pencil on the right-front oak student desk
+    function makeIpadMiniScreenTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 360;
+      const ctx = c.getContext('2d');
+      const bg = ctx.createLinearGradient(0, 0, 512, 360);
+      bg.addColorStop(0, '#F5F1E8');
+      bg.addColorStop(0.55, '#F0EAE0');
+      bg.addColorStop(1, '#E9E2D4');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 360);
+      const glow = ctx.createRadialGradient(348, 178, 18, 348, 178, 165);
+      glow.addColorStop(0, 'rgba(30,70,58,0.12)');
+      glow.addColorStop(0.55, 'rgba(184,136,50,0.08)');
+      glow.addColorStop(1, 'rgba(245,241,232,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 512, 360);
+      const roundRect = (x, y, w, h, r, fill) => {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      };
+      // Minimal top bar: ζ mark + 01 / 05 + icon pills
+      roundRect(24, 18, 20, 20, 6, '#1E463A');
+      ctx.fillStyle = '#F5F1E8';
+      ctx.font = 'italic 700 13px Georgia,serif';
+      ctx.fillText('ζ', 30, 32);
+      ctx.fillStyle = '#17221C';
+      ctx.font = '700 11px Georgia,serif';
+      ctx.fillText('黎曼猜想', 50, 32);
+      ctx.fillStyle = 'rgba(23,34,28,0.45)';
+      ctx.font = '10px ui-monospace,monospace';
+      ctx.fillText('01 / 05', 108, 32);
+      roundRect(436, 18, 22, 20, 10, 'rgba(23,34,28,0.08)');
+      roundRect(464, 18, 24, 20, 10, '#1E463A');
+      // Left Swiss editorial column
+      ctx.fillStyle = '#946519';
+      ctx.font = '700 9px -apple-system,sans-serif';
+      ctx.fillText('素数谐波 · 声学直觉', 34, 118);
+      ctx.fillStyle = '#17221C';
+      ctx.font = '700 30px Georgia,serif';
+      ctx.fillText('素数会唱歌吗', 34, 158);
+      ctx.fillStyle = 'rgba(23,34,28,0.52)';
+      ctx.fillRect(34, 178, 152, 5);
+      ctx.fillStyle = 'rgba(23,34,28,0.32)';
+      ctx.fillRect(34, 191, 126, 5);
+      roundRect(34, 214, 86, 26, 13, '#1E463A');
+      ctx.fillStyle = '#F5F1E8';
+      ctx.font = '600 10px -apple-system,sans-serif';
+      ctx.fillText('听素数合奏', 50, 231);
+      roundRect(128, 214, 64, 26, 13, 'rgba(23,34,28,0.08)');
+      // Right 3D sculptural harmonic ribbon + terracotta 1/2 meridian
+      ctx.strokeStyle = 'rgba(184,59,40,0.82)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(240, 245);
+      ctx.lineTo(476, 116);
+      ctx.stroke();
+      for (let strand = 0; strand < 3; strand++) {
+        ctx.strokeStyle = strand === 1 ? '#1E463A' : 'rgba(30,70,58,0.42)';
+        ctx.lineWidth = strand === 1 ? 3.2 : 1.6;
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const u = i / 48;
+          const x = 236 + u * 244;
+          const env = Math.sin(u * Math.PI);
+          const y = 248 - u * 132 + Math.sin(u * Math.PI * 3.4 + strand * 0.45) * 44 * env + (strand - 1) * 9;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      [[292, 216], [336, 192], [378, 169], [422, 145]].forEach(([px, py]) => {
+        ctx.beginPath(); ctx.arc(px, py, 6.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#B88832'; ctx.fill();
+        ctx.beginPath(); ctx.arc(px - 1.5, py - 1.5, 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#F6E7C1'; ctx.fill();
+      });
+      // Ultra-slim bottom chapter rail
+      roundRect(98, 304, 316, 30, 15, 'rgba(252,250,245,0.86)');
+      ctx.strokeStyle = 'rgba(23,34,28,0.12)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(98, 304, 316, 30, 15); ctx.stroke();
+      roundRect(104, 309, 54, 20, 10, '#1E463A');
+      for (let i = 1; i < 5; i++) {
+        roundRect(166 + (i - 1) * 48, 315, 34, 8, 4, 'rgba(23,34,28,0.16)');
+      }
+      const tex = new THREE.CanvasTexture(c);
+      if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      proceduralTextures.add(tex);
+      return tex;
+    }
+
+    function buildDeskIpadProp() {
+      if (deskIpadGroup) return;
+      const meta = {
+        exhibitAction: { kind: 'open-ipad' },
+        category: 'ours',
+        label: '桌上的 iPad',
+        hint: '点击拿起，进入 3D 交互展台'
+      };
+      deskIpadGroup = new THREE.Group();
+      deskIpadGroup.name = 'Classroom_Desk_iPadStand';
+      const w = 0.68, h = 0.48, r = 0.042;
+      const shape = new THREE.Shape();
+      shape.moveTo(-w / 2 + r, -h / 2);
+      shape.lineTo(w / 2 - r, -h / 2);
+      shape.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+      shape.lineTo(w / 2, h / 2 - r);
+      shape.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+      shape.lineTo(-w / 2 + r, h / 2);
+      shape.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+      shape.lineTo(-w / 2, -h / 2 + r);
+      shape.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+
+      const bodyGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.015, bevelEnabled: true, bevelThickness: 0.0045, bevelSize: 0.0045, bevelSegments: 3
+      });
+      bodyGeo.rotateX(-Math.PI / 2);
+      bodyGeo.center();
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0x1e2430, metalness: 0.88, roughness: 0.24, clearcoat: 0.9, clearcoatRoughness: 0.14
+      });
+      // Subtle grounding contact shadow plane flush on the oak tabletop
+      const shadowPad = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 0.28, h + 0.2),
+        new THREE.MeshBasicMaterial({ color: 0x090b10, transparent: true, opacity: 0.24, depthWrite: false })
+      );
+      shadowPad.rotation.x = -Math.PI / 2;
+      shadowPad.position.set(0.03, 0.001, -0.02);
+      shadowPad.userData = { fxIgnoreDepth: true };
+      deskIpadGroup.add(shadowPad);
+
+      // Slim dark-slate Smart Folio stand remains resting on the oak desk even when iPad is held
+      const folioMat = new THREE.MeshStandardMaterial({ color: 0x1c212b, roughness: 0.78, metalness: 0.08 });
+      const folioBase = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.006, 0.24), folioMat);
+      folioBase.position.set(0, 0.003, -0.09);
+      folioBase.castShadow = true; folioBase.receiveShadow = true;
+      folioBase.userData = meta;
+      deskIpadGroup.add(folioBase);
+      const folioProp = new THREE.Mesh(new THREE.BoxGeometry(w * 0.68, 0.145, 0.011), folioMat);
+      folioProp.position.set(0, 0.068, -0.175);
+      folioProp.rotation.x = -0.32;
+      folioProp.castShadow = true; folioProp.receiveShadow = true;
+      folioProp.userData = meta;
+      deskIpadGroup.add(folioProp);
+
+      // Pearl-white Apple Pencil remains flat on the oak desk (y = 0.009 flush on 0.863)
+      const pencilMat = new THREE.MeshPhysicalMaterial({ color: 0xf6f7fb, roughness: 0.22, metalness: 0.08, clearcoat: 0.8 });
+      const pencilBody = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.34, 14), pencilMat);
+      pencilBody.rotation.x = Math.PI / 2;
+      pencilBody.position.set(w / 2 + 0.055, 0.009, 0.04);
+      pencilBody.castShadow = true;
+      pencilBody.userData = meta;
+      deskIpadGroup.add(pencilBody);
+
+      const pencilTip = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.028, 14), new THREE.MeshStandardMaterial({ color: 0xdbe2ee, roughness: 0.35 }));
+      pencilTip.rotation.x = -Math.PI / 2;
+      pencilTip.position.set(w / 2 + 0.055, 0.009, -0.144);
+      pencilTip.userData = meta;
+      deskIpadGroup.add(pencilTip);
+
+      deskIpadGroup.position.copy(ipadProp.basePos);
+      deskIpadGroup.rotation.copy(ipadProp.baseRot);
+      world.add(deskIpadGroup);
+      interactiveGroups.push(deskIpadGroup);
+
+      // Separate flying tilted tablet assembly so stand & Apple Pencil stay on the desk when held
+      deskIpadTablet = new THREE.Group();
+      deskIpadTablet.name = 'Classroom_Desk_iPadPro';
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      body.castShadow = true; body.receiveShadow = true;
+      body.userData = meta;
+      deskIpadTablet.add(body);
+
+      const rimPts = shape.getPoints(32).map(p => new THREE.Vector3(p.x, 0.011, p.y));
+      const rimGeo = new THREE.BufferGeometry().setFromPoints(rimPts);
+      const rim = new THREE.LineLoop(rimGeo, new THREE.LineBasicMaterial({ color: 0x9fb3d4, transparent: true, opacity: 0.56 }));
+      deskIpadTablet.add(rim);
+
+      const screenTex = makeIpadMiniScreenTexture();
+      deskIpadScreenMat = new THREE.MeshPhysicalMaterial({
+        map: screenTex, emissiveMap: screenTex, emissive: 0xffffff,
+        emissiveIntensity: atmosphere === 'night' ? 0.72 : 0.44,
+        roughness: 0.08, metalness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.05
+      });
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.052, h - 0.052), deskIpadScreenMat);
+      screen.rotation.x = -Math.PI / 2;
+      screen.position.y = 0.0128;
+      screen.userData = meta;
+      deskIpadTablet.add(screen);
+
+      const camPill = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.004, 0.028, 4, 8),
+        new THREE.MeshStandardMaterial({ color: 0x05070c, roughness: 0.2, metalness: 0.5 })
+      );
+      camPill.rotation.z = Math.PI / 2;
+      camPill.position.set(0, 0.0129, -h / 2 + 0.014);
+      camPill.userData = meta;
+      deskIpadTablet.add(camPill);
+
+      deskIpadTablet.position.copy(ipadProp.tabletRestPos);
+      deskIpadTablet.quaternion.copy(ipadProp.tabletRestQuat);
+      world.add(deskIpadTablet);
+      interactiveGroups.push(deskIpadTablet);
+    }
+
+    function setIpadPropState(nextState = 'desk') {
+      if (!deskIpadTablet) return false;
+      ipadProp.state = nextState;
+      ipadProp.t = 0;
+      if (nextState === 'desk') {
+        deskIpadTablet.visible = true;
+        deskIpadTablet.position.copy(ipadProp.tabletRestPos);
+        deskIpadTablet.quaternion.copy(ipadProp.tabletRestQuat);
+        if (deskIpadScreenMat) deskIpadScreenMat.emissiveIntensity = atmosphere === 'night' ? 0.72 : 0.44;
+      } else if (nextState === 'held') {
+        deskIpadTablet.visible = false;
+      } else if (nextState === 'pickup') {
+        deskIpadTablet.visible = true;
+        ipadProp.startPos.copy(deskIpadTablet.position);
+        ipadProp.startQuat.copy(deskIpadTablet.quaternion);
+      } else if (nextState === 'putdown') {
+        deskIpadTablet.visible = true;
+        const dir = vec(0, 0, -1).applyQuaternion(camera.quaternion);
+        ipadProp.startPos.copy(camera.position).addScaledVector(dir, 1.35);
+        ipadProp.startPos.y -= 0.42;
+        ipadProp.startQuat.copy(camera.quaternion).multiply(ipadProp.heldOffsetQuat);
+        deskIpadTablet.position.copy(ipadProp.startPos);
+        deskIpadTablet.quaternion.copy(ipadProp.startQuat);
+      }
+      forceIdleFrame = true;
+      return true;
+    }
+
+    function setBackgroundIdle(val) {
+      backgroundIdle = Boolean(val);
+      if (backgroundIdle) {
+        keys.clear();
+        pointer = null;
+        clearHover();
+      }
+      forceIdleFrame = true;
+      lastIdleRender = 0;
+      return backgroundIdle;
+    }
+
+    function triggerSurfaceHeartbeat({ active = true, detuned = false } = {}) {
+      surfaceHeartbeatActive = Boolean(active);
+      surfaceHeartbeatDetuned = Boolean(detuned);
+      diagnostics.surfaceHeartbeatActive = surfaceHeartbeatActive;
+      diagnostics.surfaceHeartbeatDetuned = surfaceHeartbeatDetuned;
+      for (const r of surfaceRippleRings) {
+        r.mesh.visible = surfaceHeartbeatActive;
+        r.mat.color.setHex(surfaceHeartbeatDetuned ? 0xff5a38 : 0x4be3ad);
+        if (!surfaceHeartbeatActive) r.mat.opacity = 0;
+      }
+      for (const col of surfaceLightColumns) {
+        col.mat.color.setHex(surfaceHeartbeatDetuned ? 0xff6240 : 0xf0c975);
+      }
+      return { active: surfaceHeartbeatActive, detuned: surfaceHeartbeatDetuned };
     }
 
     function setSurfaceView(mode) {
@@ -2008,6 +2582,7 @@
       if (fillLight) fillLight.intensity = isNight ? 0.18 : (stageFx?.state?.active ? 0.36 : 0.8);
       if (nightLightsGroup) nightLightsGroup.children.forEach(l => { l.intensity = isNight ? (l.userData.nightIntensity || 1.9) : 0; });
       if (targetSpotIntensity > 0) targetSpotIntensity = isNight ? 2.85 : 1.55;
+      forceIdleFrame = true;
       diffuserMats.forEach(m => {
         m.emissive.setHex(0xffd28a);
         m.emissiveIntensity = isNight ? 1.85 : 0.22;
@@ -2033,6 +2608,7 @@
       if (surface78LineMat) surface78LineMat.emissiveIntensity = isNight ? 1.55 : 0.65;
       if (terminalFaceMat) terminalFaceMat.emissiveIntensity = isNight ? 0.68 : 0.24;
       if (modernJewelMat) modernJewelMat.emissiveIntensity = isNight ? 1.6 : 0.45;
+      if (deskIpadScreenMat) deskIpadScreenMat.emissiveIntensity = surfaceTheaterMode ? 0.16 : (isNight ? 0.72 : 0.44);
       for (const [idx, entry] of surfaceZeroBeacons) {
         const active = idx === diagnostics.surfaceHighlightZero;
         entry.mat.emissiveIntensity = active ? (isNight ? 2.2 : 1.45) : (isNight ? 1.65 : 0.8);
@@ -2119,6 +2695,14 @@
           hint: ch.hoverHint || '点击拉近并打开章节'
         } : null;
       }
+      if (obj.userData.exhibitAction) {
+        return {
+          key: 'exhibit-action:' + obj.userData.exhibitAction.kind,
+          category: obj.userData.category || 'ours',
+          label: obj.userData.label || '教室展品',
+          hint: obj.userData.hint || '点击互动'
+        };
+      }
       if (obj.userData.surfaceZeroIndex) {
         return {
           key: 'surface-zero:' + obj.userData.surfaceZeroIndex,
@@ -2165,6 +2749,49 @@
       diagnostics.surfaceHighlightZero = targetIdx;
     }
 
+    function setSurfaceHistoryYear(year = '2026') {
+      const y = ['1859', '1896', '1958', '2026'].includes(String(year)) ? String(year) : '2026';
+      surfaceHistoryYear = y;
+      diagnostics.surfaceHistoryYear = y;
+      if (surfaceWall1896Mesh) surfaceWall1896Mesh.visible = (y === '1896');
+      if (surfaceWall1958Mesh) surfaceWall1958Mesh.visible = (y === '1958');
+      if (surfaceZone78Mesh) surfaceZone78Mesh.visible = (y === '2026');
+      surface78Visible = (y === '2026');
+      diagnostics.surface78Visible = surface78Visible;
+      if (surfaceHalfMat) surfaceHalfMat.emissiveIntensity = y === '1859' ? 2.25 : (surfaceTheaterMode ? 2.15 : (atmosphere === 'night' ? 1.65 : 0.75));
+      return y;
+    }
+
+    function setSurfaceProbe(sigma = 0.5, active = true) {
+      surfaceProbeActive = Boolean(active);
+      diagnostics.surfaceProbeActive = surfaceProbeActive;
+      if (surfaceProbeGroup) surfaceProbeGroup.visible = surfaceProbeActive;
+      const req = Math.max(0.5, Math.min(0.95, Number(sigma) || 0.5));
+      let bounced = false, target = req;
+      if (surfaceProbeActive && req > 0.875) {
+        bounced = true; target = 0.86; surfaceProbeBounceFlash = 0.85;
+      }
+      surfaceProbeTargetSigma = target;
+      diagnostics.surfaceProbeSigma = bounced ? 0.875 : target;
+      if (surfaceProbeGroup && surfaceBounds && isReducedMotion()) {
+        surfaceProbeCurrentSigma = target;
+        surfaceProbeGroup.position.z = surfaceBounds.zMin + target * surfaceBounds.zSpan;
+      }
+      const detuned = surfaceProbeActive && target > 0.51;
+      if (surfaceProbeOrbMat && surfaceProbeBeamMat) {
+        surfaceProbeOrbMat.emissive.setHex(bounced ? 0xf2c04b : (detuned ? 0xd94b34 : 0x2aa87c));
+        surfaceProbeOrbMat.emissiveIntensity = bounced ? 2.3 : (detuned ? 1.85 : 1.35);
+        surfaceProbeBeamMat.color.setHex(bounced ? 0xf7d06b : (detuned ? 0xe86b4a : 0x5be8b5));
+      }
+      return { bounced, clampedSigma: target, requested: req };
+    }
+
+    function playSurfaceBeaconPulse(index) {
+      const idx = Number(index) || 1;
+      highlightSurfaceZero(idx);
+      surfaceBeaconPulse = { idx, time: performance.now() };
+    }
+
     function probeHover(clientX, clientY) {
       if (!visible || pointer) return;
       const rect = renderer.domElement.getBoundingClientRect();
@@ -2191,6 +2818,7 @@
         hoverBoardTargetOpacity = 0;
       }
       hoverShelfBookId = (hitObj?.userData?.groupKind === 'shelf' && !hitObj.userData.isShelfFrame) ? hitObj.userData.itemId : null;
+      hoverDeskIpad = hitObj?.userData?.exhibitAction?.kind === 'open-ipad';
       const key = info?.key || '';
       renderer.domElement.style.cursor = info ? 'pointer' : 'grab';
       if (key === lastHoverKey && !info) return;
@@ -2199,7 +2827,7 @@
     }
 
     function pick(x, y) {
-      if (!visible) return;
+      if (!visible || backgroundIdle) return;
       raycaster.setFromCamera({ x, y }, camera);
       const hit = raycaster.intersectObjects(interactiveTargets(), false)[0];
       if (!hit) return;
@@ -2214,6 +2842,10 @@
         selectZero(obj.userData.studyId, obj.userData.zeroIndex, true);
         onZeroPick(obj.userData.studyId, obj.userData.zeroIndex);
         if (obj.userData.itemId) onOpenItem(obj.userData.itemId);
+        return;
+      }
+      if (obj.userData.exhibitAction) {
+        onExhibitAction(obj.userData.exhibitAction);
         return;
       }
       if (obj.userData.surfaceZeroIndex) {
@@ -2268,6 +2900,17 @@
       const dt = Math.min(0.045, (time - lastFrame) / 1000 || 0);
       lastFrame = time;
       if (!visible) return;
+      if (backgroundIdle) {
+        if (!forceIdleFrame && time - lastIdleRender < 85) return;
+        lastIdleRender = time;
+        forceIdleFrame = false;
+        try {
+          if (stageFx?.state?.active) stageFx.render(camera, time * 0.001, true);
+          else renderer.render(world, camera);
+        } catch {}
+        diagnostics.renderCount++;
+        return;
+      }
       if (Math.abs(targetViewOffsetX - viewOffsetX) > 0.35) {
         viewOffsetX += (targetViewOffsetX - viewOffsetX) * Math.min(1, dt * 11);
         if (Math.abs(targetViewOffsetX - viewOffsetX) <= 0.35) viewOffsetX = targetViewOffsetX;
@@ -2336,6 +2979,38 @@
         const tz = entry.itemId === hoverShelfBookId ? entry.baseZ + 0.068 : entry.baseZ;
         if (Math.abs(tz - entry.group.position.z) > 1e-4) entry.group.position.z += (tz - entry.group.position.z) * tDamp;
       }
+      if (deskIpadTablet) {
+        if (ipadProp.state === 'desk') {
+          ipadProp.hover += ((hoverDeskIpad ? 1 : 0) - ipadProp.hover) * Math.min(1, dt * 10);
+          deskIpadTablet.position.set(
+            ipadProp.tabletRestPos.x,
+            ipadProp.tabletRestPos.y + ipadProp.hover * 0.036 + Math.sin(time * 0.0022) * 0.003 * ipadProp.hover,
+            ipadProp.tabletRestPos.z
+          );
+          ipadProp.tmpQuat.setFromEuler(new THREE.Euler(ipadProp.hover * 0.14, 0, 0));
+          deskIpadTablet.quaternion.copy(ipadProp.tabletRestQuat).multiply(ipadProp.tmpQuat);
+        } else if (ipadProp.state === 'pickup') {
+          ipadProp.t = Math.min(1, ipadProp.t + dt / 0.42);
+          const k = 1 - Math.pow(1 - ipadProp.t, 3);
+          const dir = vec(0, 0, -1).applyQuaternion(camera.quaternion);
+          ipadProp.tmpPos.copy(camera.position).addScaledVector(dir, 1.32);
+          ipadProp.tmpPos.y -= 0.18;
+          deskIpadTablet.position.lerpVectors(ipadProp.startPos, ipadProp.tmpPos, k);
+          deskIpadTablet.position.y += Math.sin(k * Math.PI) * 0.24;
+          ipadProp.tmpQuat.copy(camera.quaternion).multiply(ipadProp.heldOffsetQuat);
+          deskIpadTablet.quaternion.slerpQuaternions(ipadProp.startQuat, ipadProp.tmpQuat, k);
+          if (deskIpadScreenMat) deskIpadScreenMat.emissiveIntensity = THREE.MathUtils.lerp(atmosphere === 'night' ? 0.72 : 0.44, 0.86, k);
+          if (ipadProp.t >= 1) { ipadProp.state = 'held'; deskIpadTablet.visible = false; }
+        } else if (ipadProp.state === 'putdown') {
+          ipadProp.t = Math.min(1, ipadProp.t + dt / 0.48);
+          const k = ipadProp.t < 0.5 ? 2 * ipadProp.t * ipadProp.t : 1 - Math.pow(-2 * ipadProp.t + 2, 2) / 2;
+          deskIpadTablet.position.lerpVectors(ipadProp.startPos, ipadProp.tabletRestPos, k);
+          deskIpadTablet.position.y += Math.sin(k * Math.PI) * 0.18;
+          deskIpadTablet.quaternion.slerpQuaternions(ipadProp.startQuat, ipadProp.tabletRestQuat, k);
+          if (deskIpadScreenMat) deskIpadScreenMat.emissiveIntensity = THREE.MathUtils.lerp(0.82, atmosphere === 'night' ? 0.72 : 0.44, k);
+          if (ipadProp.t >= 1) { ipadProp.state = 'desk'; }
+        }
+      }
       if (hoverBoardFrame?.userData?.mat) {
         const hm = hoverBoardFrame.userData.mat;
         hm.opacity += (hoverBoardTargetOpacity - hm.opacity) * tDamp;
@@ -2344,6 +3019,73 @@
       if (focusSpot && focusSpotTarget) {
         focusSpotTarget.position.lerp(spotTargetGoal, tDamp);
         focusSpot.intensity += (targetSpotIntensity - focusSpot.intensity) * (1 - Math.exp(-dt * 5));
+      }
+      // Holographic Planetarium 60fps animations (zero per-frame allocations)
+      if (primeGalaxyGroup && primeGalaxyGroup.visible && primeGalaxyGeo) {
+        const tPos = galaxyMode === 'wave' ? galaxyWavePos : galaxySpiralPos;
+        const tCol = galaxyMode === 'wave' ? galaxyWaveCol : galaxySpiralCol;
+        const posAttr = primeGalaxyGeo.attributes.position;
+        const colAttr = primeGalaxyGeo.attributes.color;
+        let moved = false;
+        const gDamp = isReducedMotion() ? 1 : (1 - Math.exp(-dt * 5.2));
+        for (let i = 0; i < galaxyCurPos.length; i++) {
+          const dp = tPos[i] - galaxyCurPos[i];
+          if (Math.abs(dp) > 0.0008) { galaxyCurPos[i] += dp * gDamp; moved = true; }
+          const dc = tCol[i] - galaxyCurCol[i];
+          if (Math.abs(dc) > 0.002) { galaxyCurCol[i] += dc * gDamp; moved = true; }
+        }
+        if (moved) { posAttr.needsUpdate = true; colAttr.needsUpdate = true; }
+        if (!isReducedMotion()) primeGalaxyGroup.rotation.z = Math.sin(time * 0.00022) * 0.08 + time * 0.00004;
+        if (galaxyLockGroup && galaxyLockGroup.visible) {
+          galaxyLockGroup.position.lerp(galaxyLockTargetPos, tDamp);
+          if (!isReducedMotion()) galaxyLockGroup.scale.setScalar(1 + Math.sin(time * 0.005) * 0.16);
+        }
+      }
+      if (surfaceTheaterMode && !isReducedMotion()) {
+        for (let i = 0; i < surfaceLightColumns.length; i++) {
+          const col = surfaceLightColumns[i];
+          col.mat.opacity = surfaceHeartbeatDetuned
+            ? (0.28 + Math.abs(Math.sin(time * 0.012 + i * 1.4)) * 0.34)
+            : (0.20 + Math.sin(time * 0.0028 + i * 0.9) * 0.08);
+        }
+      }
+      if (surfaceHeartbeatActive && !isReducedMotion()) {
+        for (const r of surfaceRippleRings) {
+          const p = (time * (surfaceHeartbeatDetuned ? 0.0014 : 0.00065) + r.phase) % 1;
+          r.mesh.scale.setScalar(0.6 + p * 4.4);
+          r.mat.opacity = (1 - p) * (surfaceHeartbeatDetuned ? 0.62 : 0.42);
+        }
+      }
+      if (surfaceProbeGroup && surfaceBounds && surfaceProbeActive) {
+        surfaceProbeCurrentSigma += (surfaceProbeTargetSigma - surfaceProbeCurrentSigma) * tDamp;
+        surfaceProbeGroup.position.z = surfaceBounds.zMin + surfaceProbeCurrentSigma * surfaceBounds.zSpan;
+        if (surfaceProbeRingMesh && surfaceProbeRingMat) {
+          const detuned = surfaceProbeTargetSigma > 0.51;
+          if (detuned && !isReducedMotion()) {
+            const p = (time * 0.0018) % 1;
+            surfaceProbeRingMesh.scale.setScalar(1 + p * 1.55);
+            surfaceProbeRingMat.opacity = (1 - p) * 0.85;
+          } else {
+            surfaceProbeRingMat.opacity = 0;
+          }
+        }
+      }
+      if (surfaceProbeBounceFlash > 0) {
+        surfaceProbeBounceFlash = Math.max(0, surfaceProbeBounceFlash - dt * 1.4);
+        const f = Math.sin(surfaceProbeBounceFlash * Math.PI);
+        if (surfaceZoneGlassMat) surfaceZoneGlassMat.opacity = (surfaceTheaterMode ? 0.34 : 0.28) + f * 0.44;
+        if (surface78LineMat) surface78LineMat.emissiveIntensity = (surfaceTheaterMode ? 1.85 : 0.65) + f * 2.4;
+      }
+      if (surfaceBeaconPulse.idx) {
+        const age = (time - surfaceBeaconPulse.time) / 550;
+        const entry = surfaceZeroBeacons.get(surfaceBeaconPulse.idx);
+        if (entry && age < 1) {
+          const pop = Math.sin(age * Math.PI);
+          entry.bead.scale.setScalar(1.55 + pop * 0.85);
+        } else if (entry) {
+          entry.bead.scale.setScalar(surfaceBeaconPulse.idx === diagnostics.surfaceHighlightZero ? 1.55 : 1);
+          surfaceBeaconPulse.idx = null;
+        }
       }
       if (keys.size) {
         tween = null;
@@ -2584,8 +3326,10 @@
       buildLegacyPlaques();
       buildTerminalDisplay();
       buildSurfaceOverlays();
+      buildPrimeGalaxyHologram();
       buildMediaScreen();
       buildReferenceShelf();
+      buildDeskIpadProp();
 
       // Reusable subtle warm-gold hover rim frame for the 6 North chalkboards
       {
@@ -2711,9 +3455,18 @@
         setSurfaceView,
         setSurface78Zone,
         highlightSurfaceZero,
+        focusPrimeGalaxy,
+        setPrimeGalaxyState,
+        setSurfaceTheaterMode,
+        triggerSurfaceHeartbeat,
+        setSurfaceProbe,
+        setSurfaceHistoryYear,
+        playSurfaceBeaconPulse,
         setAtmosphere,
         getAtmosphere: () => atmosphere,
         setOrbitMode,
+        setIpadPropState,
+        setBackgroundIdle,
         pulseBoardFrame,
         replayBoard,
         setPanelOffset,

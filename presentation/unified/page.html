@@ -38,6 +38,117 @@
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%;background:var(--canvas);color:var(--ink)}
 body.mode-classroom{overflow:hidden;height:100vh}
+body.ipad-transitioning{overflow:hidden;height:100vh}
+#presentation-classroom{
+  transition:filter .48s cubic-bezier(.22,1,.36,1),transform .52s cubic-bezier(.22,1,.36,1);
+  transform-origin:center center;
+}
+body.ipad-stage-dim #presentation-classroom{
+  filter:blur(9px) brightness(.78) saturate(.94);
+  transform:scale(.975);
+}
+body.has-ipad-overlay{overflow:hidden;height:100vh}
+body.has-ipad-overlay #presentation-classroom .hud-top,
+body.has-ipad-overlay #presentation-classroom .spatial-rail,
+body.has-ipad-overlay #presentation-classroom .station-dock,
+body.has-ipad-overlay #presentation-classroom #stationDock,
+body.has-ipad-overlay #presentation-classroom #spatialPins,
+body.has-ipad-overlay #presentation-classroom #eastWallCue,
+body.has-ipad-overlay #presentation-classroom #welcomeRibbon,
+body.has-ipad-overlay #presentation-classroom #cursorTooltip,
+body.has-ipad-overlay #presentation-classroom #vistaWrap,
+body.has-ipad-overlay #presentation-classroom #guidedStageCard,
+body.has-ipad-overlay #presentation-classroom #guidedBar{
+  opacity:0!important;
+  pointer-events:none!important;
+  transition:opacity .28s ease;
+}
+/* Sculptural 3D Miniature iPad Trigger (replaces plain "2D 版" text button) */
+button.hud-pill.hud-ipad-3d{
+  padding:4px 10px;
+  min-height:34px;
+  min-width:52px;
+  justify-content:center;
+  border-radius:11px;
+  perspective:200px;
+}
+.mini-ipad-3d{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:32px;
+  height:22px;
+  transform-style:preserve-3d;
+  transform:rotateY(-18deg) rotateX(11deg);
+  transition:transform .34s cubic-bezier(.22,1,.36,1),filter .34s ease;
+  filter:drop-shadow(2px 4px 4px rgba(15,24,20,.26));
+}
+button.hud-pill.hud-ipad-3d:hover .mini-ipad-3d,
+button.hud-pill.hud-ipad-3d:focus-visible .mini-ipad-3d{
+  transform:rotateY(-4deg) rotateX(2deg) translateY(-1.5px) scale(1.09);
+  filter:drop-shadow(0 5px 8px rgba(15,24,20,.32));
+}
+.mini-ipad-bezel{
+  position:relative;
+  display:block;
+  width:100%;
+  height:100%;
+  padding:2px;
+  border-radius:4.5px;
+  background:linear-gradient(140deg,#3B434F 0%,#14181F 48%,#2A313C 100%);
+  box-shadow:
+    inset 0 0 0 .6px rgba(255,255,255,.32),
+    -1.5px 1px 0 #0B0E13;
+}
+.mini-ipad-screen{
+  position:relative;
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:2.8px;
+  overflow:hidden;
+  background:linear-gradient(135deg,#F6F2E8 0%,#E9E1D2 100%);
+}
+.mini-ipad-wave{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(circle at 66% 48%,rgba(30,70,58,.75) 0%,rgba(30,70,58,0) 58%),
+    linear-gradient(-22deg,transparent 42%,rgba(184,59,40,.88) 44%,rgba(184,59,40,.88) 51%,transparent 53%);
+}
+.mini-ipad-dot{
+  position:absolute;
+  right:5px;
+  top:5px;
+  width:4.5px;
+  height:4.5px;
+  border-radius:50%;
+  background:#B88832;
+  box-shadow:0 0 0 1px rgba(255,248,225,.85),0 0 4px rgba(184,136,50,.65);
+}
+.mini-ipad-cam{
+  position:absolute;
+  top:1px;
+  left:50%;
+  width:3px;
+  height:1.2px;
+  border-radius:1px;
+  background:#06080B;
+  transform:translateX(-50%);
+}
+body.room-night .mini-ipad-screen{
+  background:linear-gradient(135deg,#121F19 0%,#0A110E 100%);
+}
+body.room-night .mini-ipad-wave{
+  background:
+    radial-gradient(circle at 66% 48%,rgba(72,158,128,.7) 0%,rgba(72,158,128,0) 58%),
+    linear-gradient(-22deg,transparent 42%,rgba(224,98,74,.9) 44%,rgba(224,98,74,.9) 51%,transparent 53%);
+}
+@media (prefers-reduced-motion:reduce){
+  #presentation-classroom{transition:none}
+  body.ipad-stage-dim #presentation-classroom{filter:none;transform:none}
+  .mini-ipad-3d{transition:none}
+}
 button,select,input{font:inherit;color:inherit}
 button{
   cursor:pointer;
@@ -1706,6 +1817,148 @@ body.guided-active #welcomeRibbon{display:none!important}
   max-width:calc(100vw - 20px);white-space:nowrap;
 }
 .guided-bar[hidden]{display:none!important}
+
+/* Fullscreen 3D Guided Playground Bottom Mission Card (zero-scroll, >75% 3D viewport) */
+.guided-stage-card{
+  position:fixed;left:50%;bottom:68px;transform:translateX(-50%);z-index:16;pointer-events:auto;
+  width:min(700px,calc(100vw - 24px));max-height:46vh;overflow-y:auto;
+  padding:12px 16px 13px;border-radius:16px;
+  background:rgba(251,248,241,.90);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(31,58,46,.22);box-shadow:0 16px 40px -14px rgba(15,32,24,.45);
+  display:flex;flex-direction:column;gap:8px;color:#1F3129;
+}
+.guided-stage-card[hidden]{display:none!important}
+.gsc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gsc-title-grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gsc-badge{
+  font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:999px;
+  background:#1F3A2E;color:#F6F2E9;white-space:nowrap;
+}
+.gsc-title{margin:0;font-family:Georgia,"Songti SC","Noto Serif SC",serif;font-size:16px;font-weight:600;color:#162A21}
+.gsc-deep-link{
+  border:0;background:transparent;color:#2A6650;font-size:11.5px;font-weight:600;padding:2px 6px;
+  border-radius:999px;white-space:nowrap;
+}
+.gsc-deep-link:hover:not(:disabled){background:rgba(42,102,80,.1)!important;color:#173B2E!important}
+.gsc-prompt{margin:0;font-size:12.8px;line-height:1.48;color:#2B3D35}
+.gsc-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gsc-controls button{
+  padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;
+  border:1px solid rgba(31,58,46,.22);background:#fff;color:#1F3A2E;
+}
+.gsc-controls button[aria-pressed="true"],
+.gsc-controls button[aria-pressed="true"]:hover{background:#1F3A2E;border-color:#1F3A2E;color:#F6F2E9}
+.gsc-controls button.is-warn-btn{border-color:rgba(168,80,48,.48);background:#FFF4EE;color:#993818}
+.gsc-controls button.is-warn-btn:hover:not(:disabled){background:#FDE3D5!important;border-color:#A85030!important}
+.gsc-controls button.is-warn-btn[aria-pressed="true"],
+.gsc-controls button.is-warn-btn[aria-pressed="true"]:hover{background:#A85030!important;border-color:#A85030!important;color:#fff!important}
+.gsc-controls button.is-gold-btn{border-color:rgba(196,144,44,.52);background:#FFF8E6;color:#7A510C}
+.gsc-controls button.is-gold-btn:hover:not(:disabled){background:#FCEBC0!important;border-color:#C4902C!important}
+.gsc-controls button.is-gold-btn[aria-pressed="true"],
+.gsc-controls button.is-gold-btn[aria-pressed="true"]:hover{background:#B87E18!important;border-color:#B87E18!important;color:#fff!important}
+.gsc-slider-row{display:flex;align-items:center;gap:10px;width:100%}
+.gsc-slider-row input[type="range"]{flex:1;min-width:120px;accent-color:#A85030}
+.gsc-slider-lbl{font:700 11.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:#2E463B;white-space:nowrap}
+.gsc-feedback{
+  margin:0;padding:6px 10px;border-radius:9px;font-size:12px;line-height:1.45;
+  background:rgba(42,115,83,.09);border-left:3px solid #2A7353;color:#1A382B;
+}
+.gsc-feedback.is-warn{background:#FDF0EA;border-left-color:#A85030;color:#752B14}
+.gsc-feedback.is-gold{background:#FBF4DF;border-left-color:#C4902C;color:#63430B}
+.gsc-quiz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gsc-quiz-btn{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;
+  padding:8px 10px;border-radius:10px;border:1px solid rgba(31,58,46,.18);background:#fff;color:#1F3A2E;
+}
+.gsc-quiz-btn strong{font-size:11.8px;line-height:1.35}
+.gsc-quiz-btn span{font-size:11px;line-height:1.38;color:#4D5F57;font-weight:400}
+.gsc-quiz-btn[aria-expanded="true"],
+.gsc-quiz-btn[aria-expanded="true"]:hover{background:#F2F7F4;border-color:#2A7353}
+.gsc-quiz-btn[aria-expanded="true"] span{color:#1A3B2D;font-weight:500}
+.gsc-grad{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:2px}
+.gsc-grad button{padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(31,58,46,.22);background:#fff;color:#1F3A2E}
+.gsc-grad button.is-primary,
+.gsc-grad button.is-primary:hover{background:#1F3A2E;border-color:#1F3A2E;color:#F6F2E9}
+
+/* Planetarium Theater interactive input, timeline & souvenir badge */
+.gsc-timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gsc-tl-btn{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;
+  padding:8px 10px;border-radius:10px;border:1px solid rgba(31,58,46,.18);background:#fff;color:#1F3A2E;
+}
+.gsc-tl-btn strong{font-size:12px;line-height:1.3}
+.gsc-tl-btn span{font-size:10.5px;color:#52645B;font-weight:500}
+.gsc-tl-btn[aria-pressed="true"],
+.gsc-tl-btn[aria-pressed="true"]:hover{background:#1F3A2E!important;border-color:#1F3A2E!important;color:#F6F2E9!important}
+.gsc-tl-btn[aria-pressed="true"] span{color:#E5B86D!important}
+.gsc-input-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%}
+.gsc-num-input{
+  flex:1;min-width:130px;padding:7px 11px;border-radius:999px;
+  border:1px solid rgba(31,58,46,.28);background:#fff;color:#162A21;
+  font:700 13px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none;
+}
+.gsc-num-input:focus{border-color:#E5B86D;box-shadow:0 0 0 2px rgba(229,184,109,.32)}
+.gsc-souvenir{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:9px 13px;border-radius:12px;
+  background:linear-gradient(135deg,#132822,#1C3830);color:#F7F1E2;
+  border:1px solid rgba(229,184,109,.55);
+}
+.gsc-souvenir-main{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gsc-souvenir-lbl{font-size:11px;color:#E5B86D;font-weight:600;letter-spacing:.03em}
+.gsc-souvenir-num{font:800 20px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#FFE294}
+.gsc-souvenir-sub{font-size:11px;color:#C9DBD3}
+
+body.room-night .gsc-tl-btn{background:rgba(255,255,255,.07);border-color:rgba(229,184,109,.28);color:#F3EEE0}
+body.room-night .gsc-tl-btn span{color:#CFC9B8}
+body.room-night .gsc-tl-btn[aria-pressed="true"],
+body.room-night .gsc-tl-btn[aria-pressed="true"]:hover{background:#E5B86D!important;border-color:#E5B86D!important;color:#11221B!important}
+body.room-night .gsc-tl-btn[aria-pressed="true"] span{color:#3B2908!important}
+body.room-night .gsc-num-input{background:rgba(10,18,28,.82);border-color:rgba(229,184,109,.45);color:#FFF5DA}
+.gsc-input-row button.is-gold-btn,
+.gsc-input-row button.is-gold-btn:hover:not(:disabled){
+  padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;
+  background:#E5B86D!important;border:1px solid #E5B86D!important;color:#11221B!important;
+}
+body.room-night .gsc-souvenir{background:linear-gradient(135deg,rgba(24,42,58,.92),rgba(17,34,42,.95));border-color:rgba(229,184,109,.65)}
+@media(max-width:680px){
+  .gsc-timeline{grid-template-columns:1fr}
+  .gsc-souvenir-num{font-size:17px}
+}
+
+body.room-night .guided-stage-card{background:rgba(15,25,38,.88)!important;border-color:rgba(229,184,109,.36)!important;color:#F3EEE0!important}
+body.room-night .gsc-badge{background:#E5B86D;color:#11221B}
+body.room-night .gsc-title{color:#FBF5E6}
+body.room-night .gsc-prompt{color:#DFD9CA}
+body.room-night .gsc-deep-link{color:#E5B86D}
+body.room-night .gsc-controls button,
+body.room-night .gsc-quiz-btn,
+body.room-night .gsc-grad button{background:rgba(255,255,255,.10)!important;border-color:rgba(229,184,109,.30)!important;color:#F3EEE0!important}
+body.room-night .gsc-controls button:hover:not(:disabled),
+body.room-night .gsc-quiz-btn:hover:not(:disabled),
+body.room-night .gsc-grad button:hover:not(:disabled){background:rgba(255,255,255,.18)!important;border-color:rgba(229,184,109,.55)!important;color:#FFF8E8!important}
+body.room-night .gsc-controls button[aria-pressed="true"],
+body.room-night .gsc-controls button[aria-pressed="true"]:hover,
+body.room-night .gsc-grad button.is-primary,
+body.room-night .gsc-grad button.is-primary:hover{background:#E5B86D!important;border-color:#E5B86D!important;color:#11221B!important}
+body.room-night .gsc-controls button.is-warn-btn[aria-pressed="true"],
+body.room-night .gsc-controls button.is-warn-btn[aria-pressed="true"]:hover{background:#B84422!important;border-color:#F08A68!important;color:#FFF7F2!important}
+body.room-night .gsc-quiz-btn[aria-expanded="true"],
+body.room-night .gsc-quiz-btn[aria-expanded="true"]:hover{background:rgba(42,115,83,.34)!important;border-color:#5ED4AA!important;color:#F7F2E4!important}
+body.room-night .gsc-quiz-btn span{color:#CFC9B8!important}
+body.room-night .gsc-quiz-btn[aria-expanded="true"] span{color:#DCEFE7!important}
+body.room-night .gsc-feedback{background:rgba(42,115,83,.22);color:#DCEDE5}
+body.room-night .gsc-feedback.is-warn{background:rgba(168,80,48,.28);color:#FFD9C8}
+body.room-night .gsc-feedback.is-gold{background:rgba(196,144,44,.25);color:#FBE6B4}
+body.room-night .gsc-slider-lbl{color:#E8E0CC}
+@media(max-width:680px){
+  .guided-bar{bottom:10px;padding:6px 10px;gap:6px;flex-wrap:nowrap}
+  .gb-dots{display:none}
+  .guided-stage-card{bottom:62px;padding:10px 12px 11px;width:calc(100vw - 16px);max-height:50vh}
+  .gsc-title{font-size:14.5px}
+  .gsc-quiz{grid-template-columns:1fr}
+  .gsc-controls button{padding:5px 10px;font-size:11.5px}
+}
 .gb-dots{display:inline-flex;align-items:center;gap:5px}
 .gb-dot{
   width:9px;height:9px;min-width:0;min-height:0;padding:0;border-radius:999px;
@@ -1996,9 +2249,10 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
   .welcome-ribbon .wr-main{font-size:12.5px;padding:8px 14px;width:100%}
   .welcome-ribbon .wr-actions{width:100%}
   .bridge-grid{grid-template-columns:1fr}
-  .guided-bar{bottom:10px;padding:6px 8px;gap:6px;flex-wrap:wrap;justify-content:center;border-radius:16px}
+  .guided-bar{bottom:10px;padding:6px 10px;gap:6px;flex-wrap:nowrap;justify-content:center;border-radius:999px}
   .gb-dots{display:none}
-  .gb-actions button{padding:5px 9px;font-size:11.5px}
+  .gb-label{font-size:11.5px}
+  .gb-actions button{padding:5px 8px;font-size:11.5px}
 }
 </style>
 <style>/*STORYCSS*/</style>
@@ -2037,7 +2291,7 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
       </button>
       <button type="button" id="backToOverviewBtn" class="hud-pill" hidden title="回到教室全景">⌂ 回到全景</button>
       <div id="hoverPill" class="hover-pill" hidden aria-live="polite">
-        <span id="hoverTag" class="tag">本包</span>
+        <span id="hoverTag" class="tag">互动</span>
         <span id="hoverText"></span>
       </div>
     </div>
@@ -2052,7 +2306,17 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
       <button type="button" id="moodToggle" class="hud-pill" title="切换午后暖阳 / 深夜自习氛围" aria-pressed="false">☀ 暖阳</button>
       <button type="button" id="exploreModeBtn" class="hud-pill" title="在 3 分钟导游与自由逛教室间切换">自由逛教室</button>
       <button type="button" id="catalogToggle" class="hud-pill" title="打开资料库（全部内容可搜）">资料库</button>
-      <button type="button" id="switchToEditorial" class="hud-pill" title="切换至纯文字版（无 3D）">纯文字版</button>
+      <button type="button" id="switchToEditorial" class="hud-pill hud-ipad-3d" title="拿起桌上的 iPad" aria-label="拿起桌上的 iPad">
+        <span class="mini-ipad-3d" aria-hidden="true">
+          <span class="mini-ipad-bezel">
+            <span class="mini-ipad-screen">
+              <span class="mini-ipad-wave"></span>
+              <span class="mini-ipad-dot"></span>
+            </span>
+            <span class="mini-ipad-cam"></span>
+          </span>
+        </span>
+      </button>
     </div>
   </header>
 
@@ -2065,16 +2329,17 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
   </div>
 
   <div id="welcomeRibbon" class="welcome-ribbon" role="region" aria-label="新手快速入口">
-    <div class="wr-eyebrow">Clay 千禧年大奖难题 · 跨越 167 年的数学谜题</div>
-    <p class="wr-hook">不需要高数基础：3 分钟带你亲眼看懂，为什么“素数的秘密”藏在一条红色 1/2 线上。</p>
+    <div class="wr-eyebrow">2026 全网热议 · 跨越 167 年的百万美元数学悬案</div>
+    <p class="wr-hook">刷到《黎曼猜想》热搜点进来的？关灯启幕——3 分钟把教室变成星象馆，找到你的专属素数，一眼看穿 2026 热点真相！</p>
     <div class="wr-actions">
-      <button type="button" id="welcomeStartBtn" class="wr-main">▶ 3 分钟带我彻底看懂（5 站）</button>
+      <button type="button" id="welcomeStartBtn" class="wr-main">✦ 关灯启幕 · 3 分钟星象剧场之旅</button>
       <button type="button" id="welcomeFilmBtn" class="wr-sub">▶ 先看 65 秒动画</button>
       <button type="button" id="welcomeDismissBtn" class="wr-ghost">我自己随便逛</button>
     </div>
   </div>
 
   <nav class="hud-bottom" aria-label="教室空间导航">
+    <div id="guidedStageCard" class="guided-stage-card" hidden role="region" aria-label="3D 互动导游任务卡"></div>
     <div id="guidedBar" class="guided-bar" hidden role="region" aria-label="3 分钟 5 站导览进度">
       <div class="gb-dots" id="guidedDots" role="group" aria-label="导览站点"></div>
       <span class="gb-label" id="guidedLabel">第 1 / 5 站</span>
@@ -2091,12 +2356,12 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
       <button type="button" data-station="media" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>65秒短片</button>
       <button type="button" data-station="shelf" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>书架与研究</button>
     </div>
-    <div id="workspaceSubdock" class="hud-subdock" hidden role="group" aria-label="本包实作专题黑板"></div>
+    <div id="workspaceSubdock" class="hud-subdock" hidden role="group" aria-label="专题黑板"></div>
     <div id="hudDock" class="hud-dock" hidden>
       <div class="dock-group" id="sectionDeckGroup" role="group" aria-label="一级内容层级">
-        <button type="button" data-section="workspace" aria-pressed="true">本包实作</button>
+        <button type="button" data-section="workspace" aria-pressed="true">实验与讲义</button>
         <button type="button" data-section="topic" aria-pressed="false">主题背景</button>
-        <button type="button" data-section="continue" aria-pressed="false">动手续做</button>
+        <button type="button" data-section="continue" aria-pressed="false">动手探索</button>
       </div>
       <div class="dock-group" id="boardPageGroup" hidden>
         <button type="button" id="prevBoardPage" title="上一组黑板">‹</button>
@@ -2133,8 +2398,8 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
   </div>
 </section>
 
-<!-- Presentation Driver 0 (Secondary 纯文字版 / Automatic No-WebGL Fallback): 4-Act Story -->
-<section id="presentation-story" aria-label="纯文字版研究故事" hidden></section>
+<!-- Presentation Driver 0 (Handheld 3D Sculptural iPad Stage / Automatic No-WebGL Fallback) -->
+<section id="presentation-story" aria-label="黎曼猜想 · iPad 3D 交互展台" hidden></section>
 
 <!-- Presentation Driver 2: Built-in Peer 2D Distill-Style Interactive Guide (No-WebGL / ?view=2d) -->
 <section id="presentation-editorial" class="editorial-shell" hidden aria-label="图文导读视图">
@@ -2156,11 +2421,11 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
       </div>
       <div class="ed-controls">
         <div class="dock-group" id="edSectionGroup" role="group" aria-label="一级内容层级">
-          <button type="button" data-ed-section="workspace" aria-pressed="true">本包实作</button>
+          <button type="button" data-ed-section="workspace" aria-pressed="true">实验与讲义</button>
           <button type="button" data-ed-section="topic" aria-pressed="false">主题背景</button>
-          <button type="button" data-ed-section="continue" aria-pressed="false">动手续做</button>
+          <button type="button" data-ed-section="continue" aria-pressed="false">动手探索</button>
         </div>
-        <button type="button" id="edOpenCatalog">目录搜索</button>
+        <button type="button" id="edOpenCatalog">资料库</button>
         <button type="button" id="switchToClassroom" class="primary">进入 3D 教室</button>
       </div>
     </div>
@@ -2169,14 +2434,14 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
   <main class="ed-main">
     <div id="editorialNotice" class="ed-notice" hidden>
       <div>
-        <strong>当前为图文导读视图 · 与 3D 教室共享同一套研究内容与数据</strong>
+        <strong>当前为 2D 导读视图 · 与 3D 教室共享同一套内容与数据</strong>
         <p id="editorialNoticeReason" class="muted" style="margin:2px 0 0"></p>
       </div>
       <button type="button" id="retryClassroom" class="primary">尝试进入 3D 教室</button>
     </div>
 
     <div class="ed-hero">
-      <div class="eyebrow" id="edHeroEyebrow">THIS .SCIENCE PACKAGE · 通过 Open-Science 开展的研究</div>
+      <div class="eyebrow" id="edHeroEyebrow">黎曼猜想 · 交互式科普与数值实验</div>
       <h2 id="edHeroTitle">围绕黎曼猜想的两段独立研究实录</h2>
       <p id="edProjectSummary" class="muted" style="font-size:14px"></p>
       <div id="edHonestyStrip"></div>
@@ -2188,7 +2453,7 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
       <div id="edStartBar" class="ed-start-bar">
         <div>
           <strong>不熟悉黎曼猜想？先看主题背景</strong>
-          <div class="muted">那里只讲素数阶梯、零点声波直觉与 167 年学界坐标，不混杂本包工程细节</div>
+          <div class="muted">那里只讲素数阶梯、零点声波直觉与 167 年学界坐标</div>
         </div>
         <div class="ed-start-actions">
           <button type="button" id="edGoTopicFromBar" class="primary">前往「主题背景」→</button>
@@ -2196,12 +2461,12 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
       </div>
     </div>
 
-    <!-- Pillar 1: This .science Package Work (Default) -->
+    <!-- Pillar 1: Experiments & Guides -->
     <div id="edWorkspaceView">
       <section class="ed-section" style="margin-top:8px">
         <div class="ed-section-head">
-          <h2>本包研究与产物</h2>
-          <span class="muted">按来源与执行身份分组呈现；点击任意卡片先读成果本体，内部「过程与溯源」可查看源码、哈希与演进记录</span>
+          <h2>实验与讲义</h2>
+          <span class="muted">点击任意卡片即可互动体验，并在详情中查看数据与文献来源</span>
         </div>
         <div id="edWorkspaceGroups"></div>
       </section>
@@ -2211,26 +2476,26 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
       </section>
 
       <details id="edProvenanceFold" class="archive-fold" hidden>
-        <summary id="edProvenanceSummary">底层核查与归档</summary>
-        <p class="muted" style="margin:0 0 12px">以下为边界声明文档、历史参考快照与上游工具引用；常规阅读无需先看，核对来源与复现口径时可随时展开或通过目录搜索直达。</p>
+        <summary id="edProvenanceSummary">参考来源与说明</summary>
+        <p class="muted" style="margin:0 0 12px">以下为研究边界说明、参考文献与相关工具链接，需要查阅出处时可随时展开。</p>
         <div id="edProvenanceGroups"></div>
       </details>
 
       <div class="ed-cross-nav">
         <button type="button" class="ed-cross-btn" data-jump-section="topic">
-          <span class="eyebrow">LAYER · 主题背景</span>
+          <span class="eyebrow">主题背景</span>
           <strong>← 补背景：黎曼猜想是什么？</strong>
-          <small>玩素数声波 &amp; 反例实验室、看 167 年推进尺，浏览外部一手文献与分级书课。</small>
+          <small>玩素数声波 &amp; 反例实验室、看 167 年推进尺，浏览一手文献与分级书课。</small>
         </button>
         <button type="button" class="ed-cross-btn" data-jump-section="continue">
-          <span class="eyebrow">LAYER · 动手续做</span>
-          <strong>去参与：在 Open-Science 接着做 →</strong>
-          <small>按 4 步路线 Fork 本包，用 AI 协学提问或改参数运行 2 份新手 Python 探索模板。</small>
+          <span class="eyebrow">动手探索</span>
+          <strong>去参与：亲手跑一个小实验 →</strong>
+          <small>复制指令给 AI 助手，或改 1 个参数运行 Python 探索脚本。</small>
         </button>
       </div>
     </div>
 
-    <!-- Pillar 2: Research Topic (Riemann Hypothesis Field & External Literature) -->
+    <!-- Pillar 2: Research Topic -->
     <div id="edTopicView" hidden>
       <section class="ed-essay-section" id="edLabSection" hidden style="margin-top:8px">
         <div id="edLabMount"></div>
@@ -2243,7 +2508,7 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
       <section class="ed-section" id="edTopicRefsSection">
         <div class="ed-section-head">
           <h2>主题延伸资料</h2>
-          <span class="muted">按学习阶段筛选；外部书目、课程与一手论文独立归属各自作者，不冒充本包新实验</span>
+          <span class="muted">按学习阶段筛选；外部书目、课程与论文归属各自作者</span>
         </div>
         <div class="dir-filters" id="edRefLevelFilters" role="group" aria-label="按学习阶段筛选主题资料" style="margin:0 0 14px">
           <button type="button" data-ed-level="all" aria-pressed="true">全部阶段</button>
@@ -2256,59 +2521,59 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
 
       <div class="ed-cross-nav">
         <button type="button" class="ed-cross-btn" data-jump-section="workspace">
-          <span class="eyebrow">LAYER · 本包实作</span>
-          <strong>← 回到「本包实作」看研究实录</strong>
-          <small>查看继承基线 RH 2026、OpenAI/math 7/8 精度实算（N20 → N40）与 89.5 秒短片。</small>
+          <span class="eyebrow">实验与讲义</span>
+          <strong>← 回到「实验与讲义」</strong>
+          <small>查看经典推导、7/8 无零区高精度计算实验与讲解短片。</small>
         </button>
         <button type="button" class="ed-cross-btn" data-jump-section="continue">
-          <span class="eyebrow">LAYER · 动手续做</span>
-          <strong>去参与：在 Open-Science 接着做 →</strong>
-          <small>把刚看到的直觉带进 Fork 会话，亲手改参数画图或让 AI 陪你精读文献。</small>
+          <span class="eyebrow">动手探索</span>
+          <strong>去参与：亲手跑一个小实验 →</strong>
+          <small>把刚看到的直觉带进互动实验，亲手改参数画图或让 AI 陪你精读文献。</small>
         </button>
       </div>
     </div>
 
-    <!-- Pillar 3: Continue / Fork in Open-Science -->
+    <!-- Pillar 3: Continue / Explore -->
     <div id="edContinueView" hidden>
-      <div class="fork-steps" aria-label="Open-Science 续做四步路线">
+      <div class="fork-steps" aria-label="四步动手探索路线">
         <div class="fork-step">
           <span class="fork-step-num">STEP 01</span>
-          <strong>导入只读核对</strong>
-          <span>在 Open-Science 1.4.0 中导入 .science，原始会话与历史证据默认只读保护。</span>
+          <strong>只读查看数据</strong>
+          <span>原始计算数据与文献默认只读保护，放心点击浏览。</span>
         </div>
         <div class="fork-step">
           <span class="fork-step-num">STEP 02</span>
-          <strong>创建 Fork 副本</strong>
-          <span>基于原会话分叉出你的可写工作区，不覆盖发送方原始数值与产物版本。</span>
+          <strong>复制可写工作区</strong>
+          <span>在 Open-Science 中复制一份可写项目（Fork），不覆盖原有结果。</span>
         </div>
         <div class="fork-step">
           <span class="fork-step-num">STEP 03</span>
-          <strong>改参数或 AI 协学</strong>
-          <span>直接复制提问话术让 AI 讲解，或改 1 个参数运行随包 Python 模板（如 N=60）。</span>
+          <strong>改参数或问 AI</strong>
+          <span>直接复制指令让 AI 讲解，或改 1 个参数运行 Python 探索脚本。</span>
         </div>
         <div class="fork-step">
           <span class="fork-step-num">STEP 04</span>
-          <strong>导出你的副本</strong>
-          <span>把新结果存到独立目录并保留运行记录，再原生导出属于你的 .science。</span>
+          <strong>保存你的新结果</strong>
+          <span>把新结果存到独立目录并保留运行记录，方便对比与分享。</span>
         </div>
       </div>
 
       <section class="ed-section" style="margin-top:8px">
         <div class="ed-section-head">
-          <h2>续做指引、脚本模板与开放问题</h2>
-          <span class="muted">离线随包携带；无需先写复杂代码即可起步</span>
+          <h2>探索指引、脚本模板与开放问题</h2>
+          <span class="muted">离线可用；无需先写复杂代码即可起步</span>
         </div>
         <div id="edContinueGrid" class="ed-grid"></div>
       </section>
 
       <div class="ed-cross-nav">
         <button type="button" class="ed-cross-btn" data-jump-section="workspace">
-          <span class="eyebrow">LAYER · 本包实作</span>
-          <strong>← 回到「本包实作」对照既有运行</strong>
-          <small>对比 N20 / N40 原始参数、精度残差与 RH 2026 历史档案。</small>
+          <span class="eyebrow">实验与讲义</span>
+          <strong>← 回到「实验与讲义」对照已有结果</strong>
+          <small>对比高精度小数误差与前 100 个零点数据。</small>
         </button>
         <button type="button" class="ed-cross-btn" data-jump-section="topic">
-          <span class="eyebrow">LAYER · 主题背景</span>
+          <span class="eyebrow">主题背景</span>
           <strong>先补背景：黎曼猜想与书课路线 →</strong>
           <small>回到素数声波实验室、167 年时间尺与零基础到前沿书单。</small>
         </button>
@@ -2318,7 +2583,7 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
 
   <footer class="ed-footer">
     <div class="ed-footer-inner">
-      <span>Riemann Hypothesis.science · 3D 教室与图文导读视图共享同一套研究内容与数据</span>
+      <span>黎曼猜想互动教室 · 3D 与 2D 共享同一套内容与数据</span>
       <span id="edFooterContext"></span>
     </div>
   </footer>
@@ -2333,14 +2598,14 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
     <div class="drawer-head-top">
       <div>
         <h2>资料库</h2>
-        <p class="drawer-sub" id="dirSummary">这个包里的全部内容</p>
+        <p class="drawer-sub" id="dirSummary">全部学习与研究资料</p>
       </div>
       <div class="drawer-win-btns">
         <button type="button" id="closeCatalog">收起</button>
       </div>
     </div>
     <div class="dir-search-wrap">
-      <input type="search" id="dirSearch" class="dir-search" placeholder="搜索研究、影片、书目、论文或原始档案…" aria-label="搜索资料库">
+      <input type="search" id="dirSearch" class="dir-search" placeholder="搜索实验、短片、书目、论文或资料…" aria-label="搜索资料库">
       <button type="button" id="dirSearchClear" class="dir-search-clear" title="清空搜索" aria-label="清空搜索" hidden>×</button>
     </div>
     <div id="dirQuickTabs" class="dir-quick-tabs" role="group" aria-label="资料库分组筛选"></div>
@@ -2362,7 +2627,7 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
         <p class="drawer-sub" id="drawerSubtitle"></p>
       </div>
       <div class="drawer-win-btns">
-        <button type="button" id="toggleDrawerMode" title="在伴随侧栏与居中影院模式间切换">⤢ 放大</button>
+        <button type="button" id="toggleDrawerMode" title="切换侧栏 / 全屏阅读">⤢ 放大</button>
         <button type="button" id="closeFocus" class="primary">关闭</button>
       </div>
     </div>
