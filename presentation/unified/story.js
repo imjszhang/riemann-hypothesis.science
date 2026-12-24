@@ -1831,7 +1831,7 @@
     const header = h('header', { class: 'ipad-minimal-top' },
       h('div', { class: 'ipad-brand-lockup' },
         h('span', { class: 'ipad-brand-mark', text: 'ζ', 'aria-hidden': 'true' }),
-        h('strong', { class: 'ipad-brand-name', text: '黎曼猜想' }),
+        h('strong', { class: 'ipad-brand-name', text: '黎曼猜想.science' }),
         stepCounter
       ),
       h('div', { class: 'ipad-top-actions' }, moodBtn, enterRoomBtn)

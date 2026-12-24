@@ -524,5 +524,16 @@
 - **教室原生材质与三区减法布局**（`page.html`、`app.js`）：顶栏、底左静谧工具（`✦ 星象剧场` / `资料 39`）、底中纯粹 5 站空间标尺（`421px` 宽：`01 黑板`–`05 书架`）与上下文黑板副条统一采用教室黑板深松绿磨砂（`rgba(20,42,33,.84)`）+ `1px` 拉丝黄铜细边 + 暖粉笔白字（深夜切换深曜石 + 香槟金）；保留 `2px` 滑动黄铜进度条与完整 3D ↔ iPad 双向对位联动。
 - **构建产物与本机验证**：
   - 本地产物：`.local/build/presentation.html`，**46,033,866 字节**，SHA-256 `08b56c7c40566781a937347f99cef54366d447254d12150258821453b8679e76`（截图与 `report.json` 归档于 `.local/acceptance/classroom-unified-dock/`）。
-  - 实际检查：`node --check`（`scene.js` / `app.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；初版构建（`46,033,857` 字节，SHA-256 `611b1b32a855e85df47dace25c9976d5dcacca64c3d50c0a2069e15362ea0639`）已通过全部 5 套 Playwright（`verify-classroom-dock` 8 张、`verify-ipad-2d` 13 张、`verify-clean-copy` 22 视图 0 命中、`verify-planetarium` 9 张、`verify-ipad-responsive` 32 组矩阵 / 5 步缩放 / 4 视口叠加，均 0 错误）；手机端 iPad 位置微调后的终版构建复跑通过 `npm test`（109/109）、`npm run validate` 与 `verify-classroom-dock.cjs`（8 张全绿零重叠）。已通过 `read_file` 人工复核全部 8 张截图（含修正后 `07-classroom-dock-390x844.png`）。
-- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+  - 实际检查：`node --check`（`scene.js` / `app.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；初版构建（`46,033,857` 字节，SHA-256 `611b1b32a855e85df47dace25c9976d5dcacca64c3d50c0a2069e15362ea0639`）已通过全部 5 套 Playwright（`verify-classroom-dock` 8 张、`verify-ipad-2d` 13 张、`verify-clean-copy` 22 视图 0 命中、`verify-planetarium` 9 张、`verify-ipad-responsive` 32 组矩阵 / 5 步缩放 / 4 视口叠加，均 0 错误）；手机端 iPad 位置微调后的终版构建复跑通过 `npm test`（109/109）、`npm run validate` 与 `verify-classroom-dock.cjs`（8 张全绿零重叠）。已通过 `read_file` 人工复核全部 8 张截图（含修正后 `07-classroom-dock-390x844.png`）。以上改动（含前序 3 轮）已提交并推送至 `origin/main`（**`9a1c065`**）。
+- **未做（不升级为已通过）**：在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-24 统一品牌名 `黎曼猜想.science` + 首屏欢迎铭牌教室原生化（本地工作树，待预览与提交）
+
+在推送 `9a1c065` 后，按用户反馈“首屏指引框有点违和、品牌名改为 `黎曼猜想.science`”，仅改 `presentation/unified/{page.html,app.js,story.js}` 与 `tests/story-presentation.test.mjs`（不碰 `data/`、`catalog.json`、`scene.js`、`story.css`、`explorable.js`、`stage-fx.js` 与历史验收报告）：
+
+- **品牌统一为 `黎曼猜想.science`**（`page.html`、`app.js`、`story.js`、`tests/story-presentation.test.mjs`）：更新页面 `<title>`、3D 教室左上标牌、iPad 顶栏字标与对应单元测试断言，移除 `黎曼猜想 · 3D 教室`。
+- **首屏欢迎铭牌 `#welcomeRibbon` 教室原生化**（`page.html`）：替换原亮白营销风大卡片，改用与教室黑板、空间标尺、桌前铭牌完全同源的 **「黑板松绿 × 拉丝黄铜」博物馆欢迎铭牌**（`min(500px)` 紧凑圆角矩形、`rgba(20,42,33,.88)` 磨砂 + `1px` 黄铜边线 + 拉丝黄铜渐变主按钮 `✦ 3 分钟星象之旅` + `▶ 65 秒动画` + `自己逛`），精简眉标与导语为 `1859 — 2026 · 跨越 167 年的素数之谜` / `关灯走进 3 分钟星象之旅，看懂素数节拍与 2026 热点真相。`。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**46,033,988 字节**，SHA-256 `0c264c27c37c3fbdbfc954c2bd49f17a7a4225b7954262e91e2af195ba6b45e2`。
+  - 实际检查：`node --check`（`app.js` / `story.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；全部 5 套 Playwright 退出码 `0`（`verify-classroom-dock` 8 张、`verify-ipad-2d` 13 张、`verify-clean-copy` 22 视图 0 命中、`verify-planetarium` 9 张、`verify-ipad-responsive` 32 组矩阵 / 5 步缩放 / 4 视口叠加，均 0 控制台/页面报错）。已通过 `read_file` 人工复核 4 张核心截图（`08-classroom-calm-landing.png`、`01-classroom-explore-day-1440.png`、`07-classroom-dock-390x844.png`、`01-ipad-ch01-wave-day.png`）。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送本轮改动；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。

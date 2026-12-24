@@ -767,7 +767,7 @@
   }
 
   // Static project identity
-  const FRIENDLY_BRAND_TITLE = '黎曼猜想 · 3D 教室';
+  const FRIENDLY_BRAND_TITLE = '黎曼猜想.science';
   $('projectTitle').textContent = FRIENDLY_BRAND_TITLE;
   $('edProjectTitle').textContent = data.project.name;
   document.title = FRIENDLY_BRAND_TITLE;

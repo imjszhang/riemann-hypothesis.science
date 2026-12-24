@@ -243,7 +243,7 @@ test('handheld iPad trigger uses a 3D miniature component and mounts a sculptura
 
 test('first-visit calm welcome card and 5-stop 3D guided walkthrough stay inside claim boundaries', async () => {
   const pageSource = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
-  for (const needle of ['id="guidedBar"', 'id="guidedStageCard"', 'id="exploreModeBtn"', 'first-visit-calm', '黎曼猜想 · 3D 教室']) {
+  for (const needle of ['id="guidedBar"', 'id="guidedStageCard"', 'id="exploreModeBtn"', 'first-visit-calm', '黎曼猜想.science']) {
     assert.ok(pageSource.includes(needle), `page.html must include ${needle}`);
   }
   const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');

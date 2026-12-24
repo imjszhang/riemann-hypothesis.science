@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Riemann Hypothesis.science · 3D 研究教室</title>
+<title>黎曼猜想.science</title>
 <link rel="icon" href="data:,">
 <style>
 :root{
@@ -1856,13 +1856,15 @@ body.mode-story .drawer-backdrop.is-visible{background:rgba(20,32,26,.22)}
   .ui-toast{top:56px;font-size:12.5px}
 }
 
-/* ── Calm First-Visit Welcome Card, 5-Stop Guided Bar & Cognitive Bridge ── */
+/* ── Calm First-Visit Museum Welcome Plaque (Blackboard Pine × Brushed Brass) ── */
 .welcome-ribbon{
-  position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:13;
-  display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
-  width:min(620px,calc(100vw - 24px));padding:16px 20px;border-radius:20px;
-  background:rgba(251,248,241,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border:1px solid rgba(31,58,46,.18);box-shadow:0 18px 46px -18px rgba(15,32,24,.42);
+  position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:13;
+  display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;
+  width:min(500px,calc(100vw - 24px));padding:13px 18px 14px;border-radius:16px;
+  background:rgba(20,42,33,.88);backdrop-filter:blur(16px) saturate(1.1);-webkit-backdrop-filter:blur(16px) saturate(1.1);
+  border:1px solid rgba(204,164,84,.42);
+  box-shadow:0 18px 44px -16px rgba(8,16,12,.62),inset 0 1px 0 rgba(255,248,228,.09);
+  color:#EDE8DA;
   transition:opacity .22s ease,transform .22s ease;
 }
 .welcome-ribbon[hidden]{display:none!important}
@@ -1870,31 +1872,35 @@ body.has-companion .welcome-ribbon,
 body.has-theater .welcome-ribbon,
 body.has-sheet .welcome-ribbon{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(8px)}
 .welcome-ribbon .wr-eyebrow{
-  font-size:11px;font-weight:600;letter-spacing:.03em;color:#4E655A;
+  display:inline-flex;align-items:center;gap:8px;
+  font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.12em;color:#E5C67A;
 }
 .welcome-ribbon .wr-hook{
   margin:0;font-family:Georgia,"Songti SC","Noto Serif SC",serif;
-  font-size:17px;line-height:1.45;font-weight:600;color:#172A21;text-wrap:balance;
+  font-size:15.5px;line-height:1.5;font-weight:500;color:#F7F2E4;text-wrap:balance;
 }
 .welcome-ribbon .wr-actions{
-  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:2px;
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:3px;
 }
 .welcome-ribbon .wr-main{
-  border:0;border-radius:999px;background:#1F3A2E;color:#F6F2E9;
-  padding:9px 18px;font-size:13.5px;font-weight:600;white-space:nowrap;
-  box-shadow:0 6px 18px -8px rgba(15,32,24,.55);
+  border:0;border-radius:999px;
+  background:linear-gradient(135deg,#D9B05B,#E8C77C);color:#12241C;
+  padding:8px 16px;font-size:13px;font-weight:700;white-space:nowrap;
+  box-shadow:0 6px 18px -8px rgba(0,0,0,.5);
 }
-.welcome-ribbon .wr-main:hover{background:#284B3B!important;color:#fff!important}
+.welcome-ribbon .wr-main:hover{background:#F0D48C!important;color:#0E1E17!important}
 .welcome-ribbon .wr-sub{
-  border:1px solid rgba(31,58,46,.22);border-radius:999px;background:rgba(255,255,255,.72);color:#21362C;
-  padding:8px 14px;font-size:12.5px;font-weight:500;white-space:nowrap;
+  border:1px solid rgba(232,198,124,.36);border-radius:999px;
+  background:rgba(255,248,228,.07);color:#EDE8DA;
+  padding:7px 13px;font-size:12.5px;font-weight:500;white-space:nowrap;
 }
-.welcome-ribbon .wr-sub:hover{background:#fff!important;border-color:#1F3A2E!important}
+.welcome-ribbon .wr-sub:hover{background:rgba(255,248,228,.14)!important;border-color:rgba(232,198,124,.58)!important;color:#FFF8E6!important}
 .welcome-ribbon .wr-ghost{
-  border:0;border-radius:999px;background:transparent;color:#4E5F57;
-  padding:8px 11px;font-size:12.5px;font-weight:500;white-space:nowrap;
+  border:0;border-radius:999px;background:transparent;color:rgba(237,232,218,.72);
+  padding:7px 11px;font-size:12.5px;font-weight:500;white-space:nowrap;
 }
-.welcome-ribbon .wr-ghost:hover{background:rgba(30,42,36,.07)!important;color:#1E2A24!important}
+.welcome-ribbon .wr-ghost:hover{background:rgba(255,248,228,.09)!important;color:#FFF8E6!important}
 
 /* First-visit calm & guided active modes: keep foreground physical iPad accessible at bottom-right */
 body.first-visit-calm #boardDeckSwitch,
@@ -2352,9 +2358,9 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
 #drawerBody .expl-disclaimer{font-size:11px;line-height:1.5;margin-top:8px}
 
 @media(max-width:680px){
-  .welcome-ribbon{bottom:16px;padding:14px 14px 12px;border-radius:18px;gap:7px}
-  .welcome-ribbon .wr-hook{font-size:15px}
-  .welcome-ribbon .wr-main{font-size:12.5px;padding:8px 14px;width:100%}
+  .welcome-ribbon{bottom:14px;padding:12px 14px;border-radius:14px;gap:6px}
+  .welcome-ribbon .wr-hook{font-size:14px}
+  .welcome-ribbon .wr-main{font-size:12.5px;padding:7px 14px;width:100%}
   .welcome-ribbon .wr-actions{width:100%}
   .bridge-grid{grid-template-columns:1fr}
   .guided-bar{bottom:10px;padding:6px 10px;gap:6px;flex-wrap:nowrap;justify-content:center;border-radius:999px}
@@ -2388,7 +2394,7 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
     <div class="hud-tl">
       <button type="button" id="brandPill" class="hud-pill" title="回到教室全景">
         <span class="brand-mark-zeta" aria-hidden="true">ζ</span>
-        <span class="brand-title" id="projectTitle">黎曼猜想 · 3D 教室</span>
+        <span class="brand-title" id="projectTitle">黎曼猜想.science</span>
       </button>
       <button type="button" id="backToOverviewBtn" class="hud-pill" hidden title="回到教室全景">⌂ 全景</button>
       <div id="hoverPill" class="hover-pill" hidden aria-live="polite">
@@ -2411,12 +2417,12 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
   </div>
 
   <div id="welcomeRibbon" class="welcome-ribbon" role="region" aria-label="新手快速入口">
-    <div class="wr-eyebrow">2026 全网热议 · 跨越 167 年的百万美元数学悬案</div>
-    <p class="wr-hook">刷到《黎曼猜想》热搜点进来的？关灯启幕——3 分钟把教室变成星象馆，找到你的专属素数，一眼看穿 2026 热点真相！</p>
+    <div class="wr-eyebrow">1859 — 2026 · 跨越 167 年的素数之谜</div>
+    <p class="wr-hook">关灯走进 3 分钟星象之旅，看懂素数节拍与 2026 热点真相。</p>
     <div class="wr-actions">
-      <button type="button" id="welcomeStartBtn" class="wr-main">✦ 关灯启幕 · 3 分钟星象剧场之旅</button>
-      <button type="button" id="welcomeFilmBtn" class="wr-sub">▶ 先看 65 秒动画</button>
-      <button type="button" id="welcomeDismissBtn" class="wr-ghost">我自己随便逛</button>
+      <button type="button" id="welcomeStartBtn" class="wr-main">✦ 3 分钟星象之旅</button>
+      <button type="button" id="welcomeFilmBtn" class="wr-sub">▶ 65 秒动画</button>
+      <button type="button" id="welcomeDismissBtn" class="wr-ghost">自己逛</button>
     </div>
   </div>
 
