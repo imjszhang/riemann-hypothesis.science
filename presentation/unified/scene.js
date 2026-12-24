@@ -1435,8 +1435,8 @@
       modernRulerGroup = new THREE.Group();
       modernRulerGroup.name = 'Classroom_OpenAI_PrecisionLab';
 
-      // Procedural oiled-walnut plinth with brass trim rails
-      const walnutTex = makeWoodTexture('#553d28', '#332215', 11, 2, 1);
+      // Procedural smoked-walnut plinth with brass trim rails (Modern Mathematical Museum palette)
+      const walnutTex = makeWoodTexture('#4a3e33', '#2e251e', 11, 2, 1);
       const plinth = new THREE.Mesh(
         new THREE.BoxGeometry(width + 0.36, 0.085, 0.56),
         new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.62, metalness: 0.05 })
@@ -1576,7 +1576,7 @@
         hint: count > 1 ? '点击看 65 秒动画短片（可切英文讲解）' : '点击自动播放研究短片'
       };
 
-      const walnutTex = makeWoodTexture('#4e3824', '#312114', 22, 2, 1);
+      const walnutTex = makeWoodTexture('#463a30', '#2b231c', 22, 2, 1);
       const frameMat = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.68 });
       const frame = new THREE.Mesh(new THREE.BoxGeometry(2.88, 1.72, 0.09), frameMat);
       frame.castShadow = true; frame.receiveShadow = true;
@@ -1688,8 +1688,8 @@
         hint: '点击选研究问题、看书单与入门课'
       };
 
-      const oakTex = makeWoodTexture('#8a6640', '#5e4226', 33, 2, 1);
-      const walnutTex = makeWoodTexture('#5c4128', '#3a2818', 44, 2, 2);
+      const oakTex = makeWoodTexture('#7c6e5c', '#574b3d', 33, 2, 1);
+      const walnutTex = makeWoodTexture('#4a3e33', '#2e251e', 44, 2, 2);
       const oakMat = new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.72 });
       const oakDark = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.78 });
       const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb79658, metalness: 0.62, roughness: 0.34 });
@@ -2551,23 +2551,26 @@
       const isNight = mode === 'night';
       atmosphere = isNight ? 'night' : 'day';
       diagnostics.atmosphere = atmosphere;
-      if (world?.background?.isColor) world.background.setHex(isNight ? 0x0b1320 : 0xe3dfd2);
+      if (world?.background?.isColor) world.background.setHex(isNight ? 0x101518 : 0xe7e2d7);
       if (sunLight) {
         sunLight.intensity = isNight ? 0.16 : (stageFx?.state?.active ? 2.42 : 1.72);
-        sunLight.color.setHex(isNight ? 0x7a9dd6 : 0xffedd0);
+        sunLight.color.setHex(isNight ? 0x7a9dd6 : 0xfff5e4);
       }
       if (hemiLight) {
         hemiLight.intensity = isNight ? 0.44 : (stageFx?.state?.active ? 1.18 : 1.8);
-        hemiLight.color.setHex(isNight ? 0xffdeb0 : 0xfff2d7);
-        hemiLight.groundColor.setHex(isNight ? 0x1a2230 : (stageFx?.state?.active ? 0x9c9282 : 0xa0a89b));
+        hemiLight.color.setHex(isNight ? 0xffdeb0 : 0xfffdf6);
+        hemiLight.groundColor.setHex(isNight ? 0x1a2230 : (stageFx?.state?.active ? 0xada69a : 0xada69a));
       }
-      if (fillLight) fillLight.intensity = isNight ? 0.18 : (stageFx?.state?.active ? 0.36 : 0.8);
+      if (fillLight) {
+        fillLight.intensity = isNight ? 0.18 : (stageFx?.state?.active ? 0.36 : 0.8);
+        fillLight.color.setHex(isNight ? 0x7a9dd6 : 0xdceae4);
+      }
       if (nightLightsGroup) nightLightsGroup.children.forEach(l => { l.intensity = isNight ? (l.userData.nightIntensity || 1.9) : 0; });
       if (targetSpotIntensity > 0) targetSpotIntensity = isNight ? 2.85 : 1.55;
       forceIdleFrame = true;
       diffuserMats.forEach(m => {
-        m.emissive.setHex(0xffd28a);
-        m.emissiveIntensity = isNight ? 1.85 : 0.22;
+        m.emissive.setHex(isNight ? 0xffd896 : 0xfff4dc);
+        m.emissiveIntensity = isNight ? 1.65 : 0.52;
       });
       sconceMats.forEach(m => { m.emissiveIntensity = isNight ? 2.4 : 0.65; });
       for (const sm of skyMeshes) {
@@ -3178,7 +3181,7 @@
     try {
       if (typeof THREE === 'undefined' || typeof GLTFLoader === 'undefined') throw new Error('Embedded 3D library is unavailable');
       world = new THREE.Scene();
-      world.background = new THREE.Color(0xe3dfd2);
+      world.background = new THREE.Color(0xe7e2d7);
       camera = new THREE.PerspectiveCamera(52, 1, 0.08, 75);
       renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -3198,17 +3201,17 @@
       canvas.setAttribute('aria-label', '全屏研究教室：拖动环顾，WASD 移动，点击黑板、实验台、曲面、放映幕或文献书架打开资源');
       canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
 
-      const hemi = new THREE.HemisphereLight(0xfff2d7, 0xa0a89b, 1.8);
+      const hemi = new THREE.HemisphereLight(0xfffdf6, 0xada69a, 1.8);
       hemiLight = hemi;
       world.add(hemi);
-      const sun = new THREE.DirectionalLight(0xffedd0, 1.72);
+      const sun = new THREE.DirectionalLight(0xfff5e4, 1.72);
       sunLight = sun;
       sun.position.set(-6.8, 7.1, 5.5); sun.target.position.set(1, 1.2, 2);
       sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
       Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -9, near: 0.5, far: 32 });
       sun.shadow.normalBias = 0.018; sun.shadow.bias = -0.00025;
       world.add(sun, sun.target);
-      const fill = new THREE.DirectionalLight(0xdde8fc, 0.8);
+      const fill = new THREE.DirectionalLight(0xdceae4, 0.8);
       fillLight = fill;
       fill.position.set(4.5, 4.2, 7.5);
       world.add(fill);
@@ -3265,8 +3268,25 @@
           return texture;
         }
       }));
+      function applyMuseumMaterialTone(m) {
+        const mn = String(m?.name || '');
+        if (!m?.color?.setHex) return;
+        if (/^limewash/i.test(mn)) { m.color.setHex(0xede8de); m.roughness = 0.88; }
+        else if (/quarter-sawn oak/i.test(mn)) { m.color.setHex(0xcbc3b6); m.roughness = 0.64; }
+        else if (/oiled walnut/i.test(mn)) { m.color.setHex(0x2a231e); m.roughness = 0.48; }
+        else if (/honed terrazzo/i.test(mn)) { m.color.setHex(0xddd7cc); m.roughness = 0.44; }
+        else if (/brushed bronze/i.test(mn)) { m.color.setHex(0xb88e46); m.metalness = 0.72; m.roughness = 0.28; }
+        else if (/olive upholstery/i.test(mn)) { m.color.setHex(0x1e3a31); m.roughness = 0.88; }
+        else if (/^paper$/i.test(mn)) { m.color.setHex(0xf3eee2); }
+        else if (/diffuser/i.test(mn)) {
+          m.color.setHex(0xfffaf0);
+          m.emissive.setHex(0xfff4dc);
+          m.emissiveIntensity = 0.52;
+        }
+      }
       room = (await new Promise((resolve, reject) => loader.parse(bytes.buffer, '', resolve, reject))).scene;
       world.add(room);
+      const tonedMats = new Set();
       room.traverse(node => {
         if (!node.isMesh) return;
         node.receiveShadow = true;
@@ -3279,6 +3299,7 @@
         const mList = Array.isArray(node.material) ? node.material : [node.material];
         for (const m of mList) {
           if (!m) continue;
+          if (!tonedMats.has(m)) { tonedMats.add(m); applyMuseumMaterialTone(m); }
           if (/western sky/i.test(String(m.name || '')) && !skyMeshes.includes(node)) {
             node.userData.origSkyMap = m.map || null;
             node.material = m.clone();

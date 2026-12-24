@@ -2415,9 +2415,11 @@
       ))
     );
 
+    let primeUpdater = null;
     function renderCard(idx) {
       const ch = STAGE_CHAPTERS[idx];
       const meta = CHAPTER_CARDS[idx];
+      primeUpdater = null;
       cardSpineLbl.textContent = `图版 · ${ch.num}`;
       cardKnob.hidden = !meta.go;
       if (meta.go) cardKnob.setAttribute('aria-label', meta.goLabel);
@@ -2475,7 +2477,7 @@
           type: 'text', inputmode: 'numeric', class: 'ipad-prime-input',
           value: String(state.primeResult.n), placeholder: '输入生日或数字', 'aria-label': '输入任意数字锁定守护素数'
         });
-        const applyPrime = raw => {
+        const applyPrime = (raw, silent = false) => {
           const r = resolvePrime(raw);
           state.primeResult = r;
           inputEl.value = String(r.n);
@@ -2485,7 +2487,9 @@
           stage.triggerPrimeLock(r.nearestPrime);
           if (state.chapter === 3) renderStats(3);
           restartAnim(bigEl, 'is-swap');
+          if (!silent) svc.onPrimeChange?.(r);
         };
+        primeUpdater = raw => applyPrime(raw, true);
         inputEl.addEventListener('keydown', e => {
           if (e.key === 'Enter') { e.preventDefault(); applyPrime(inputEl.value); }
         });
@@ -2503,7 +2507,7 @@
             }))
           )
         );
-        applyPrime(state.primeResult.n);
+        applyPrime(state.primeResult.n, true);
       } else {
         cardBody.append(launchList([
           ['I', 'gallery', '经典图集', '21 幅带中文说明的插图'],
@@ -2823,6 +2827,15 @@
       goToAct,
       getAct: () => state.act,
       setChapter,
+      setPrimeNumber(raw) {
+        const r = resolvePrime(raw);
+        state.primeResult = r;
+        if (state.chapter === 3) {
+          if (primeUpdater) primeUpdater(r.n);
+          else renderStats(3);
+        }
+        return r;
+      },
       setAtmosphere,
       openEvidence,
       closeEvidence,

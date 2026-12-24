@@ -1003,8 +1003,8 @@ body.room-night .fn-sheet:not(.is-open){box-shadow:none}
 @keyframes fnRise{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 
 /* Classroom companion & theater placement */
-body.mode-classroom #focusDrawer:not(.is-theater),
-body.mode-classroom #catalogDrawer{
+body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater),
+body.mode-classroom:not(.mode-story) #catalogDrawer{
   width:min(var(--companion-w,458px),calc(100vw - 24px));
   top:64px;right:14px;bottom:14px;
   background:var(--fn-paper);
@@ -1377,16 +1377,16 @@ body.mode-story .fn-sheet .ref-card{
   .fn-sheet .drawer-head h2,
   .fn-sheet.is-theater .drawer-head h2,
   body.mode-story .fn-sheet .drawer-head h2{font-size:20px}
-  body.mode-classroom #focusDrawer:not(.is-theater){
+  body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){
     top:auto;left:0;right:0;bottom:0;
     width:100%;max-height:60vh;height:auto;
     border-radius:22px 22px 0 0;
   }
-  body.mode-classroom #focusDrawer:not(.is-theater) .fn-main::after{
+  body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater) .fn-main::after{
     content:"";position:absolute;top:7px;left:50%;transform:translateX(-50%);
     width:36px;height:3px;border-radius:999px;background:var(--fn-brass);opacity:.48;pointer-events:none;
   }
-  body.mode-classroom #catalogDrawer{
+  body.mode-classroom:not(.mode-story) #catalogDrawer{
     top:52px;left:8px;right:8px;bottom:8px;width:auto;border-radius:20px;
   }
   body.mode-story #focusDrawer.is-theater,
@@ -1590,3 +1590,203 @@ body.mode-story .fn-sheet .ref-card{
 }
 @keyframes ipadSimpleIn{from{opacity:0}to{opacity:1}}
 @keyframes ipadSimpleOut{from{opacity:1}to{opacity:0}}
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   Unified Classroom Top Floating Dock (shares geometry, glyphs, paper-active state,
+   spring magnification & brass specular rim with the handheld iPad Dock)
+   ══════════════════════════════════════════════════════════════════════ */
+body.mode-classroom .hud-top{
+  position:fixed;top:0;left:0;right:0;z-index:18;
+  height:82px;
+  padding:14px 28px 0 32px;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  pointer-events:none;
+  transition:opacity .26s ease;
+}
+body.has-ipad-overlay .hud-top{opacity:0!important;pointer-events:none!important}
+body.mode-classroom .hud-tl,
+body.mode-classroom .hud-tr{
+  display:flex;align-items:center;gap:8px;height:52px;pointer-events:auto;min-width:0;
+}
+.cr-brand-btn{
+  display:inline-flex;align-items:center;height:40px;padding:0 15px;
+  border-radius:999px;border:1px solid rgba(20,30,25,.12);
+  background:rgba(246,242,233,.84);color:#151F1A;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 20px -14px rgba(10,20,15,.45);
+  white-space:nowrap;
+}
+.cr-brand-btn:hover:not(:disabled){background:rgba(255,253,248,.96)!important;border-color:rgba(20,30,25,.24)!important}
+.cr-brand-name{display:inline-flex;align-items:baseline;font-size:15px;letter-spacing:.02em;font-family:"PingFang SC","Hiragino Sans GB",system-ui,sans-serif}
+.cr-brand-name b{font-weight:600}
+.cr-brand-name span{font-family:"SF Pro Display","Helvetica Neue",system-ui,sans-serif;font-weight:300;color:#94691F}
+body.room-night .cr-brand-btn{
+  background:rgba(12,18,21,.84);border-color:rgba(226,188,108,.24);color:#F0EBDC;
+}
+body.room-night .cr-brand-btn:hover:not(:disabled){background:rgba(20,28,32,.94)!important;border-color:rgba(226,188,108,.44)!important}
+body.room-night .cr-brand-name span{color:#E2BC6C}
+.cr-back-pill{height:36px;padding:0 12px;border-radius:999px;font-size:12px}
+
+.cr-icon-pill{
+  width:38px;height:38px;padding:0;border-radius:50%;
+  display:grid;place-items:center;flex:none;
+  border:1px solid rgba(20,30,25,.16);background:rgba(246,242,233,.86);color:#151F1A;
+  font-size:15px;line-height:1;
+  box-shadow:0 8px 20px -14px rgba(10,20,15,.45);
+  transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease;
+}
+.cr-icon-pill:hover:not(:disabled){background:#FFFFFF!important;border-color:#151F1A!important;color:#151F1A!important}
+.cr-icon-pill.is-ipad{background:#1E463A;border-color:transparent;color:#F7F3EA}
+.cr-icon-pill.is-ipad:hover:not(:disabled){background:#285A4B!important;color:#F7F3EA!important;border-color:transparent!important}
+body.room-night .cr-icon-pill{background:rgba(12,18,21,.84);border-color:rgba(239,234,217,.2);color:#F0EBDC}
+body.room-night .cr-icon-pill:hover:not(:disabled){background:rgba(239,234,217,.12)!important;border-color:#F0EBDC!important;color:#F0EBDC!important}
+body.room-night .cr-icon-pill.is-ipad{background:#EFEAD9;color:#0F1914;border-color:transparent}
+body.room-night .cr-icon-pill.is-ipad:hover:not(:disabled){background:#FFFFFF!important;color:#0F1914!important}
+
+/* Centered floating Deep-Pine × Brass Dock */
+.cr-dock-wrap{
+  position:absolute;left:50%;top:14px;transform:translateX(-50%);
+  pointer-events:none;z-index:19;
+}
+#spatialRail.cr-dock{
+  --spec-rgb:214,172,92;
+  position:relative;pointer-events:auto;
+  display:flex;align-items:flex-start;gap:3px;
+  height:52px;padding:5px;border-radius:20px;
+  border:0;max-width:none;overflow:visible;
+  background:#1A3029;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:0 20px 42px -22px rgba(10,22,17,.74),0 2px 6px -2px rgba(10,22,17,.36),inset 0 1px 0 rgba(255,255,255,.10);
+}
+body.room-night #spatialRail.cr-dock{
+  background:#0C1215!important;border:0!important;
+  box-shadow:0 22px 44px -22px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(255,255,255,.05);
+}
+#spatialRail.cr-dock::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:conic-gradient(from var(--spec-a,0deg),
+    rgba(var(--spec-rgb),0) 0deg,rgba(var(--spec-rgb),var(--spec-o,.14)) 40deg,rgba(var(--spec-rgb),0) 84deg,
+    rgba(var(--spec-rgb),0) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+}
+#spatialRail.cr-dock button.cr-dock-mark,
+#spatialRail.cr-dock button.rail-station,
+#spatialRail.cr-dock button.cr-dock-lib{
+  --m:0;
+  position:relative;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  gap:calc(6px * (1 + .26 * var(--m)));
+  height:calc(42px * (1 + .38 * var(--m)));
+  padding:0 calc(12px * (1 + .28 * var(--m)));
+  border:0;border-radius:calc(14px * (1 + .26 * var(--m)));
+  background:transparent;color:rgba(239,233,218,.62);
+  font:500 calc(13px * (1 + .14 * var(--m)))/1 "PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  letter-spacing:.04em;white-space:nowrap;cursor:pointer;
+  box-shadow:none;transform:none;
+  transition:background .26s ease,color .26s ease,box-shadow .26s ease;
+}
+#spatialRail.cr-dock .cr-glyph{
+  flex:none;
+  width:calc(17px * (1 + .32 * var(--m)));
+  height:calc(17px * (1 + .32 * var(--m)));
+}
+#spatialRail.cr-dock .rail-num{
+  font:400 .78em/1 "SF Pro Display","Helvetica Neue",system-ui,sans-serif;
+  letter-spacing:.04em;color:inherit;opacity:.58;font-variant-numeric:tabular-nums;
+}
+#spatialRail.cr-dock button.rail-station:hover:not(:disabled),
+#spatialRail.cr-dock button.cr-dock-lib:hover:not(:disabled){
+  background:rgba(255,255,255,.06)!important;color:#EFE9DA!important;
+}
+#spatialRail.cr-dock button.rail-station[data-near],
+#spatialRail.cr-dock button.cr-dock-lib[data-near],
+#spatialRail.cr-dock button.rail-station[data-near]:hover,
+#spatialRail.cr-dock button.cr-dock-lib[data-near]:hover{
+  background:#24413A!important;color:#EFE9DA!important;
+  box-shadow:0 14px 24px -14px rgba(8,16,13,.75),inset 0 1px 0 rgba(255,255,255,.08);
+}
+body.room-night #spatialRail.cr-dock button[data-near]{background:#18232A!important}
+#spatialRail.cr-dock button.rail-station[aria-pressed="true"],
+#spatialRail.cr-dock button.rail-station[aria-pressed="true"]:hover,
+#spatialRail.cr-dock button.rail-station[aria-pressed="true"][data-near]{
+  background:#FBF9F4!important;color:#17221C!important;
+  box-shadow:0 10px 22px -12px rgba(0,0,0,.55),inset 0 -1px 0 rgba(23,34,28,.08)!important;
+}
+body.room-night #spatialRail.cr-dock button.rail-station[aria-pressed="true"],
+body.room-night #spatialRail.cr-dock button.rail-station[aria-pressed="true"]:hover{
+  background:#F2EEE4!important;color:#17221C!important;
+}
+#spatialRail.cr-dock button.rail-station[aria-pressed="true"] .rail-num{color:#94691F;opacity:1}
+#spatialRail.cr-dock button.rail-station[aria-pressed="true"] .cr-glyph{color:#1E463A}
+#spatialRail.cr-dock button.cr-dock-mark{
+  width:calc(42px * (1 + .38 * var(--m)));padding:0;
+  background:linear-gradient(150deg,#F0D28C 0%,#CDA352 42%,#9C7329 100%);
+  color:#1C2B23;
+  font:italic 400 calc(21px * (1 + .26 * var(--m)))/1 Georgia,"Times New Roman",serif;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(60,40,10,.35),0 4px 10px -6px rgba(0,0,0,.6);
+}
+#spatialRail.cr-dock button.cr-dock-mark:hover{background:linear-gradient(150deg,#F6DC9C 0%,#D6AE5E 42%,#A57B30 100%)!important;color:#1C2B23!important}
+.cr-dock-sep{flex:none;align-self:center;width:1px;height:20px;margin:0 4px;background:rgba(239,233,218,.16)}
+.rail-lib-count{font:400 1em/1 "SF Pro Display","Helvetica Neue",system-ui,sans-serif;color:#DDBB72;font-variant-numeric:tabular-nums}
+.cr-lib-arrow{width:13px;height:13px;opacity:.75;flex:none}
+
+/* Keep unified top Dock ALWAYS visible (calm landing, explore, guided planetarium); hide retired bottom-left tools */
+body.first-visit-calm #spatialRail,
+body.guided-active #spatialRail{display:flex!important}
+#classroomToolsBl{display:none!important}
+body.has-companion #spatialRail,
+body.has-theater #spatialRail,
+body.has-sheet #spatialRail{display:flex!important}
+
+/* Clean clearance below top Dock for companion & library Field-Note sheets */
+body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater),
+body.mode-classroom:not(.mode-story) #catalogDrawer{
+  top:78px;right:14px;bottom:14px;
+}
+body.mode-classroom .hud-bottom{bottom:16px}
+body.mode-classroom #classroomSparks{position:fixed;inset:0;z-index:21;pointer-events:none;overflow:hidden}
+
+/* Responsive unified classroom top Dock */
+@media (max-width:1120px){
+  body.mode-classroom .hud-top{padding:12px 18px 0 20px}
+  #spatialRail.cr-dock .rail-num{display:none}
+  #spatialRail.cr-dock button.rail-station{padding:0 10px}
+}
+@media (max-width:900px){
+  body.mode-classroom .hud-top{
+    height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand actions" "dock dock";
+    row-gap:8px;padding:10px 12px 0;
+  }
+  body.mode-classroom .hud-tl{grid-area:brand;height:38px}
+  body.mode-classroom .hud-tr{grid-area:actions;height:38px}
+  .cr-dock-wrap{grid-area:dock;position:static;transform:none;justify-self:center;max-width:100%}
+  #spatialRail.cr-dock{height:auto;padding:4px;gap:2px;border-radius:16px;max-width:calc(100vw - 16px)}
+  #spatialRail.cr-dock button.cr-dock-mark,
+  #spatialRail.cr-dock button.rail-station,
+  #spatialRail.cr-dock button.cr-dock-lib{height:38px;padding:0 9px;gap:5px;border-radius:12px;font-size:12px}
+  #spatialRail.cr-dock button.cr-dock-mark{width:38px;padding:0;font-size:18px}
+  #spatialRail.cr-dock .rail-num{display:none}
+  .cr-dock-sep{height:16px;margin:0 2px}
+  body.mode-classroom:not(.mode-story) #catalogDrawer{top:106px;left:8px;right:8px;bottom:8px;width:auto}
+}
+@media (max-width:680px){
+  body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){top:auto;left:0;right:0;bottom:0}
+  .cr-brand-btn{height:36px;padding:0 12px}
+  .cr-brand-name{font-size:13.5px}
+  .cr-icon-pill{width:36px;height:36px}
+  button.desk-ipad-corner.hud-ipad-3d{top:auto!important;bottom:64px!important;right:10px!important}
+  body.first-visit-calm button.desk-ipad-corner.hud-ipad-3d{opacity:0;pointer-events:none}
+}
+@media (max-width:560px){
+  #spatialRail.cr-dock .rail-lbl,
+  #spatialRail.cr-dock .rail-lib-lbl{display:none}
+  #spatialRail.cr-dock button.rail-station,
+  #spatialRail.cr-dock button.cr-dock-lib{padding:0 9px;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  #spatialRail.cr-dock::after{display:none}
+}

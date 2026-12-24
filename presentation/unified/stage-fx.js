@@ -165,11 +165,11 @@ float sampleSunShadow(vec3 wp, float bias){
     try {
       envScene.background = new THREE.Color(0x1f1c18);
       const cards = [
-        [[-7.8, 2.5, 1.4], [9.2, 4.2, 1], 0xffebd0, 4.5],
+        [[-7.8, 2.5, 1.4], [9.2, 4.2, 1], 0xfff4e2, 4.5],
         [[-5.2, 6.4, 4.8], [7.0, 3.2, 1], 0xdfecff, 1.55],
         [[0.0, 7.6, 0.8], [8.8, 1.8, 1], 0xfff3dc, 1.65],
         [[7.6, 5.0, 4.2], [7.5, 3.8, 1], 0x92b6e0, 1.15],
-        [[0.0, -6.0, 1.8], [12, 12, 1], 0x3b2f23, 0.68]
+        [[0.0, -6.0, 1.8], [12, 12, 1], 0x4a453d, 0.68]
       ];
       for (const [pos, scale, color, intensity] of cards) {
         const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity) });
@@ -517,7 +517,7 @@ void main(){
 
       envRT = bakeDaylightIBL(THREE, renderer);
       if (envRT) scene.environment = envRT.texture;
-      if (hemi) { hemi.intensity = 1.18; hemi.groundColor?.setHex?.(0x9c9282); }
+      if (hemi) { hemi.intensity = 1.18; hemi.groundColor?.setHex?.(0xada69a); }
       if (sun) sun.intensity = 2.42;
       if (fill) fill.intensity = 0.36;
       renderer.toneMapping = THREE.NoToneMapping;

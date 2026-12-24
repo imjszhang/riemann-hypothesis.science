@@ -1110,16 +1110,12 @@
   }
 
   function resolveFocusSpineLabel() {
-    if (activeCompanionMode === 'story-board') {
-      const idx = Math.max(0, classroomStoryDeck.chapters.findIndex(c => c.id === activeStoryChapterId));
-      return `讲义 · 0${idx + 1}`;
-    }
-    if (activeCompanionMode === 'shelf-hub') return '书架 · 05';
+    if (activeCompanionMode === 'story-board' || activeCompanionMode === 'media') return '声波 · 01';
+    if (activeCompanionMode === 'shelf-hub') return '典籍 · 05';
     const item = activeItemId ? itemById.get(activeItemId) : null;
-    if (item?.kind === 'experiment' || item?.kind === 'precision-lab' || item?.kind === 'legacy-experiment') return '实验 · 02';
-    if (item?.kind === 'gallery' || item?.kind === 'proof-reader') return '地形 · 03';
-    if (item?.kind === 'native-film' || item?.kind === 'html-video') return '放映 · 04';
-    if (item?.kind === 'study-narrative') return '讲义 · 01';
+    if (item?.kind === 'study-narrative' || item?.kind === 'native-film' || item?.kind === 'html-video') return '声波 · 01';
+    if (item?.kind === 'gallery' || item?.kind === 'proof-reader') return '真相 · 02';
+    if (item?.kind === 'experiment' || item?.kind === 'precision-lab' || item?.kind === 'legacy-experiment') return '实验 · 03';
     return '典籍 · 05';
   }
 
@@ -1222,6 +1218,8 @@
     const tglLabel = theaterMode ? '收为侧栏（边看 3D 教室）' : '放大全屏阅读';
     tgl.title = tglLabel;
     tgl.setAttribute('aria-label', tglLabel);
+    const openIpadBtn = $('openInIpadBtn');
+    if (openIpadBtn) openIpadBtn.hidden = activePresentation !== 'classroom' || !focusOpen;
     syncHistoryChrome();
     diagnostics.drawerMode = focusOpen ? (theaterMode ? 'theater' : 'companion') : (catalogOpen ? 'directory' : null);
     syncSpatialPinsVisibility();
@@ -1317,7 +1315,10 @@
     document.querySelectorAll('[data-section]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.section === activeSection)));
     document.querySelectorAll('[data-ed-section]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.edSection === activeSection)));
     document.querySelectorAll('[data-deck-switch]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.deckSwitch === boardStudyId)));
-    document.querySelectorAll('[data-station]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.station === activeStation)));
+    document.querySelectorAll('[data-station]').forEach(b => {
+      const pressed = guidedActive ? b.dataset.station === 'planetarium' : b.dataset.station === activeStation;
+      b.setAttribute('aria-pressed', String(pressed));
+    });
     const showCalm = activePresentation === 'classroom'
       && !exploreUnlocked && !guidedActive && !userNavigatedAway
       && !focusOpen && !catalogOpen && activeVista === 'overview' && boardStudyId === 'classroom-story';
@@ -1335,20 +1336,15 @@
     if (gb) gb.hidden = !showGuided;
     const gsc = $('guidedStageCard');
     if (gsc) gsc.hidden = !showGuided;
-    const progBar = $('classroomRailProgressBar');
-    if (progBar) {
-      const idx = Math.max(0, STATION_ORDER.indexOf(activeStation));
-      progBar.style.setProperty('--cr-prog', String(idx));
-    }
     const deckEl = $('boardDeckSwitch');
     if (deckEl) {
       const showDeck = activePresentation === 'classroom' && activeStation === 'overview' && !focusOpen && !catalogOpen && !showCalm && !showGuided;
       deckEl.hidden = !showDeck;
     }
-    const catFull = document.querySelector('#catalogToggle .rail-lib-full');
-    const catShort = document.querySelector('#catalogToggle .rail-lib-short');
-    if (catFull) catFull.textContent = `资料 ${allItems.length}`;
-    if (catShort) catShort.textContent = `资料 ${allItems.length}`;
+    const catCount = document.querySelector('#catalogToggle .rail-lib-count');
+    if (catCount) catCount.textContent = String(allItems.length);
+    const catBtn = $('catalogToggle');
+    if (catBtn) catBtn.setAttribute('aria-label', `全部资料 ${allItems.length}`);
     const expBtn = $('exploreModeBtn');
     if (expBtn) {
       expBtn.hidden = activePresentation !== 'classroom';
@@ -1841,14 +1837,15 @@
   });
   $('cameraReset')?.addEventListener('click', () => { exitTour({ silent: true }); goToStation('overview'); });
 
-  // ── 3D-Core Spatial Index: 5 Stations, Deck Switch, Overview Pins & Cursor Tooltip ──
-  const STATION_ORDER = ['overview', 'labs', 'surface-proof', 'media', 'shelf'];
+  // ── Unified 5-Chapter Axis (1-to-1 with handheld iPad Dock: 01 声波 / 02 真相 / 03 实验 / 04 素数 / 05 典籍) ──
+  const STATION_ORDER = ['overview', 'surface-proof', 'labs', 'planetarium', 'shelf'];
   const STATION_LABELS = {
-    overview: '入门黑板',
-    labs: '零点实验台',
-    'surface-proof': '地形与证明',
-    media: '65秒短片',
-    shelf: '书架与研究'
+    overview: '声波 · 黑板',
+    'surface-proof': '真相 · 地形',
+    labs: '实验 · 零点台',
+    planetarium: '素数 · 星象',
+    shelf: '典籍 · 书架',
+    media: '放映幕短片'
   };
   let roomAtmosphere = 'day';
   const SPATIAL_PINS = [
@@ -2495,8 +2492,21 @@
     tt.style.top = `${y}px`;
   }
   function goToStation(name) {
-    if (!STATION_ORDER.includes(name)) return false;
-    if (!guidedTransitioning) { exploreUnlocked = true; guidedActive = false; }
+    if (!STATION_ORDER.includes(name) && name !== 'media') return false;
+    if (name === 'planetarium') {
+      closeDrawers(false);
+      activeStation = 'planetarium';
+      userNavigatedAway = true;
+      startGuidedWalkthrough(1);
+      syncSectionChrome();
+      return true;
+    }
+    if (guidedActive && !guidedTransitioning) {
+      unlockExploreMode();
+    } else if (!guidedTransitioning) {
+      exploreUnlocked = true;
+      guidedActive = false;
+    }
     activeStation = name;
     userNavigatedAway = name !== 'overview';
     if (name === 'overview') {
@@ -2527,7 +2537,105 @@
     return true;
   }
   document.querySelectorAll('[data-station]').forEach(b => b.addEventListener('click', () => goToStation(b.dataset.station)));
+  $('dockHomeBtn')?.addEventListener('click', () => goToStation('overview'));
   $('eastWallCue')?.addEventListener('click', () => goToStation('media'));
+
+  // Unified Classroom Top Dock: spring magnification, specular brass rim & spark bursts
+  (function initClassroomDockFx() {
+    const rail = $('spatialRail');
+    const sparksWrap = $('classroomSparks');
+    if (!rail) return;
+    const items = [...rail.querySelectorAll('button')];
+    const dState = items.map(() => ({ m: 0, v: 0, rest: 0 }));
+    const ptr = { cx: -9999, cy: -9999, inside: false };
+    let focusIdx = -1;
+    let raf = null, last = 0, specVal = 0;
+    const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+    function measure() {
+      if (dState.some(s => s.m > 0.01)) return;
+      const r = rail.getBoundingClientRect();
+      if (r.width < 10) return;
+      const center = r.left + r.width / 2;
+      items.forEach((el, i) => {
+        const ir = el.getBoundingClientRect();
+        dState[i].rest = ir.left + ir.width / 2 - center;
+      });
+    }
+    function spark(ev) {
+      if (!sparksWrap || reduced()) return;
+      const tr = ev?.currentTarget?.getBoundingClientRect?.();
+      const x = (ev && ev.clientX > 0 && ev.clientY > 0) ? ev.clientX : (tr ? tr.left + tr.width / 2 : window.innerWidth / 2);
+      const y = (ev && ev.clientX > 0 && ev.clientY > 0) ? ev.clientY : (tr ? tr.top + tr.height / 2 : 40);
+      const batch = [];
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * Math.PI * 2 + Math.random() * 0.45;
+        const d = 16 + Math.random() * 26;
+        const sp = document.createElement('i');
+        sp.className = 'ipad-spark';
+        sp.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d).toFixed(1)}px;--s:${(0.55 + Math.random() * 0.75).toFixed(2)}`;
+        batch.push(sp);
+      }
+      sparksWrap.append(...batch);
+      setTimeout(() => batch.forEach(n => n.remove()), 800);
+    }
+    function tick(now) {
+      raf = null;
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      if (activePresentation !== 'classroom' || document.body.classList.contains('has-ipad-overlay')) return;
+      const r = rail.getBoundingClientRect();
+      const magOn = !reduced() && !coarse() && window.innerWidth >= 900;
+      const center = r.left + r.width / 2;
+      const near = magOn && ptr.inside && ptr.cy > r.top - 24 && ptr.cy < r.top + 112 && ptr.cx > r.left - 80 && ptr.cx < r.right + 80;
+      let busy = false;
+      items.forEach((el, i) => {
+        const st = dState[i];
+        let target = 0;
+        if (near) {
+          const d = (ptr.cx - center) - st.rest;
+          target = Math.exp(-(d * d) / (2 * 68 * 68));
+        }
+        if (magOn && focusIdx === i) target = Math.max(target, 0.82);
+        st.v += (300 * (target - st.m) - 26 * st.v) * dt;
+        st.m += st.v * dt;
+        if (Math.abs(target - st.m) < 0.002 && Math.abs(st.v) < 0.004) { st.m = target; st.v = 0; } else busy = true;
+        el.style.setProperty('--m', Math.max(0, st.m).toFixed(3));
+        el.toggleAttribute('data-near', st.m > 0.38);
+      });
+      if (r.width > 10 && !reduced()) {
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const ang = Math.atan2(ptr.cx - cx, -(ptr.cy - cy)) * 180 / Math.PI;
+        const ex = Math.max(r.left - ptr.cx, 0, ptr.cx - r.right);
+        const ey = Math.max(r.top - ptr.cy, 0, ptr.cy - r.bottom);
+        const goal = ptr.inside ? Math.max(0, 1 - Math.hypot(ex, ey) / 220) : 0;
+        specVal += (goal - specVal) * Math.min(1, dt * 7);
+        if (Math.abs(goal - specVal) > 0.004) busy = true;
+        rail.style.setProperty('--spec-a', `${(ang - 40).toFixed(1)}deg`);
+        rail.style.setProperty('--spec-o', (0.14 + specVal * 0.86).toFixed(3));
+      }
+      if (busy) raf = requestAnimationFrame(tick);
+    }
+    const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    window.addEventListener('pointermove', e => {
+      if (activePresentation !== 'classroom' || document.body.classList.contains('has-ipad-overlay')) return;
+      ptr.cx = e.clientX; ptr.cy = e.clientY; ptr.inside = true;
+      if (dState[0].rest === 0 && dState[items.length - 1].rest === 0) measure();
+      kick();
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => { ptr.inside = false; kick(); });
+    window.addEventListener('resize', () => { dState.forEach(s => { s.rest = 0; }); measure(); }, { passive: true });
+    rail.addEventListener('focusin', e => {
+      const btn = e.target.closest?.('button');
+      let vis = false; try { vis = Boolean(btn?.matches(':focus-visible')); } catch {}
+      focusIdx = vis ? items.indexOf(btn) : -1;
+      kick();
+    });
+    rail.addEventListener('focusout', () => { focusIdx = -1; kick(); });
+    items.forEach(el => el.addEventListener('click', spark));
+    requestAnimationFrame(measure);
+  })();
   document.querySelectorAll('[data-deck-switch]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.deckSwitch;
     closeDrawers(false);
@@ -5058,13 +5166,26 @@
               closeDrawers(false);
               exploreUnlocked = true;
               welcomeDismissed = true;
-              guidedActive = false;
               activeStation = targetStation;
               userNavigatedAway = targetStation !== 'overview';
+              if (targetStation === 'planetarium') {
+                activatePresentation('classroom', { transition: 'putdown' }).then(() => {
+                  startGuidedWalkthrough(1);
+                });
+                return;
+              }
+              guidedActive = false;
               activatePresentation('classroom', { transition: 'putdown' }).then(() => {
+                classroomDriver?.setPrimeGalaxyState?.({ visible: false });
                 classroomDriver?.focusVista?.(targetStation);
                 syncSectionChrome();
               });
+            },
+            onPrimeChange: r => {
+              if (r && r.nearestPrime) {
+                userLuckyResult = r;
+                classroomDriver?.setPrimeGalaxyState?.({ lockNumber: r.n });
+              }
             },
             enterPlanetarium: () => {
               closeDrawers(false);
@@ -5090,6 +5211,7 @@
         diagnostics.story = storyDriver.diagnostics;
       }
       storyDriver.setAtmosphere?.(roomAtmosphere);
+      storyDriver.setPrimeNumber?.(userLuckyResult.n);
       if (opts.act) storyDriver.goToAct(opts.act, { smooth: false });
       storyDriver.show();
       storyDriver.showNotice(opts.notice || '');
@@ -5124,8 +5246,10 @@
   });
 
   function actForClassroomState() {
-    if (activeStation === 'labs') return 3;
+    if (guidedActive) return guidedStop === 1 ? 4 : (guidedStop === 3 ? 2 : 1);
     if (activeStation === 'surface-proof') return 2;
+    if (activeStation === 'labs') return 3;
+    if (activeStation === 'planetarium') return 4;
     if (activeStation === 'shelf') return 5;
     if (activeStation === 'overview' && boardStudyId === 'openai-7-8') return 2;
     return 1;
@@ -5134,9 +5258,26 @@
     const n = Number(act) || 1;
     if (n === 2) return 'surface-proof';
     if (n === 3) return 'labs';
+    if (n === 4) return 'planetarium';
     if (n === 5) return 'shelf';
     return 'overview';
   }
+  async function pickupIpad({ handoffCurrentSheet = false } = {}) {
+    const snap = handoffCurrentSheet && (focusOpen || catalogOpen)
+      ? (catalogOpen ? { kind: 'catalog' } : captureCurrentSnapshot())
+      : null;
+    const targetAct = actForClassroomState();
+    if (snap) closeDrawers(false);
+    const ok = await activatePresentation('story', { transition: 'pickup', act: targetAct });
+    if (!ok || !snap || activePresentation !== 'story') return ok;
+    if (snap.kind === 'catalog') openCatalogDrawer({ fromBack: true });
+    else if (snap.kind === 'shelf-hub') openShelfHub({ mode: 'theater', fromBack: true });
+    else if (snap.kind === 'story-board') openStoryBoard(snap.chapterId, { mode: 'theater', fromBack: true });
+    else if (snap.kind === 'item') openItem(snap.itemId, { tab: snap.tab, mode: 'theater', chapterId: snap.chapterId, focusScene: false, fromBack: true });
+    return ok;
+  }
+  $('topIpadToggle')?.addEventListener('click', () => pickupIpad({ handoffCurrentSheet: true }));
+  $('openInIpadBtn')?.addEventListener('click', () => pickupIpad({ handoffCurrentSheet: true }));
 
   let ipadTransitionToken = 0;
   let ipadTransitionCleanup = null;

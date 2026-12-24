@@ -568,3 +568,23 @@
   - 实际检查：`node --check`（`app.js` / `story.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；Playwright `verify-unified-sheets`（教室日/夜实验台、放大、地形证明、书架、资料库，iPad 内日/夜详情与资料库，手机教室底栏与 iPad 内页 — 全部 `inside: true`、`issues: []`、0 报错）、`verify-classroom-dock`、`verify-ipad-2d`、`verify-clean-copy`（22 视图 0 命中）、`verify-planetarium`、`shoot-sylva`（41 组版式矩阵 0 问题）全部通过；帧率 `1440×900` **60.3 fps** / `1920×1080` **60.3 fps**（最差帧 `16.8ms`）。已通过 `read_file` 人工复核 `.local/acceptance/unified-field-note-sheets/` 下全部 11 张核心截图。
   - 注：旧脚本 `verify-opened-pages.cjs` 第 169 行直接测量 `#proofFrame` 高度，因前序轮次已将英文原版 Lean `iframe` 默认收进 `<details class="lean-zh-fold">`（中文卡片默认展开），该断言按旧结构报 `frameHeight: 152`，非本轮回归。
 - **未做（不升级为已通过）**：用户本人预览确认与提交/推送本轮改动；真实触屏设备手感；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解短片重制；Lean / Comparator 复核；GitHub Release。
+
+
+## 2026-12-24 3D 教室与 iPad 全链路三层统一：同一套 5 章主轴 + 顶部悬浮 Dock + 状态无缝接力 + 现代数学美术馆光色（本地工作树，待预览与提交）
+
+在推送 `1276479` 之后，按用户指令“全做完”，一次性落地全部 3 层协调统一方案。仅改 `presentation/unified/{page.html,story.js,app.js,story.css,scene.js,stage-fx.js}`（不碰 `data/`、`catalog.json`、`explorable.js`、`tests/` 与历史验收报告）：
+
+- **第一层 · 同一套 5 章主轴 + 顶部居中悬浮 Dock**（`page.html` / `app.js` / `story.css`）：
+  - 废除“家具名 vs 故事名”双套心智，`STATION_ORDER` 改为 `['overview', 'surface-proof', 'labs', 'planetarium', 'shelf']`，与 iPad `01–05` 严格 1:1 对应：**`01 声波`（黑板+声波/短片）、`02 真相`（7/8 专题+3D 地形）、`03 实验`（高精度台+百点音阶尺）、`04 素数`（直连 3D 星象剧场与守护素数）、`05 典籍`（书架+证明终端+AI 续做）**。
+  - 3D 教室启用与 iPad 同位置、同细线 SVG 图标、同深松绿×纸色激活态、弹簧邻近放大（向下生长）、随指针转向黄铜描边高光及点击黄铜火花的顶部悬浮 Dock（`#spatialRail.cr-dock`，包含黄铜 `ζ` 标回全景、5 章与 `资料 39 ↗`），移除旧底部 5 站栏并隐藏左下角散落工具栏（保留 `#exploreModeBtn` 隐藏节点兼容测试）。教室与 iPad 切换时顶部导航原地不动。
+  - 书脊标签同步对齐为统一编号：`声波 · 01`、`真相 · 02`、`实验 · 03`、`典籍 · 05`、`典藏 · 39`。
+- **第二层 · 双向状态同步与展页无缝接力**（`story.js` / `app.js` / `page.html`）：
+  - 新增 `storyDriver.setPrimeNumber(raw)` 与 `svc.onPrimeChange`，实现守护素数在 3D 星象剧场与 iPad 第 04 章之间双向同步（实测 iPad 锁定 `19980520 → 19980511` 放下后直接落入 3D 星象剧场并已锁定 `19980511`）。
+  - 教室右上角新增 `#topIpadToggle`，右侧田野笔记卡顶栏新增 `#openInIpadBtn`，点击后连同当前章节及正在阅读的笔记/资料库一起无缝转入举起的 iPad 屏幕内（`pickupIpad({ handoffCurrentSheet: true })`）。
+- **第三层 · 3D 教室「现代数学美术馆」光色重调**（`scene.js` / `stage-fx.js`）：
+  - 不重建 3D 几何，通过 `applyMuseumMaterialTone` 调校 `classroom.glb` 材质：`Limewash` 墙面调至石灰岩象牙 `#EDE8DE`、`Quarter-sawn oak` 降饱和至 `#CBC3B6`、`Oiled walnut` 沉稳为烟熏胡桃 `#2A231E`、`Honed terrazzo` 提亮为 `#DDD7CC`、`Brushed bronze` 调为拉丝黄铜 `#B88E46`、`Olive upholstery` 沉稳为深松绿 `#1E3A31`、`Diffuser` 改为柔暖洗墙白 `#FFF4DC`；同步重调 3 处程序化木纹、日光/夜间背景色（`#E7E2D7` / `#101518`）与 `stage-fx.js` HDR IBL 反射卡（`stage-fx.js` 35,658 字节，符合 35 KB 预算）。
+- **验证中顺手修复的 3 处细节**：① 教室顶栏 Dock 改用 `data-cr-ch`（避免与 iPad `[data-chapter]` 重名干扰点击）；② 所有教室端 `#focusDrawer` / `#catalogDrawer` 定位规则补齐 `:not(.mode-story)`（防止在 live-underlay 举起 iPad 期间覆盖 `#catalogDrawer` 居中定位）；③ `≤680px` 手机端将右下角迷你 iPad 抬升至 `bottom: 64px` 彻底避开 `#boardDeckSwitch`。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**46,128,920 字节**，SHA-256 `e40a7c94bbebdf7a43bb1b65cd896e9a505e0b2f07998ccd019ff6aae807d4b4`。
+  - 实际检查：`node --check`（`app.js` / `story.js` / `scene.js` / `stage-fx.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；Playwright `verify-unified-museum`（美术馆日/夜、顶部 Dock 放大、`03 实验` 侧栏 → iPad 无缝接力、iPad `19980520` 守护素数回传 3D 星象剧场、切 `05 典籍` 退出星象回日间、`880×720` 与 `390×844` 零重叠零溢出）、`verify-unified-sheets`、`verify-ipad-2d`、`verify-clean-copy`（22 视图 0 命中）、`verify-planetarium`、`shoot-sylva`（41 组版式矩阵 0 问题）全部通过零报错；帧率 `1440×900` / `1920×1080` 稳定 **60.3–60.4 fps**（最差帧 `16.8ms`）。已通过 `read_file` 人工复核 `.local/acceptance/unified-museum-experience/` 下全部 8 张截图。
+- **未做（不升级为已通过）**：用户本人预览确认与提交/推送本轮改动；真实触屏设备手感；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解短片重制；Lean / Comparator 复核；GitHub Release。
