@@ -184,7 +184,7 @@ test('beginner-first opened panels use progressive disclosure and Chinese galler
   assert.ok(explSource.includes('深绿折线：') && explSource.includes('青色曲线：'), 'Board 01 must include color look-here legend');
 
   const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
-  assert.ok(/initialK:\s*0/.test(appSource), 'Board 01 should start at K=0 for progressive aha reveal');
+  assert.ok(/initialK:\s*10/.test(appSource), 'Board 01 should start at K=10 so prime step waves are immediately visible');
   assert.ok(appSource.includes('const CHAPTER_ZH_LABELS = {'), 'Gallery filters must map legacy English chapter names to Chinese');
   assert.ok(appSource.includes('quest-tier-tabs'), 'Shelf Quest Studio must organize quests into tiered tabs');
 });

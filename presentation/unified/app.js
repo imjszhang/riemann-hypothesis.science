@@ -1231,13 +1231,152 @@
     if (gb) gb.hidden = !showGuided;
     const gsc = $('guidedStageCard');
     if (gsc) gsc.hidden = !showGuided;
+    const progBar = $('classroomRailProgressBar');
+    if (progBar) {
+      const idx = Math.max(0, STATION_ORDER.indexOf(activeStation));
+      progBar.style.setProperty('--cr-prog', String(idx));
+    }
+    const deckEl = $('boardDeckSwitch');
+    if (deckEl) {
+      const showDeck = activePresentation === 'classroom' && activeStation === 'overview' && !focusOpen && !catalogOpen && !showCalm && !showGuided;
+      deckEl.hidden = !showDeck;
+    }
+    const catFull = document.querySelector('#catalogToggle .rail-lib-full');
+    const catShort = document.querySelector('#catalogToggle .rail-lib-short');
+    if (catFull) catFull.textContent = `资料 ${allItems.length}`;
+    if (catShort) catShort.textContent = `资料 ${allItems.length}`;
     const expBtn = $('exploreModeBtn');
     if (expBtn) {
       expBtn.hidden = activePresentation !== 'classroom';
-      expBtn.textContent = (showCalm || showGuided) ? '自由逛教室' : '▶ 3 分钟导游';
-      expBtn.title = (showCalm || showGuided) ? '展开全部黑板切换与 5 站导览自由探索' : '重新开启 3 分钟 5 站 3D 导游';
+      expBtn.title = (showCalm || showGuided) ? '展开底部控制台自由探索' : '开启 3 分钟 5 站星象剧场导游';
     }
     syncSpatialPinsVisibility();
+    renderDeskIpadPreview();
+  }
+
+  function renderDeskIpadPreview() {
+    const cv = $('deskIpadPreviewCanvas');
+    if (!cv || !cv.getContext) return;
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const night = roomAtmosphere === 'night';
+    const act = actForClassroomState();
+
+    // Gallery wall gradient matching iPad 3D Sculptural Stage
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    if (night) {
+      bg.addColorStop(0, '#12191D');
+      bg.addColorStop(1, '#06090B');
+    } else {
+      bg.addColorStop(0, '#F1ECE3');
+      bg.addColorStop(1, '#DED7C9');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle overhead spotlight cone on right plinth alcove
+    const sg = ctx.createRadialGradient(W * 0.68, H * 0.14, 4, W * 0.68, H * 0.52, W * 0.42);
+    sg.addColorStop(0, night ? 'rgba(232,196,120,0.28)' : 'rgba(255,253,246,0.72)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Brand mark & tiny chapter counter
+    ctx.fillStyle = night ? '#52AE8E' : '#1E463A';
+    ctx.beginPath(); ctx.roundRect(22, 18, 18, 18, 5); ctx.fill();
+    ctx.fillStyle = night ? '#0E1713' : '#F7F3EA';
+    ctx.font = 'italic 700 12px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('ζ', 31, 27.5);
+    ctx.fillStyle = night ? 'rgba(239,234,217,0.62)' : 'rgba(20,30,25,0.52)';
+    ctx.font = '600 10px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`0${act} / 05`, 48, 27.5);
+
+    // Left minimalist editorial silhouette lines
+    const ink = night ? '#EFEAD9' : '#16221C';
+    const sub = night ? 'rgba(239,234,217,0.28)' : 'rgba(20,30,25,0.22)';
+    ctx.fillStyle = night ? 'rgba(228,189,108,0.16)' : 'rgba(20,30,25,0.06)';
+    ctx.font = '600 54px Georgia, serif';
+    ctx.fillText(`0${act}`, 20, 178);
+    ctx.fillStyle = '#B88832';
+    ctx.fillRect(22, 74, 18, 1.8);
+    const titles = { 1: '素数声波', 2: '热搜真相', 3: '亲手实验', 4: '守护素数', 5: '典籍续做' };
+    ctx.fillStyle = ink;
+    ctx.font = '600 26px Georgia, "Songti SC", serif';
+    ctx.fillText(titles[act] || '素数声波', 22, 106);
+    ctx.fillStyle = sub;
+    ctx.fillRect(22, 128, 92, 4);
+    ctx.fillRect(22, 139, 68, 4);
+    ctx.fillStyle = night ? '#EFEAD9' : '#1E463A';
+    ctx.beginPath(); ctx.roundRect(22, 158, 58, 18, 9); ctx.fill();
+
+    // Right stepped museum plinth
+    const px = W * 0.69, py = H * 0.72;
+    ctx.save();
+    ctx.fillStyle = night ? '#1B2228' : '#C9C0B1';
+    ctx.beginPath(); ctx.ellipse(px, py + 9, 66, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = night ? '#ECE5D8' : '#EAE4DA';
+    ctx.beginPath(); ctx.ellipse(px, py, 56, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#C99B3E'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = act === 2 ? '#C9482E' : (night ? 'rgba(94,199,162,0.5)' : 'rgba(30,70,58,0.34)');
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(px, py, 34, 7, 0, 0, Math.PI * 2); ctx.stroke();
+
+    // Miniature 3D sculpture matching the linked chapter
+    if (act === 1) {
+      ctx.strokeStyle = '#C9482E'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(px - 62, py - 50); ctx.lineTo(px + 62, py - 50); ctx.stroke();
+      ctx.strokeStyle = night ? '#4FB694' : '#1E463A'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(px - 58, py - 50);
+      ctx.bezierCurveTo(px - 32, py - 92, px - 6, py - 10, px + 18, py - 54);
+      ctx.bezierCurveTo(px + 34, py - 84, px + 46, py - 24, px + 58, py - 50);
+      ctx.stroke();
+      [-34, 0, 32].forEach(dx => {
+        ctx.fillStyle = '#DFB154';
+        ctx.beginPath(); ctx.arc(px + dx, py - 50, 5.5, 0, Math.PI * 2); ctx.fill();
+      });
+    } else if (act === 2) {
+      ctx.fillStyle = night ? 'rgba(110,184,160,0.42)' : 'rgba(176,204,190,0.68)';
+      ctx.strokeStyle = night ? '#EFEAD9' : '#26362E'; ctx.lineWidth = 1.4;
+      ctx.fillRect(px - 44, py - 108, 88, 82);
+      ctx.strokeRect(px - 44, py - 108, 88, 82);
+      ctx.fillStyle = '#C9482E'; ctx.fillRect(px - 2, py - 108, 4, 82);
+      ctx.fillStyle = '#E0AA40'; ctx.fillRect(px + 28, py - 108, 16, 82);
+      ctx.strokeStyle = '#C99B3E'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(px, py - 66, 62, 14, -0.22, 0, Math.PI * 2); ctx.stroke();
+    } else if (act === 3) {
+      ctx.strokeStyle = '#DFB154'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(px - 54, py - 76); ctx.lineTo(px + 54, py - 76); ctx.stroke();
+      ctx.strokeStyle = night ? '#4FB694' : '#1E463A'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(px - 54, py - 38); ctx.lineTo(px + 54, py - 38); ctx.stroke();
+      ctx.fillStyle = night ? 'rgba(110,184,160,0.34)' : 'rgba(180,206,194,0.58)';
+      ctx.strokeStyle = '#C9482E'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(px - 10, py - 57, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      [20, 36].forEach(dx => {
+        ctx.fillStyle = '#DFB154';
+        ctx.beginPath(); ctx.moveTo(px + dx, py - 64); ctx.lineTo(px + dx + 6, py - 57); ctx.lineTo(px + dx, py - 50); ctx.lineTo(px + dx - 6, py - 57); ctx.closePath(); ctx.fill();
+      });
+    } else {
+      ctx.fillStyle = night ? '#31755F' : '#1E463A';
+      ctx.beginPath(); ctx.moveTo(px - 46, py - 42); ctx.lineTo(px - 2, py - 30); ctx.lineTo(px - 2, py - 12); ctx.lineTo(px - 46, py - 24); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(px + 46, py - 42); ctx.lineTo(px + 2, py - 30); ctx.lineTo(px + 2, py - 12); ctx.lineTo(px + 46, py - 24); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#DFB154'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, py - 74, 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#DFB154';
+      ctx.font = 'italic 700 32px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ζ', px, py - 72);
+    }
+    ctx.restore();
+
+    // Bottom miniature chapter rail
+    ctx.fillStyle = night ? 'rgba(16,22,26,0.82)' : 'rgba(255,253,248,0.86)';
+    ctx.beginPath(); ctx.roundRect(W * 0.2, H - 30, W * 0.6, 16, 8); ctx.fill();
+    ctx.fillStyle = night ? '#EFEAD9' : '#1E463A';
+    const segW = (W * 0.44) / 5;
+    ctx.beginPath(); ctx.roundRect(W * 0.22 + (act - 1) * segW, H - 27, segW - 2, 10, 5); ctx.fill();
   }
   function renderBoardControls() {
     syncSectionChrome();
@@ -1571,7 +1710,7 @@
       const it = itemById.get('deliverable:proof:legacy-rh');
       if (it) { classroomDriver?.focusItem(it); openItem(it.id, { mode: 'companion', focusScene: false }); }
     } },
-    { id: 'pin-desk-ipad', kind: 'ours', label: '桌上的 iPad', pos: [2.68, 1.15, 4.56], action: () => {
+    { id: 'pin-desk-ipad', kind: 'ours', label: '拿起桌上的 iPad', pos: [2.68, 1.15, 4.56], action: () => {
       closeDrawers(false);
       activatePresentation('story', { transition: 'pickup' });
     } }
@@ -1598,10 +1737,11 @@
     const btn = $('moodToggle');
     if (btn) {
       btn.setAttribute('aria-pressed', String(next === 'night'));
-      btn.textContent = next === 'night' ? '☾ 深夜' : '☀ 暖阳';
+      btn.textContent = next === 'night' ? '☾' : '☀';
     }
     classroomDriver?.setAtmosphere?.(next);
     storyDriver?.setAtmosphere?.(next);
+    renderDeskIpadPreview();
     if (!silent) showToast(next === 'night' ? '已切换至深夜自习氛围' : '已切换至午后暖阳氛围');
     emitEvent('statechange', getPublicState());
     return next;
@@ -2163,7 +2303,7 @@
       && !userNavigatedAway
       && (classroomDriver ? classroomDriver.isOverview() : true);
     if (wrap) wrap.classList.toggle('is-hidden', !show);
-    if (cue) cue.hidden = !show;
+    if (cue) cue.hidden = true;
   }
   function updateSpatialPins() {
     if (!classroomDriver || !spatialPinNodes.size) return;
@@ -2540,7 +2680,7 @@
         explorable.renderPrimeWaveLab(labMount, {
           data,
           compact: true,
-          initialK: 0,
+          initialK: 10,
           initialMaxX: 60,
           quickDetune: true,
           onZeroCountChange: n => {
@@ -3654,15 +3794,17 @@
         return;
       }
       add('span', '外部 Lean 形式化声明（未重跑验证）', bar, 'proof-slim-note');
-      const zhFold = add('details', null, parent, 'lean-zh-fold');
-      add('summary', '先看人话版：这 5 条声明各自在说什么', zhFold);
-      const grid = add('div', null, zhFold, 'lean-zh-grid');
+      add('p', '就像代码写错语法会被编译器抓出来一样，数学家也能用 Lean 语言让电脑逐行检查证明。下面先看 5 条声明各自在说什么；想核对英文原稿与源代码可点下方展开。', parent, 'story-hook');
+      const grid = add('div', null, parent, 'lean-zh-grid');
+      grid.style.marginBottom = '14px';
       for (const dec of LEAN_DECLARATIONS_ZH) {
         const card = add('div', null, grid, 'lean-zh-item');
         add('code', dec.name, card);
         add('span', dec.plain, card);
       }
-      const iframe = add('iframe', null, parent, 'proof-frame');
+      const rawFold = add('details', null, parent, 'lean-zh-fold');
+      add('summary', '展开英文原版 5 条声明交互阅读器与 Lean 代码', rawFold);
+      const iframe = add('iframe', null, rawFold, 'proof-frame');
       iframe.id = 'proofFrame';
       iframe.title = '五条 Lean 声明的历史交互阅读器';
       iframe.setAttribute('sandbox', 'allow-scripts');
@@ -4755,10 +4897,17 @@
               dr.style.setProperty('--app-oy-dy', `${dy}px`);
             },
             enterClassroom: () => {
+              const targetStation = stationForIpadAct(storyDriver?.getAct?.() || storyAct);
               closeDrawers(false);
-              userNavigatedAway = false;
-              activeStation = 'overview';
-              activatePresentation('classroom', { transition: 'putdown' });
+              exploreUnlocked = true;
+              welcomeDismissed = true;
+              guidedActive = false;
+              activeStation = targetStation;
+              userNavigatedAway = targetStation !== 'overview';
+              activatePresentation('classroom', { transition: 'putdown' }).then(() => {
+                classroomDriver?.focusVista?.(targetStation);
+                syncSectionChrome();
+              });
             },
             enterPlanetarium: () => {
               closeDrawers(false);
@@ -4784,6 +4933,7 @@
         diagnostics.story = storyDriver.diagnostics;
       }
       storyDriver.setAtmosphere?.(roomAtmosphere);
+      if (opts.act) storyDriver.goToAct(opts.act, { smooth: false });
       storyDriver.show();
       storyDriver.showNotice(opts.notice || '');
       if (opts.act) requestAnimationFrame(() => storyDriver.goToAct(opts.act, { smooth: false }));
@@ -4815,6 +4965,21 @@
       $('presentation-editorial').hidden = true;
     }
   });
+
+  function actForClassroomState() {
+    if (activeStation === 'labs') return 3;
+    if (activeStation === 'surface-proof') return 2;
+    if (activeStation === 'shelf') return 5;
+    if (activeStation === 'overview' && boardStudyId === 'openai-7-8') return 2;
+    return 1;
+  }
+  function stationForIpadAct(act) {
+    const n = Number(act) || 1;
+    if (n === 2) return 'surface-proof';
+    if (n === 3) return 'labs';
+    if (n === 5) return 'shelf';
+    return 'overview';
+  }
 
   let ipadTransitionToken = 0;
   let ipadTransitionCleanup = null;
@@ -4860,6 +5025,7 @@
 
     // Live-backdrop dual-layer transition: 3D Classroom → Handheld iPad ("Pick up iPad")
     if (opts.transition === 'pickup' && prevId === 'classroom' && id === 'story' && !opts.notice) {
+      if (!opts.act) opts = { ...opts, act: actForClassroomState() };
       clearIpadTransitionClasses();
       const token = ++ipadTransitionToken;
       const storyEl = $('presentation-story');

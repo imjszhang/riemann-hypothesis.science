@@ -466,5 +466,63 @@
 - **美术馆精装图录排版**（`story.js`、`story.css`）：新增巨幅极淡衬线水印层（`01`–`05` 与 `ζ(s)` / `Re = ½` / `Δt` / `p ∈ ℙ` / `∞`）、发丝线拉丁坐标眉标、高反差衬线主标题与遮罩逐行浮现动效（`cubic-bezier(.16,1,.3,1)`，兼容 `prefers-reduced-motion`），以及第 03/05 幕无框罗马序号（`I / II / III`）发丝底线目录。
 - **构建产物与本机验证**：
   - 本地产物：`.local/build/presentation.html`，**45,998,907 字节**，SHA-256 `288531c076811215e31944ea90c0ab6b3fc07203e37a23856616bb473631f979`（归档于 `.local/acceptance/ipad-awwwards-3d-upgrade/`，共 14 个文件：13 张截图 + `verify-results.json`）。
-  - 实际检查：`node --check`（`story.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；全部 3 套 Playwright 全绿（`verify-ipad-2d.cjs` **13 张截图**、`canvasW: 1286, canvasH: 822`、`outsideHit: DIV.ipad-stage-backdrop`、`scrollH: 900`、`mobile overflowX: false`、`noWebglFallback` 完整；`verify-clean-copy.cjs` **22 视图 0 命中**；`verify-planetarium.cjs` **9 张截图全绿**；均 `0 consoleErrors / 0 pageErrors / 0 badHttp / 0 externalRequests`）。已通过 `read_file` 人工复核全部关键帧（`01`–`07`、`10`、`11`）。
+  - 实际检查：`node --check`（`story.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；全部 3 套 Playwright 全绿（`verify-ipad-2d.cjs` **13 张截图**、`canvasW: 1286, canvasH: 822`、`outsideHit: DIV.ipad-stage-backdrop`、`scrollH: 900`、`mobile overflowX: false`、`noWebglFallback` 完整；`verify-clean-copy.cjs` **22 视图 0 命中**；`verify-planetarium.cjs` **9 张截图全绿**；均 `0 consoleErrors / 0 pageErrors / 0 badHttp / 0 externalRequests`）。已通过 `read_file` 人工复核全部关键帧（`01`–`07`、`10`、`11`）。以上改动已随 `9f67da6` 提交并推送至 `origin/main`。
+- **未做（不升级为已通过）**：在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-23 纯小白最后一公里打磨（9 项审计闭环，本地工作树，待预览与提交）
+
+基于 `9f67da6` 后的纯小白全链路体检，一次性修复全部 9 项 P0/P1/P2 体验断层（仅改 `presentation/unified/{app.js,explorable.js,story.js,story.css,page.html}` 与 `tests/story-presentation.test.mjs`，不碰 `data/`、`catalog.json`、`catalog-resources.mjs`、`scene.js`、`stage-fx.js` 与历史验收报告）：
+
+- **P0 — 弹窗直给中文与可听反馈**（`app.js`、`explorable.js`、`tests/story-presentation.test.mjs`）：① `计算机怎么验证明（5 条声明）` 默认展开全部 5 条中文人话卡片，全英文原阅读器与 Lean 源码收进可折叠区；② `素数声波` 默认从 `K=10` 起步（一眼看到波浪踩中素数阶梯），将 `▶ 听素数节拍` 与 `⚠️ 推偏 1 个零点看看` 提到图表上方首屏，精简图例去掉裸露 `ψ(x)`。
+- **P0 — 移动端导航、3D 标注与 `ζ` 字形**（`story.js`、`story.css`）：① `390×844` 手机端底部章节轨切换短标签（`声波 / 真相 / 实验 / 素数 / 典籍 ｜ 资料 39`），一屏完整露出 5 幕与资料库且零横溢；② 第 02 幕 3D 折射棱柱顶部新增 `0 / 1/2 / >7/8 / 1` 高清悬浮角标（随 Tab 放大高亮、日夜自适应且无重叠）；③ 重绘第 05 幕 3D 挤出倒角黄铜 **`ζ`** 标准斜体衬线轮廓（不再像 `S`）。
+- **P1/P2 — 入口可发现性、对比度与人话打磨**（`page.html`、`app.js`、`story.js`）：① 放大 3D 迷你 iPad 按钮至 `38×25px` 并加两次轻呼吸微动（保留零文字，桌前圆点改为 `拿起桌上的 iPad`）；② `7/8 排雷图` 标注改为 `占右半边 1/4（25%）` 与大白话坐标轴；③ 提高星象剧场深夜未选中卡片副标题对比度；④ iPad 眉标与 `拖拽旋转 · 滚轮翻页` 全中文化，补足 `非平凡零点` / `Lean` 括注及短片悬停提示。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**46,002,787 字节**，SHA-256 `342a2c515de42fa0022875825a377ffd768ad043d09c0af6f3179bd92cd56c5c`（归档于 `.local/acceptance/beginner-last-mile/`，共 17 个文件：16 张截图 + `verify-results.json`）。
+  - 实际检查：`node --check`（`app.js` / `explorable.js` / `story.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；初版完整构建（`46,002,790` 字节，`4368f0b5...`）已通过全部 3 套 Playwright（`verify-ipad-2d` 13 张、`verify-clean-copy` 22 视图 0 命中、`verify-planetarium` 9 张，零报错）；微调 `>7/8` 与 `1` 角标间距后的终版构建已通过 `npm test`（109/109）、`npm run validate` 与 `verify-ipad-2d.cjs`（13 张截图全绿、`0 consoleErrors / 0 pageErrors / 0 badHttp / 0 externalRequests`）。已通过 `read_file` 人工复核全部 10 张关键变更截图（含终版 `02-ipad-ch02-truth-day.png`、`03-ipad-ch02-truth-night.png`）。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-23 iPad 3D 雕塑展台全宽度多端响应式适配（本地工作树，待预览与提交）
+
+针对用户反馈“平面界面对不同宽度浏览器屏幕适配有点问题”，经 6 视口基线排查确认 4 类根因（`880×720` CSS/JS 断点错位、固定 `camera.z` 导致 `1920×1080`/`1024×768`/`390×844` 3D 视锥裁切与撞字、`390×844` 第 02 幕文案压住棱柱、`768×1024` 过早折叠底轨与矮屏拥挤），仅改 `presentation/unified/{story.js,story.css}`（不碰 `data/`、`catalog.json`、`scene.js`、`app.js`、`page.html`、`explorable.js`、`stage-fx.js`、`tests/` 与历史验收报告）：
+
+- **容器感知统一断点 + 解析式安全框 3D 相机取景**（`story.js`）：新增 `syncLayoutClasses(rect)` 基于 `.ipad-screen` 实测宽高与宽高比同步切换 `is-stacked` / `is-compact-w` / `is-short-h` / `is-mid-rail` / `is-phone-rail`；新增 `getSafeBox(rect)` 实测顶栏/底轨/文案边界，在 `createIpadSculptureStage` 内固定 `cameraZ = 6.6`、`camera.position.y = 0` 并按 `fov` 与 `aspect` 精确反算 `pivotBaseX`/`pivotBaseY`/`baseScale`（同步绑定 `window resize` 与切换章节后的 `requestAnimationFrame` 重算，确保 3D 雕塑在任何宽高比下始终居中留白、不撞字、不裁边）。
+- **多档位自适应排版与三档底部章节轨**（`story.css`）：① **宽屏（`≥880px`）** 保留精装图录比例与带序号全称底轨（`.ipad-device` 上限微扩至 `1340×852`，文案列 `min(41.5%, 456px)`）；② **中屏（`scrW < 1040px && !is-stacked`）** 适度收紧字号/边距并隐藏角标提示避免撞底轨；③ **矮屏（`scrH < 690px && !is-stacked`）** 收紧纵向间距并保留滚动兜底；④ **三档底轨** 在 `560–879px`（`880×720`、`768×1024`）隐藏序号保留 4 字全称，在 `<560px` 切换短标签（`声波 / 真相 / 实验 / 素数 / 典籍 ｜ 资料 39`）；⑤ **竖屏/窄屏堆叠态（`scrW < 780 || aspect < 1.08`）** 用 `margin-top: var(--ip-stack-stage-h)` 将文案严格隔离在 3D 雕塑下方独立滚动带，彻底杜绝高章节文字侵入雕塑。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**46,009,888 字节**，SHA-256 `82bb9172df00a2daa5fa6076f78ff08eb0f7e9f14b8d04e4981f0d081260e603`（截图与 `report.json` 归档于 `.local/acceptance/ipad-responsive-matrix/`）。
+  - 实际检查：`node --check presentation/unified/story.js` 通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；3 套既有 Playwright 全绿（`verify-ipad-2d.cjs` **13 张截图**、`verify-clean-copy.cjs` **22 视图 0 命中**、`verify-planetarium.cjs` **9 张截图全绿**，均 0 错误）。新增 `verify-ipad-responsive.cjs` 覆盖 **8 视口 × 4 幕（32 组）**（`1920×1080`、`1440×900`、`1280×720`、`1280×620`、`1024×768`、`880×720`、`768×1024`、`390×844`）：**0 真实重叠**（`topOverlap`、`edBottom > railTop - 2`、`railScrollClipped`、`hintOverlapsRail`、`docOverflowX` 全为 false，最小文案-底轨净空 `28px`；`heroBottom - railTop` 在部分非堆叠视口出现 1–2px 透视倾斜子像素包围盒偏差，不影响实际排版）、**5 步动态缩放** 类名切换全对、**4 视口虚化教室叠加态**（`1440×900`、`1024×768`、`880×720`、`390×844`）全通过、0 控制台/页面报错；已通过 `read_file` 人工复核全部 19 张截图（含各宽度的 Ch 01 / Ch 02 及叠加态）。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-23 iPad 3D 展台「建筑石材展台 + 体积聚光束画廊」升级（方案 A，本地工作树，待预览与提交）
+
+参考 [mesh3d.gallery](https://mesh3d.gallery/) 精选的 *The Extraordinary Lab*（GQ × AP / Immersive Garden）× *Status Co.* × *Bricelab* 视觉语言，按用户拍板的**方案 A（同步 3D 教室昼夜，双套均升级）**，仅改 `presentation/unified/{story.js,story.css}`（不碰 `data/`、`catalog.json`、`scene.js`、`app.js`、`page.html`、`explorable.js`、`stage-fx.js`、`tests/` 与历史验收报告）：
+
+- **双层建筑阶梯圆台（Plinth）+ 径向渐隐微刻展厅地坪**（`story.js`）：移除原扁平椭圆阴影，新建 `plinthGroup`（上层斜切石材圆盘 + 下层阶梯底座 + 拉丝黄铜边环 + 24 枚钟表刻度），内嵌自定义 GLSL 章节色发光凹环（`plinthRingMat`）；下方 `galleryFloor` 用 GLSL 同心弧与十字基准线并在 `r = 0.49` 前平滑归零透明，彻底消除硬边；竖屏堆叠态（`768×1024`、`390×844`）自动施加 `plinthGroup.rotation.x = 0.34` 轻仰角，避免仰视露出圆台底面。
+- **自定义 GLSL 顶射体积聚光束 + 高反差光学材质**（`story.js`、`story.css`）：新增 `spotBeam`（Fresnel 柔边衰减 + 纵向衰减 + 微尘 shimmer，随指针轻幅偏转追光）；日间为 *Status Co.* 暖石灰采光展厅（`#EEEAE1 → #DCD5C7`）配高反差烟熏松绿折射玻璃（`#CBE0D6` + 暗铜棱线，解决浅底发灰），夜间为 *The Extraordinary Lab* 深曜石暗厅（`#101518 → #050709`）配标志性暖象牙哑光石材圆台与香槟金聚光束。
+- **展台阻尼轻转切幕 + 极简美术馆细节**（`story.js`、`story.css`）：切换第 01–05 幕触发圆台 `±28.8°` 阻尼旋转、顶灯呼吸与新雕塑微距浮升；右侧展位新增 4 枚发丝线准星角标（`top: 96px` 避让无 WebGL 提示横幅），底轨下方新增 `2px` 章节进度滑条。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**46,020,534 字节**，SHA-256 `9d8782ea6110008412c6728b768666124f0e9b7b24e172cd09b734f3a395eff5`（归档于 `.local/acceptance/ipad-plinth-gallery/`，共 17 个文件：15 张截图 + 2 份 JSON 报告）。
+  - 实际检查：`node --check presentation/unified/story.js` 通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；初版完整构建（`46,020,475` 字节，SHA-256 `2931be7ed7643d690b143b1bfdf1d131e3023b33651ab00a10e9e2f392bd1efb`）已通过全部 4 套 Playwright（`verify-ipad-2d` 13 张、`verify-clean-copy` 22 视图 0 命中、`verify-planetarium` 9 张、`verify-ipad-responsive` 32 组矩阵 / 5 步动态缩放 / 4 视口叠加全绿，均 0 错误）；竖屏展台仰角与准星顶距微调后的终版构建已通过 `npm test`（109/109）、`npm run validate`、`verify-ipad-2d.cjs`（13 张截图全绿）与 `verify-ipad-responsive.cjs`（32 组矩阵 / 5 步缩放 / 4 视口叠加全绿，0 错误）。已通过 `read_file` 人工复核日/夜核心帧（`01`–`06`）、6 视口响应式截图（`1920×1080`、`1280×620`、`1024×768`、`880×720`、`768×1024`、`390×844`）及无 WebGL 回退帧。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-24 3D 教室控制台底部收拢与 iPad 双向空间联动（本地工作树，待预览与提交）
+
+按用户要求将 3D 教室散落在顶中、右上、右侧边与底中的控件全部收拢到底部并与 iPad 展台建立一致视觉与双向联动，仅改 `presentation/unified/{page.html,app.js}`（不碰 `data/`、`catalog.json`、`scene.js`、`story.js`、`story.css`、`explorable.js`、`stage-fx.js`、`tests/` 与历史验收报告）：
+
+- **极简顶栏 + 移除冗余侧边浮标**（`page.html`、`app.js`）：清空顶中 `#boardDeckSwitch`、永久隐藏右侧 `#eastWallCue`；左上角换装与 iPad 同源的圆角方标 `ζ`（`28×28px`），远离全景时仅显示轻量 `⌂ 全景`；右上角仅保留 1 枚 `38×38px` 圆形 `☀/☾` 主题钮（`#moodToggle`），与 iPad 的 `#storyMoodBtn` 像素级对齐。
+- **底部一体化三段式毛玻璃胶囊底栏 + `2px` 黄铜进度条**（`page.html`、`app.js`）：将 `#switchToEditorial`（零文字 3D 迷你 iPad）、`01 入门黑板`–`05 书架研究`、`✦ 导游`（`#exploreModeBtn`）与动态计数的 `全部资料 39`（`#catalogToggle`）收束进同一颗 `#spatialRail` 胶囊并配下方 `2px` 滑动黄铜进度条（`--cr-prog: 0..4`）；`#boardDeckSwitch` 转为底栏上方上下文轻副条（仅在 `01 入门黑板` 站显示）；昼夜玻璃质感与三档响应式（`≥1121px` / `≤1120px` / `≤680px`）与 iPad 对齐；首屏安静欢迎态与 3 分钟导游态将底栏自动收拢为角落单枚迷你 iPad 入口（不遮挡卡片）。
+- **3D 教室 ↔ iPad 双向空间联动**（`app.js`）：新增 `actForClassroomState()` 与 `stationForIpadAct()`——拿起 iPad 时直达对应章节（`02 实验台 → Ch 03`、`03 地形证明 / 7/8 前沿黑板 → Ch 02`、`05 书架研究 → Ch 05`、`01 黑板 / 04 短片 → Ch 01`）；放下 iPad 时平滑推镜至对应 3D 展位并同步底栏高亮与进度条，不强制弹窗干扰视野。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**46,026,582 字节**，SHA-256 `6981a10a7167f429674584e17bd495b3be2abcdde46821cb0c93d5f1b591fa3c`（截图与 `report.json` 归档于 `.local/acceptance/classroom-unified-dock/`）。
+  - 实际检查：`node --check presentation/unified/app.js` 通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；全部 5 套 Playwright 退出码 `0`（新增 `verify-classroom-dock.cjs` 覆盖冷静首屏、日/夜探索底栏、`02 实验台` 副条自动隐藏、3D→iPad 对位 `Ch 03`、iPad `Ch 05`→3D 书架回位、`880×720` 与 `390×844` 零溢出；既有 `verify-ipad-2d` 13 张、`verify-clean-copy` 22 视图 0 命中、`verify-planetarium` 9 张、`verify-ipad-responsive` 32 组矩阵 / 5 步缩放 / 4 视口叠加全绿，均 0 错误）。已通过 `read_file` 人工复核全部 8 张截图。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-24 教室原生「黑板松绿 × 拉丝黄铜」空间控制台 + 右下角第一人称实体 iPad Pro（方案 A，本地工作树，待预览与提交）
+
+按用户反馈“白色网页底栏与 3D 教室材质脱节、底栏里硬塞小 iPad 图标重复且违和”，按选定方案 A 重构 3D 教室外框 UI 与 iPad 入口（仅改 `presentation/unified/{scene.js,page.html,app.js}`，不碰 `data/`、`catalog.json`、`story.js`、`story.css`、`explorable.js`、`stage-fx.js`、`tests/` 与历史验收报告）：
+
+- **唯一实体 iPad 入口 + 实时预览屏**（`scene.js`、`page.html`、`app.js`）：隐藏远处课桌上的重复平板（`deskIpadGroup` / `deskIpadTablet` 设为 `visible = false` 并移出射线点击组，保留导出 API 与隐藏 DOM 锚点 `#pin-desk-ipad`）；将 `#switchToEditorial` 独立塑造成右下角前景斜搁的深空黑钛金属 iPad Pro（`184×128px`、顶部珍珠白 Apple Pencil、3D 俯仰透视与桌影，悬停抬升并浮现 `点击拿起 iPad`，点击直接拿起；抽屉打开时自动轻退隐藏；手机 `390×844` 自动移至 `top: 54px; right: 10px` 避开底部黑板副条）；内嵌 `<canvas id="deskIpadPreviewCanvas">`（零 DOM 文本）通过 `renderDeskIpadPreview()` 实时同步当前 3D 展位对应章节与昼夜氛围。
+- **教室原生材质与三区减法布局**（`page.html`、`app.js`）：顶栏、底左静谧工具（`✦ 星象剧场` / `资料 39`）、底中纯粹 5 站空间标尺（`421px` 宽：`01 黑板`–`05 书架`）与上下文黑板副条统一采用教室黑板深松绿磨砂（`rgba(20,42,33,.84)`）+ `1px` 拉丝黄铜细边 + 暖粉笔白字（深夜切换深曜石 + 香槟金）；保留 `2px` 滑动黄铜进度条与完整 3D ↔ iPad 双向对位联动。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**46,033,866 字节**，SHA-256 `08b56c7c40566781a937347f99cef54366d447254d12150258821453b8679e76`（截图与 `report.json` 归档于 `.local/acceptance/classroom-unified-dock/`）。
+  - 实际检查：`node --check`（`scene.js` / `app.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；初版构建（`46,033,857` 字节，SHA-256 `611b1b32a855e85df47dace25c9976d5dcacca64c3d50c0a2069e15362ea0639`）已通过全部 5 套 Playwright（`verify-classroom-dock` 8 张、`verify-ipad-2d` 13 张、`verify-clean-copy` 22 视图 0 命中、`verify-planetarium` 9 张、`verify-ipad-responsive` 32 组矩阵 / 5 步缩放 / 4 视口叠加，均 0 错误）；手机端 iPad 位置微调后的终版构建复跑通过 `npm test`（109/109）、`npm run validate` 与 `verify-classroom-dock.cjs`（8 张全绿零重叠）。已通过 `read_file` 人工复核全部 8 张截图（含修正后 `07-classroom-dock-390x844.png`）。
 - **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。

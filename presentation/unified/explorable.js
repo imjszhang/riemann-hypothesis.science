@@ -332,7 +332,7 @@
 
     // Offline Web Audio Prime Music Synthesizer (strictly user-triggered)
     const audioBar = el('div', null, card, 'audio-bar');
-    if (compact && advFold) card.insertBefore(audioBar, advFold);
+    if (compact && stage) card.insertBefore(audioBar, stage);
     const playBtn = el('button', '▶ 听素数节拍', audioBar, 'audio-play-btn');
     playBtn.type = 'button';
     playBtn.dataset.explAudio = 'true';
@@ -652,9 +652,9 @@
       ctx.textAlign = 'left';
       ctx.font = '11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       const legend = [
-        ['#14352b', false, '真实素数阶梯 ψ(x)'],
-        ['#2d8a6e', false, `已存零点波 (K=${state.k})`],
-        ...(res.cf ? [['#a85030', true, compact ? `假设偏离 (${state.sigma.toFixed(2)})` : `假设反例 (σ=${state.sigma.toFixed(2)})`]] : [['rgba(90,108,100,0.65)', true, '趋势线 y=x']])
+        ['#14352b', false, compact ? '真实素数阶梯' : '真实素数阶梯 ψ(x)'],
+        ['#2d8a6e', false, compact ? `零点波浪拼出 (${state.k} 个)` : `已存零点波 (K=${state.k})`],
+        ...(res.cf ? [['#a85030', true, compact ? `假设偏离 (${state.sigma.toFixed(2)})` : `假设反例 (σ=${state.sigma.toFixed(2)})`]] : [['rgba(90,108,100,0.65)', true, compact ? '平均趋势线' : '趋势线 y=x']])
       ];
       let lx = padL;
       for (const [color, dashed, label] of legend) {
@@ -786,12 +786,12 @@
     const bracket2026 = svgEl('g', {}, svg);
     svgEl('line', { x1: sx(7 / 8), y1: y0 - 11, x2: sx(1), y2: y0 - 11, stroke: '#a85030', 'stroke-width': 2 }, bracket2026);
     const bt = svgEl('text', { x: sx(15 / 16), y: y0 - 14, 'text-anchor': 'middle', fill: '#8a3d20', 'font-size': '10', 'font-weight': '700' }, bracket2026);
-    bt.textContent = '半宽 1/4';
+    bt.textContent = '占右半边 1/4（25%）';
 
     const txtSym = svgEl('text', { x: sx(0.25), y: y0 + ph / 2 + 4, 'text-anchor': 'middle', fill: '#5a6c64', 'font-size': '11.5' }, svg);
     txtSym.textContent = '对称区域（关于 1/2 对称）';
     const txtY = svgEl('text', { x: 16, y: y0 + ph / 2, 'text-anchor': 'middle', fill: '#5a6c64', 'font-size': '10.5', transform: `rotate(-90 16 ${y0 + ph / 2})` }, svg);
-    txtY.textContent = '虚部高度 t ↑';
+    txtY.textContent = '零点越高 ↑ (t)';
 
     for (const [v, label, color] of [
       [0, '0', '#5a6c64'],
@@ -804,7 +804,7 @@
       t.textContent = label;
     }
     const axisNote = svgEl('text', { x: sx(0.5), y: 156, 'text-anchor': 'middle', fill: '#5a6c64', 'font-size': '10.5' }, svg);
-    axisNote.textContent = '横轴：实部 Re(s) · 右侧可推进总半宽 = 1 − 1/2 = 0.500（示意图，1958 窄条宽度为概念呈现）';
+    axisNote.textContent = '横向位置（0 到 1，数学上叫实部 Re(s)）· 从 1 推进到 1/2 共 0.500 宽（示意图）';
 
     const detail = el('div', null, card, 'expl-milestone-detail');
     detail.dataset.milestoneDetail = 'true';

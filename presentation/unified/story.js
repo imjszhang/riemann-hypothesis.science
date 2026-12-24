@@ -439,7 +439,7 @@
       label: '1859 猜想',
       chip: '标准表述',
       chipKind: 'author',
-      detail: '素数像一首由神秘波浪叠加的合奏。黎曼猜想断言：所有非平凡零点都排在正中 1/2 红线上。就算将来被证明，也不会立刻破解你的银行密码。'
+      detail: '素数像一首由神秘波浪叠加的合奏。黎曼猜想断言：所有神秘零点（数学上叫非平凡零点）都排在正中 1/2 红线上。就算将来被证明，也不会立刻破解你的银行密码。'
     },
     {
       key: 'openai',
@@ -462,8 +462,8 @@
       id: 'wave',
       num: '01',
       glyph: 'ζ(s)',
-      coord: 'NO.01 · PRIME HARMONICS',
       nav: '素数声波',
+      short: '声波',
       eyebrow: '素数谐波',
       headline: '素数会唱歌吗',
       lead: '每个零点像一颗定音叉：全排在正中 1/2 红线上时，素数台阶的波浪最平稳。一旦推偏，立刻失控走音。'
@@ -472,8 +472,8 @@
       id: 'truth',
       num: '02',
       glyph: 'Re = ½',
-      coord: 'NO.02 · CRITICAL STRIP',
       nav: '热搜真相',
+      short: '真相',
       eyebrow: '2026 热搜',
       headline: '三件事，一眼分清',
       lead: '别被热搜标题吓住。把 1859 年的百年猜想和 2026 年两条独立进展摆进同一个透明立体带子里看。'
@@ -482,8 +482,8 @@
       id: 'labs',
       num: '03',
       glyph: 'Δt',
-      coord: 'NO.03 · PRECISION LABS',
       nav: '亲手实验',
+      short: '实验',
       eyebrow: '实测规律',
       headline: '自己拨开黑盒',
       lead: '换一位计算精度、数一遍零点间距，亲眼看清有限实验到底验证了什么，又停在哪一步。'
@@ -492,8 +492,8 @@
       id: 'prime',
       num: '04',
       glyph: 'p ∈ ℙ',
-      coord: 'NO.04 · GUARDIAN PRIME',
       nav: '守护素数',
+      short: '素数',
       eyebrow: '专属坐标',
       headline: '找到你的素数',
       lead: '输入生日或任意幸运数字，右侧星环立刻旋转锁定离它最近的专属守护素数。'
@@ -502,11 +502,11 @@
       id: 'archive',
       num: '05',
       glyph: '∞',
-      coord: 'NO.05 · MONOGRAPH',
       nav: '典籍续做',
+      short: '典籍',
       eyebrow: '典籍续做',
       headline: '读懂，再出发',
-      lead: '21 幅经典插图、5 条形式化声明速览，和零代码就能交给 AI 的下一步探索任务。'
+      lead: '21 幅经典插图、5 条电脑逐行检查的证明声明（Lean），和零代码就能交给 AI 的下一步探索任务。'
     }
   ];
 
@@ -571,7 +571,7 @@
   }
 
   // ── Full-Bleed Optical Shader Three.js r160 Sculpture Stage ──
-  function createIpadSculptureStage(container, { getNight }) {
+  function createIpadSculptureStage(container, { getNight, getSafeBox } = {}) {
     const diag = { mode: 'svg-fallback', active: false, chapter: 0, frameCount: 0, webglOk: false };
     let isNight = Boolean(getNight?.());
     let chapterIdx = 0;
@@ -630,8 +630,10 @@
     container.replaceChildren(canvas);
 
     const scene = new THREE.Scene();
+    const cameraZ = 6.6;
     const camera = new THREE.PerspectiveCamera(36, 1.5, 0.1, 48);
-    camera.position.set(0, 0.12, 6.35);
+    camera.position.set(0, 0, cameraZ);
+    camera.lookAt(0, 0, 0);
 
     // High-resolution procedural studio HDR-like reflection map (512×256)
     if (THREE.PMREMGenerator && THREE.EquirectangularReflectionMapping) {
@@ -692,13 +694,25 @@
       color: 0xf7f2e7, roughness: 0.48, metalness: 0.04, sheen: 0.55, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xfff3d4)
     });
     const crystalMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf4f0e6, transmission: 0.58, transparent: true, opacity: 0.9,
-      thickness: 1.35, ior: 1.52, roughness: 0.08, metalness: 0.04,
-      iridescence: 0.92, iridescenceIOR: 1.34, iridescenceThicknessRange: [150, 440],
-      clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 1.4, side: THREE.DoubleSide
+      color: 0xcbe0d6, transmission: 0.64, transparent: true, opacity: 0.88,
+      thickness: 1.45, ior: 1.54, roughness: 0.08, metalness: 0.04,
+      attenuationColor: new THREE.Color(0x1e463a), attenuationDistance: 2.6,
+      iridescence: 0.95, iridescenceIOR: 1.34, iridescenceThicknessRange: [150, 440],
+      clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.45, side: THREE.DoubleSide
     });
-    const lineSoftMat = new THREE.LineBasicMaterial({ color: 0x17221c, transparent: true, opacity: 0.2 });
-    const lineBrassMat = new THREE.LineBasicMaterial({ color: 0xc89638, transparent: true, opacity: 0.72 });
+    const lineSoftMat = new THREE.LineBasicMaterial({ color: 0x28352e, transparent: true, opacity: 0.42 });
+    const lineBrassMat = new THREE.LineBasicMaterial({ color: 0xc89638, transparent: true, opacity: 0.78 });
+
+    // Chapter accent colors for subtle plinth light-ring & volumetric spotlight tint
+    const CHAPTER_ACCENTS = [
+      { day: 0x245e4b, night: 0x5ec7a2 },
+      { day: 0xc2492d, night: 0xe87b5e },
+      { day: 0xb2822e, night: 0xe8c06e },
+      { day: 0xc6963a, night: 0xf2cf7e },
+      { day: 0x326a58, night: 0xdcb96c }
+    ];
+    const currentAccent = new THREE.Color(isNight ? CHAPTER_ACCENTS[0].night : CHAPTER_ACCENTS[0].day);
+    const targetAccent = currentAccent.clone();
 
     // ── Full-Bleed Ambient Light Motes (airiness & gallery depth across 100% viewport) ──
     const moteCount = 130;
@@ -753,31 +767,174 @@
     });
     scene.add(new THREE.Points(moteGeo, moteMat));
 
-    // Soft floating gallery pedestal contact shadow halo beneath sculpture pivot
-    const haloTex = (() => {
-      const hc = document.createElement('canvas'); hc.width = 256; hc.height = 128;
-      const hx = hc.getContext('2d');
-      const hg = hx.createRadialGradient(128, 64, 6, 128, 64, 120);
-      hg.addColorStop(0, 'rgba(30,70,58,0.2)');
-      hg.addColorStop(0.55, 'rgba(184,136,50,0.08)');
-      hg.addColorStop(1, 'rgba(0,0,0,0)');
-      hx.fillStyle = hg; hx.fillRect(0, 0, 256, 128);
-      return new THREE.CanvasTexture(hc);
-    })();
-    const floorHalo = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.4, 2.2),
-      new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0.72, depthWrite: false })
-    );
-    floorHalo.rotation.x = -Math.PI / 2;
-    floorHalo.position.set(1.38, -1.78, 0);
-    scene.add(floorHalo);
+    // ── Architectural Stepped Museum Plinth (The Extraordinary Lab × Status Co.) ──
+    const plinthGroup = new THREE.Group();
+    const plinthTurnGroup = new THREE.Group();
+    plinthGroup.add(plinthTurnGroup);
+
+    const plinthStoneMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe2dbd0, roughness: 0.56, metalness: 0.04, clearcoat: 0.18, clearcoatRoughness: 0.42
+    });
+    const plinthTierMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc9c0b1, roughness: 0.68, metalness: 0.05
+    });
+    const plinthUpper = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.48, 0.14, 64), plinthStoneMat);
+    const plinthLower = new THREE.Mesh(new THREE.CylinderGeometry(1.76, 1.84, 0.12, 64), plinthTierMat);
+    plinthLower.position.y = -0.13;
+    const plinthCollar = new THREE.Mesh(new THREE.TorusGeometry(1.43, 0.015, 12, 96), brassMat);
+    plinthCollar.rotation.x = Math.PI / 2;
+    plinthCollar.position.y = 0.068;
+    plinthTurnGroup.add(plinthUpper, plinthLower, plinthCollar);
+
+    // 24 machined horology dial ticks around the upper plinth rim (tracks turntable rotation)
+    const tickGeo = new THREE.BoxGeometry(0.012, 0.008, 0.075);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const tick = new THREE.Mesh(tickGeo, brassMat);
+      tick.position.set(Math.sin(a) * 1.28, 0.073, Math.cos(a) * 1.28);
+      tick.rotation.y = a;
+      plinthTurnGroup.add(tick);
+    }
+
+    // Recessed glowing optical ring & central light pool on the plinth surface
+    const plinthRingMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uAccent: { value: currentAccent.clone() },
+        uNight: { value: isNight ? 1 : 0 },
+        uPulse: { value: 0 },
+        uTime: { value: 0 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uAccent;
+        uniform float uNight;
+        uniform float uPulse;
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          float r = length(vUv - vec2(0.5)) * 2.0;
+          float ring = smoothstep(0.045, 0.0, abs(r - 0.71));
+          float ringFine = smoothstep(0.018, 0.0, abs(r - 0.86));
+          float pool = smoothstep(0.95, 0.0, r) * 0.24;
+          float pulse = 0.88 + 0.12 * sin(uTime * 1.35);
+          float alpha = (ring * (0.48 + uPulse * 0.36) + ringFine * 0.24 + pool * (0.55 + uPulse * 0.35)) * pulse * mix(0.68, 1.0, uNight);
+          vec3 col = mix(uAccent, vec3(0.98, 0.94, 0.84), ring * 0.42 + pool * 0.22);
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+        }
+      `,
+      transparent: true, depthWrite: false
+    });
+    const plinthRingMesh = new THREE.Mesh(new THREE.RingGeometry(0.01, 1.22, 72), plinthRingMat);
+    plinthRingMesh.rotation.x = -Math.PI / 2;
+    plinthRingMesh.position.y = 0.072;
+    plinthGroup.add(plinthRingMesh);
+
+    // Radial-fade etched architectural gallery floor beneath the plinth (zero hard square edges)
+    const galleryFloorMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uNight: { value: isNight ? 1 : 0 },
+        uAccent: { value: currentAccent.clone() }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uNight;
+        uniform vec3 uAccent;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = vUv - vec2(0.5);
+          float r = length(p);
+          float edgeFade = smoothstep(0.49, 0.18, r);
+          float shadow = smoothstep(0.32, 0.05, r) * mix(0.24, 0.48, uNight);
+          float arc1 = smoothstep(0.004, 0.0, abs(r - 0.28));
+          float arc2 = smoothstep(0.003, 0.0, abs(r - 0.36));
+          float arc3 = smoothstep(0.003, 0.0, abs(r - 0.44));
+          float crossX = smoothstep(0.0022, 0.0, abs(p.x)) * smoothstep(0.22, 0.26, r);
+          float crossY = smoothstep(0.0022, 0.0, abs(p.y)) * smoothstep(0.22, 0.26, r);
+          float lines = clamp(arc1 * 0.65 + arc2 * 0.45 + arc3 * 0.28 + (crossX + crossY) * 0.22, 0.0, 1.0);
+          vec3 shadowCol = mix(vec3(0.09, 0.13, 0.11), vec3(0.01, 0.02, 0.03), uNight);
+          vec3 lineCol = mix(vec3(0.20, 0.26, 0.23), uAccent, 0.42);
+          float aShadow = shadow * edgeFade;
+          float aLine = lines * edgeFade * mix(0.26, 0.36, uNight);
+          vec3 col = mix(shadowCol, lineCol, clamp(aLine / max(0.001, aShadow + aLine), 0.0, 1.0));
+          gl_FragColor = vec4(col, clamp(aShadow + aLine, 0.0, 0.62));
+        }
+      `,
+      transparent: true, depthWrite: false
+    });
+    const galleryFloor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), galleryFloorMat);
+    galleryFloor.rotation.x = -Math.PI / 2;
+    galleryFloor.position.y = -0.195;
+    plinthGroup.add(galleryFloor);
+    scene.add(plinthGroup);
+
+    // ── Custom GLSL Volumetric Overhead Spotlight Beam (soft Fresnel edges, zero cone seams) ──
+    const spotBeamMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uNight: { value: isNight ? 1 : 0 },
+        uAccent: { value: currentAccent.clone() },
+        uBreath: { value: 0 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          vUv = uv;
+          vNormalV = normalize(normalMatrix * normal);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uNight;
+        uniform vec3 uAccent;
+        uniform float uBreath;
+        varying vec2 vUv;
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          float ndv = abs(dot(normalize(vNormalV), normalize(vViewPos)));
+          float softEdge = pow(ndv, 1.75);
+          float vertFade = smoothstep(0.0, 0.26, vUv.y) * smoothstep(1.0, 0.06, vUv.y);
+          float shimmer = 0.90 + 0.10 * sin(vUv.y * 14.0 - uTime * 0.45 + vUv.x * 6.2831);
+          float strength = mix(0.11, 0.21, uNight) + uBreath * 0.08;
+          vec3 beamDay = mix(vec3(1.0, 0.98, 0.93), uAccent, 0.16);
+          vec3 beamNight = mix(vec3(0.96, 0.85, 0.62), uAccent, 0.22);
+          vec3 col = mix(beamDay, beamNight, uNight);
+          gl_FragColor = vec4(col, softEdge * vertFade * shimmer * strength);
+        }
+      `,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide
+    });
+    const spotBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 2.32, 5.1, 48, 1, true), spotBeamMat);
+    spotBeam.rotation.z = -0.09;
+    scene.add(spotBeam);
+
+    let plinthYaw = 0;
+    let plinthYawTarget = 0;
+    let spotBreath = 0;
 
     const stagePivot = new THREE.Group();
-    stagePivot.position.set(1.62, 0.08, 0);
+    stagePivot.position.set(1.62, 0.14, 0);
     scene.add(stagePivot);
 
     const groups = [];
-    const groupState = STAGE_CHAPTERS.map((_, i) => ({ scale: i === 0 ? 1 : 0.001, rotOffset: i === 0 ? 0 : 0.55 }));
+    const groupState = STAGE_CHAPTERS.map((_, i) => ({ scale: i === 0 ? 1 : 0.001, rotOffset: i === 0 ? 0 : 0.55, lift: 0 }));
 
     // ── Sculpture 01: GLSL Harmonic Silk Ribbon + Fresnel Glow + Iridescent 1/2 Rod ──
     const gWave = new THREE.Group();
@@ -949,6 +1106,51 @@
     const leanRingFine = new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.01, 10, 96), brassMat);
     leanRingFine.rotation.set(Math.PI * 0.46, 0.28, -0.14);
     gTruth.add(leanRing, leanRingFine);
+    // Crisp high-DPI floating 3D optical coordinate markers above the crystal monolith (0 / 1/2 / >7/8 / 1)
+    const make3dLabel = (text, kind) => {
+      const lc = document.createElement('canvas');
+      lc.width = 256; lc.height = 104;
+      const mat = new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(lc), transparent: true, depthTest: false, depthWrite: false
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(kind === 'half' || kind === 'w78' ? 0.68 : 0.44, kind === 'half' || kind === 'w78' ? 0.275 : 0.18, 1);
+      sp.renderOrder = 20;
+      const paint = (night) => {
+        const ctx = lc.getContext('2d');
+        ctx.clearRect(0, 0, 256, 104);
+        const bg = kind === 'half'
+          ? (night ? 'rgba(226,101,76,0.94)' : 'rgba(184,59,40,0.94)')
+          : kind === 'w78'
+            ? (night ? 'rgba(228,189,108,0.96)' : 'rgba(184,136,50,0.95)')
+            : (night ? 'rgba(20,32,26,0.88)' : 'rgba(250,247,239,0.94)');
+        const fg = (kind === 'half') ? '#FAF6EE'
+          : (kind === 'w78') ? '#1A1304'
+          : (night ? '#EDE8DA' : '#17221C');
+        const bd = night ? 'rgba(237,232,218,0.34)' : 'rgba(23,34,28,0.22)';
+        ctx.beginPath();
+        ctx.roundRect(14, 12, 228, 80, 40);
+        ctx.fillStyle = bg; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = bd; ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.font = '700 42px Georgia, "Times New Roman", serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, 128, 54);
+        mat.map.needsUpdate = true;
+      };
+      paint(isNight);
+      return { sprite: sp, paint, kind };
+    };
+    const truthLabels = [
+      { obj: make3dLabel('0', 'edge'), x: -1.275, y: 1.48 },
+      { obj: make3dLabel('1/2', 'half'), x: 0, y: 1.52 },
+      { obj: make3dLabel('>7/8', 'w78'), x: 0.94, y: 1.56 },
+      { obj: make3dLabel('1', 'edge'), x: 1.56, y: 1.44 }
+    ];
+    truthLabels.forEach(({ obj, x, y }) => {
+      obj.sprite.position.set(x, y, 0.42);
+      gTruth.add(obj.sprite);
+    });
     gTruth.rotation.set(0.16, -0.44, 0.02);
     stagePivot.add(gTruth);
     groups.push(gTruth);
@@ -1160,27 +1362,30 @@
       rR.rotation.z = -0.06;
       gArchive.add(rL, rR);
     }
-    // True 3D Extruded Beveled Brushed-Brass ζ Monogram Sculpture hovering above the spine
+    // Authentic upright italic-serif 3D ζ (zeta) brushed-brass sculptural monogram
     const zetaShape = new THREE.Shape();
-    zetaShape.moveTo(-0.34, 0.56);
-    zetaShape.bezierCurveTo(-0.18, 0.72, 0.16, 0.68, 0.28, 0.56);
-    zetaShape.bezierCurveTo(0.32, 0.51, 0.26, 0.44, 0.18, 0.36);
-    zetaShape.bezierCurveTo(-0.08, 0.1, -0.26, -0.14, -0.22, -0.34);
-    zetaShape.bezierCurveTo(-0.18, -0.5, 0.08, -0.5, 0.24, -0.52);
-    zetaShape.bezierCurveTo(0.34, -0.54, 0.32, -0.68, 0.18, -0.7);
-    zetaShape.bezierCurveTo(-0.12, -0.72, -0.36, -0.58, -0.38, -0.34);
-    zetaShape.bezierCurveTo(-0.4, -0.1, -0.16, 0.18, 0.1, 0.44);
-    zetaShape.bezierCurveTo(-0.06, 0.52, -0.22, 0.46, -0.32, 0.42);
-    zetaShape.bezierCurveTo(-0.4, 0.4, -0.42, 0.5, -0.34, 0.56);
+    zetaShape.moveTo(-0.22, 0.68);
+    zetaShape.bezierCurveTo(-0.08, 0.72, 0.14, 0.62, 0.34, 0.64);
+    zetaShape.lineTo(0.32, 0.50);
+    zetaShape.bezierCurveTo(0.18, 0.46, 0.06, 0.42, -0.04, 0.24);
+    zetaShape.bezierCurveTo(-0.18, -0.02, -0.26, -0.22, -0.22, -0.34);
+    zetaShape.bezierCurveTo(-0.17, -0.46, 0.02, -0.44, 0.18, -0.44);
+    zetaShape.bezierCurveTo(0.34, -0.44, 0.38, -0.60, 0.28, -0.76);
+    zetaShape.bezierCurveTo(0.22, -0.84, 0.08, -0.84, 0.06, -0.76);
+    zetaShape.bezierCurveTo(0.14, -0.72, 0.20, -0.66, 0.18, -0.58);
+    zetaShape.bezierCurveTo(0.16, -0.52, -0.04, -0.56, -0.22, -0.52);
+    zetaShape.bezierCurveTo(-0.42, -0.46, -0.44, -0.20, -0.28, 0.10);
+    zetaShape.bezierCurveTo(-0.14, 0.36, -0.02, 0.48, 0.08, 0.54);
+    zetaShape.bezierCurveTo(-0.04, 0.56, -0.18, 0.54, -0.28, 0.50);
+    zetaShape.bezierCurveTo(-0.34, 0.52, -0.30, 0.65, -0.22, 0.68);
     const zetaGeo = new THREE.ExtrudeGeometry(zetaShape, {
-      depth: 0.14, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.032, bevelSegments: 4, curveSegments: 24
+      depth: 0.12, bevelEnabled: true, bevelThickness: 0.036, bevelSize: 0.026, bevelSegments: 4, curveSegments: 28
     });
     zetaGeo.center();
     const zetaGroup = new THREE.Group();
     zetaGroup.position.set(0, 0.9, -0.05);
     const zetaMesh = new THREE.Mesh(zetaGeo, brassMat);
-    zetaMesh.scale.setScalar(0.78);
-    zetaMesh.rotation.y = Math.PI;
+    zetaMesh.scale.setScalar(0.86);
     zetaGroup.add(zetaMesh);
     const sealOuter = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.018, 12, 96), brassMat);
     const sealMid = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.01, 10, 80), terraMat);
@@ -1230,29 +1435,37 @@
       isNight = Boolean(night);
       ribbonMat.uniforms.uNight.value = isNight ? 1 : 0;
       moteMat.uniforms.uNight.value = isNight ? 1 : 0;
+      plinthRingMat.uniforms.uNight.value = isNight ? 1 : 0;
+      galleryFloorMat.uniforms.uNight.value = isNight ? 1 : 0;
+      spotBeamMat.uniforms.uNight.value = isNight ? 1 : 0;
+      targetAccent.setHex(isNight ? CHAPTER_ACCENTS[chapterIdx].night : CHAPTER_ACCENTS[chapterIdx].day);
       if (isNight) {
         hemi.color.setHex(0xd9e8df); hemi.groundColor.setHex(0x0b120f); hemi.intensity = 0.88;
-        keyLight.color.setHex(0xf6dda0); keyLight.intensity = 2.0;
-        rimLight.color.setHex(0x58bd96); rimLight.intensity = 1.48;
+        keyLight.color.setHex(0xf6dda0); keyLight.intensity = 2.05;
+        rimLight.color.setHex(0x58bd96); rimLight.intensity = 1.5;
         warmAccent.intensity = 1.45; cursorLight.color.setHex(0xf4d898); cursorLight.intensity = 2.6;
         pineMat.color.setHex(0x31755f); pineMat.emissive.setHex(0x0e2a20); pineMat.emissiveIntensity = 0.34;
         ivoryMat.color.setHex(0xe9e2d2);
-        crystalMat.color.setHex(0x69ab95); crystalMat.opacity = 0.82;
-        lineSoftMat.color.setHex(0xede8da); lineSoftMat.opacity = 0.26;
+        crystalMat.color.setHex(0x6eb8a0); crystalMat.opacity = 0.84;
+        lineSoftMat.color.setHex(0xf0e9d8); lineSoftMat.opacity = 0.34;
         terraMat.emissiveIntensity = 0.62;
-        floorHalo.material.opacity = 0.48;
+        plinthStoneMat.color.setHex(0xece5d8); plinthStoneMat.roughness = 0.52; plinthStoneMat.clearcoat = 0.22;
+        plinthStoneMat.emissive.setHex(0x262119); plinthStoneMat.emissiveIntensity = 0.18;
+        plinthTierMat.color.setHex(0x1c2227); plinthTierMat.roughness = 0.58; plinthTierMat.metalness = 0.22;
         cPine.setHex(0x52b695); cInk.setHex(0xd8d3c4);
       } else {
-        hemi.color.setHex(0xfffaf0); hemi.groundColor.setHex(0xd4cbb8); hemi.intensity = 1.25;
-        keyLight.color.setHex(0xfff6e2); keyLight.intensity = 1.95;
-        rimLight.color.setHex(0x74b59a); rimLight.intensity = 1.05;
-        warmAccent.intensity = 1.15; cursorLight.color.setHex(0xfff2d2); cursorLight.intensity = 2.0;
+        hemi.color.setHex(0xfffaf0); hemi.groundColor.setHex(0xd4cbb8); hemi.intensity = 1.24;
+        keyLight.color.setHex(0xfff6e2); keyLight.intensity = 1.98;
+        rimLight.color.setHex(0x74b59a); rimLight.intensity = 1.08;
+        warmAccent.intensity = 1.15; cursorLight.color.setHex(0xfff2d2); cursorLight.intensity = 2.05;
         pineMat.color.setHex(0x1e463a); pineMat.emissive.setHex(0x000000); pineMat.emissiveIntensity = 0;
         ivoryMat.color.setHex(0xf7f2e7);
-        crystalMat.color.setHex(0xf4f0e6); crystalMat.opacity = 0.9;
-        lineSoftMat.color.setHex(0x17221c); lineSoftMat.opacity = 0.2;
+        crystalMat.color.setHex(0xcbe0d6); crystalMat.opacity = 0.88;
+        lineSoftMat.color.setHex(0x28352e); lineSoftMat.opacity = 0.42;
         terraMat.emissiveIntensity = 0.28;
-        floorHalo.material.opacity = 0.72;
+        plinthStoneMat.color.setHex(0xe2dbd0); plinthStoneMat.roughness = 0.56; plinthStoneMat.clearcoat = 0.18;
+        plinthStoneMat.emissive.setHex(0x000000); plinthStoneMat.emissiveIntensity = 0;
+        plinthTierMat.color.setHex(0xc9c0b1); plinthTierMat.roughness = 0.68; plinthTierMat.metalness = 0.05;
         cPine.setHex(0x1e463a); cInk.setHex(0x43524b);
       }
       const colAttr = starGeo.attributes.aColor;
@@ -1261,29 +1474,44 @@
         colAttr.setXYZ(i, c.r, c.g, c.b);
       }
       colAttr.needsUpdate = true;
+      truthLabels.forEach(({ obj }) => obj.paint(isNight));
     }
     applyAtmosphere(isNight);
 
-    let isMobileLayout = false;
+    let isStackedLayout = false;
+    let pivotBaseX = 1.4;
+    let pivotBaseY = 0;
+    let baseScale = 0.78;
     function resize() {
       if (disposed || !renderer) return;
       const rect = container.getBoundingClientRect();
       if (rect.width < 4 || rect.height < 4) return;
       renderer.setSize(rect.width, rect.height, false);
       camera.aspect = rect.width / rect.height;
-      isMobileLayout = rect.width <= 820;
-      if (isMobileLayout) {
-        stagePivot.position.set(0, 1.05, 0);
-        floorHalo.position.set(0, -0.55, 0);
-        floorHalo.scale.setScalar(0.68);
-        camera.position.set(0, 0.28, 8.2);
-      } else {
-        stagePivot.position.set(1.62, 0.08, 0);
-        floorHalo.position.set(1.62, -1.78, 0);
-        floorHalo.scale.setScalar(1.0);
-        camera.position.set(0, 0.12, 6.35);
-      }
+      const box = typeof getSafeBox === 'function'
+        ? (getSafeBox(rect) || { x0: 0.46, x1: 0.975, y0: 0.11, y1: 0.84, stacked: rect.width < 780 })
+        : { x0: 0.46, x1: 0.975, y0: 0.11, y1: 0.84, stacked: rect.width < 780 };
+      isStackedLayout = Boolean(box.stacked);
+      const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
+      const visH = 2 * tanHalf * cameraZ;
+      const visW = visH * camera.aspect;
+      pivotBaseX = ((box.x0 + box.x1) * 0.5 - 0.5) * visW;
+      pivotBaseY = (0.5 - (box.y0 + box.y1) * 0.5) * visH;
+      const availW = Math.max(0.5, (box.x1 - box.x0) * visW);
+      const availH = Math.max(0.5, (box.y1 - box.y0) * visH);
+      baseScale = Math.max(0.26, Math.min(0.95, Math.min(availW / 4.65, availH / 3.98)));
+      stagePivot.position.set(pivotBaseX, pivotBaseY + 0.14 * baseScale, 0);
+      plinthGroup.position.set(pivotBaseX, pivotBaseY - 1.54 * baseScale, 0);
+      plinthGroup.scale.setScalar(baseScale);
+      plinthGroup.rotation.x = isStackedLayout ? 0.34 : 0;
+      spotBeam.position.set(pivotBaseX - 0.18 * baseScale, pivotBaseY + 0.92 * baseScale, -0.25);
+      spotBeam.scale.setScalar(baseScale);
+      camera.position.set(0, 0, cameraZ);
+      camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
+      diag.stacked = isStackedLayout;
+      diag.baseScale = Number(baseScale.toFixed(3));
+      diag.safeBox = box;
     }
 
     let lastTime = performance.now();
@@ -1299,10 +1527,23 @@
         moteMat.uniforms.uTime.value = t;
         ribbonMat.uniforms.uTime.value = t;
         starMat.uniforms.uTime.value = t;
+        plinthRingMat.uniforms.uTime.value = t;
+        spotBeamMat.uniforms.uTime.value = t;
+      }
+      currentAccent.lerp(targetAccent, Math.min(1, dt * 4.5));
+      plinthRingMat.uniforms.uAccent.value.copy(currentAccent);
+      galleryFloorMat.uniforms.uAccent.value.copy(currentAccent);
+      spotBeamMat.uniforms.uAccent.value.copy(currentAccent);
+      spotBreath = Math.max(0, spotBreath - dt * 1.45);
+      spotBeamMat.uniforms.uBreath.value = spotBreath;
+      plinthRingMat.uniforms.uPulse.value = spotBreath;
+      if (!reduce) {
+        plinthYaw += (plinthYawTarget - plinthYaw) * Math.min(1, dt * 5.2);
+        plinthTurnGroup.rotation.y = plinthYaw + hoverX * 0.045;
+        spotBeam.rotation.z = -0.09 + hoverX * 0.045;
       }
       cursorLight.position.lerp(cursorLightGoal, Math.min(1, dt * 4.5));
 
-      const baseScale = isMobileLayout ? 0.68 : 1.0;
       groups.forEach((g, i) => {
         const isCurrent = i === chapterIdx;
         const st = groupState[i];
@@ -1310,8 +1551,12 @@
         const targetR = isCurrent ? 0 : (i < chapterIdx ? -0.68 : 0.68);
         st.scale += (targetS - st.scale) * Math.min(1, dt * 8.5);
         st.rotOffset += (targetR - st.rotOffset) * Math.min(1, dt * 7.5);
+        st.lift *= Math.exp(-dt * 5.6);
         g.visible = st.scale > 0.018;
-        if (g.visible) g.scale.setScalar(st.scale);
+        if (g.visible) {
+          g.scale.setScalar(st.scale);
+          g.position.y = reduce ? 0 : -st.lift * 0.28;
+        }
       });
 
       if (!dragging) {
@@ -1324,7 +1569,8 @@
       const idleBob = reduce ? 0 : Math.sin(t * 0.85) * 0.065;
       stagePivot.rotation.y = userYaw + hoverX * 0.08 + idleSway + groupState[chapterIdx].rotOffset;
       stagePivot.rotation.x = userPitch + hoverY * 0.055;
-      stagePivot.position.y = (isMobileLayout ? 1.05 : 0.08) + idleBob;
+      stagePivot.position.x = pivotBaseX;
+      stagePivot.position.y = pivotBaseY + (0.14 + idleBob) * baseScale;
 
       if (gWave.visible && !reduce) {
         waveNodes.forEach(({ node, gyro, pulse, phase }) => {
@@ -1341,6 +1587,12 @@
         halfPlaneMat.emissiveIntensity += ((hlHalf ? 0.85 : 0.34) - halfPlaneMat.emissiveIntensity) * Math.min(1, dt * 7);
         wedgeMat.emissiveIntensity += ((hlWedge ? 0.72 : 0.22) - wedgeMat.emissiveIntensity) * Math.min(1, dt * 7);
         leanRingMat.opacity += ((hlLean ? 0.96 : 0.42) - leanRingMat.opacity) * Math.min(1, dt * 7);
+        truthLabels.forEach(({ obj }) => {
+          const boost = (obj.kind === 'half' && hlHalf) || (obj.kind === 'w78' && hlWedge) ? 1.1 : 1.0;
+          const bw = (obj.kind === 'half' || obj.kind === 'w78') ? 0.6 : 0.4;
+          const bh = (obj.kind === 'half' || obj.kind === 'w78') ? 0.245 : 0.165;
+          obj.sprite.scale.set(bw * boost, bh * boost, 1);
+        });
         if (!reduce) {
           leanRing.rotation.z += dt * (hlLean ? 0.55 : 0.14);
           leanRingFine.rotation.z -= dt * 0.11;
@@ -1407,12 +1659,22 @@
 
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     ro?.observe(container);
+    window.addEventListener('resize', resize);
 
     return {
       setChapter(idx) {
-        chapterIdx = Math.max(0, Math.min(STAGE_CHAPTERS.length - 1, idx));
+        const prevIdx = chapterIdx;
+        const nextIdx = Math.max(0, Math.min(STAGE_CHAPTERS.length - 1, idx));
+        const dir = nextIdx >= prevIdx ? 1 : -1;
+        chapterIdx = nextIdx;
         diag.chapter = chapterIdx;
         targetYaw = 0; targetPitch = 0;
+        if (nextIdx !== prevIdx) {
+          plinthYawTarget += dir * (Math.PI * 0.16);
+          spotBreath = 1.0;
+          groupState[chapterIdx].lift = 1.0;
+        }
+        targetAccent.setHex(isNight ? CHAPTER_ACCENTS[chapterIdx].night : CHAPTER_ACCENTS[chapterIdx].day);
       },
       setSubFocus(idx) { truthSubIdx = idx; },
       triggerPrimeLock(guardianPrime) {
@@ -1430,6 +1692,7 @@
         disposed = true;
         if (rafId) cancelAnimationFrame(rafId);
         ro?.disconnect();
+        window.removeEventListener('resize', resize);
         canvas.removeEventListener('pointerdown', onDown);
         canvas.removeEventListener('pointermove', onMove);
         canvas.removeEventListener('pointerup', onUp);
@@ -1526,8 +1789,11 @@
 
     // Full-bleed Three.js 3D optical canvas layer (pointer drag works across the entire stage!)
     const sculptureMount = h('div', { class: 'ipad-sculpture-mount' });
-    const sculptureHint = h('span', { class: 'ipad-sculpture-hint', text: 'DRAG TO ORBIT · 滚轮翻页', 'aria-hidden': 'true' });
-    const sculptureStage = h('div', { class: 'ipad-sculpture-stage' }, sculptureMount, sculptureHint);
+    const stageReg = h('div', { class: 'ipad-stage-reg', 'aria-hidden': 'true' },
+      h('span'), h('span'), h('span'), h('span')
+    );
+    const sculptureHint = h('span', { class: 'ipad-sculpture-hint', text: '拖拽旋转 · 滚轮翻页', 'aria-hidden': 'true' });
+    const sculptureStage = h('div', { class: 'ipad-sculpture-stage' }, sculptureMount, stageReg, sculptureHint);
 
     // ── Layer 1: Ultra-Minimal Top Bar ──
     const stepCounter = h('span', { class: 'ipad-step-counter', text: '01 / 05' });
@@ -1577,7 +1843,51 @@
     const editorialPanel = h('div', { class: 'ipad-editorial' });
     const heroStage = h('main', { class: 'ipad-hero-stage', id: 'act-1' }, editorialPanel);
 
-    const stage = createIpadSculptureStage(sculptureMount, { getNight: () => state.mood === 'night' });
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    function syncLayoutClasses(rect) {
+      const r = rect || screenEl.getBoundingClientRect();
+      const scrW = r.width, scrH = r.height;
+      if (scrW < 4 || scrH < 4) return null;
+      const aspect = scrW / scrH;
+      const stacked = scrW < 780 || aspect < 1.08;
+      const compactW = !stacked && scrW < 1040;
+      const shortH = !stacked && scrH < 690;
+      const phoneRail = scrW < 560;
+      const midRail = !phoneRail && scrW < 880;
+      root.classList.toggle('is-stacked', stacked);
+      root.classList.toggle('is-compact-w', compactW);
+      root.classList.toggle('is-short-h', shortH);
+      root.classList.toggle('is-mid-rail', midRail);
+      root.classList.toggle('is-phone-rail', phoneRail);
+      return { stacked, compactW, shortH, scrW, scrH, aspect };
+    }
+
+    function getSafeBox(rect) {
+      const layout = syncLayoutClasses(rect);
+      if (!layout) return { x0: 0.46, x1: 0.975, y0: 0.11, y1: 0.84, stacked: false };
+      const hdrR = header.getBoundingClientRect();
+      const railR = railWrap.getBoundingClientRect();
+      const edR = editorialPanel.getBoundingClientRect();
+      const heroR = heroStage.getBoundingClientRect();
+      if (!layout.stacked) {
+        const edRightFrac = clamp((edR.right - rect.left) / rect.width, 0.39, 0.49);
+        const x0 = edRightFrac + 0.028;
+        const x1 = 0.975;
+        const y0 = clamp((hdrR.bottom - rect.top) / rect.height + 0.018, 0.09, 0.17);
+        const y1 = clamp((railR.top - rect.top) / rect.height - 0.025, 0.77, 0.87);
+        return { x0, x1, y0, y1, stacked: false };
+      }
+      const x0 = 0.055;
+      const x1 = 0.945;
+      const y0 = clamp((hdrR.bottom - rect.top) / rect.height + 0.015, 0.06, 0.15);
+      const y1 = clamp((heroR.top - rect.top) / rect.height - 0.015, 0.27, 0.52);
+      return { x0, x1, y0, y1, stacked: true };
+    }
+
+    const stage = createIpadSculptureStage(sculptureMount, {
+      getNight: () => state.mood === 'night',
+      getSafeBox
+    });
     diagnostics.sculpture = stage.getDiagnostics();
 
     const maskLine = (node, delayMs = 0) => {
@@ -1603,8 +1913,8 @@
       editorialPanel.append(
         maskLine(h('div', { class: 'ipad-eyebrow' },
           h('span', { class: 'ipad-eyebrow-rule', 'aria-hidden': 'true' }),
-          h('span', { class: 'ipad-eyebrow-coord', text: ch.coord }),
-          h('span', { class: 'ipad-eyebrow-sep', text: '/' }),
+          h('span', { class: 'ipad-eyebrow-coord', text: ch.num }),
+          h('span', { class: 'ipad-eyebrow-sep', text: '·' }),
           h('span', { class: 'ipad-eyebrow-zh', text: ch.eyebrow })
         ), 0),
         maskLine(h('h1', { class: 'ipad-headline', text: ch.headline }), 55),
@@ -1616,7 +1926,7 @@
         editorialPanel.append(
           h('div', { class: 'ipad-cta-row' },
             h('button', { type: 'button', class: 'ipad-btn is-primary', 'data-app-id': 'wave', onclick: ev => launchDestination('wave', ev) }, '听素数合奏 →'),
-            h('button', { type: 'button', class: 'ipad-btn is-ghost', 'data-app-id': 'film', onclick: ev => launchDestination('film', ev) }, '▶ 65秒短片')
+            h('button', { type: 'button', class: 'ipad-btn is-ghost', 'data-app-id': 'film', title: '观看 65 秒中文速览短片', onclick: ev => launchDestination('film', ev) }, '▶ 65秒短片')
           )
         );
       } else if (ch.id === 'truth') {
@@ -1745,22 +2055,29 @@
       onclick: () => setChapter(i)
     },
       h('span', { class: 'ipad-rail-num', text: ch.num }),
-      h('span', { class: 'ipad-rail-lbl', text: ch.nav })
+      h('span', { class: 'ipad-rail-lbl', text: ch.nav }),
+      h('span', { class: 'ipad-rail-short', text: ch.short, 'aria-hidden': 'true' })
     ));
     const libraryBtn = h('button', {
       type: 'button',
       id: 'ipadLibraryBtn',
       class: 'ipad-rail-lib',
       onclick: () => svc.openLibrary?.()
-    }, `全部资料 ${catalogCount}`);
+    },
+      h('span', { class: 'ipad-lib-full', text: `全部资料 ${catalogCount}` }),
+      h('span', { class: 'ipad-lib-short', text: `资料 ${catalogCount}`, 'aria-hidden': 'true' })
+    );
 
     const chapterRail = h('nav', { class: 'ipad-chapter-rail', 'aria-label': '章节导航' },
       railButtons,
       h('span', { class: 'ipad-rail-sep', 'aria-hidden': 'true' }),
       libraryBtn
     );
+    const railProgressBar = h('span', { class: 'ipad-rail-progress-bar' });
+    const railProgress = h('div', { class: 'ipad-rail-progress', 'aria-hidden': 'true' }, railProgressBar);
     const railWrap = h('footer', { class: 'ipad-rail-wrap' },
       chapterRail,
+      railProgress,
       h('p', { class: 'ipad-micro-note', text: '有限计算不证明定理 · 离线可用' })
     );
 
@@ -1777,8 +2094,10 @@
         b.classList.toggle('is-active', bi === clamped);
         b.setAttribute('aria-pressed', String(bi === clamped));
       });
+      railProgressBar.style.setProperty('--ip-prog', String(clamped));
       stage.setChapter(clamped);
       renderEditorial(clamped);
+      requestAnimationFrame(() => stage.resize());
       svc.onActChange?.(state.act);
       return true;
     }
@@ -1786,7 +2105,7 @@
     let tiltRaf = null, tiltX = 0, tiltY = 0;
     function applyTilt() {
       tiltRaf = null;
-      if (reducedMotion() || window.innerWidth <= 680) {
+      if (reducedMotion() || root.classList.contains('is-stacked')) {
         device.style.setProperty('--ipad-rx', '0deg');
         device.style.setProperty('--ipad-ry', '0deg');
         return;
@@ -1865,7 +2184,15 @@
     setAtmosphere(state.mood);
 
     return {
-      show() { root.hidden = false; requestAnimationFrame(() => { stage.setActive(true); diagnostics.sculpture = stage.getDiagnostics(); }); },
+      show() {
+        root.hidden = false;
+        requestAnimationFrame(() => {
+          syncLayoutClasses();
+          stage.setActive(true);
+          stage.resize();
+          diagnostics.sculpture = stage.getDiagnostics();
+        });
+      },
       hide() { stage.setActive(false); root.hidden = true; closeEvidence(); },
       goToAct,
       getAct: () => state.act,

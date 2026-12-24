@@ -2455,8 +2455,8 @@
 
       deskIpadGroup.position.copy(ipadProp.basePos);
       deskIpadGroup.rotation.copy(ipadProp.baseRot);
+      deskIpadGroup.visible = false;
       world.add(deskIpadGroup);
-      interactiveGroups.push(deskIpadGroup);
 
       // Separate flying tilted tablet assembly so stand & Apple Pencil stay on the desk when held
       deskIpadTablet = new THREE.Group();
@@ -2494,34 +2494,16 @@
 
       deskIpadTablet.position.copy(ipadProp.tabletRestPos);
       deskIpadTablet.quaternion.copy(ipadProp.tabletRestQuat);
+      deskIpadTablet.visible = false;
       world.add(deskIpadTablet);
-      interactiveGroups.push(deskIpadTablet);
     }
 
     function setIpadPropState(nextState = 'desk') {
       if (!deskIpadTablet) return false;
       ipadProp.state = nextState;
       ipadProp.t = 0;
-      if (nextState === 'desk') {
-        deskIpadTablet.visible = true;
-        deskIpadTablet.position.copy(ipadProp.tabletRestPos);
-        deskIpadTablet.quaternion.copy(ipadProp.tabletRestQuat);
-        if (deskIpadScreenMat) deskIpadScreenMat.emissiveIntensity = atmosphere === 'night' ? 0.72 : 0.44;
-      } else if (nextState === 'held') {
-        deskIpadTablet.visible = false;
-      } else if (nextState === 'pickup') {
-        deskIpadTablet.visible = true;
-        ipadProp.startPos.copy(deskIpadTablet.position);
-        ipadProp.startQuat.copy(deskIpadTablet.quaternion);
-      } else if (nextState === 'putdown') {
-        deskIpadTablet.visible = true;
-        const dir = vec(0, 0, -1).applyQuaternion(camera.quaternion);
-        ipadProp.startPos.copy(camera.position).addScaledVector(dir, 1.35);
-        ipadProp.startPos.y -= 0.42;
-        ipadProp.startQuat.copy(camera.quaternion).multiply(ipadProp.heldOffsetQuat);
-        deskIpadTablet.position.copy(ipadProp.startPos);
-        deskIpadTablet.quaternion.copy(ipadProp.startQuat);
-      }
+      deskIpadTablet.visible = false;
+      if (deskIpadGroup) deskIpadGroup.visible = false;
       forceIdleFrame = true;
       return true;
     }

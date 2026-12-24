@@ -50,6 +50,10 @@ body.ipad-stage-dim #presentation-classroom{
 body.has-ipad-overlay{overflow:hidden;height:100vh}
 body.has-ipad-overlay #presentation-classroom .hud-top,
 body.has-ipad-overlay #presentation-classroom .spatial-rail,
+body.has-ipad-overlay #presentation-classroom #boardDeckSwitch,
+body.has-ipad-overlay #presentation-classroom .classroom-rail-progress,
+body.has-ipad-overlay #presentation-classroom #classroomToolsBl,
+body.has-ipad-overlay #presentation-classroom #switchToEditorial,
 body.has-ipad-overlay #presentation-classroom .station-dock,
 body.has-ipad-overlay #presentation-classroom #stationDock,
 body.has-ipad-overlay #presentation-classroom #spatialPins,
@@ -63,86 +67,100 @@ body.has-ipad-overlay #presentation-classroom #guidedBar{
   pointer-events:none!important;
   transition:opacity .28s ease;
 }
-/* Sculptural 3D Miniature iPad Trigger (replaces plain "2D 版" text button) */
-button.hud-pill.hud-ipad-3d{
-  padding:4px 10px;
-  min-height:34px;
-  min-width:52px;
-  justify-content:center;
-  border-radius:11px;
-  perspective:200px;
+/* First-Person Foreground Physical iPad Pro (bottom-right desk edge; only ONE iPad in the scene) */
+#pin-desk-ipad{display:none!important}
+button.desk-ipad-corner.hud-ipad-3d{
+  position:fixed;right:clamp(16px,2.2vw,30px);bottom:-20px;z-index:19;
+  padding:0;border:0;background:transparent;cursor:pointer;
+  perspective:900px;
+  transition:opacity .28s ease,transform .35s cubic-bezier(.22,1,.36,1);
 }
-.mini-ipad-3d{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:32px;
-  height:22px;
+button.desk-ipad-corner.hud-ipad-3d::after{
+  content:"点击拿起 iPad";
+  position:absolute;left:50%;top:-30px;transform:translateX(-50%) translateY(5px);
+  opacity:0;pointer-events:none;
+  padding:4px 11px;border-radius:999px;
+  background:rgba(20,42,33,.92);
+  border:1px solid rgba(204,164,84,.48);
+  color:#F7E8C4;font-size:11.5px;font-weight:500;letter-spacing:.03em;white-space:nowrap;
+  box-shadow:0 8px 20px -8px rgba(0,0,0,.45);
+  transition:opacity .2s ease,transform .22s ease;
+}
+button.desk-ipad-corner.hud-ipad-3d:hover::after,
+button.desk-ipad-corner.hud-ipad-3d:focus-visible::after{
+  opacity:1;transform:translateX(-50%) translateY(0);
+}
+button.desk-ipad-corner.hud-ipad-3d:hover,
+button.desk-ipad-corner.hud-ipad-3d:focus-visible{background:transparent!important;border:0!important;outline-offset:6px}
+.desk-ipad-corner .mini-ipad-3d{
+  position:relative;
+  display:block;
+  width:184px;
+  height:128px;
   transform-style:preserve-3d;
-  transform:rotateY(-18deg) rotateX(11deg);
-  transition:transform .34s cubic-bezier(.22,1,.36,1),filter .34s ease;
-  filter:drop-shadow(2px 4px 4px rgba(15,24,20,.26));
+  transform:rotateX(26deg) rotateY(-14deg) rotateZ(-4deg);
+  transition:transform .36s cubic-bezier(.22,1,.36,1),filter .36s ease;
+  filter:drop-shadow(0 20px 28px rgba(8,14,11,.58));
+  animation:deskIpadBreath 4.2s ease-in-out 2;
 }
-button.hud-pill.hud-ipad-3d:hover .mini-ipad-3d,
-button.hud-pill.hud-ipad-3d:focus-visible .mini-ipad-3d{
-  transform:rotateY(-4deg) rotateX(2deg) translateY(-1.5px) scale(1.09);
-  filter:drop-shadow(0 5px 8px rgba(15,24,20,.32));
+@keyframes deskIpadBreath{
+  0%,100%{transform:rotateX(26deg) rotateY(-14deg) rotateZ(-4deg) translateY(0)}
+  50%{transform:rotateX(20deg) rotateY(-11deg) rotateZ(-2.5deg) translateY(-5px)}
 }
-.mini-ipad-bezel{
+@media (prefers-reduced-motion:reduce){
+  .desk-ipad-corner .mini-ipad-3d{animation:none;transition:none}
+}
+button.desk-ipad-corner.hud-ipad-3d:hover .mini-ipad-3d,
+button.desk-ipad-corner.hud-ipad-3d:focus-visible .mini-ipad-3d{
+  transform:translateY(-22px) rotateX(6deg) rotateY(-3deg) rotateZ(0deg) scale(1.04);
+  filter:drop-shadow(0 28px 36px rgba(8,14,11,.68));
+}
+.desk-ipad-corner .mini-ipad-pencil{
+  position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+  width:84px;height:4.5px;border-radius:999px;pointer-events:none;
+  background:linear-gradient(90deg,#DCE0E8 0%,#FFFFFF 42%,#D4D9E2 88%,#A6AEBC 100%);
+  box-shadow:0 2px 6px rgba(0,0,0,.38);
+}
+.desk-ipad-corner .mini-ipad-bezel{
   position:relative;
   display:block;
   width:100%;
   height:100%;
-  padding:2px;
-  border-radius:4.5px;
-  background:linear-gradient(140deg,#3B434F 0%,#14181F 48%,#2A313C 100%);
+  padding:6px;
+  border-radius:15px;
+  background:linear-gradient(142deg,#3E4754 0%,#11151B 46%,#252C37 80%,#0D1015 100%);
   box-shadow:
-    inset 0 0 0 .6px rgba(255,255,255,.32),
-    -1.5px 1px 0 #0B0E13;
+    inset 0 0 0 1px rgba(255,255,255,.26),
+    inset 0 1px 1px rgba(255,255,255,.34),
+    -3px 5px 0 #0A0D12,
+    -4px 6px 0 rgba(204,164,84,.2);
 }
-.mini-ipad-screen{
+.desk-ipad-corner .mini-ipad-screen{
   position:relative;
   display:block;
   width:100%;
   height:100%;
-  border-radius:2.8px;
+  border-radius:10px;
   overflow:hidden;
-  background:linear-gradient(135deg,#F6F2E8 0%,#E9E1D2 100%);
+  background:#EEEAE1;
 }
-.mini-ipad-wave{
-  position:absolute;
-  inset:0;
-  background:
-    radial-gradient(circle at 66% 48%,rgba(30,70,58,.75) 0%,rgba(30,70,58,0) 58%),
-    linear-gradient(-22deg,transparent 42%,rgba(184,59,40,.88) 44%,rgba(184,59,40,.88) 51%,transparent 53%);
+body.room-night .desk-ipad-corner .mini-ipad-screen{background:#101518}
+.mini-ipad-canvas{display:block;width:100%;height:100%}
+.mini-ipad-glare{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(124deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.04) 36%,rgba(255,255,255,0) 48%);
 }
-.mini-ipad-dot{
-  position:absolute;
-  right:5px;
-  top:5px;
-  width:4.5px;
-  height:4.5px;
-  border-radius:50%;
-  background:#B88832;
-  box-shadow:0 0 0 1px rgba(255,248,225,.85),0 0 4px rgba(184,136,50,.65);
+.desk-ipad-corner .mini-ipad-cam{
+  position:absolute;top:2.2px;left:50%;width:16px;height:2.4px;border-radius:999px;
+  background:#06080B;transform:translateX(-50%);
 }
-.mini-ipad-cam{
-  position:absolute;
-  top:1px;
-  left:50%;
-  width:3px;
-  height:1.2px;
-  border-radius:1px;
-  background:#06080B;
-  transform:translateX(-50%);
+body.has-companion #switchToEditorial,
+body.has-theater #switchToEditorial,
+body.has-sheet #switchToEditorial{
+  opacity:0;pointer-events:none;transform:translateY(34px);
 }
-body.room-night .mini-ipad-screen{
-  background:linear-gradient(135deg,#121F19 0%,#0A110E 100%);
-}
-body.room-night .mini-ipad-wave{
-  background:
-    radial-gradient(circle at 66% 48%,rgba(72,158,128,.7) 0%,rgba(72,158,128,0) 58%),
-    linear-gradient(-22deg,transparent 42%,rgba(224,98,74,.9) 44%,rgba(224,98,74,.9) 51%,transparent 53%);
+body.room-night button.desk-ipad-corner.hud-ipad-3d::after{
+  background:rgba(11,18,24,.94);border-color:rgba(228,189,108,.48);color:#EFEAD9;
 }
 @media (prefers-reduced-motion:reduce){
   #presentation-classroom{transition:none}
@@ -1040,52 +1058,133 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
 @keyframes roomPulse{0%,100%{opacity:.78;transform:scale(.98)}50%{opacity:1;transform:scale(1.04)}}
 @media(prefers-reduced-motion:reduce){.room-loading-mark{animation:none}.room-loading-veil{transition:none}}
 
-/* Top bar centered deck switcher (overview only) */
-.hud-top{align-items:center;display:grid;grid-template-columns:1fr auto 1fr;gap:12px}
-.hud-tl{justify-self:start;flex-wrap:nowrap}
-.hud-tr{justify-self:end;flex-wrap:nowrap}
+/* Minimalist Top Bar — Classroom-Native Blackboard Pine × Brushed Brass */
+.hud-top{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+}
+.hud-tl{flex-wrap:nowrap}
+.hud-tr{flex-wrap:nowrap}
+#presentation-classroom .hud-pill{
+  background:rgba(20,42,33,.84);
+  backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);
+  border:1px solid rgba(204,164,84,.38);
+  color:#EDE8DA;
+  box-shadow:0 12px 30px -14px rgba(10,20,15,.52),inset 0 1px 0 rgba(255,248,228,.08);
+}
+#presentation-classroom button.hud-pill:hover:not(:disabled){
+  background:rgba(27,54,43,.92);border-color:rgba(232,198,124,.62);color:#FFF8E6;
+}
+.brand-mark-zeta{
+  width:26px;height:26px;border-radius:8px;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(204,164,84,.2);border:1px solid rgba(232,198,124,.46);color:#F5DC9C;
+  font:italic 700 16px/1 Georgia,"Times New Roman",serif;
+}
+body.room-night .brand-mark-zeta{
+  background:rgba(228,189,108,.18);border-color:rgba(228,189,108,.48);color:#F4DAA0;
+}
+button.hud-pill.hud-mood-circle{
+  width:38px;height:38px;min-width:38px;min-height:38px;padding:0;border-radius:999px;
+  justify-content:center;font-size:16px;
+}
+body.room-night #presentation-classroom .hud-pill{
+  background:rgba(11,18,24,.82)!important;border-color:rgba(228,189,108,.28)!important;color:#EFEAD9!important;
+}
+body.room-night #presentation-classroom button.hud-pill:hover:not(:disabled){
+  background:rgba(20,30,38,.94)!important;border-color:rgba(228,189,108,.56)!important;
+}
+
+/* Quiet bottom-left classroom brass tools */
+.classroom-tools-bl{
+  position:fixed;left:clamp(14px,1.8vw,24px);bottom:18px;z-index:18;
+  display:inline-flex;align-items:center;gap:6px;
+  transition:opacity .22s ease;
+}
+body.has-companion .classroom-tools-bl,
+body.has-theater .classroom-tools-bl,
+body.has-sheet .classroom-tools-bl{opacity:0;pointer-events:none}
+button.cr-tool-pill{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:7px 12px;border-radius:999px;
+  background:rgba(20,42,33,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(204,164,84,.36);color:#EDE8DA;
+  font-size:12px;font-weight:500;white-space:nowrap;
+  box-shadow:0 10px 26px -14px rgba(10,20,15,.5),inset 0 1px 0 rgba(255,248,228,.07);
+}
+button.cr-tool-pill.is-gold{color:#F5DC9C}
+button.cr-tool-pill:hover:not(:disabled){
+  background:rgba(28,56,45,.94)!important;border-color:rgba(232,198,124,.64)!important;color:#FFF8E6!important;
+}
+body.room-night button.cr-tool-pill{
+  background:rgba(11,18,24,.82)!important;border-color:rgba(228,189,108,.28)!important;color:#EFEAD9!important;
+}
+body.room-night button.cr-tool-pill.is-gold{color:#E8C678!important}
+body.room-night button.cr-tool-pill:hover:not(:disabled){
+  background:rgba(20,30,38,.94)!important;border-color:rgba(228,189,108,.56)!important;
+}
+
+/* Contextual chalkboard-ledge deck switcher (sits directly above spatial ruler on 01 黑板) */
 .board-deck-switch{
-  pointer-events:auto;justify-self:center;
-  display:inline-flex;align-items:center;gap:2px;padding:3px;
-  background:rgba(250,247,239,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border:1px solid rgba(22,54,45,.16);border-radius:999px;box-shadow:var(--shadow-sm);
+  pointer-events:auto;
+  display:inline-flex;align-items:center;gap:2px;padding:3px 4px;
+  background:rgba(20,42,33,.80);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(204,164,84,.30);border-radius:999px;
+  box-shadow:0 8px 22px -12px rgba(10,20,15,.45);
   transition:opacity .2s ease;
 }
+.board-deck-switch[hidden]{display:none!important}
 .board-deck-switch button{
-  border:0;background:transparent;padding:5px 12px;border-radius:999px;
-  font-size:12.5px;color:#5E6B64;white-space:nowrap;
+  border:0;background:transparent;padding:4px 11px;border-radius:999px;
+  font-size:11.5px;font-weight:500;color:rgba(237,232,218,.74);white-space:nowrap;
 }
-.board-deck-switch button:hover:not(:disabled){background:rgba(30,42,36,.07);color:#1E2A24}
+.board-deck-switch button:hover:not(:disabled){background:rgba(255,248,228,.08);color:#FFF8E6}
 .board-deck-switch button[aria-pressed=true],
 .board-deck-switch button[aria-pressed=true]:hover{
-  background:#1F3A2E;color:#F6F2E9;box-shadow:0 1px 2px rgba(16,32,24,.18);
+  background:rgba(204,164,84,.22);color:#F7E3AC;font-weight:600;
+  box-shadow:inset 0 0 0 1px rgba(232,198,124,.38);
 }
 body.has-companion .board-deck-switch,
 body.has-theater .board-deck-switch,
 body.has-sheet .board-deck-switch{opacity:0;pointer-events:none}
 
-/* Bottom 5-station spatial rail */
+/* Bottom-center compact 5-station Blackboard-Pine × Brushed-Brass spatial ruler */
 body.has-companion .hud-bottom{right:calc(var(--companion-w) + 28px)}
 .spatial-rail{
   pointer-events:auto;
-  display:inline-flex;align-items:center;gap:4px;padding:4px;
-  background:rgba(250,247,239,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border:1px solid rgba(22,54,45,.18);border-radius:999px;box-shadow:var(--shadow-md);
+  display:inline-flex;align-items:center;gap:3px;padding:4px 6px;
+  background:rgba(20,42,33,.84);backdrop-filter:blur(16px) saturate(1.1);-webkit-backdrop-filter:blur(16px) saturate(1.1);
+  border:1px solid rgba(204,164,84,.38);border-radius:999px;
+  box-shadow:0 14px 34px -14px rgba(10,20,15,.56),inset 0 1px 0 rgba(255,248,228,.08);
   max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none;
 }
 .spatial-rail::-webkit-scrollbar{display:none}
-.spatial-rail button{
+.spatial-rail button.rail-station{
   display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;
-  padding:7px 14px;border-radius:999px;font-size:13px;font-weight:500;color:#34423B;white-space:nowrap;
+  padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:500;color:rgba(237,232,218,.78);white-space:nowrap;
+  transition:background .2s ease,color .2s ease,box-shadow .2s ease;
 }
-.spatial-rail button:hover:not(:disabled){background:rgba(30,42,36,.08);color:#1E2A24}
-.spatial-rail button[aria-pressed=true],
-.spatial-rail button[aria-pressed=true]:hover{
-  background:#1F3A2E;color:#F6F2E9;box-shadow:0 2px 8px -2px rgba(20,45,35,.4);
+.spatial-rail button.rail-station:hover:not(:disabled){background:rgba(255,248,228,.08);color:#FFF8E6}
+.spatial-rail button.rail-station[aria-pressed=true],
+.spatial-rail button.rail-station[aria-pressed=true]:hover{
+  background:rgba(204,164,84,.24)!important;color:#FFF8E6!important;
+  box-shadow:inset 0 0 0 1px rgba(232,198,124,.54),0 4px 12px -6px rgba(0,0,0,.42);
 }
-.spatial-rail .rail-dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.65;flex:none}
-.spatial-rail button[data-station="labs"] .rail-dot{background:#2A7353;opacity:.9}
-.spatial-rail button[data-station="labs"][aria-pressed=true] .rail-dot{background:#9AE2C1}
+.rail-num{font:500 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#E5C67A;opacity:.82}
+.rail-short,.rail-lib-short{display:none}
+
+/* 2px sliding brushed-brass hairline progress bar beneath spatial ruler */
+.classroom-rail-progress{
+  width:min(280px,50%);height:2px;border-radius:999px;
+  background:rgba(20,42,33,.28);overflow:hidden;
+}
+.classroom-rail-progress-bar{
+  display:block;width:20%;height:100%;border-radius:inherit;
+  background:linear-gradient(90deg,#B88832,#E8C87A);
+  transform:translateX(calc(var(--cr-prog,0) * 100%));
+  transition:transform .42s cubic-bezier(.16,1,.3,1);
+}
+body.room-night .classroom-rail-progress{background:rgba(239,234,217,.16)}
+body.room-night .classroom-rail-progress-bar{background:#E4BD6C}
 
 /* Sleek pulsing hotspot dots (overview only; label unfurls smoothly on hover/focus) */
 .spatial-pins{position:fixed;inset:0;z-index:8;pointer-events:none;transition:opacity .22s ease}
@@ -1118,31 +1217,21 @@ body.has-companion .hud-bottom{right:calc(var(--companion-w) + 28px)}
 }
 .spatial-pin:hover .pin-lbl,.spatial-pin:focus-visible .pin-lbl{max-width:190px;opacity:1}
 @media (prefers-reduced-motion:reduce){.spatial-pin .pin-dot::after{animation:none;opacity:0}}
-body.room-night .hud-pill,
-body.room-night .board-deck-switch,
-body.room-night .spatial-rail,
-body.room-night .east-wall-cue{
-  background:rgba(15,25,38,.78)!important;border-color:rgba(229,184,109,.28)!important;color:#F3EEE0!important;
+body.room-night .board-deck-switch{
+  background:rgba(11,18,24,.80)!important;border-color:rgba(228,189,108,.26)!important;
 }
-body.room-night .hud-pill:hover,
-body.room-night .east-wall-cue:hover{background:rgba(22,36,54,.92)!important;border-color:rgba(229,184,109,.55)!important}
-body.room-night .board-deck-switch button,
-body.room-night .spatial-rail button{color:#D5CFC0}
-body.room-night .board-deck-switch button[aria-pressed="true"],
-body.room-night .spatial-rail button[aria-pressed="true"]{background:#E5B86D!important;color:#11221B!important}
-body.room-night .spatial-rail button[aria-pressed="true"] .rail-dot{background:#11221B!important}
-.east-wall-cue{
-  position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:9;
-  display:inline-flex;align-items:center;gap:6px;
-  padding:8px 13px;border-radius:999px;
-  background:rgba(251,248,241,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  border:1px solid rgba(22,54,45,.2);box-shadow:var(--shadow-sm);
-  font-size:12px;font-weight:500;color:#1E2A24;white-space:nowrap;
-  transition:opacity .2s ease,transform .2s ease;
+body.room-night .spatial-rail{
+  background:rgba(11,18,24,.84)!important;border-color:rgba(228,189,108,.28)!important;
+  box-shadow:0 16px 40px -14px rgba(0,0,0,.68);
 }
-.east-wall-cue:hover{background:#FBF8F1!important;border-color:#1F3A2E!important;transform:translateY(-50%) translateX(-2px)}
-body.has-companion .east-wall-cue,
-body.has-theater .east-wall-cue{opacity:0;pointer-events:none}
+body.room-night .board-deck-switch button{color:#B8C0B9}
+body.room-night .board-deck-switch button[aria-pressed="true"]{background:rgba(228,189,108,.20)!important;color:#F5DDA0!important;box-shadow:inset 0 0 0 1px rgba(228,189,108,.36)}
+body.room-night .spatial-rail button.rail-station{color:#B8C0B9}
+body.room-night .spatial-rail button.rail-station:hover:not(:disabled){background:rgba(239,234,217,.08)!important;color:#EFEAD9!important}
+body.room-night .spatial-rail button.rail-station[aria-pressed="true"],
+body.room-night .spatial-rail button.rail-station[aria-pressed="true"]:hover{background:#EFEAD9!important;color:#0F1914!important;box-shadow:none}
+body.room-night .spatial-rail button.rail-station[aria-pressed="true"] .rail-num{color:#1E463A}
+.east-wall-cue{display:none!important}
 
 /* Cursor-adjacent hover tooltip */
 .cursor-tooltip{
@@ -1239,30 +1328,41 @@ body.has-theater .east-wall-cue{opacity:0;pointer-events:none}
 .cc-meta-kv dd{margin:0;color:#1E2A24;word-break:break-all}
 .cc-meta-kv dd.is-mono{font:11.5px/1.5 ui-monospace,monospace;color:#34423B}
 
-/* Responsive: 1024x700 preview pane & 390x844 mobile bottom sheet */
+/* Responsive: 1120px compact / 920px reflow tools / 680px phone */
 @media(max-width:1120px){
   :root{--companion-w:392px}
-  .board-deck-switch button{padding:4px 9px;font-size:12px}
-  .spatial-rail button{padding:6px 11px;font-size:12.5px}
+  .rail-num{display:none}
+  .spatial-rail button.rail-station{padding:7px 11px;font-size:12px;gap:0}
+  .board-deck-switch button{padding:4px 9px;font-size:11.5px}
+  .desk-ipad-corner .mini-ipad-3d{width:146px;height:102px}
 }
 @media(max-width:960px){
-  .hud-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
-  .board-deck-switch{order:3;margin:0 auto}
   body.has-companion .hud-bottom{right:calc(var(--companion-w) + 20px)}
-  .east-wall-cue{display:none}
+  .classroom-tools-bl{left:auto;right:62px;top:14px;bottom:auto}
 }
 @media(max-width:680px){
   .hud-top{top:8px;left:8px;right:8px}
-  body.has-sheet .board-deck-switch{display:none}
+  .classroom-tools-bl{top:8px;right:54px;gap:4px}
+  button.cr-tool-pill{padding:6px 9px;font-size:11.5px}
+  .cr-tool-lbl,.rail-lbl,.rail-lib-full{display:none}
+  .rail-short,.rail-lib-short{display:inline}
+  body.has-sheet .board-deck-switch{display:none!important}
   .brand-title{font-size:13px}
   .hud-pill{padding:5px 9px;font-size:11.5px}
-  .board-deck-switch button{padding:4px 8px;font-size:11.5px}
+  .board-deck-switch{padding:2px 3px}
+  .board-deck-switch button{padding:3.5px 8px;font-size:11px}
   .spatial-pins{display:none!important}
   body.has-companion .hud-bottom{right:8px}
-  .hud-bottom{left:8px;right:8px;bottom:8px}
-  .spatial-rail{width:100%;justify-content:space-between;padding:3px;gap:2px}
-  .spatial-rail button{padding:6px 8px;font-size:11.5px;flex:1 0 auto;justify-content:center}
-  .spatial-rail .rail-dot{display:none}
+  .hud-bottom{left:8px;right:8px;bottom:10px;gap:5px}
+  .spatial-rail{padding:3px 4px;gap:2px;max-width:calc(100vw - 16px)}
+  .spatial-rail button.rail-station{padding:6px 10px;font-size:11.5px}
+  button.desk-ipad-corner.hud-ipad-3d{top:54px;right:10px;bottom:auto}
+  button.desk-ipad-corner.hud-ipad-3d::after{display:none}
+  .desk-ipad-corner .mini-ipad-3d{width:88px;height:60px;transform:rotateX(18deg) rotateY(-12deg) rotateZ(-3deg);animation:none}
+  .desk-ipad-corner .mini-ipad-bezel{padding:3px;border-radius:8px}
+  .desk-ipad-corner .mini-ipad-screen{border-radius:5px}
+  .desk-ipad-corner .mini-ipad-pencil{display:none}
+  .desk-ipad-corner .mini-ipad-cam{top:1.2px;width:9px;height:1.5px}
   #focusDrawer:not(.is-theater){
     top:auto;left:0;right:0;bottom:0;
     width:100%;max-height:58vh;height:auto;
@@ -1796,18 +1896,26 @@ body.has-sheet .welcome-ribbon{opacity:0;pointer-events:none;transform:translate
 }
 .welcome-ribbon .wr-ghost:hover{background:rgba(30,42,36,.07)!important;color:#1E2A24!important}
 
-/* First-visit calm mode: clear distracting toggles so the classroom + single card shine */
+/* First-visit calm & guided active modes: keep foreground physical iPad accessible at bottom-right */
 body.first-visit-calm #boardDeckSwitch,
 body.first-visit-calm #spatialPins,
 body.first-visit-calm #eastWallCue,
-body.first-visit-calm #spatialRail{display:none!important}
-
-/* Guided 5-stop active mode */
+body.first-visit-calm #spatialRail,
+body.first-visit-calm .classroom-rail-progress,
+body.first-visit-calm #classroomToolsBl,
 body.guided-active #boardDeckSwitch,
 body.guided-active #spatialPins,
 body.guided-active #eastWallCue,
+body.guided-active #welcomeRibbon,
 body.guided-active #spatialRail,
-body.guided-active #welcomeRibbon{display:none!important}
+body.guided-active .classroom-rail-progress,
+body.guided-active #classroomToolsBl{display:none!important}
+@media(max-width:680px){
+  body.first-visit-calm button.desk-ipad-corner.hud-ipad-3d,
+  body.guided-active button.desk-ipad-corner.hud-ipad-3d{
+    top:54px;right:10px;bottom:auto;
+  }
+}
 
 .guided-bar{
   position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:16;pointer-events:auto;
@@ -1909,8 +2017,8 @@ body.guided-active #welcomeRibbon{display:none!important}
 .gsc-souvenir-num{font:800 20px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#FFE294}
 .gsc-souvenir-sub{font-size:11px;color:#C9DBD3}
 
-body.room-night .gsc-tl-btn{background:rgba(255,255,255,.07);border-color:rgba(229,184,109,.28);color:#F3EEE0}
-body.room-night .gsc-tl-btn span{color:#CFC9B8}
+body.room-night .gsc-tl-btn{background:rgba(255,255,255,.11);border-color:rgba(229,184,109,.36);color:#F6F2E9}
+body.room-night .gsc-tl-btn span{color:#EAE3D2}
 body.room-night .gsc-tl-btn[aria-pressed="true"],
 body.room-night .gsc-tl-btn[aria-pressed="true"]:hover{background:#E5B86D!important;border-color:#E5B86D!important;color:#11221B!important}
 body.room-night .gsc-tl-btn[aria-pressed="true"] span{color:#3B2908!important}
@@ -2279,49 +2387,23 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
   <header class="hud-top">
     <div class="hud-tl">
       <button type="button" id="brandPill" class="hud-pill" title="回到教室全景">
-        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="#16392f"/>
-          <rect x="18" y="3" width="7" height="22" rx="2" fill="rgba(168,80,48,.38)"/>
-          <line x1="12" y1="4" x2="12" y2="24" stroke="#e9dfc4" stroke-width="1.3" stroke-dasharray="2.2 2"/>
-          <circle cx="12" cy="8.5" r="2" fill="#e6b86a"/>
-          <circle cx="12" cy="14" r="2" fill="#e6b86a"/>
-          <circle cx="12" cy="19.5" r="2" fill="#e6b86a"/>
-        </svg>
+        <span class="brand-mark-zeta" aria-hidden="true">ζ</span>
         <span class="brand-title" id="projectTitle">黎曼猜想 · 3D 教室</span>
       </button>
-      <button type="button" id="backToOverviewBtn" class="hud-pill" hidden title="回到教室全景">⌂ 回到全景</button>
+      <button type="button" id="backToOverviewBtn" class="hud-pill" hidden title="回到教室全景">⌂ 全景</button>
       <div id="hoverPill" class="hover-pill" hidden aria-live="polite">
         <span id="hoverTag" class="tag">互动</span>
         <span id="hoverText"></span>
       </div>
     </div>
 
-    <div id="boardDeckSwitch" class="board-deck-switch" role="group" aria-label="北墙黑板内容">
-      <button type="button" data-deck-switch="classroom-story" aria-pressed="true">入门 6 课</button>
-      <button type="button" data-deck-switch="legacy-rh" aria-pressed="false">经典推导（英文）</button>
-      <button type="button" data-deck-switch="openai-7-8" aria-pressed="false">7/8 前沿专题</button>
-    </div>
-
     <div class="hud-tr">
-      <button type="button" id="moodToggle" class="hud-pill" title="切换午后暖阳 / 深夜自习氛围" aria-pressed="false">☀ 暖阳</button>
-      <button type="button" id="exploreModeBtn" class="hud-pill" title="在 3 分钟导游与自由逛教室间切换">自由逛教室</button>
-      <button type="button" id="catalogToggle" class="hud-pill" title="打开资料库（全部内容可搜）">资料库</button>
-      <button type="button" id="switchToEditorial" class="hud-pill hud-ipad-3d" title="拿起桌上的 iPad" aria-label="拿起桌上的 iPad">
-        <span class="mini-ipad-3d" aria-hidden="true">
-          <span class="mini-ipad-bezel">
-            <span class="mini-ipad-screen">
-              <span class="mini-ipad-wave"></span>
-              <span class="mini-ipad-dot"></span>
-            </span>
-            <span class="mini-ipad-cam"></span>
-          </span>
-        </span>
-      </button>
+      <button type="button" id="moodToggle" class="hud-pill hud-mood-circle" title="切换午后暖阳 / 深夜自习氛围" aria-label="切换午后暖阳或深夜自习氛围" aria-pressed="false">☀</button>
     </div>
   </header>
 
   <div id="spatialPins" class="spatial-pins" aria-label="教室展品标注"></div>
-  <button type="button" id="eastWallCue" class="east-wall-cue" title="转向东墙观看短片与书架">东墙：短片与书架 →</button>
+  <button type="button" id="eastWallCue" class="east-wall-cue" hidden title="转向东墙观看短片与书架">东墙：短片与书架 →</button>
   <div id="cursorTooltip" class="cursor-tooltip" hidden aria-hidden="true">
     <span class="tt-dot"></span>
     <strong id="ttLabel"></strong>
@@ -2349,13 +2431,19 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
         <button type="button" id="guidedExitBtn" class="is-ghost">自由逛</button>
       </div>
     </div>
-    <div id="spatialRail" class="spatial-rail" role="group" aria-label="5 站空间导览">
-      <button type="button" data-station="overview" aria-pressed="true"><span class="rail-dot" aria-hidden="true"></span>入门黑板</button>
-      <button type="button" data-station="labs" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>零点实验台</button>
-      <button type="button" data-station="surface-proof" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>地形与证明</button>
-      <button type="button" data-station="media" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>65秒短片</button>
-      <button type="button" data-station="shelf" aria-pressed="false"><span class="rail-dot" aria-hidden="true"></span>书架与研究</button>
+    <div id="boardDeckSwitch" class="board-deck-switch" role="group" aria-label="北墙黑板内容">
+      <button type="button" data-deck-switch="classroom-story" aria-pressed="true">入门 6 课</button>
+      <button type="button" data-deck-switch="legacy-rh" aria-pressed="false">经典推导（英文）</button>
+      <button type="button" data-deck-switch="openai-7-8" aria-pressed="false">7/8 前沿专题</button>
     </div>
+    <div id="spatialRail" class="spatial-rail" role="group" aria-label="5 站空间标尺">
+      <button type="button" class="rail-station" data-station="overview" aria-pressed="true"><span class="rail-num">01</span><span class="rail-lbl">黑板</span><span class="rail-short" aria-hidden="true">黑板</span></button>
+      <button type="button" class="rail-station" data-station="labs" aria-pressed="false"><span class="rail-num">02</span><span class="rail-lbl">实验台</span><span class="rail-short" aria-hidden="true">实验</span></button>
+      <button type="button" class="rail-station" data-station="surface-proof" aria-pressed="false"><span class="rail-num">03</span><span class="rail-lbl">地形证明</span><span class="rail-short" aria-hidden="true">地形</span></button>
+      <button type="button" class="rail-station" data-station="media" aria-pressed="false"><span class="rail-num">04</span><span class="rail-lbl">放映幕</span><span class="rail-short" aria-hidden="true">短片</span></button>
+      <button type="button" class="rail-station" data-station="shelf" aria-pressed="false"><span class="rail-num">05</span><span class="rail-lbl">书架</span><span class="rail-short" aria-hidden="true">书架</span></button>
+    </div>
+    <div class="classroom-rail-progress" aria-hidden="true"><span id="classroomRailProgressBar" class="classroom-rail-progress-bar"></span></div>
     <div id="workspaceSubdock" class="hud-subdock" hidden role="group" aria-label="专题黑板"></div>
     <div id="hudDock" class="hud-dock" hidden>
       <div class="dock-group" id="sectionDeckGroup" role="group" aria-label="一级内容层级">
@@ -2386,6 +2474,24 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
       </div>
     </div>
   </nav>
+
+  <div id="classroomToolsBl" class="classroom-tools-bl" role="group" aria-label="教室工具">
+    <button type="button" id="exploreModeBtn" class="cr-tool-pill is-gold" title="开启 3 分钟 5 站星象剧场导游">✦<span class="cr-tool-lbl"> 星象剧场</span></button>
+    <button type="button" id="catalogToggle" class="cr-tool-pill" title="打开资料库（全部内容可搜）"><span class="rail-lib-full">资料 39</span><span class="rail-lib-short" aria-hidden="true">资料</span></button>
+  </div>
+
+  <button type="button" id="switchToEditorial" class="desk-ipad-corner hud-ipad-3d" title="点击拿起 iPad" aria-label="拿起桌上的 iPad">
+    <span class="mini-ipad-3d" aria-hidden="true">
+      <span class="mini-ipad-pencil"></span>
+      <span class="mini-ipad-bezel">
+        <span class="mini-ipad-screen">
+          <canvas id="deskIpadPreviewCanvas" class="mini-ipad-canvas" width="340" height="232"></canvas>
+          <span class="mini-ipad-glare"></span>
+        </span>
+        <span class="mini-ipad-cam"></span>
+      </span>
+    </span>
+  </button>
 
   <div class="vista-wrap" id="vistaWrap" hidden>
     <div id="vistaPopover" class="vista-popover" hidden role="menu" aria-label="教室视角切换">
