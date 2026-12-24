@@ -588,3 +588,11 @@
   - 本地产物：`.local/build/presentation.html`，**46,128,920 字节**，SHA-256 `e40a7c94bbebdf7a43bb1b65cd896e9a505e0b2f07998ccd019ff6aae807d4b4`。
   - 实际检查：`node --check`（`app.js` / `story.js` / `scene.js` / `stage-fx.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；Playwright `verify-unified-museum`（美术馆日/夜、顶部 Dock 放大、`03 实验` 侧栏 → iPad 无缝接力、iPad `19980520` 守护素数回传 3D 星象剧场、切 `05 典籍` 退出星象回日间、`880×720` 与 `390×844` 零重叠零溢出）、`verify-unified-sheets`、`verify-ipad-2d`、`verify-clean-copy`（22 视图 0 命中）、`verify-planetarium`、`shoot-sylva`（41 组版式矩阵 0 问题）全部通过零报错；帧率 `1440×900` / `1920×1080` 稳定 **60.3–60.4 fps**（最差帧 `16.8ms`）。已通过 `read_file` 人工复核 `.local/acceptance/unified-museum-experience/` 下全部 8 张截图。
 - **未做（不升级为已通过）**：用户本人预览确认与提交/推送本轮改动；真实触屏设备手感；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解短片重制；Lean / Comparator 复核；GitHub Release。
+
+## 2026-12-24 两轮 Orca 展示层试跑合入本机 main
+
+原工作树 8 个文件与快照 `2c3af19` 完全一致。已快进合入该快照、第一轮 `d96c559`（互动入口、资料检索与侧栏布局）和第二轮 `d347519`（教室与 iPad 章节对应、放映体验及返修）。未推送 GitHub。
+
+第二轮首审要求修复。返修后留下 33 张复验截图及数据，认证服务中断，管家未给出最终验收结论。原始记录保留在本机 riemann-trial-1224-r2 工作区的 `.local/trial-result/`，不回填旧记录。
+
+合入后在干净提交 `d347519` 执行 npm test（112/112）、npm run validate（通过）及本地构建。新预览 `.local/merged-d347519/presentation.html` 的 SHA-256 为 `2e44f252392120be431c2509d0acfa473b25fc9c8946c080b1583184c4011fe4`，构建清单中 28 份源码与第二轮返修版一致。未重跑浏览器全量验收、原生包生命周期或证明核验。
