@@ -887,19 +887,42 @@
     if (viewHistory.length > 12) viewHistory.shift();
   }
 
+  const IPAD_CHAPTER_LABELS = ['01 声波', '02 真相', '03 实验', '04 素数', '05 典籍'];
+  const FN_ICON_EXPAND = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 3.5h4v4M16.5 3.5l-5 5M7.5 16.5h-4v-4M3.5 16.5l5-5"/></svg>';
+  const FN_ICON_COLLAPSE = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 7.5h-4v-4M12.5 7.5l4-4M3.5 12.5h4v4M7.5 12.5l-4 4"/></svg>';
+
   function syncHistoryChrome() {
     const row = $('drawerCrumbRow');
     const btn = $('drawerBackBtn');
     const trail = $('drawerCrumbTrail');
-    if (!row || !btn || !trail) return;
-    if (!focusOpen || !viewHistory.length) {
-      row.hidden = true;
-      return;
+    if (row && btn && trail) {
+      if (focusOpen && viewHistory.length) {
+        const prev = viewHistory[viewHistory.length - 1];
+        btn.textContent = `← 返回 · ${prev.label.length > 16 ? prev.label.slice(0, 15) + '…' : prev.label}`;
+        trail.textContent = viewHistory.length > 1 ? viewHistory.slice(-3).map(s => s.label).join(' / ') : '';
+        row.hidden = false;
+      } else if (focusOpen && activePresentation === 'story') {
+        const chIdx = Math.max(0, Math.min(4, (storyDriver?.getAct?.() || storyAct || 1) - 1));
+        btn.textContent = `← 回到 ${IPAD_CHAPTER_LABELS[chIdx]}`;
+        trail.textContent = '黎曼猜想.science';
+        row.hidden = false;
+      } else {
+        row.hidden = true;
+      }
     }
-    const prev = viewHistory[viewHistory.length - 1];
-    btn.textContent = `← 返回 · ${prev.label.length > 16 ? prev.label.slice(0, 15) + '…' : prev.label}`;
-    trail.textContent = viewHistory.length > 1 ? viewHistory.slice(-3).map(s => s.label).join(' / ') : '';
-    row.hidden = false;
+    const catRow = $('catalogCrumbRow');
+    const catBtn = $('catalogBackBtn');
+    const catTrail = $('catalogCrumbTrail');
+    if (catRow && catBtn && catTrail) {
+      if (catalogOpen && activePresentation === 'story') {
+        const chIdx = Math.max(0, Math.min(4, (storyDriver?.getAct?.() || storyAct || 1) - 1));
+        catBtn.textContent = `← 回到 ${IPAD_CHAPTER_LABELS[chIdx]}`;
+        catTrail.textContent = '黎曼猜想.science';
+        catRow.hidden = false;
+      } else {
+        catRow.hidden = true;
+      }
+    }
   }
 
   function popHistory() {
@@ -911,6 +934,7 @@
     else if (prev.kind === 'item') openItem(prev.itemId, { tab: prev.tab, mode: prev.mode, chapterId: prev.chapterId, focusScene: false, fromBack: true });
   }
   $('drawerBackBtn')?.addEventListener('click', popHistory);
+  $('catalogBackBtn')?.addEventListener('click', () => closeDrawers(false));
 
   function renderLightbox() {
     const box = $('imageLightbox');
@@ -1085,11 +1109,85 @@
     return bar;
   }
 
+  function resolveFocusSpineLabel() {
+    if (activeCompanionMode === 'story-board') {
+      const idx = Math.max(0, classroomStoryDeck.chapters.findIndex(c => c.id === activeStoryChapterId));
+      return `讲义 · 0${idx + 1}`;
+    }
+    if (activeCompanionMode === 'shelf-hub') return '书架 · 05';
+    const item = activeItemId ? itemById.get(activeItemId) : null;
+    if (item?.kind === 'experiment' || item?.kind === 'precision-lab' || item?.kind === 'legacy-experiment') return '实验 · 02';
+    if (item?.kind === 'gallery' || item?.kind === 'proof-reader') return '地形 · 03';
+    if (item?.kind === 'native-film' || item?.kind === 'html-video') return '放映 · 04';
+    if (item?.kind === 'study-narrative') return '讲义 · 01';
+    return '典籍 · 05';
+  }
+
+  function triggerSheetEnter(el) {
+    if (!el) return;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.classList.remove('is-fn-enter');
+    void el.offsetWidth;
+    el.classList.add('is-fn-enter');
+  }
+
+  function syncIpadSheetBounds() {
+    if (activePresentation !== 'story') return;
+    const dev = document.querySelector('#presentation-story .ipad-device');
+    if (dev && (focusOpen || catalogOpen)) {
+      dev.style.setProperty('--ipad-rx', '0deg');
+      dev.style.setProperty('--ipad-ry', '0deg');
+    }
+    const scr = document.querySelector('#presentation-story .ipad-screen');
+    if (!scr) return;
+    const r = scr.getBoundingClientRect();
+    if (r.width < 20 || r.height < 20) return;
+    const stacked = r.width < 680 || Boolean(document.querySelector('#presentation-story.is-stacked'));
+    const pad = stacked ? 0 : 12;
+    const outerR = stacked ? (r.width < 560 ? 18 : 21) : 25;
+    const innerR = stacked ? outerR : 20;
+    const st = document.documentElement.style;
+    st.setProperty('--ip-scr-l', `${r.left.toFixed(1)}px`);
+    st.setProperty('--ip-scr-t', `${r.top.toFixed(1)}px`);
+    st.setProperty('--ip-scr-w', `${r.width.toFixed(1)}px`);
+    st.setProperty('--ip-scr-h', `${r.height.toFixed(1)}px`);
+    st.setProperty('--ip-scr-pad', `${pad}px`);
+    st.setProperty('--ip-scr-r', `${innerR}px`);
+    st.setProperty('--ip-scr-r-outer', `${outerR}px`);
+  }
+
+  window.addEventListener('resize', () => {
+    if (activePresentation === 'story' && (focusOpen || catalogOpen)) {
+      requestAnimationFrame(syncIpadSheetBounds);
+    }
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!focusOpen && !catalogOpen) return;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const sheet = focusOpen ? $('focusDrawer') : $('catalogDrawer');
+    if (!sheet) return;
+    const r = sheet.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return;
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const ang = Math.atan2(e.clientX - cx, -(e.clientY - cy)) * 180 / Math.PI;
+    const ex = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+    const ey = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+    const o = 0.14 + Math.max(0, 1 - Math.hypot(ex, ey) / 260) * 0.86;
+    sheet.style.setProperty('--spec-a', `${(ang - 40).toFixed(1)}deg`);
+    sheet.style.setProperty('--spec-o', o.toFixed(3));
+  }, { passive: true });
+
   // ── Surface Mode Controller: Live Companion Side Panel vs Centered Theater Stage ──
   function syncSurfaceLayout() {
     const cat = $('catalogDrawer');
     const foc = $('focusDrawer');
     const bg = $('drawerBackdrop');
+
+    if (activePresentation === 'story' && (focusOpen || catalogOpen)) {
+      syncIpadSheetBounds();
+    }
 
     cat.classList.toggle('is-open', catalogOpen);
     cat.setAttribute('aria-hidden', String(!catalogOpen));
@@ -1118,9 +1216,12 @@
       }
     }
 
-    $('toggleDrawerMode').hidden = activePresentation !== 'classroom' || activeCompanionMode === 'story-board' || activeCompanionMode === 'shelf-hub';
-    $('toggleDrawerMode').textContent = theaterMode ? '⤡ 侧栏' : '⤢ 放大';
-    $('toggleDrawerMode').title = theaterMode ? '收为侧栏（边看 3D 教室）' : '放大全屏阅读';
+    const tgl = $('toggleDrawerMode');
+    tgl.hidden = activePresentation !== 'classroom' || activeCompanionMode === 'story-board' || activeCompanionMode === 'shelf-hub';
+    tgl.innerHTML = theaterMode ? FN_ICON_COLLAPSE : FN_ICON_EXPAND;
+    const tglLabel = theaterMode ? '收为侧栏（边看 3D 教室）' : '放大全屏阅读';
+    tgl.title = tglLabel;
+    tgl.setAttribute('aria-label', tglLabel);
     syncHistoryChrome();
     diagnostics.drawerMode = focusOpen ? (theaterMode ? 'theater' : 'companion') : (catalogOpen ? 'directory' : null);
     syncSpatialPinsVisibility();
@@ -1157,8 +1258,11 @@
     activeGalleryEntries = null;
     diagnostics.activeItemId = null;
     catalogOpen = true;
+    const catSpine = $('catalogSpineLbl');
+    if (catSpine) catSpine.textContent = `典藏 · ${allItems.length}`;
     renderCatalogDirectory();
     syncSurfaceLayout();
+    triggerSheetEnter($('catalogDrawer'));
     emitEvent('statechange', getPublicState());
   }
 
@@ -1262,63 +1366,119 @@
     const night = roomAtmosphere === 'night';
     const act = actForClassroomState();
 
-    // Gallery wall gradient matching iPad 3D Sculptural Stage
-    const bg = ctx.createLinearGradient(0, 0, W, H);
+    // Near-flat lit air + one floor light pool (matches the handheld field-note layout)
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
     if (night) {
-      bg.addColorStop(0, '#12191D');
-      bg.addColorStop(1, '#06090B');
+      bg.addColorStop(0, '#161C20');
+      bg.addColorStop(1, '#0A0D0F');
     } else {
-      bg.addColorStop(0, '#F1ECE3');
-      bg.addColorStop(1, '#DED7C9');
+      bg.addColorStop(0, '#F0ECE3');
+      bg.addColorStop(1, '#D9D2C4');
     }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-
-    // Subtle overhead spotlight cone on right plinth alcove
-    const sg = ctx.createRadialGradient(W * 0.68, H * 0.14, 4, W * 0.68, H * 0.52, W * 0.42);
-    sg.addColorStop(0, night ? 'rgba(232,196,120,0.28)' : 'rgba(255,253,246,0.72)');
-    sg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Brand mark & tiny chapter counter
-    ctx.fillStyle = night ? '#52AE8E' : '#1E463A';
-    ctx.beginPath(); ctx.roundRect(22, 18, 18, 18, 5); ctx.fill();
-    ctx.fillStyle = night ? '#0E1713' : '#F7F3EA';
-    ctx.font = 'italic 700 12px Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('ζ', 31, 27.5);
-    ctx.fillStyle = night ? 'rgba(239,234,217,0.62)' : 'rgba(20,30,25,0.52)';
-    ctx.font = '600 10px ui-monospace, monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(`0${act} / 05`, 48, 27.5);
-
-    // Left minimalist editorial silhouette lines
-    const ink = night ? '#EFEAD9' : '#16221C';
-    const sub = night ? 'rgba(239,234,217,0.28)' : 'rgba(20,30,25,0.22)';
-    ctx.fillStyle = night ? 'rgba(228,189,108,0.16)' : 'rgba(20,30,25,0.06)';
-    ctx.font = '600 54px Georgia, serif';
-    ctx.fillText(`0${act}`, 20, 178);
-    ctx.fillStyle = '#B88832';
-    ctx.fillRect(22, 74, 18, 1.8);
-    const titles = { 1: '素数声波', 2: '热搜真相', 3: '亲手实验', 4: '守护素数', 5: '典籍续做' };
-    ctx.fillStyle = ink;
-    ctx.font = '600 26px Georgia, "Songti SC", serif';
-    ctx.fillText(titles[act] || '素数声波', 22, 106);
-    ctx.fillStyle = sub;
-    ctx.fillRect(22, 128, 92, 4);
-    ctx.fillRect(22, 139, 68, 4);
-    ctx.fillStyle = night ? '#EFEAD9' : '#1E463A';
-    ctx.beginPath(); ctx.roundRect(22, 158, 58, 18, 9); ctx.fill();
-
-    // Right stepped museum plinth
-    const px = W * 0.69, py = H * 0.72;
+    const px = W * 0.535, py = H * 0.79;
     ctx.save();
+    ctx.translate(px, py); ctx.scale(1, 0.42);
+    const pg = ctx.createRadialGradient(0, 0, 4, 0, 0, W * 0.36);
+    pg.addColorStop(0, night ? 'rgba(236,198,118,0.26)' : 'rgba(255,252,244,0.95)');
+    pg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(0, 0, W * 0.36, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    const ink = night ? '#F0EBDC' : '#151F1A';
+    const sub = night ? 'rgba(239,234,217,0.24)' : 'rgba(20,30,25,0.16)';
+    ctx.textBaseline = 'middle';
+
+    // Wordmark (left) + floating top dock (center) with the active chapter wearing card paper
+    ctx.textAlign = 'left';
+    ctx.fillStyle = ink;
+    ctx.font = '600 8px "PingFang SC", system-ui, sans-serif';
+    ctx.fillText('黎曼猜想', 14, 15);
+    ctx.fillStyle = night ? '#E2BC6C' : '#94691F';
+    ctx.font = '300 8px "Helvetica Neue", system-ui, sans-serif';
+    ctx.fillText('.science', 48, 15);
+    const dockW = W * 0.4, dockX = (W - dockW) / 2, dockY = 6, dockH = 17;
+    ctx.fillStyle = night ? '#0C1215' : '#1A3029';
+    ctx.beginPath(); ctx.roundRect(dockX, dockY, dockW, dockH, 6); ctx.fill();
+    const markG = ctx.createLinearGradient(dockX + 2, dockY + 2, dockX + 15, dockY + 15);
+    markG.addColorStop(0, '#F0D28C'); markG.addColorStop(1, '#9C7329');
+    ctx.fillStyle = markG;
+    ctx.beginPath(); ctx.roundRect(dockX + 2.5, dockY + 2.5, 12, 12, 4); ctx.fill();
+    const segX0 = dockX + 19, segW = (dockW - 40) / 5;
+    for (let i = 0; i < 5; i++) {
+      const on = i === act - 1;
+      ctx.fillStyle = on ? (night ? '#F2EEE4' : '#FBF9F4') : 'rgba(239,233,218,0.32)';
+      if (on) { ctx.beginPath(); ctx.roundRect(segX0 + i * segW, dockY + 2.5, segW - 2, 12, 4); ctx.fill(); }
+      else ctx.fillRect(segX0 + i * segW + segW * 0.28, dockY + 7.5, segW * 0.4, 2);
+    }
+    ctx.fillStyle = '#DDBB72';
+    ctx.fillRect(dockX + dockW - 15, dockY + 7.5, 9, 2);
+    ctx.strokeStyle = night ? 'rgba(239,234,217,0.4)' : 'rgba(20,30,25,0.32)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(W - 30, 14.5, 6, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = night ? '#EFEAD9' : '#1E463A';
+    ctx.beginPath(); ctx.arc(W - 15, 14.5, 6, 0, Math.PI * 2); ctx.fill();
+
+    // Editorial (left): numbered eyebrow, light two-line headline, lede bars, primary pill
+    const heads = { 1: ['素数会', '唱歌吗'], 2: ['三件事，', '一眼分清'], 3: ['自己拨开', '黑盒'], 4: ['找到你的', '素数'], 5: ['读懂，', '再出发'] };
+    ctx.fillStyle = night ? '#E2BC6C' : '#94691F';
+    ctx.font = '400 7px "Helvetica Neue", system-ui, sans-serif';
+    ctx.fillText(`0${act}`, 14, 42);
+    ctx.fillStyle = sub; ctx.fillRect(28, 41.5, 10, 0.8);
+    ctx.fillStyle = ink;
+    ctx.font = '300 17px "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif';
+    (heads[act] || heads[1]).forEach((line, li) => ctx.fillText(line, 13, 62 + li * 21));
+    ctx.fillStyle = sub;
+    ctx.fillRect(14, 102, 86, 2.4);
+    ctx.fillRect(14, 109, 74, 2.4);
+    ctx.fillRect(14, 116, 52, 2.4);
+    ctx.fillStyle = night ? '#EFEAD9' : '#1E463A';
+    ctx.beginPath(); ctx.roundRect(14, 128, 50, 14, 7); ctx.fill();
+    // Stats foot (bottom-left)
+    ctx.fillStyle = sub; ctx.fillRect(14, H - 40, 98, 0.8);
+    ctx.fillStyle = ink;
+    ctx.font = '200 15px "Helvetica Neue", system-ui, sans-serif';
+    const statVals = { 1: ['½', '40'], 2: ['7/8', '25%'], 3: ['3', '100'], 4: ['2026', '2027'], 5: ['21', '5'] };
+    (statVals[act] || statVals[1]).forEach((v, vi) => ctx.fillText(v, 14 + vi * 52, H - 27));
+    ctx.fillStyle = sub;
+    ctx.fillRect(14, H - 15, 30, 2); ctx.fillRect(66, H - 15, 30, 2);
+
+    // Field-note card (right, behind the sculpture): spine, label dot, title, body, knob
+    const cx0 = W * 0.705, cy0 = 30, cw = W * 0.265, chh = H * 0.62;
+    ctx.save();
+    ctx.shadowColor = night ? 'rgba(0,0,0,0.55)' : 'rgba(38,32,22,0.22)';
+    ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
+    ctx.fillStyle = night ? '#F2EEE4' : '#FBF9F4';
+    ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, chh, 7); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(20,30,25,0.1)'; ctx.fillRect(cx0 + 12, cy0 + 6, 0.8, chh - 12);
+    ctx.fillStyle = '#94691F';
+    ctx.beginPath(); ctx.arc(cx0 + 6.2, cy0 + 9, 1.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#B23A27';
+    ctx.beginPath(); ctx.arc(cx0 + 20, cy0 + 12, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(148,105,31,0.7)'; ctx.fillRect(cx0 + 24, cy0 + 11.2, 22, 1.8);
+    ctx.fillStyle = '#17221C'; ctx.fillRect(cx0 + 18, cy0 + 22, cw - 32, 4); ctx.fillRect(cx0 + 18, cy0 + 30, cw - 48, 4);
+    ctx.fillStyle = 'rgba(20,30,25,0.18)';
+    for (let r = 0; r < 4; r++) ctx.fillRect(cx0 + 18, cy0 + 44 + r * 7, cw - 30 - (r % 2) * 14, 2);
+    ctx.fillStyle = '#1E463A';
+    ctx.beginPath(); ctx.arc(cx0 + cw - 11, cy0 + chh - 11, 6, 0, Math.PI * 2); ctx.fill();
+
+    // Stepped museum plinth (center) under a softer, slightly smaller sculpture
+    ctx.save();
+    ctx.translate(px, py); ctx.scale(0.74, 0.74); ctx.translate(-px, -py);
     ctx.fillStyle = night ? '#1B2228' : '#C9C0B1';
     ctx.beginPath(); ctx.ellipse(px, py + 9, 66, 15, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = night ? '#ECE5D8' : '#EAE4DA';
     ctx.beginPath(); ctx.ellipse(px, py, 56, 12, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#C99B3E'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = night ? 'rgba(232,198,122,0.6)' : 'rgba(30,70,58,0.55)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2;
+      const rx = Math.cos(a) * 48, ry = Math.sin(a) * 10;
+      ctx.beginPath(); ctx.moveTo(px + rx, py + ry); ctx.lineTo(px + rx + Math.sin(i) * 1.5, py + ry - 5 - (i % 3) * 2); ctx.stroke();
+    }
     ctx.strokeStyle = act === 2 ? '#C9482E' : (night ? 'rgba(94,199,162,0.5)' : 'rgba(30,70,58,0.34)');
     ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.ellipse(px, py, 34, 7, 0, 0, Math.PI * 2); ctx.stroke();
@@ -1371,12 +1531,6 @@
     }
     ctx.restore();
 
-    // Bottom miniature chapter rail
-    ctx.fillStyle = night ? 'rgba(16,22,26,0.82)' : 'rgba(255,253,248,0.86)';
-    ctx.beginPath(); ctx.roundRect(W * 0.2, H - 30, W * 0.6, 16, 8); ctx.fill();
-    ctx.fillStyle = night ? '#EFEAD9' : '#1E463A';
-    const segW = (W * 0.44) / 5;
-    ctx.beginPath(); ctx.roundRect(W * 0.22 + (act - 1) * segW, H - 27, segW - 2, 10, 5); ctx.fill();
   }
   function renderBoardControls() {
     syncSectionChrome();
@@ -2560,6 +2714,9 @@
     $('drawerSubtitle').textContent = subtitle;
     $('drawerSubtitle').hidden = !subtitle;
     $('drawerTierBar').hidden = true;
+    const sp = $('focusSpineLbl');
+    if (sp) sp.textContent = resolveFocusSpineLabel();
+    triggerSheetEnter($('focusDrawer'));
   }
   function appendEvidenceFold(parent, { label = '查看数据与文献来源', open = false, build }) {
     const fold = add('details', null, parent, 'cc-evidence-fold');

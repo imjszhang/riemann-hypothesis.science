@@ -537,3 +537,34 @@
   - 本地产物：`.local/build/presentation.html`，**46,033,988 字节**，SHA-256 `0c264c27c37c3fbdbfc954c2bd49f17a7a4225b7954262e91e2af195ba6b45e2`。
   - 实际检查：`node --check`（`app.js` / `story.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；全部 5 套 Playwright 退出码 `0`（`verify-classroom-dock` 8 张、`verify-ipad-2d` 13 张、`verify-clean-copy` 22 视图 0 命中、`verify-planetarium` 9 张、`verify-ipad-responsive` 32 组矩阵 / 5 步缩放 / 4 视口叠加，均 0 控制台/页面报错）。已通过 `read_file` 人工复核 4 张核心截图（`08-classroom-calm-landing.png`、`01-classroom-explore-day-1440.png`、`07-classroom-dock-390x844.png`、`01-ipad-ch01-wave-day.png`）。
 - **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送本轮改动；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+
+## 2026-12-24 iPad 平面版「田野笔记画廊」工艺升级：顶部悬浮 Dock + 帧单位缩放 + 夹层景深 + 程序化音叉草甸（本地工作树，待预览与提交）
+
+在 `783cc47` 之后，按用户要求研究 [MengTo/sylva](https://github.com/MengTo/sylva) 的品质实现方法与网站导航思路（该仓库声明不授予代码、设计、美术复用许可，本轮**只借鉴技术思路，代码、着色器、图形与文案全部原创**，沿用本项目石灰岩象牙 / 深松绿 / 黄铜 / 赤陶配色与系统中文字体），仅改 `presentation/unified/{story.js,story.css,app.js}`（`app.js` 只改 `renderDeskIpadPreview()`；不碰 `data/`、`catalog.json`、`scene.js`、`explorable.js`、`stage-fx.js`、`tests/` 与历史验收报告）：
+
+- **第一步 · 顶部悬浮 Dock 与统一光照**：底部章节轨改为顶部居中深松绿 Dock（黄铜 `ζ` 标 → 回到开头、5 个细线图标章节、`资料 39 ↗`），弹簧物理邻近放大且向下生长、键盘聚焦同样放大、粗指针 / 减弱动效时关闭；当前章节穿上卡片纸色；点击触发 DOM 黄铜火花与 3D 展台测绘脉冲 + 花粉迸发；Dock、卡片和主按钮带随指针转向的黄铜描边高光（锥形渐变遮罩到边框，无 `backdrop-filter`）。屏幕背景改为近乎平的亮空气 + 一束跟随展台投影的地面光池 + 细颗粒，3D 场景加入朝亮空气（而非黑色）消散的空气透视雾。
+- **夹层景深与入场编排**：图层顺序为「背景 / 光池 → 右侧田野笔记卡（书脊「图版 · 0N」、标签、标题、正文、圆形旋钮）→ 透明 3D 画布 → 左侧编辑排版 → Dock」；画布不接收指针，拖拽旋转改由整块屏幕表面处理，卡片照常可点。全局分层指针视差；标题逐字轻体浮现（按逗号分词不拆行）、卡片裁切揭幕 + 阶梯黄铜扫描线、统计数字分段上浮、Dock 依次落位。
+- **第二步 · 帧单位缩放与程序化微结构**：`--u` = 1316×828 设计帧的一个单位，桌面所有尺寸随 `--u` 等比缩放，雕塑取景区由文案右缘与卡片左缘实测反算；`宽 < 900px` 或宽高比 `< 1.08` 切换为纵向单列（标题行 + Dock 行 + 雕塑带 + 可滚动内容列，`< 560px` Dock 只留图标）。展台上新增种子化（1859）实例化「音叉草甸」（桌面 1,500 根 / 小屏 700 根，单次绘制），GPU 内完成生长、摆动、指针拨开与测绘脉冲梳理；指针掠过时留下花粉轨迹。
+- **内容**：左侧每章两项大号轻体统计（如 `½ 零点都该站的那条红线`、`7/8 外部论文声明的边界 / 25% 右半边被推进的部分`、守护素数章节实时显示输入数字与最近素数）；第 01 章卡片附原创「两条波叠成素数台阶」线稿；第 04 章导语改为「中间的星环」以匹配新构图。所有原有入口、`7/8 这条线本身不在结论之内`、`本项目没有复核`、`有限计算不证明定理` 保持不变。
+- **桌面实体 iPad 预览**（`app.js`）：右下角预览画布同步为新构图（顶部 Dock + 当前章节纸色段、轻体两行标题、底部统计、中央展台与草甸、右侧纸卡）。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**46,080,329 字节**，SHA-256 `b7bf663cb3cd2a19149e9da76a6eb2cde78b7c829b7948f35c5167fe0c1e1905`。
+  - 实际检查：`node --check`（`story.js` / `app.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；Playwright `verify-classroom-dock`、`verify-ipad-2d`（13 张，含无 WebGL 回退）、`verify-clean-copy`（22 视图 0 命中）、`verify-planetarium`（9 张）退出码 `0` 且 0 控制台/页面报错；新版式矩阵 `shoot-sylva`（8 视口 × 5 章共 41 组：Dock 与字标/按钮、文案与卡片/统计/页码、元素出屏、横向溢出）**0 问题**，Dock 放大实测中心项 `--m≈0.96`；帧率 1440×900 **60.1 fps**、1920×1080 **60.1 fps**（基线 60.3 / 60.1，最差帧 16.8ms 不变）。证据位于 `.local/acceptance/ipad-sylva-craft/`（`fps-*.json`、`layout-report.json`、`shots/`），已用 `read_file` 人工复核 1440 日/夜、1280×620、1024×768、768×1024、390×844、无 WebGL 与弹窗截图。
+  - 旧 `verify-ipad-responsive` 脚本针对已移除的底部轨元素（`.ipad-rail-wrap`、`.ipad-sculpture-hint`），本轮未再运行，由上面的新版式矩阵替代。
+- **未做（不升级为已通过）**：用户本人上手预览与确认提交/推送；真实触屏设备手感；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解影片重制；Lean / Comparator 复核；GitHub Release。
+
+
+## 2026-12-24 全站平面内容统一为「田野笔记」设计系统（方案 A，本地工作树，待预览与提交）
+
+按用户反馈“实验台、地形证明、书架等点击后的平面展示与 iPad 平面版割裂，希望体验统一”，选定并完整落地 **方案 A**（保留 3D 教室左看实物、右控联动优势，全站平面容器统一到 iPad 的田野笔记语言，且 iPad 内打开不跳出屏幕）。仅改 `presentation/unified/{page.html,story.js,app.js,story.css}`（不碰 `data/`、`catalog.json`、`scene.js`、`explorable.js`、`stage-fx.js`、`tests/` 与历史验收报告）：
+
+- **统一容器外壳 `.fn-sheet`**（`page.html` / `story.css` / `app.js`）：`#focusDrawer`（教室伴随侧栏 / 全屏宽版 / iPad 内页）与 `#catalogDrawer`（资料库）均换装温润纸底（日 `#FBF9F4` / 夜 `#F2EEE4` 配黄铜环境光晕）、带两颗黄铜铆点的左侧竖排书脊（按内容动态显示 `讲义 · 0N`、`实验 · 02`、`地形 · 03`、`放映 · 04`、`书架 · 05`、`典籍 · 05`、`典藏 · 39`）、赤陶/松绿/黄铜圆点无框眉标、轻体大标题（`font-weight: 300`）、极简圆形 SVG 放大/关闭钮、随指针转向的黄铜描边高光及阶梯黄铜扫描线入场动画（`prefers-reduced-motion` 下关闭）。
+- **iPad 内打开不跳出边框**（`story.js` / `app.js` / `story.css`）：在 iPad 模式下打开任何详情或资料库时，自动将钛金属边框倾斜与视差归零，实测 `.ipad-screen` 区域写入 `--ip-scr-*`，将遮罩与展页同心内嵌在屏幕内部（桌面留 `12px` 内边距与 `20px` 圆角，移动端贴边圆角一致）；并在 `#focusDrawer` 与 `#catalogDrawer` 顶部显示 `← 回到 0N 章节` 返回条。
+- **内页组件去方框统一**（`story.css`）：所有分段切换与筛选器（`.seg-control` / `.sub-tabs` / `.tier-switch` / `.cc-media-switch` / `.st-seg` / `.quest-tier-tabs` / `.dir-quick-tabs` / `.pill-strip`）统一为透明底细线胶囊配松绿实心选中态；精度实验台与统计读数去掉嵌套白框改用发丝横线与轻体大数字（`font-weight: 200`）；滑块统一为 `2px` 细轨圆钮；资料库、书架推荐与任务卡统一为发丝底线列表配悬停微移；资料库搜索框改为胶囊圆角；侧栏模式下正文/图集说明/外链卡去掉双层边框直接排在纸面上；手机底部抽屉增加居中黄铜把手。
+- **视觉复核中顺手修复的 2 处细节**：① `resolveFocusSpineLabel()` 补齐 `item.kind === 'experiment'`，使「高精度算零点实验」与「前 100 个零点音阶尺」正确显示 `实验 · 02`（不再落入 `典籍 · 05`）；② `.fn-sheet .dir-group-title > span:first-child { margin-right: auto; }` 修复资料库分组标题在圆点伪元素下被居中的问题。
+- **构建产物与本机验证**：
+  - 本地产物：`.local/build/presentation.html`，**46,106,341 字节**，SHA-256 `4bbd25b6b24ba8e9564e7a67ba1e8f76543be9c8aee36efe8c11a6fef902c104`。
+  - 实际检查：`node --check`（`app.js` / `story.js`）通过；`npm test`（**109 pass, 0 fail**）；`npm run validate`（**passed**，`baseline: v1.4.5`）；Playwright `verify-unified-sheets`（教室日/夜实验台、放大、地形证明、书架、资料库，iPad 内日/夜详情与资料库，手机教室底栏与 iPad 内页 — 全部 `inside: true`、`issues: []`、0 报错）、`verify-classroom-dock`、`verify-ipad-2d`、`verify-clean-copy`（22 视图 0 命中）、`verify-planetarium`、`shoot-sylva`（41 组版式矩阵 0 问题）全部通过；帧率 `1440×900` **60.3 fps** / `1920×1080` **60.3 fps**（最差帧 `16.8ms`）。已通过 `read_file` 人工复核 `.local/acceptance/unified-field-note-sheets/` 下全部 11 张核心截图。
+  - 注：旧脚本 `verify-opened-pages.cjs` 第 169 行直接测量 `#proofFrame` 高度，因前序轮次已将英文原版 Lean `iframe` 默认收进 `<details class="lean-zh-fold">`（中文卡片默认展开），该断言按旧结构报 `frameHeight: 152`，非本轮回归。
+- **未做（不升级为已通过）**：用户本人预览确认与提交/推送本轮改动；真实触屏设备手感；在 Open-Science 1.4.5 真实可写会话内重新构建发布、原生导出与再导入验收；`introduction.html`（1.4.5 附件）；讲解短片重制；Lean / Comparator 复核；GitHub Release。

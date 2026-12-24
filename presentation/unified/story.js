@@ -496,7 +496,7 @@
       short: '素数',
       eyebrow: '专属坐标',
       headline: '找到你的素数',
-      lead: '输入生日或任意幸运数字，右侧星环立刻旋转锁定离它最近的专属守护素数。'
+      lead: '输入生日或任意幸运数字，中间的星环会立刻转动，锁定离它最近的那颗素数。'
     },
     {
       id: 'archive',
@@ -571,7 +571,7 @@
   }
 
   // ── Full-Bleed Optical Shader Three.js r160 Sculpture Stage ──
-  function createIpadSculptureStage(container, { getNight, getSafeBox } = {}) {
+  function createIpadSculptureStage(container, { getNight, getSafeBox, dragSurface, onLayout } = {}) {
     const diag = { mode: 'svg-fallback', active: false, chapter: 0, frameCount: 0, webglOk: false };
     let isNight = Boolean(getNight?.());
     let chapterIdx = 0;
@@ -580,8 +580,23 @@
     let disposed = false;
     let rafId = null;
 
+    // No-WebGL path: place the editorial SVG inside the same sculpture zone the 3D plinth would use
+    const fallbackResize = () => {
+      const svg = container.querySelector('.ipad-sculpture-svg');
+      const rect = container.getBoundingClientRect();
+      if (!svg || rect.width < 4 || rect.height < 4) return;
+      const box = (typeof getSafeBox === 'function' && getSafeBox(rect)) || { x0: 0.34, x1: 0.74, y0: 0.12, y1: 0.9 };
+      const w = (box.x1 - box.x0) * rect.width;
+      const hh = (box.y1 - box.y0) * rect.height;
+      Object.assign(svg.style, {
+        position: 'absolute', left: `${(box.x0 * rect.width).toFixed(1)}px`, top: `${(box.y0 * rect.height).toFixed(1)}px`,
+        width: `${w.toFixed(1)}px`, height: `${hh.toFixed(1)}px`, right: 'auto', transform: 'none', maxHeight: 'none'
+      });
+      onLayout?.({ x: (box.x0 + box.x1) * 0.5 * rect.width, y: (box.y0 + (box.y1 - box.y0) * 0.74) * rect.height, r: Math.min(w, hh) * 0.46 });
+    };
     const mountSvg = () => {
       container.replaceChildren(renderChapterFallbackSvg(STAGE_CHAPTERS[chapterIdx].id, isNight));
+      requestAnimationFrame(fallbackResize);
     };
 
     if (typeof THREE === 'undefined') {
@@ -591,8 +606,9 @@
         setSubFocus(i) { truthSubIdx = i; },
         triggerPrimeLock() {},
         setNight(n) { isNight = Boolean(n); mountSvg(); },
-        setActive(a) { active = Boolean(a); diag.active = active; },
-        resize() {},
+        setActive(a) { active = Boolean(a); diag.active = active; if (active) fallbackResize(); },
+        resize: fallbackResize,
+        pulse() {},
         getDiagnostics: () => ({ ...diag }),
         dispose() { disposed = true; }
       };
@@ -608,8 +624,9 @@
         setSubFocus(i) { truthSubIdx = i; },
         triggerPrimeLock() {},
         setNight(n) { isNight = Boolean(n); mountSvg(); },
-        setActive(a) { active = Boolean(a); diag.active = active; },
-        resize() {},
+        setActive(a) { active = Boolean(a); diag.active = active; if (active) fallbackResize(); },
+        resize: fallbackResize,
+        pulse() {},
         getDiagnostics: () => ({ ...diag }),
         dispose() { disposed = true; }
       };
@@ -630,6 +647,9 @@
     container.replaceChildren(canvas);
 
     const scene = new THREE.Scene();
+    // Aerial perspective: far geometry dissolves toward the lit air of the screen, never toward black
+    const FOG_DAY = 0xe6e1d6, FOG_NIGHT = 0x111619;
+    scene.fog = new THREE.Fog(isNight ? FOG_NIGHT : FOG_DAY, 7.2, 15.5);
     const cameraZ = 6.6;
     const camera = new THREE.PerspectiveCamera(36, 1.5, 0.1, 48);
     camera.position.set(0, 0, cameraZ);
@@ -877,6 +897,233 @@
     galleryFloor.rotation.x = -Math.PI / 2;
     galleryFloor.position.y = -0.195;
     plinthGroup.add(galleryFloor);
+
+    // ── Seeded procedural micro-structure: a "tuning-reed meadow" growing on the plinth tiers ──
+    // One tapered blade, thousands of instances: growth, sway, pointer parting and the chapter
+    // "survey pulse" all run on the GPU, so the whole meadow costs a single draw call.
+    const mulberry32 = seed => () => {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const rng = mulberry32(1859);
+    const smallScreen = Math.min(window.innerWidth || 1200, window.innerHeight || 800) < 640;
+    const REED_COUNT = smallScreen ? 700 : 1500;
+    const reedBase = new THREE.PlaneGeometry(0.011, 1, 1, 5);
+    reedBase.translate(0, 0.5, 0);
+    const reedGeo = new THREE.InstancedBufferGeometry();
+    reedGeo.index = reedBase.index;
+    reedGeo.setAttribute('position', reedBase.getAttribute('position'));
+    const reedRoot = new Float32Array(REED_COUNT * 3);
+    const reedP = new Float32Array(REED_COUNT * 4);
+    const clumps = [];
+    for (let c = 0; c < 46; c++) {
+      const r = 1.12 + rng() * 0.26;
+      const a = rng() * Math.PI * 2;
+      clumps.push({
+        x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0.07,
+        rMin: 1.1, rMax: 1.39,
+        scale: 0.55 + rng() * 0.6,
+        spread: 0.04 + rng() * 0.06
+      });
+    }
+    for (let i = 0; i < REED_COUNT; i++) {
+      const cl = clumps[i % clumps.length];
+      const ga = rng() * Math.PI * 2;
+      const gr = Math.sqrt(-2 * Math.log(Math.max(1e-4, rng()))) * cl.spread * 0.6;
+      let x = cl.x + Math.cos(ga) * gr;
+      let z = cl.z + Math.sin(ga) * gr;
+      const rr = Math.hypot(x, z) || 1;
+      const rc = Math.max(cl.rMin, Math.min(cl.rMax, rr));
+      x *= rc / rr; z *= rc / rr;
+      reedRoot.set([x, cl.y, z], i * 3);
+      reedP.set([(0.05 + rng() * 0.11) * cl.scale, rng() * Math.PI * 2, rng() * Math.PI, rng()], i * 4);
+    }
+    reedGeo.setAttribute('aRoot', new THREE.InstancedBufferAttribute(reedRoot, 3));
+    reedGeo.setAttribute('aP', new THREE.InstancedBufferAttribute(reedP, 4));
+    reedGeo.instanceCount = REED_COUNT;
+    diag.reeds = REED_COUNT;
+    const reedMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }, uGrow: { value: reducedMotion() ? 1 : 0 },
+        uPulseR: { value: 0 }, uPulseA: { value: 0 },
+        uPointer: { value: new THREE.Vector3(9, 0.07, 9) }, uPointerOn: { value: 0 },
+        uBase: { value: new THREE.Color(0x1e463a) }, uTip: { value: new THREE.Color(0xb8913f) },
+        uAccent: { value: currentAccent.clone() }, uNight: { value: isNight ? 1 : 0 }
+      },
+      vertexShader: `
+        attribute vec3 aRoot;
+        attribute vec4 aP;
+        uniform float uTime;
+        uniform float uGrow;
+        uniform float uPulseR;
+        uniform float uPulseA;
+        uniform float uPointerOn;
+        uniform vec3 uPointer;
+        varying float vH;
+        varying float vTint;
+        varying float vLit;
+        void main() {
+          float h = position.y;
+          float r = length(aRoot.xz);
+          float grow = smoothstep(r - 0.3, r + 0.05, uGrow * 2.1);
+          float height = aP.x * grow;
+          float w = position.x * (1.0 - h * 0.88);
+          float c = cos(aP.z);
+          float s = sin(aP.z);
+          vec3 p = vec3(w * c, h * height, w * s);
+          vec2 radial = normalize(aRoot.xz + vec2(1e-4));
+          float sway = sin(uTime * 1.25 + aP.y + aRoot.x * 2.3) * 0.14 + sin(uTime * 2.3 + aP.y * 1.7 + aRoot.z * 3.1) * 0.06;
+          vec2 bend = vec2(sway, sway * 0.55);
+          vec2 away = aRoot.xz - uPointer.xz;
+          float part = uPointerOn * smoothstep(0.44, 0.02, length(away));
+          bend += normalize(away + vec2(1e-4)) * part * 0.9;
+          float kick = uPulseA * smoothstep(0.2, 0.0, abs(r - uPulseR));
+          bend += radial * kick * 0.75;
+          float k = h * h;
+          p.xz += bend * k * height;
+          p.y *= 1.0 - min(0.5, length(bend) * k * 0.45);
+          vH = h;
+          vTint = aP.w;
+          vLit = clamp(part * 0.9 + kick * 1.2, 0.0, 1.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(aRoot + p, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uBase;
+        uniform vec3 uTip;
+        uniform vec3 uAccent;
+        uniform float uNight;
+        varying float vH;
+        varying float vTint;
+        varying float vLit;
+        void main() {
+          vec3 col = mix(uBase, uTip, smoothstep(0.05, 1.0, vH));
+          col = mix(col, uAccent, vTint * 0.32 * vH);
+          col += vLit * mix(vec3(0.95, 0.80, 0.48), vec3(1.0, 0.86, 0.56), uNight) * 0.6 * vH;
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+      side: THREE.DoubleSide
+    });
+    const reeds = new THREE.Mesh(reedGeo, reedMat);
+    reeds.frustumCulled = false;
+    plinthTurnGroup.add(reeds);
+
+    // Pollen trail: a small CPU-updated pool, emitted where the pointer brushes the meadow
+    const POLLEN = smallScreen ? 90 : 200;
+    const pollenPos = new Float32Array(POLLEN * 3);
+    const pollenVel = new Float32Array(POLLEN * 3);
+    const pollenLife = new Float32Array(POLLEN);
+    const pollenMax = new Float32Array(POLLEN);
+    const pollenSize = new Float32Array(POLLEN);
+    let pollenCursor = 0;
+    let pollenAlive = 0;
+    const pollenGeo = new THREE.BufferGeometry();
+    pollenGeo.setAttribute('position', new THREE.BufferAttribute(pollenPos, 3));
+    pollenGeo.setAttribute('aLife', new THREE.BufferAttribute(pollenLife, 1));
+    pollenGeo.setAttribute('aSize', new THREE.BufferAttribute(pollenSize, 1));
+    const pollenMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0x9c6f21) },
+        uPR: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        uScale: { value: 1 }
+      },
+      vertexShader: `
+        attribute float aLife;
+        attribute float aSize;
+        uniform float uPR;
+        uniform float uScale;
+        varying float vLife;
+        void main() {
+          vLife = aLife;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = aLife > 0.0 ? aSize * uPR * uScale * (6.6 / max(0.5, -mv.z)) * (0.55 + 0.45 * aLife) : 0.0;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        varying float vLife;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5));
+          if (d > 0.5 || vLife <= 0.0) discard;
+          float a = smoothstep(0.5, 0.0, d);
+          gl_FragColor = vec4(uColor, a * a * min(1.0, vLife * 2.2) * 0.92);
+          #include <colorspace_fragment>
+        }
+      `,
+      transparent: true, depthWrite: false
+    });
+    const pollen = new THREE.Points(pollenGeo, pollenMat);
+    pollen.frustumCulled = false;
+    plinthTurnGroup.add(pollen);
+    function emitPollen(x, y, z, spread, up, life) {
+      const i = pollenCursor;
+      pollenCursor = (pollenCursor + 1) % POLLEN;
+      pollenPos[i * 3] = x + (Math.random() - 0.5) * spread;
+      pollenPos[i * 3 + 1] = y + Math.random() * 0.05;
+      pollenPos[i * 3 + 2] = z + (Math.random() - 0.5) * spread;
+      pollenVel[i * 3] = (Math.random() - 0.5) * 0.16;
+      pollenVel[i * 3 + 1] = up * (0.6 + Math.random() * 0.6);
+      pollenVel[i * 3 + 2] = (Math.random() - 0.5) * 0.16;
+      pollenMax[i] = life * (0.7 + Math.random() * 0.6);
+      pollenLife[i] = 1;
+      pollenSize[i] = 2.2 + Math.random() * 3.2;
+    }
+    function updatePollen(dt, t) {
+      let alive = 0;
+      for (let i = 0; i < POLLEN; i++) {
+        if (pollenLife[i] <= 0) continue;
+        pollenLife[i] = Math.max(0, pollenLife[i] - dt / Math.max(0.2, pollenMax[i]));
+        if (pollenLife[i] <= 0) continue;
+        alive++;
+        const j = i * 3;
+        pollenVel[j] += Math.sin(t * 1.7 + i) * 0.06 * dt;
+        pollenVel[j + 2] += Math.cos(t * 1.3 + i * 0.7) * 0.06 * dt;
+        pollenVel[j + 1] *= 1 - Math.min(0.9, dt * 0.9);
+        pollenPos[j] += pollenVel[j] * dt;
+        pollenPos[j + 1] += pollenVel[j + 1] * dt;
+        pollenPos[j + 2] += pollenVel[j + 2] * dt;
+      }
+      if (alive || pollenAlive) {
+        pollenGeo.attributes.position.needsUpdate = true;
+        pollenGeo.attributes.aLife.needsUpdate = true;
+        pollenGeo.attributes.aSize.needsUpdate = true;
+      }
+      pollenAlive = alive;
+    }
+
+    // Survey pulse: an accent ring that sweeps the plinth on every chapter change and combs the reeds
+    const pulseMat = new THREE.MeshBasicMaterial({ color: currentAccent.clone(), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const pulseRing = new THREE.Mesh(new THREE.RingGeometry(0.97, 1.0, 120), pulseMat);
+    pulseRing.rotation.x = -Math.PI / 2;
+    pulseRing.position.y = 0.076;
+    pulseRing.visible = false;
+    plinthTurnGroup.add(pulseRing);
+    let pulseStart = -1;
+    let growStart = -1;
+    let burstQueued = 0;
+    function triggerPulse(burst = true) {
+      if (reducedMotion()) return;
+      pulseStart = performance.now();
+      if (burst) burstQueued = 40;
+    }
+
+    // Pointer → plinth-local hit point (for parting the meadow and leaving a pollen trail)
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointerInside = false;
+    const plinthPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.07);
+    const invTurn = new THREE.Matrix4();
+    const localRay = new THREE.Ray();
+    const hitLocal = new THREE.Vector3();
+    const lastPollenAt = new THREE.Vector3(9, 0.07, 9);
+    const pollenStep = new THREE.Vector3();
+    let pointerOn = 0;
     scene.add(plinthGroup);
 
     // ── Custom GLSL Volumetric Overhead Spotlight Beam (soft Fresnel edges, zero cone seams) ──
@@ -1398,41 +1645,63 @@
     stagePivot.add(gArchive);
     groups.push(gArchive);
 
-    // Drag-to-orbit + smooth cursor-tracking specular key light
+    // Drag-to-orbit across the whole screen surface (the canvas itself is pointer-transparent so the
+    // card behind it stays clickable) + smooth cursor-tracking specular key light
     let dragging = false, lastX = 0, lastY = 0;
     let userYaw = 0, userPitch = 0, targetYaw = 0, targetPitch = 0;
     let hoverX = 0, hoverY = 0;
     let lockPulse = 0;
     const cursorLightGoal = new THREE.Vector3(1.8, 0.8, 3.2);
+    const dragEl = dragSurface || canvas;
+    const NO_DRAG = 'button, a, input, select, textarea, label, .ipad-card, .ipad-chapter-rail, .ipad-minimal-top, [data-no-drag]';
 
+    function updatePointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      hoverX = Math.max(-1, Math.min(1, (nx - 0.5) * 2));
+      hoverY = Math.max(-1, Math.min(1, (ny - 0.5) * 2));
+      cursorLightGoal.set(hoverX * 3.8 + 0.8, -hoverY * 2.4 + 0.6, 3.2);
+      pointerNdc.set(nx * 2 - 1, -(ny * 2 - 1));
+      pointerInside = nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1;
+    }
     function onDown(e) {
+      if (e.button > 0 || e.target?.closest?.(NO_DRAG)) return;
       dragging = true;
       lastX = e.clientX; lastY = e.clientY;
-      canvas.setPointerCapture?.(e.pointerId);
+      try { dragEl.setPointerCapture?.(e.pointerId); } catch {}
+      dragEl.classList.add('is-dragging');
     }
     function onMove(e) {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        hoverX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-        hoverY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-        cursorLightGoal.set(hoverX * 3.8 + 0.8, -hoverY * 2.4 + 0.6, 3.2);
-      }
+      updatePointer(e);
       if (!dragging) return;
       targetYaw += (e.clientX - lastX) * 0.0085;
       targetPitch = Math.max(-0.55, Math.min(0.55, targetPitch + (e.clientY - lastY) * 0.0065));
       lastX = e.clientX; lastY = e.clientY;
     }
     function onUp(e) {
+      if (!dragging) return;
       dragging = false;
-      canvas.releasePointerCapture?.(e.pointerId);
+      try { dragEl.releasePointerCapture?.(e.pointerId); } catch {}
+      dragEl.classList.remove('is-dragging');
     }
-    canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', onUp);
+    function onLeave() { if (!dragging) pointerInside = false; }
+    dragEl.addEventListener('pointerdown', onDown);
+    dragEl.addEventListener('pointermove', onMove);
+    dragEl.addEventListener('pointerup', onUp);
+    dragEl.addEventListener('pointercancel', onUp);
+    dragEl.addEventListener('pointerleave', onLeave);
 
     function applyAtmosphere(night) {
       isNight = Boolean(night);
+      scene.fog.color.setHex(isNight ? FOG_NIGHT : FOG_DAY);
+      reedMat.uniforms.uNight.value = isNight ? 1 : 0;
+      reedMat.uniforms.uBase.value.setHex(isNight ? 0x2f6e5a : 0x1e463a);
+      reedMat.uniforms.uTip.value.setHex(isNight ? 0xe8c67a : 0xb8913f);
+      pollenMat.uniforms.uColor.value.setHex(isNight ? 0xf0cf84 : 0x9c6f21);
+      pollenMat.blending = isNight ? THREE.AdditiveBlending : THREE.NormalBlending;
+      pollenMat.needsUpdate = true;
       ribbonMat.uniforms.uNight.value = isNight ? 1 : 0;
       moteMat.uniforms.uNight.value = isNight ? 1 : 0;
       plinthRingMat.uniforms.uNight.value = isNight ? 1 : 0;
@@ -1499,11 +1768,11 @@
       pivotBaseY = (0.5 - (box.y0 + box.y1) * 0.5) * visH;
       const availW = Math.max(0.5, (box.x1 - box.x0) * visW);
       const availH = Math.max(0.5, (box.y1 - box.y0) * visH);
-      baseScale = Math.max(0.26, Math.min(0.95, Math.min(availW / 4.65, availH / 3.98)));
+      baseScale = Math.max(0.26, Math.min(0.95, Math.min(availW / 4.65, availH / 4.55)));
       stagePivot.position.set(pivotBaseX, pivotBaseY + 0.14 * baseScale, 0);
       plinthGroup.position.set(pivotBaseX, pivotBaseY - 1.54 * baseScale, 0);
       plinthGroup.scale.setScalar(baseScale);
-      plinthGroup.rotation.x = isStackedLayout ? 0.34 : 0;
+      plinthGroup.rotation.x = isStackedLayout ? 0.34 : 0.1;
       spotBeam.position.set(pivotBaseX - 0.18 * baseScale, pivotBaseY + 0.92 * baseScale, -0.25);
       spotBeam.scale.setScalar(baseScale);
       camera.position.set(0, 0, cameraZ);
@@ -1512,6 +1781,16 @@
       diag.stacked = isStackedLayout;
       diag.baseScale = Number(baseScale.toFixed(3));
       diag.safeBox = box;
+      pollenMat.uniforms.uScale.value = Math.max(0.6, Math.min(1.3, baseScale / 0.7));
+      if (typeof onLayout === 'function') {
+        camera.updateMatrixWorld();
+        plinthGroup.updateMatrixWorld(true);
+        const c = new THREE.Vector3(0, 0, 0).applyMatrix4(plinthGroup.matrixWorld).project(camera);
+        const e = new THREE.Vector3(1.84, 0, 0).applyMatrix4(plinthGroup.matrixWorld).project(camera);
+        const px = (c.x * 0.5 + 0.5) * rect.width;
+        const py = (-c.y * 0.5 + 0.5) * rect.height;
+        onLayout({ x: px, y: py, r: Math.abs((e.x * 0.5 + 0.5) * rect.width - px) });
+      }
     }
 
     let lastTime = performance.now();
@@ -1543,6 +1822,65 @@
         spotBeam.rotation.z = -0.09 + hoverX * 0.045;
       }
       cursorLight.position.lerp(cursorLightGoal, Math.min(1, dt * 4.5));
+
+      // Meadow growth, survey pulse, pointer parting and pollen
+      if (!reduce) reedMat.uniforms.uTime.value = t;
+      reedMat.uniforms.uGrow.value = reduce ? 1 : (growStart < 0 ? 0 : Math.min(1, (now - growStart) / 1700));
+      reedMat.uniforms.uAccent.value.copy(currentAccent);
+      pulseMat.color.copy(currentAccent);
+      if (pulseStart >= 0) {
+        const tp = (now - pulseStart) / 1150;
+        if (tp >= 1) {
+          pulseStart = -1;
+          pulseRing.visible = false;
+          reedMat.uniforms.uPulseA.value = 0;
+        } else {
+          const e = 1 - Math.pow(1 - tp, 3);
+          const R = 0.18 + e * 1.72;
+          reedMat.uniforms.uPulseR.value = R;
+          reedMat.uniforms.uPulseA.value = 1 - tp;
+          pulseRing.visible = true;
+          pulseRing.scale.setScalar(Math.min(R, 1.42));
+          pulseMat.opacity = (1 - tp) * 0.62 * Math.max(0, Math.min(1, (1.46 - R) / 0.16));
+        }
+      }
+      let onPlinth = false;
+      if (pointerInside && !reduce) {
+        raycaster.setFromCamera(pointerNdc, camera);
+        invTurn.copy(plinthTurnGroup.matrixWorld).invert();
+        localRay.copy(raycaster.ray).applyMatrix4(invTurn);
+        if (localRay.intersectPlane(plinthPlane, hitLocal) && Math.hypot(hitLocal.x, hitLocal.z) < 2.1) onPlinth = true;
+      }
+      pointerOn += ((onPlinth ? 1 : 0) - pointerOn) * Math.min(1, dt * 6);
+      reedMat.uniforms.uPointerOn.value = pointerOn;
+      if (onPlinth) {
+        reedMat.uniforms.uPointer.value.lerp(hitLocal, Math.min(1, dt * 12));
+        const dist = hitLocal.distanceTo(lastPollenAt);
+        if (dist > 0.7) lastPollenAt.copy(hitLocal);
+        else if (dist > 0.03) {
+          const n = Math.min(6, Math.floor(dist / 0.03));
+          for (let k = 1; k <= n; k++) {
+            pollenStep.lerpVectors(lastPollenAt, hitLocal, k / n);
+            emitPollen(pollenStep.x, pollenStep.y + 0.04, pollenStep.z, 0.08, 0.22, 1.5);
+          }
+          lastPollenAt.copy(hitLocal);
+        }
+      }
+      if (!reduce && active) {
+        if (Math.random() < dt * 1.4) {
+          const a = Math.random() * Math.PI * 2;
+          const r = 1.1 + Math.random() * 0.28;
+          emitPollen(Math.cos(a) * r, 0.16, Math.sin(a) * r, 0.04, 0.12, 2.6);
+        }
+        if (burstQueued > 0) {
+          for (let k = 0; k < 8 && burstQueued > 0; k++, burstQueued--) {
+            const a = Math.random() * Math.PI * 2;
+            const r = 1.05 + Math.random() * 0.25;
+            emitPollen(Math.cos(a) * r, 0.12, Math.sin(a) * r, 0.05, 0.42, 1.9);
+          }
+        }
+      }
+      updatePollen(dt, t);
 
       groups.forEach((g, i) => {
         const isCurrent = i === chapterIdx;
@@ -1651,6 +1989,7 @@
         resize();
         lastTime = performance.now();
         if (!rafId) rafId = requestAnimationFrame(tick);
+        if (growStart < 0) { growStart = performance.now(); triggerPulse(false); }
       } else if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
@@ -1673,10 +2012,12 @@
           plinthYawTarget += dir * (Math.PI * 0.16);
           spotBreath = 1.0;
           groupState[chapterIdx].lift = 1.0;
+          triggerPulse(true);
         }
         targetAccent.setHex(isNight ? CHAPTER_ACCENTS[chapterIdx].night : CHAPTER_ACCENTS[chapterIdx].day);
       },
       setSubFocus(idx) { truthSubIdx = idx; },
+      pulse() { triggerPulse(true); },
       triggerPrimeLock(guardianPrime) {
         const seed = Math.abs(Number(guardianPrime) || 2027);
         const angle = (seed * 0.6180339887) * Math.PI * 2;
@@ -1693,20 +2034,48 @@
         if (rafId) cancelAnimationFrame(rafId);
         ro?.disconnect();
         window.removeEventListener('resize', resize);
-        canvas.removeEventListener('pointerdown', onDown);
-        canvas.removeEventListener('pointermove', onMove);
-        canvas.removeEventListener('pointerup', onUp);
-        canvas.removeEventListener('pointercancel', onUp);
+        dragEl.removeEventListener('pointerdown', onDown);
+        dragEl.removeEventListener('pointermove', onMove);
+        dragEl.removeEventListener('pointerup', onUp);
+        dragEl.removeEventListener('pointercancel', onUp);
+        dragEl.removeEventListener('pointerleave', onLeave);
         renderer.dispose();
       }
     };
   }
 
-  // ── Handheld 3D Sculptural iPad Presentation Driver ──
+  // ── Handheld iPad driver: frame-scaled field-note layout · floating top dock · interleaved depth ──
+  // Layer order inside the screen (back → front): lit background + floor light pool, field-note card,
+  // transparent 3D canvas, editorial typography, top dock. The sculpture therefore sits *between*
+  // the card and the words, and one shared UI loop drives parallax, dock springs and the specular rims.
+  const DOCK_GLYPHS = {
+    wave: [['path', { d: 'M2.5 12c1.6-5.2 3.4-5.2 5 0s3.4 5.2 5 0 3.4-5.2 5 0 2.4 3.6 4 2.2' }]],
+    truth: [['rect', { x: 3.5, y: 4.5, width: 17, height: 15, rx: 2.5 }], ['path', { d: 'M12 4.5v15' }], ['path', { d: 'M17.2 4.5v15', 'stroke-dasharray': '1.4 2.2' }]],
+    labs: [['path', { d: 'M9.5 3.5h5M10.5 3.5v5.6L5.4 17.6a2 2 0 0 0 1.7 3h9.8a2 2 0 0 0 1.7-3l-5.1-8.5V3.5' }], ['path', { d: 'M7.4 14.6h9.2' }]],
+    prime: [['circle', { cx: 12, cy: 12, r: 7.5 }], ['circle', { cx: 12, cy: 12, r: 1.9 }], ['circle', { cx: 17.3, cy: 6.7, r: 1.6, fill: 'currentColor', stroke: 'none' }]],
+    archive: [['path', { d: 'M3 6c3-1.3 6-1.1 9 1 3-2.1 6-2.3 9-1v12.5c-3-1.3-6-1.1-9 1-3-2.1-6-2.3-9-1z' }], ['path', { d: 'M12 7v12.5' }]],
+    arrow: [['path', { d: 'M7 17 17 7M9.5 7H17v7.5' }]]
+  };
+  const dockGlyph = (key, cls = 'ipad-glyph') => s('svg', {
+    class: cls, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'
+  }, ...(DOCK_GLYPHS[key] || []).map(([tag, attrs]) => s(tag, attrs)));
+
+  const CHAPTER_CARDS = [
+    { label: '听觉实验', title: '每个零点，一根音叉', text: '把零点对应的波一根根叠起来，就能一步步描出素数台阶的形状。叠得越多，台阶越清楚。', go: 'wave', goLabel: '打开素数声波' },
+    { label: '热搜三件事', title: '先分清，再转发', text: '', go: 'map78', goLabel: '打开 7/8 排雷图' },
+    { label: '动手试试', title: '三个点开就能玩的实验', text: '不用写代码。拖一拖、换一换，看看有限的计算能告诉我们什么。', go: 'gauge', goLabel: '打开 60 位验算台' },
+    { label: '守护素数', title: '输入一个数字', text: '生日、纪念日或幸运数字都可以。', go: null, goLabel: '' },
+    { label: '继续探索', title: '读懂之后，去哪里', text: '按兴趣挑一个：看图、看电脑怎么检查证明，或把下一步交给 AI。', go: null, goLabel: '' }
+  ];
+
   function createStoryPresentation({ root, data, services }) {
     const svc = services || {};
     const run = (data?.studies || []).find(st => st.id === 'openai-7-8')?.runs?.at?.(-1) || null;
     const latest = run ? summarizeRun(run) : null;
+    const zeroCount = latest?.n || 40;
+    const lowDigits = latest?.low || 30;
+    const highDigits = latest?.high || 60;
     const catalogCount = ((data?.catalog?.deliverables?.length || 0) + (data?.catalog?.references?.length || 0)) || 39;
     const state = {
       act: 1,
@@ -1714,16 +2083,21 @@
       truthTab: 0,
       mood: svc.getAtmosphere?.() || 'day',
       primeResult: null,
-      evidence: null
+      evidence: null,
+      stacked: false,
+      u: 1
     };
     const diagnostics = {
       driver: 'ipad-sculpture',
+      layout: 'field-note-dock',
       chapters: STAGE_CHAPTERS.length,
       apps: 10,
       acts: STAGE_CHAPTERS.length,
       latestRunId: latest?.id || null,
       sculpture: null
     };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const coarsePointer = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
     const resolvePrime = raw => {
       if (typeof svc.analyzeUserNumber === 'function') {
@@ -1782,21 +2156,52 @@
     const homeBar = h('span', { class: 'ipad-home-bar', 'aria-hidden': 'true' });
     const glareLayer = h('span', { class: 'ipad-hw-glare', 'aria-hidden': 'true' });
 
-    // Subtle monumental editorial watermark layer behind 3D sculpture & foreground typography
+    // ── Layer 0: near-flat lit air, one floor light pool under the plinth, quiet guides & watermark ──
+    const pool = h('div', { class: 'ipad-pool', 'aria-hidden': 'true' });
     const wmNum = h('span', { class: 'ipad-wm-num', text: '01' });
     const wmGlyph = h('span', { class: 'ipad-wm-glyph', text: 'ζ(s)' });
     const watermark = h('div', { class: 'ipad-watermark', 'aria-hidden': 'true' }, wmNum, wmGlyph);
+    const guides = h('div', { class: 'ipad-guides', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+    const bgLayer = h('div', { class: 'ipad-bg', 'aria-hidden': 'true' }, pool, guides, watermark);
 
-    // Full-bleed Three.js 3D optical canvas layer (pointer drag works across the entire stage!)
-    const sculptureMount = h('div', { class: 'ipad-sculpture-mount' });
-    const stageReg = h('div', { class: 'ipad-stage-reg', 'aria-hidden': 'true' },
-      h('span'), h('span'), h('span'), h('span')
+    // ── Layer 1: field-note card (behind the sculpture) ──
+    const cardSpineLbl = h('span', { class: 'ipad-card-spine-lbl', text: '图版 · 01' });
+    const cardBody = h('div', { class: 'ipad-card-body' });
+    const cardKnob = h('button', {
+      type: 'button', class: 'ipad-card-knob', 'aria-label': '打开',
+      onclick: ev => {
+        const go = CHAPTER_CARDS[state.chapter]?.go;
+        if (go) { spark(ev); launchDestination(go, ev); }
+      }
+    }, dockGlyph('arrow'));
+    const card = h('section', { class: 'ipad-card', 'data-spec': '' },
+      h('div', { class: 'ipad-card-spine', 'aria-hidden': 'true' }, cardSpineLbl),
+      cardBody,
+      cardKnob
     );
-    const sculptureHint = h('span', { class: 'ipad-sculpture-hint', text: '拖拽旋转 · 滚轮翻页', 'aria-hidden': 'true' });
-    const sculptureStage = h('div', { class: 'ipad-sculpture-stage' }, sculptureMount, stageReg, sculptureHint);
+    const backFrame = h('div', { class: 'ipad-frame is-back' }, card);
 
-    // ── Layer 1: Ultra-Minimal Top Bar ──
+    // ── Layer 2: full-screen transparent Three.js canvas ──
+    const sculptureMount = h('div', { class: 'ipad-sculpture-mount' });
+    const sculptureStage = h('div', { class: 'ipad-sculpture-stage' }, sculptureMount);
+
+    // ── Layer 3: editorial typography, stats, page cue ──
+    const editorialPanel = h('div', { class: 'ipad-editorial' });
+    const statsEl = h('div', { class: 'ipad-stats' });
     const stepCounter = h('span', { class: 'ipad-step-counter', text: '01 / 05' });
+    const vTicks = STAGE_CHAPTERS.map((_, i) => h('i', { class: `ipad-vcue-tick${i === 0 ? ' is-on' : ''}` }));
+    const vcue = h('div', { class: 'ipad-vcue' },
+      stepCounter,
+      h('span', { class: 'ipad-vcue-track', 'aria-hidden': 'true' }, vTicks),
+      h('span', { class: 'ipad-vcue-hint', text: '滚轮翻页 · 拖拽旋转' })
+    );
+    const statsWrap = h('div', { class: 'ipad-foot' },
+      statsEl,
+      h('p', { class: 'ipad-micro-note', text: '有限计算不证明定理 · 离线可用' })
+    );
+    const heroStage = h('main', { class: 'ipad-frame is-front ipad-hero-stage', id: 'act-1' }, editorialPanel, statsWrap, vcue);
+
+    // ── Layer 4: header with wordmark, floating top dock and actions ──
     const moodIcon = h('span', { class: 'ipad-mood-ico', text: state.mood === 'night' ? '☾' : '☀' });
     const moodBtn = h('button', {
       type: 'button',
@@ -1814,8 +2219,7 @@
         }
       }
     }, moodIcon);
-
-    const putdownSvg = s('svg', { viewBox: '0 0 20 20', width: 17, height: 17, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+    const putdownSvg = s('svg', { viewBox: '0 0 20 20', width: 17, height: 17, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
       s('rect', { x: 3.2, y: 2.8, width: 13.6, height: 9.4, rx: 2.1 }),
       s('path', { d: 'M10 12.2v4.6M7.4 14.5 10 17.1l2.6-2.6' })
     );
@@ -1828,122 +2232,226 @@
       onclick: () => svc.enterClassroom?.()
     }, putdownSvg);
 
+    const dockMark = h('button', {
+      type: 'button', class: 'ipad-dock-mark', title: '回到开头', 'aria-label': '回到第一章',
+      onclick: ev => dockGo(0, ev)
+    }, h('span', { text: 'ζ', 'aria-hidden': 'true' }));
+    const railButtons = STAGE_CHAPTERS.map((ch, i) => h('button', {
+      type: 'button',
+      class: `ipad-rail-item${i === 0 ? ' is-active' : ''}`,
+      'data-chapter': String(i),
+      'aria-pressed': String(i === 0),
+      'aria-label': `${ch.num} ${ch.nav}`,
+      title: ch.nav,
+      onclick: ev => dockGo(i, ev)
+    },
+      dockGlyph(ch.id),
+      h('span', { class: 'ipad-rail-num', text: ch.num, 'aria-hidden': 'true' }),
+      h('span', { class: 'ipad-rail-lbl', text: ch.short, 'aria-hidden': 'true' })
+    ));
+    const libraryBtn = h('button', {
+      type: 'button',
+      id: 'ipadLibraryBtn',
+      class: 'ipad-rail-lib',
+      title: '全部资料',
+      'aria-label': `全部资料 ${catalogCount}`,
+      onclick: ev => { spark(ev); svc.openLibrary?.(); }
+    },
+      h('span', { class: 'ipad-lib-lbl', text: '资料', 'aria-hidden': 'true' }),
+      h('span', { class: 'ipad-lib-count', text: String(catalogCount), 'aria-hidden': 'true' }),
+      dockGlyph('arrow', 'ipad-lib-arrow')
+    );
+    const dockItems = [dockMark, ...railButtons, libraryBtn];
+    dockItems.forEach((el, i) => el.style.setProperty('--i', String(i)));
+    const chapterRail = h('nav', { class: 'ipad-chapter-rail', 'data-spec': '', 'aria-label': '章节导航' },
+      dockMark,
+      h('span', { class: 'ipad-rail-sep', 'aria-hidden': 'true' }),
+      railButtons,
+      h('span', { class: 'ipad-rail-sep', 'aria-hidden': 'true' }),
+      libraryBtn
+    );
+    const dockWrap = h('div', { class: 'ipad-dock-wrap' }, chapterRail);
     const header = h('header', { class: 'ipad-minimal-top' },
       h('div', { class: 'ipad-brand-lockup' },
-        h('span', { class: 'ipad-brand-mark', text: 'ζ', 'aria-hidden': 'true' }),
-        h('strong', { class: 'ipad-brand-name', text: '黎曼猜想.science' }),
-        stepCounter
+        h('span', { class: 'ipad-brand-name', 'aria-label': '黎曼猜想.science' },
+          h('b', { text: '黎曼猜想', 'aria-hidden': 'true' }),
+          h('span', { text: '.science', 'aria-hidden': 'true' })
+        )
       ),
+      dockWrap,
       h('div', { class: 'ipad-top-actions' }, moodBtn, enterRoomBtn)
     );
 
     const notice = h('div', { class: 'ipad-notice', role: 'status', hidden: true });
+    const sparkLayer = h('div', { class: 'ipad-sparks', 'aria-hidden': 'true' });
 
-    // ── Layer 2: Floating Editorial Overlay (pointer-events pass-through to full-bleed 3D canvas) ──
-    const editorialPanel = h('div', { class: 'ipad-editorial' });
-    const heroStage = h('main', { class: 'ipad-hero-stage', id: 'act-1' }, editorialPanel);
+    screenEl.append(bgLayer, backFrame, sculptureStage, heroStage, header, notice, sparkLayer, glareLayer);
+    device.append(screenEl, homeBar);
+    root.append(backdrop, device);
 
-    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    // ── Frame scaling: --u = one design-frame unit (1316 × 828) in CSS px; stacked column when narrow ──
+    const FRAME_W = 1316, FRAME_H = 828;
     function syncLayoutClasses(rect) {
       const r = rect || screenEl.getBoundingClientRect();
       const scrW = r.width, scrH = r.height;
       if (scrW < 4 || scrH < 4) return null;
       const aspect = scrW / scrH;
-      const stacked = scrW < 780 || aspect < 1.08;
-      const compactW = !stacked && scrW < 1040;
-      const shortH = !stacked && scrH < 690;
+      const stacked = scrW < 900 || aspect < 1.08;
+      const u = stacked ? clamp(scrW / 720, 0.6, 0.92) : Math.min(scrW / FRAME_W, scrH / FRAME_H);
       const phoneRail = scrW < 560;
-      const midRail = !phoneRail && scrW < 880;
       root.classList.toggle('is-stacked', stacked);
-      root.classList.toggle('is-compact-w', compactW);
-      root.classList.toggle('is-short-h', shortH);
-      root.classList.toggle('is-mid-rail', midRail);
+      root.classList.toggle('is-compact-w', !stacked && u < 0.84);
+      root.classList.toggle('is-short-h', !stacked && scrH < 690);
       root.classList.toggle('is-phone-rail', phoneRail);
-      return { stacked, compactW, shortH, scrW, scrH, aspect };
+      screenEl.style.setProperty('--u', `${u.toFixed(4)}px`);
+      const wantParent = stacked ? heroStage : backFrame;
+      if (card.parentNode !== wantParent) {
+        if (stacked) heroStage.insertBefore(card, statsWrap);
+        else backFrame.append(card);
+      }
+      if (stacked) {
+        screenEl.style.setProperty('--stk-top', `${Math.round(header.offsetHeight)}px`);
+        screenEl.style.setProperty('--stk-stage', `${Math.round(clamp(scrH * 0.32, phoneRail ? 180 : 210, 360))}px`);
+      }
+      const changed = state.stacked !== stacked || Math.abs(state.u - u) > 0.002;
+      state.stacked = stacked;
+      state.u = u;
+      if (changed) requestAnimationFrame(measureDock);
+      return { stacked, scrW, scrH, aspect, u };
     }
 
     function getSafeBox(rect) {
       const layout = syncLayoutClasses(rect);
-      if (!layout) return { x0: 0.46, x1: 0.975, y0: 0.11, y1: 0.84, stacked: false };
+      if (!layout) return { x0: 0.34, x1: 0.76, y0: 0.12, y1: 0.95, stacked: false };
+      const R = rect;
       const hdrR = header.getBoundingClientRect();
-      const railR = railWrap.getBoundingClientRect();
-      const edR = editorialPanel.getBoundingClientRect();
-      const heroR = heroStage.getBoundingClientRect();
       if (!layout.stacked) {
-        const edRightFrac = clamp((edR.right - rect.left) / rect.width, 0.39, 0.49);
-        const x0 = edRightFrac + 0.028;
-        const x1 = 0.975;
-        const y0 = clamp((hdrR.bottom - rect.top) / rect.height + 0.018, 0.09, 0.17);
-        const y1 = clamp((railR.top - rect.top) / rect.height - 0.025, 0.77, 0.87);
-        return { x0, x1, y0, y1, stacked: false };
+        const edR = editorialPanel.getBoundingClientRect();
+        const cdR = card.getBoundingClientRect();
+        const x0 = clamp((edR.right - R.left) / R.width + 0.004, 0.26, 0.5);
+        const x1 = clamp((cdR.left - R.left) / R.width - 0.012, x0 + 0.22, 0.82);
+        const y0 = clamp((hdrR.bottom - R.top) / R.height + 0.015, 0.07, 0.2);
+        return { x0, x1, y0, y1: 0.94, stacked: false };
       }
-      const x0 = 0.055;
-      const x1 = 0.945;
-      const y0 = clamp((hdrR.bottom - rect.top) / rect.height + 0.015, 0.06, 0.15);
-      const y1 = clamp((heroR.top - rect.top) / rect.height - 0.015, 0.27, 0.52);
-      return { x0, x1, y0, y1, stacked: true };
+      const frR = heroStage.getBoundingClientRect();
+      const y0 = clamp((hdrR.bottom - R.top) / R.height + 0.005, 0.05, 0.32);
+      const y1 = clamp((frR.top - R.top) / R.height - 0.005, y0 + 0.12, 0.72);
+      return { x0: 0.06, x1: 0.94, y0, y1, stacked: true };
     }
 
     const stage = createIpadSculptureStage(sculptureMount, {
       getNight: () => state.mood === 'night',
-      getSafeBox
+      getSafeBox,
+      dragSurface: screenEl,
+      onLayout: ({ x, y, r }) => {
+        screenEl.style.setProperty('--pool-x', `${Math.round(x)}px`);
+        screenEl.style.setProperty('--pool-y', `${Math.round(y)}px`);
+        screenEl.style.setProperty('--pool-r', `${Math.round(clamp(r, 60, 900))}px`);
+      }
     });
     diagnostics.sculpture = stage.getDiagnostics();
 
-    const maskLine = (node, delayMs = 0) => {
-      node.classList.add('ipad-mask-inner');
-      if (delayMs) node.style.animationDelay = `${delayMs}ms`;
-      return h('span', { class: 'ipad-mask-line' }, node);
+    // ── Brass spark burst (DOM) for dock / knob presses ──
+    function spark(ev) {
+      if (reducedMotion()) return;
+      const sr = screenEl.getBoundingClientRect();
+      if (sr.width < 4) return;
+      const tr = ev?.currentTarget?.getBoundingClientRect?.();
+      const hasPointer = ev && ev.clientX > 0 && ev.clientY > 0;
+      const x = (hasPointer ? ev.clientX : (tr ? tr.left + tr.width / 2 : sr.left + sr.width / 2)) - sr.left;
+      const y = (hasPointer ? ev.clientY : (tr ? tr.top + tr.height / 2 : sr.top + 40)) - sr.top;
+      const batch = [];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + Math.random() * 0.45;
+        const d = 16 + Math.random() * 28;
+        const sp = h('i', { class: 'ipad-spark' });
+        sp.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d).toFixed(1)}px;--s:${(0.55 + Math.random() * 0.8).toFixed(2)}`;
+        batch.push(sp);
+      }
+      sparkLayer.append(...batch);
+      setTimeout(() => batch.forEach(n => n.remove()), 800);
+    }
+    function dockGo(i, ev) {
+      spark(ev);
+      if (i === state.chapter) { stage.pulse?.(); return; }
+      setChapter(i);
+    }
+
+    // ── Per-chapter content ──
+    const restartAnim = (el, cls = 'is-enter') => {
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
     };
+    const btn = (cls, text, onclick, extra = {}) => h('button', { type: 'button', class: cls, onclick, ...extra }, text);
 
-    function renderEditorial(idx) {
+    function chapterStats(idx) {
+      switch (idx) {
+        case 0: return [['½', '零点都该站的那条红线'], [String(zeroCount), '个零点，用两种精度各算一遍']];
+        case 1: return [['7/8', '外部论文声明的边界'], ['25%', '右半边被推进的部分']];
+        case 2: return [['3', '个点开就能玩的实验'], ['100', '个零点排成的音阶尺']];
+        case 3: return [[String(state.primeResult?.n ?? '—'), '你输入的数字'], [String(state.primeResult?.nearestPrime ?? '—'), '离它最近的素数']];
+        default: return [['21', '幅带中文说明的经典插图'], ['5', '条电脑逐行检查的声明']];
+      }
+    }
+    function renderStats(idx) {
+      statsEl.replaceChildren(...chapterStats(idx).map(([value, label], si) => h('div', { class: 'ipad-stat', style: `--si:${si}` },
+        h('strong', { class: 'ipad-stat-val', text: value, 'data-long': value.length > 5 ? '' : null }),
+        h('span', { class: 'ipad-stat-lbl', text: label })
+      )));
+    }
+
+    const launchList = rows => h('div', { class: 'ipad-launch-list' },
+      rows.map(([roman, id, title, sub]) => h('button', {
+        type: 'button', class: 'ipad-launch-item', 'data-app-id': id,
+        onclick: ev => { spark(ev); launchDestination(id, ev); }
+      },
+        h('span', { class: 'ipad-launch-roman', text: roman, 'aria-hidden': 'true' }),
+        h('span', { class: 'ipad-launch-copy' },
+          h('strong', { text: title }),
+          h('small', { text: sub })
+        ),
+        h('span', { class: 'ipad-launch-arrow', 'aria-hidden': 'true' }, dockGlyph('arrow'))
+      ))
+    );
+
+    function renderCard(idx) {
       const ch = STAGE_CHAPTERS[idx];
-      stepCounter.textContent = `${ch.num} / 0${STAGE_CHAPTERS.length}`;
-      wmNum.textContent = ch.num;
-      wmGlyph.textContent = ch.glyph;
-      watermark.classList.remove('is-swap');
-      void watermark.offsetWidth;
-      watermark.classList.add('is-swap');
-
-      editorialPanel.replaceChildren();
-      editorialPanel.classList.remove('is-enter');
-      void editorialPanel.offsetWidth;
-      editorialPanel.classList.add('is-enter');
-
-      editorialPanel.append(
-        maskLine(h('div', { class: 'ipad-eyebrow' },
-          h('span', { class: 'ipad-eyebrow-rule', 'aria-hidden': 'true' }),
-          h('span', { class: 'ipad-eyebrow-coord', text: ch.num }),
-          h('span', { class: 'ipad-eyebrow-sep', text: '·' }),
-          h('span', { class: 'ipad-eyebrow-zh', text: ch.eyebrow })
-        ), 0),
-        maskLine(h('h1', { class: 'ipad-headline', text: ch.headline }), 55),
-        maskLine(h('p', { class: 'ipad-lead', text: ch.lead }), 115),
-        h('div', { class: 'ipad-editorial-rule', 'aria-hidden': 'true' })
-      );
+      const meta = CHAPTER_CARDS[idx];
+      cardSpineLbl.textContent = `图版 · ${ch.num}`;
+      cardKnob.hidden = !meta.go;
+      if (meta.go) cardKnob.setAttribute('aria-label', meta.goLabel);
+      const head = [
+        h('span', { class: 'ipad-card-label', text: meta.label }),
+        h('h2', { class: 'ipad-card-title', text: meta.title })
+      ];
+      if (meta.text) head.push(h('p', { class: 'ipad-card-text', text: meta.text }));
+      cardBody.replaceChildren(...head);
 
       if (ch.id === 'wave') {
-        editorialPanel.append(
-          h('div', { class: 'ipad-cta-row' },
-            h('button', { type: 'button', class: 'ipad-btn is-primary', 'data-app-id': 'wave', onclick: ev => launchDestination('wave', ev) }, '听素数合奏 →'),
-            h('button', { type: 'button', class: 'ipad-btn is-ghost', 'data-app-id': 'film', title: '观看 65 秒中文速览短片', onclick: ev => launchDestination('film', ev) }, '▶ 65秒短片')
+        cardBody.append(
+          h('div', { class: 'ipad-card-figure', 'aria-hidden': 'true' }, waveFigure()),
+          h('p', { class: 'ipad-card-meta' },
+            h('i', { class: 'ipad-dot' }),
+            `前 ${zeroCount} 个零点 · ${lowDigits} 位与 ${highDigits} 位精度对照`
           )
         );
       } else if (ch.id === 'truth') {
         const detailEl = h('p', { class: 'ipad-truth-detail' });
         const chipEl = h('span', { class: 'ipad-prov-chip' });
         const tabsWrap = h('div', { class: 'ipad-truth-tabs', role: 'tablist', 'aria-label': '热点三件事切换' });
-        const updateTruthTab = (ti) => {
+        const updateTruthTab = ti => {
           state.truthTab = ti;
           stage.setSubFocus(ti);
           const item = TRUTH_TABS[ti];
           detailEl.textContent = item.detail;
           chipEl.textContent = item.chip;
           chipEl.className = `ipad-prov-chip is-${item.chipKind}`;
-          tabsWrap.querySelectorAll('.ipad-truth-tab').forEach((btn, bi) => {
-            btn.classList.toggle('is-active', bi === ti);
-            btn.setAttribute('aria-selected', String(bi === ti));
+          tabsWrap.querySelectorAll('.ipad-truth-tab').forEach((b, bi) => {
+            b.classList.toggle('is-active', bi === ti);
+            b.setAttribute('aria-selected', String(bi === ti));
           });
+          restartAnim(detailEl, 'is-swap');
         };
         TRUTH_TABS.forEach((tab, ti) => {
           tabsWrap.append(h('button', {
@@ -1952,35 +2460,13 @@
           }));
         });
         updateTruthTab(state.truthTab);
-        editorialPanel.append(
-          tabsWrap,
-          h('div', { class: 'ipad-truth-box' }, detailEl, chipEl),
-          h('div', { class: 'ipad-cta-row' },
-            h('button', { type: 'button', class: 'ipad-btn is-primary', 'data-app-id': 'map78', onclick: ev => launchDestination('map78', ev) }, '7/8 排雷图 →'),
-            h('button', { type: 'button', class: 'ipad-btn is-ghost', 'data-app-id': 'quiz', onclick: ev => launchDestination('quiz', ev) }, '真假翻牌')
-          )
-        );
+        cardBody.append(tabsWrap, h('div', { class: 'ipad-truth-box' }, chipEl, detailEl));
       } else if (ch.id === 'labs') {
-        const pills = [
-          ['I', 'gauge', '60位验算台', '前 40 零点精度对比'],
-          ['II', 'ruler', '百点音阶尺', '前 100 零点与素数表'],
-          ['III', 'repel', '零点排斥', '像原子核一样彼此躲避']
-        ];
-        editorialPanel.append(
-          h('div', { class: 'ipad-launch-list' },
-            pills.map(([roman, id, title, sub]) => h('button', {
-              type: 'button', class: 'ipad-launch-item', 'data-app-id': id,
-              onclick: ev => launchDestination(id, ev)
-            },
-              h('span', { class: 'ipad-launch-roman', text: roman, 'aria-hidden': 'true' }),
-              h('span', { class: 'ipad-launch-copy' },
-                h('strong', { text: title }),
-                h('small', { text: sub })
-              ),
-              h('span', { class: 'ipad-launch-arrow', text: '↗', 'aria-hidden': 'true' })
-            ))
-          )
-        );
+        cardBody.append(launchList([
+          ['I', 'gauge', '60位验算台', `前 ${zeroCount} 个零点，两种精度对比`],
+          ['II', 'ruler', '百点音阶尺', '前 100 个零点和素数表'],
+          ['III', 'repel', '零点排斥', '像原子核一样彼此躲开']
+        ]));
       } else if (ch.id === 'prime') {
         const bigEl = h('span', { class: 'ipad-prime-big' });
         const distEl = h('span', { class: 'ipad-prime-dist' });
@@ -1997,93 +2483,126 @@
           distEl.textContent = r.isPrime ? '本身就是素数' : `只差 ${r.delta} 步`;
           facEl.textContent = r.isPrime ? `${r.n} 无法再拆分` : `${r.n} = ${r.factorExpr}`;
           stage.triggerPrimeLock(r.nearestPrime);
+          if (state.chapter === 3) renderStats(3);
+          restartAnim(bigEl, 'is-swap');
         };
-        applyPrime(state.primeResult.n);
         inputEl.addEventListener('keydown', e => {
           if (e.key === 'Enter') { e.preventDefault(); applyPrime(inputEl.value); }
         });
         const lockBtn = h('button', {
           type: 'button', id: 'ipadPrimeLockBtn', class: 'ipad-btn is-primary is-compact',
-          text: '锁定', onclick: () => applyPrime(inputEl.value)
+          text: '锁定', onclick: ev => { spark(ev); applyPrime(inputEl.value); }
         });
-        const presets = h('div', { class: 'ipad-prime-presets' },
-          ['2026', '520', '19990101'].map(p => h('button', {
-            type: 'button', class: 'ipad-preset-chip', text: p, onclick: () => applyPrime(p)
-          }))
-        );
-        editorialPanel.append(
+        cardBody.append(
           h('div', { class: 'ipad-prime-readout' }, bigEl, distEl),
           facEl,
           h('div', { class: 'ipad-prime-form' }, inputEl, lockBtn),
-          presets,
-          h('button', {
-            type: 'button', class: 'ipad-text-link',
-            text: '✦ 在 3D 星象剧场里看它 →',
-            onclick: () => svc.enterPlanetarium?.()
-          })
-        );
-      } else {
-        const pills = [
-          ['I', 'gallery', '经典图集', '21 幅中文展签插图'],
-          ['II', 'lean', '计算机证明', '5 条 Lean 声明速览'],
-          ['III', 'spark', 'AI 小实验', '零代码发给 AI 探索']
-        ];
-        editorialPanel.append(
-          h('div', { class: 'ipad-launch-list' },
-            pills.map(([roman, id, title, sub]) => h('button', {
-              type: 'button', class: 'ipad-launch-item', 'data-app-id': id,
-              onclick: ev => launchDestination(id, ev)
-            },
-              h('span', { class: 'ipad-launch-roman', text: roman, 'aria-hidden': 'true' }),
-              h('span', { class: 'ipad-launch-copy' },
-                h('strong', { text: title }),
-                h('small', { text: sub })
-              ),
-              h('span', { class: 'ipad-launch-arrow', text: '↗', 'aria-hidden': 'true' })
-            ))
+          h('div', { class: 'ipad-prime-presets' },
+            ['2026', '520', '19990101'].map(p => h('button', {
+              type: 'button', class: 'ipad-preset-chip', text: p, onclick: () => applyPrime(p)
+            }))
           )
         );
+        applyPrime(state.primeResult.n);
+      } else {
+        cardBody.append(launchList([
+          ['I', 'gallery', '经典图集', '21 幅带中文说明的插图'],
+          ['II', 'lean', '计算机证明', '5 条 Lean 声明速览'],
+          ['III', 'spark', 'AI 小实验', '零代码交给 AI 继续探索']
+        ]));
       }
+      restartAnim(card);
     }
 
-    // ── Layer 3: Bottom Ultra-Slim Floating Chapter Rail ──
-    const railButtons = STAGE_CHAPTERS.map((ch, i) => h('button', {
-      type: 'button',
-      class: `ipad-rail-item${i === 0 ? ' is-active' : ''}`,
-      'data-chapter': String(i),
-      'aria-pressed': String(i === 0),
-      onclick: () => setChapter(i)
-    },
-      h('span', { class: 'ipad-rail-num', text: ch.num }),
-      h('span', { class: 'ipad-rail-lbl', text: ch.nav }),
-      h('span', { class: 'ipad-rail-short', text: ch.short, 'aria-hidden': 'true' })
-    ));
-    const libraryBtn = h('button', {
-      type: 'button',
-      id: 'ipadLibraryBtn',
-      class: 'ipad-rail-lib',
-      onclick: () => svc.openLibrary?.()
-    },
-      h('span', { class: 'ipad-lib-full', text: `全部资料 ${catalogCount}` }),
-      h('span', { class: 'ipad-lib-short', text: `资料 ${catalogCount}`, 'aria-hidden': 'true' })
-    );
+    // Small original line figure for chapter 01: three waves summing into a prime staircase
+    function waveFigure() {
+      const W = 280, H = 74;
+      const stair = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
+      let d = `M0 ${H - 6}`;
+      stair.forEach((p, i) => {
+        const x = (p / 31) * W;
+        const y = H - 6 - (i + 1) * ((H - 16) / stair.length);
+        d += ` H${x.toFixed(1)} V${y.toFixed(1)}`;
+      });
+      d += ` H${W}`;
+      const wave = (amp, freq, phase) => {
+        let pts = '';
+        for (let x = 0; x <= W; x += 7) {
+          const base = H - 6 - (x / W) * (H - 16);
+          pts += `${x === 0 ? 'M' : 'L'}${x} ${(base + Math.sin(x * freq + phase) * amp).toFixed(1)} `;
+        }
+        return pts;
+      };
+      return s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ipad-wave-fig', preserveAspectRatio: 'none' },
+        s('path', { d: wave(9, 0.07, 0.4), class: 'is-w1' }),
+        s('path', { d: wave(5, 0.13, 1.9), class: 'is-w2' }),
+        s('path', { d, class: 'is-stair' })
+      );
+    }
 
-    const chapterRail = h('nav', { class: 'ipad-chapter-rail', 'aria-label': '章节导航' },
-      railButtons,
-      h('span', { class: 'ipad-rail-sep', 'aria-hidden': 'true' }),
-      libraryBtn
-    );
-    const railProgressBar = h('span', { class: 'ipad-rail-progress-bar' });
-    const railProgress = h('div', { class: 'ipad-rail-progress', 'aria-hidden': 'true' }, railProgressBar);
-    const railWrap = h('footer', { class: 'ipad-rail-wrap' },
-      chapterRail,
-      railProgress,
-      h('p', { class: 'ipad-micro-note', text: '有限计算不证明定理 · 离线可用' })
-    );
+    function renderEditorial(idx) {
+      const ch = STAGE_CHAPTERS[idx];
+      const headline = h('h1', { class: 'ipad-headline', 'aria-label': ch.headline });
+      let ci = 0;
+      ch.headline.split(/(?<=，)/).forEach(phrase => {
+        const word = h('span', { class: 'ipad-hw', 'aria-hidden': 'true' });
+        [...phrase].forEach(c => {
+          const sp = h('span', { class: 'ipad-ch', text: c });
+          sp.style.setProperty('--ci', String(ci++));
+          word.append(sp);
+        });
+        headline.append(word);
+      });
+      editorialPanel.replaceChildren(
+        h('div', { class: 'ipad-eyebrow' },
+          h('span', { class: 'ipad-eyebrow-coord', text: ch.num }),
+          h('span', { class: 'ipad-eyebrow-rule', 'aria-hidden': 'true' }),
+          h('span', { class: 'ipad-eyebrow-zh', text: ch.eyebrow })
+        ),
+        headline,
+        h('p', { class: 'ipad-lead', text: ch.lead })
+      );
+      const row = h('div', { class: 'ipad-cta-row' });
+      if (ch.id === 'wave') {
+        row.append(
+          btn('ipad-btn is-primary', '听素数合奏 →', ev => launchDestination('wave', ev), { 'data-app-id': 'wave', 'data-spec': '' }),
+          h('button', {
+            type: 'button', class: 'ipad-play', 'data-app-id': 'film', title: '观看 65 秒中文速览短片',
+            onclick: ev => launchDestination('film', ev)
+          },
+            h('span', { class: 'ipad-play-disc', 'aria-hidden': 'true' }, h('i')),
+            h('span', { class: 'ipad-play-lbl', text: '65秒短片' })
+          )
+        );
+      } else if (ch.id === 'truth') {
+        row.append(
+          btn('ipad-btn is-primary', '7/8 排雷图 →', ev => launchDestination('map78', ev), { 'data-app-id': 'map78', 'data-spec': '' }),
+          btn('ipad-btn is-ghost', '真假翻牌', ev => launchDestination('quiz', ev), { 'data-app-id': 'quiz' })
+        );
+      } else if (ch.id === 'labs') {
+        row.append(btn('ipad-btn is-primary', '从验算台开始 →', ev => launchDestination('gauge', ev), { 'data-spec': '' }));
+      } else if (ch.id === 'prime') {
+        row.append(btn('ipad-btn is-ghost', '✦ 在 3D 星象剧场里看它', () => svc.enterPlanetarium?.()));
+      } else {
+        row.append(btn('ipad-btn is-ghost', `全部资料 ${catalogCount} ↗`, () => svc.openLibrary?.()));
+      }
+      editorialPanel.append(row);
+      restartAnim(editorialPanel);
+    }
 
-    screenEl.append(watermark, sculptureStage, glareLayer, header, notice, heroStage, railWrap);
-    device.append(screenEl, homeBar);
-    root.append(backdrop, device);
+    function renderChapter(idx) {
+      const ch = STAGE_CHAPTERS[idx];
+      stepCounter.textContent = `${ch.num} / 0${STAGE_CHAPTERS.length}`;
+      wmNum.textContent = ch.num;
+      wmGlyph.textContent = ch.glyph;
+      restartAnim(watermark, 'is-swap');
+      vTicks.forEach((t, ti) => t.classList.toggle('is-on', ti === idx));
+      renderEditorial(idx);
+      renderCard(idx);
+      renderStats(idx);
+      restartAnim(statsEl);
+      refreshSpecTargets();
+    }
 
     function setChapter(idx) {
       const clamped = Math.max(0, Math.min(STAGE_CHAPTERS.length - 1, Number(idx) || 0));
@@ -2094,40 +2613,133 @@
         b.classList.toggle('is-active', bi === clamped);
         b.setAttribute('aria-pressed', String(bi === clamped));
       });
-      railProgressBar.style.setProperty('--ip-prog', String(clamped));
+      if (heroStage.scrollTop) heroStage.scrollTop = 0;
       stage.setChapter(clamped);
-      renderEditorial(clamped);
+      renderChapter(clamped);
       requestAnimationFrame(() => stage.resize());
       svc.onActChange?.(state.act);
       return true;
     }
 
-    let tiltRaf = null, tiltX = 0, tiltY = 0;
-    function applyTilt() {
-      tiltRaf = null;
-      if (reducedMotion() || root.classList.contains('is-stacked')) {
+    // ── One shared UI loop: pointer parallax, dock springs, specular rims, bezel tilt ──
+    const ptr = { cx: -9999, cy: -9999, nx: 0, ny: 0, sx: 0, sy: 0, inside: false };
+    const dockState = dockItems.map(() => ({ m: 0, v: 0, rest: 0 }));
+    let focusIdx = -1;
+    let specEls = [];
+    const specState = new Map();
+    function refreshSpecTargets() {
+      specEls = [...screenEl.querySelectorAll('[data-spec]')];
+    }
+    function measureDock() {
+      if (dockState.some(d => d.m > 0.01)) return;
+      const r = chapterRail.getBoundingClientRect();
+      const center = r.left + r.width / 2;
+      dockItems.forEach((el, i) => {
+        const ir = el.getBoundingClientRect();
+        dockState[i].rest = ir.left + ir.width / 2 - center;
+      });
+    }
+    let uiRaf = null;
+    let lastUi = 0;
+    function kickUi() {
+      if (uiRaf || root.hidden) return;
+      lastUi = performance.now();
+      uiRaf = requestAnimationFrame(uiTick);
+    }
+    function uiTick(now) {
+      uiRaf = null;
+      const dt = Math.min(0.05, (now - lastUi) / 1000 || 0.016);
+      lastUi = now;
+      const reduce = reducedMotion();
+      let busy = false;
+
+      // Layered parallax (each layer multiplies --px/--py by its own depth in CSS)
+      const overlay = Boolean(svc.isOverlayOpen?.());
+      const tx = ptr.inside && !reduce && !state.stacked && !overlay ? ptr.nx : 0;
+      const ty = ptr.inside && !reduce && !state.stacked && !overlay ? ptr.ny : 0;
+      ptr.sx += (tx - ptr.sx) * Math.min(1, dt * 4.5);
+      ptr.sy += (ty - ptr.sy) * Math.min(1, dt * 4.5);
+      if (Math.abs(tx - ptr.sx) > 0.002 || Math.abs(ty - ptr.sy) > 0.002) busy = true;
+      screenEl.style.setProperty('--px', ptr.sx.toFixed(4));
+      screenEl.style.setProperty('--py', ptr.sy.toFixed(4));
+      if (!reduce && !state.stacked && !overlay) {
+        device.style.setProperty('--ipad-rx', `${(ptr.sy * -1.1).toFixed(2)}deg`);
+        device.style.setProperty('--ipad-ry', `${(ptr.sx * 1.45).toFixed(2)}deg`);
+      } else {
         device.style.setProperty('--ipad-rx', '0deg');
         device.style.setProperty('--ipad-ry', '0deg');
-        return;
       }
-      device.style.setProperty('--ipad-rx', `${(tiltY * -1.1).toFixed(2)}deg`);
-      device.style.setProperty('--ipad-ry', `${(tiltX * 1.45).toFixed(2)}deg`);
+
+      // Dock magnification springs (grow downward from the top edge)
+      const magOn = !reduce && !coarsePointer() && !state.stacked;
+      const dr = chapterRail.getBoundingClientRect();
+      const center = dr.left + dr.width / 2;
+      const u = state.u || 1;
+      const near = magOn && ptr.inside && ptr.cy > dr.top - 24 * u && ptr.cy < dr.top + 120 * u && ptr.cx > dr.left - 90 * u && ptr.cx < dr.right + 90 * u;
+      const sigma = 74 * u;
+      dockItems.forEach((el, i) => {
+        const st = dockState[i];
+        let target = 0;
+        if (near) {
+          const d = (ptr.cx - center) - st.rest;
+          target = Math.exp(-(d * d) / (2 * sigma * sigma));
+        }
+        if (magOn && focusIdx === i) target = Math.max(target, 0.85);
+        st.v += (300 * (target - st.m) - 26 * st.v) * dt;
+        st.m += st.v * dt;
+        if (Math.abs(target - st.m) < 0.002 && Math.abs(st.v) < 0.004) { st.m = target; st.v = 0; } else busy = true;
+        el.style.setProperty('--m', Math.max(0, st.m).toFixed(3));
+        el.toggleAttribute('data-near', st.m > 0.38);
+      });
+
+      // Specular rim: a brass glint on the border that faces the pointer
+      specEls.forEach(el => {
+        if (!el.isConnected) return;
+        const r = el.getBoundingClientRect();
+        if (r.width < 2) return;
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const ang = Math.atan2(ptr.cx - cx, -(ptr.cy - cy)) * 180 / Math.PI;
+        const ex = Math.max(r.left - ptr.cx, 0, ptr.cx - r.right);
+        const ey = Math.max(r.top - ptr.cy, 0, ptr.cy - r.bottom);
+        const goal = ptr.inside && !reduce ? Math.max(0, 1 - Math.hypot(ex, ey) / (220 * u)) : 0;
+        const prev = specState.get(el) ?? 0;
+        const val = prev + (goal - prev) * Math.min(1, dt * 7);
+        if (Math.abs(goal - val) > 0.004) busy = true;
+        specState.set(el, val);
+        el.style.setProperty('--spec-a', `${(ang - 40).toFixed(1)}deg`);
+        el.style.setProperty('--spec-o', (0.12 + val * 0.88).toFixed(3));
+      });
+
+      if (busy) uiRaf = requestAnimationFrame(uiTick);
     }
+
     screenEl.addEventListener('pointermove', e => {
       const r = screenEl.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) return;
-      tiltX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
-      tiltY = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
-      if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
+      ptr.cx = e.clientX; ptr.cy = e.clientY;
+      ptr.nx = clamp(((e.clientX - r.left) / r.width - 0.5) * 2, -1, 1);
+      ptr.ny = clamp(((e.clientY - r.top) / r.height - 0.5) * 2, -1, 1);
+      ptr.inside = true;
+      kickUi();
     });
     screenEl.addEventListener('pointerleave', () => {
-      tiltX = 0; tiltY = 0;
-      if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
+      ptr.inside = false;
+      kickUi();
     });
+    chapterRail.addEventListener('focusin', e => {
+      const item = e.target.closest?.('button');
+      let visible = false;
+      try { visible = Boolean(item?.matches(':focus-visible')); } catch {}
+      focusIdx = visible ? dockItems.indexOf(item) : -1;
+      kickUi();
+    });
+    chapterRail.addEventListener('focusout', () => { focusIdx = -1; kickUi(); });
 
     let lastWheel = 0;
     screenEl.addEventListener('wheel', e => {
       if (svc.isOverlayOpen?.()) return;
+      const scroller = e.target.closest?.('.ipad-hero-stage, .ipad-card-body');
+      if (scroller && scroller.scrollHeight > scroller.clientHeight + 2) return;
       const absX = Math.abs(e.deltaX), absY = Math.abs(e.deltaY);
       const delta = absX > absY ? e.deltaX : e.deltaY;
       if (Math.abs(delta) < 18) return;
@@ -2180,8 +2792,9 @@
       return setChapter(target - 1);
     }
 
-    renderEditorial(0);
+    renderChapter(0);
     setAtmosphere(state.mood);
+    let introDone = false;
 
     return {
       show() {
@@ -2190,10 +2803,23 @@
           syncLayoutClasses();
           stage.setActive(true);
           stage.resize();
+          if (!introDone) {
+            introDone = true;
+            root.classList.add('is-intro');
+            setTimeout(() => root.classList.remove('is-intro'), 1600);
+            renderChapter(state.chapter);
+          }
+          requestAnimationFrame(measureDock);
+          kickUi();
           diagnostics.sculpture = stage.getDiagnostics();
         });
       },
-      hide() { stage.setActive(false); root.hidden = true; closeEvidence(); },
+      hide() {
+        stage.setActive(false);
+        if (uiRaf) { cancelAnimationFrame(uiRaf); uiRaf = null; }
+        root.hidden = true;
+        closeEvidence();
+      },
       goToAct,
       getAct: () => state.act,
       setChapter,
@@ -2205,7 +2831,7 @@
         notice.textContent = message || '';
         notice.hidden = !message;
       },
-      firstLayerText: () => [...root.querySelectorAll('.ipad-minimal-top, .ipad-editorial, .ipad-chapter-rail')].map(n => n.innerText || n.textContent || '').join('\n'),
+      firstLayerText: () => [...root.querySelectorAll('.ipad-minimal-top, .ipad-editorial, .ipad-card, .ipad-foot, .ipad-vcue')].map(n => n.innerText || n.textContent || '').join('\n'),
       diagnostics
     };
   }
