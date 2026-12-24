@@ -3123,14 +3123,40 @@
       }
     }
 
+    function resolveAnchorWorldPos(pt) {
+      if (pt?.anchor) {
+        const boardMatch = String(pt.anchor).match(/^board-(\d+)$/);
+        if (boardMatch) {
+          const b = boards[Number(boardMatch[1])];
+          if (!b) return null;
+          const p = b.getWorldPosition(vec(0, 0, 0));
+          return vec(p.x + 1.72, p.y - 0.56, p.z + 0.08);
+        }
+        if (pt.anchor === 'east-screen') {
+          if (mediaScreenGroup) {
+            const p = mediaScreenGroup.getWorldPosition(vec(0, 0, 0));
+            return vec(p.x - 0.10, p.y - 0.62, p.z - 0.97);
+          }
+          return vec(7.42, 2.24, 0.35);
+        }
+      }
+      if (Array.isArray(pt?.pos) && pt.pos.length >= 3) {
+        return vec(pt.pos[0], pt.pos[1], pt.pos[2]);
+      }
+      return null;
+    }
+
     function projectWorldPoints(points) {
       if (disposed || !camera || !renderer) return [];
       const rect = element.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1) return [];
       camera.updateMatrixWorld();
       return (points || []).map(pt => {
-        const v = new THREE.Vector3(pt.pos[0], pt.pos[1], pt.pos[2]).project(camera);
-        const inside = v.z >= -1 && v.z <= 1 && v.x >= -1.04 && v.x <= 1.04 && v.y >= -1.04 && v.y <= 1.04;
+        const wp = resolveAnchorWorldPos(pt);
+        if (!wp) return { id: pt.id, x: -999, y: -999, visible: false };
+        const v = wp.project(camera);
+        const maxX = pt.anchor === 'east-screen' ? 0.985 : 1.04;
+        const inside = v.z >= -1 && v.z <= 1 && v.x >= -1.04 && v.x <= maxX && v.y >= -1.04 && v.y <= 1.04;
         return {
           id: pt.id,
           x: (v.x * 0.5 + 0.5) * rect.width,

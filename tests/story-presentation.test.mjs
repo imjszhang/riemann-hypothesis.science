@@ -269,3 +269,79 @@ test('first-visit calm welcome card and 5-stop 3D guided walkthrough stay inside
     assert.equal(sceneSource.slice(sIdx, eIdx).match(jargonRe), null, 'Planetarium hologram must stay free of beginner jargon');
   }
 });
+
+test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency and 900px drawer clearance stay intact', async () => {
+  const [sceneSource, pageSource, cssSource, appSource] = await Promise.all([
+    readFile(join(root, 'presentation/unified/scene.js'), 'utf8'),
+    readFile(join(root, 'presentation/unified/page.html'), 'utf8'),
+    readFile(join(root, 'presentation/unified/story.css'), 'utf8'),
+    readFile(join(root, 'presentation/unified/app.js'), 'utf8')
+  ]);
+
+  // 1. Dynamic 3D anchor projection in scene.js
+  assert.ok(sceneSource.includes('function resolveAnchorWorldPos(pt)'), 'scene.js must define resolveAnchorWorldPos');
+  assert.match(sceneSource, /board-\\d|\^board-\(\\d\+\)\$/);
+  assert.ok(sceneSource.includes("pt.anchor === 'east-screen'"), 'scene.js must resolve east-screen anchor');
+
+  // 2. page.html quick-labs strip, right-edge pin CSS and updated placeholder
+  for (const id of ['classroomQuickLabs']) {
+    assert.match(pageSource, new RegExp(`id="${id}"`), `page.html must include #${id}`);
+  }
+  for (const target of ['story:strip', 'story:seven-eighths', 'story:legacy', 'story:limits', 'film:classroom-cut']) {
+    assert.ok(pageSource.includes(`data-quick-lab="${target}"`), `page.html must include quick-lab ${target}`);
+  }
+  assert.ok(pageSource.includes('.spatial-pin.is-right-edge:hover'), 'page.html must unfurl right-edge spatial pins leftward');
+  assert.ok(pageSource.includes('.spatial-pins.is-hidden .spatial-pin,body.first-visit-calm .spatial-pins .spatial-pin,body.guided-active .spatial-pins .spatial-pin{pointer-events:none!important}'), 'page.html must block pointer events on hidden spatial pins');
+  assert.ok(pageSource.includes('搜素数声波、7/8 排雷、65 秒短片或资料…'), 'page.html must update #dirSearch placeholder');
+  assert.ok(pageSource.includes('body.first-visit-calm #classroomQuickLabs') && pageSource.includes('body.guided-active #classroomQuickLabs'));
+
+  // 3. app.js pins, STATION_LABELS, spine mapping, catalog labs & reset
+  for (const pinId of ['pin-board-wave', 'pin-board-78', 'pin-board-repulsion', 'pin-east-film']) {
+    assert.ok(appSource.includes(`id: '${pinId}'`), `app.js must register ${pinId}`);
+  }
+  assert.ok(appSource.includes("overview: '01 声波'") && appSource.includes("labs: '03 实验'") && appSource.includes("media: '65 秒短片'"));
+  assert.ok(appSource.includes("activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits') return '真相 · 02'"));
+  assert.ok(appSource.includes("activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision') return '实验 · 03'"));
+  assert.ok(appSource.includes("dirGroupFilter = typeof opts.group === 'string' ? opts.group : 'all'"));
+  assert.ok(appSource.includes('const disp = readerLabel(item);') && appSource.includes('${disp.title} ${disp.subtitle}'));
+
+  const pinVisStart = appSource.indexOf('function syncSpatialPinsVisibility()');
+  const pinVisEnd = appSource.indexOf('function updateSpatialPins()', pinVisStart);
+  assert.ok(pinVisStart > 0 && pinVisEnd > pinVisStart, 'app.js must define syncSpatialPinsVisibility');
+  const pinVisSlice = appSource.slice(pinVisStart, pinVisEnd);
+  assert.ok(!pinVisSlice.includes("boardStudyId === 'classroom-story'"), 'syncSpatialPinsVisibility must stay visible across board decks');
+  assert.ok(pinVisSlice.includes('!guidedActive'), 'syncSpatialPinsVisibility must hide pins during guided mode');
+
+  const chromeStart = appSource.indexOf('function syncSectionChrome()');
+  const chromeEnd = appSource.indexOf('function renderDeskIpadPreview()', chromeStart);
+  assert.ok(chromeStart > 0 && chromeEnd > chromeStart, 'app.js must define syncSectionChrome');
+  const chromeSlice = appSource.slice(chromeStart, chromeEnd);
+  const qlCheckStart = chromeSlice.indexOf('const showQuickLabs =');
+  const qlCheckEnd = chromeSlice.indexOf('qlEl.hidden', qlCheckStart);
+  assert.ok(chromeSlice.slice(qlCheckStart, qlCheckEnd).includes("activeVista === 'overview'"), 'showQuickLabs must require overview vista');
+  const deckCheckStart = chromeSlice.indexOf('const showDeck =');
+  const deckCheckEnd = chromeSlice.indexOf('deckEl.hidden', deckCheckStart);
+  assert.ok(chromeSlice.slice(deckCheckStart, deckCheckEnd).includes("activeVista === 'overview'"), 'showDeck must require overview vista');
+  assert.ok(chromeSlice.includes('updateSpatialPins();'), 'syncSectionChrome must call updateSpatialPins()');
+
+  const labStart = appSource.indexOf('const INTERACTIVE_LAB_ENTRIES = [');
+  const labEnd = appSource.indexOf('function renderDirQuickTabs()', labStart);
+  assert.ok(labStart > 0 && labEnd > labStart, 'app.js must define INTERACTIVE_LAB_ENTRIES');
+  const labSlice = appSource.slice(labStart, labEnd);
+  for (const pair of [['lab:prime-wave', 'story:strip'], ['lab:strip-78', 'story:seven-eighths'], ['lab:zero-repulsion', 'story:legacy'], ['lab:myth-cards', 'story:limits']]) {
+    assert.ok(labSlice.includes(pair[0]) && labSlice.includes(pair[1]), `INTERACTIVE_LAB_ENTRIES must map ${pair[0]} -> ${pair[1]}`);
+  }
+  const bannedRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|原始档案|本包|残差|RH 仍未解决|RH 已被证明|已获 Clay|10 万亿/;
+  assert.equal(labSlice.match(bannedRe), null, 'INTERACTIVE_LAB_ENTRIES must pass jargon and claim boundary checks');
+  const quickLabsStart = pageSource.indexOf('id="classroomQuickLabs"');
+  const quickLabsEnd = pageSource.indexOf('id="boardDeckSwitch"', quickLabsStart);
+  assert.equal(pageSource.slice(quickLabsStart, quickLabsEnd).match(bannedRe), null, '#classroomQuickLabs must pass jargon and claim boundary checks');
+
+  // 4. story.css responsive drawer clearance and mobile mini iPad lift
+  assert.match(cssSource, /top:78px;left:auto;right:14px;bottom:14px;/);
+  const mq900 = cssSource.slice(cssSource.indexOf('@media (max-width:900px)'), cssSource.indexOf('@media (max-width:680px)', cssSource.indexOf('@media (max-width:900px)')));
+  assert.ok(mq900.includes('top:106px;left:auto;right:10px;bottom:10px;') && mq900.includes('width:min(410px,calc(100vw - 20px));'), '900px rule must keep #focusDrawer right-aligned below two-row Dock');
+  const mq680 = cssSource.slice(cssSource.indexOf('@media (max-width:680px)', cssSource.indexOf('@media (max-width:900px)')), cssSource.indexOf('@media (max-width:560px)'));
+  assert.ok(mq680.includes('top:auto;left:0;right:0;bottom:0;width:100%'), '680px rule must override width back to 100%');
+  assert.ok(mq680.includes('bottom:108px!important;right:10px!important'), '680px rule must lift mini iPad above bottom dual strips');
+});

@@ -1006,7 +1006,7 @@ body.room-night .fn-sheet:not(.is-open){box-shadow:none}
 body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater),
 body.mode-classroom:not(.mode-story) #catalogDrawer{
   width:min(var(--companion-w,458px),calc(100vw - 24px));
-  top:64px;right:14px;bottom:14px;
+  top:64px;left:auto;right:14px;bottom:14px;
   background:var(--fn-paper);
 }
 body.mode-classroom .drawer.is-theater{
@@ -1744,16 +1744,72 @@ body.has-sheet #spatialRail{display:flex!important}
 /* Clean clearance below top Dock for companion & library Field-Note sheets */
 body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater),
 body.mode-classroom:not(.mode-story) #catalogDrawer{
-  top:78px;right:14px;bottom:14px;
+  top:78px;left:auto;right:14px;bottom:14px;
 }
 body.mode-classroom .hud-bottom{bottom:16px}
 body.mode-classroom #classroomSparks{position:fixed;inset:0;z-index:21;pointer-events:none;overflow:hidden}
+
+/* Classroom-native quick-labs capsule strip (Blackboard Pine × Brushed Brass) */
+.classroom-quick-labs{
+  pointer-events:auto;
+  display:inline-flex;align-items:center;gap:3px;padding:4px 6px;
+  background:rgba(20,42,33,.86);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(204,164,84,.40);border-radius:999px;
+  box-shadow:0 12px 28px -12px rgba(10,20,15,.52),inset 0 1px 0 rgba(255,248,228,.08);
+  max-width:calc(100vw - 24px);
+  transition:opacity .2s ease;
+}
+.classroom-quick-labs[hidden]{display:none!important}
+.classroom-quick-labs .cql-lead{
+  font-size:11px;font-weight:600;letter-spacing:.06em;color:#E5C67A;
+  padding:0 7px 0 8px;border-right:1px solid rgba(204,164,84,.26);margin-right:2px;
+  white-space:nowrap;flex:none;
+}
+.classroom-quick-labs button{
+  border:0;background:transparent;padding:4.5px 11px;border-radius:999px;
+  font-size:12px;font-weight:500;color:#F3EEE0;white-space:nowrap;flex:none;
+  transition:background .16s ease,color .16s ease,box-shadow .16s ease;
+}
+.classroom-quick-labs button:hover:not(:disabled),
+.classroom-quick-labs button:focus-visible{
+  background:rgba(204,164,84,.22)!important;color:#FFF8E6!important;
+  box-shadow:inset 0 0 0 1px rgba(232,198,124,.46);
+}
+.classroom-quick-labs button.is-film{
+  display:inline-flex;align-items:center;gap:5px;color:#F7E5B4;
+}
+.classroom-quick-labs .cql-film-dot{
+  width:6px;height:6px;border-radius:50%;background:#E5BD68;
+  box-shadow:0 0 0 2px rgba(229,189,104,.24);flex:none;
+}
+body.has-companion .classroom-quick-labs,
+body.has-theater .classroom-quick-labs,
+body.has-sheet .classroom-quick-labs{opacity:0;pointer-events:none}
+body.room-night .classroom-quick-labs{
+  background:rgba(11,18,24,.84)!important;border-color:rgba(228,189,108,.34)!important;
+  box-shadow:0 14px 32px -12px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,248,228,.06);
+}
+body.room-night .classroom-quick-labs .cql-lead{color:#E4BD6C;border-right-color:rgba(228,189,108,.24)}
+body.room-night .classroom-quick-labs button{color:#EFEAD9}
+body.room-night .classroom-quick-labs button:hover:not(:disabled),
+body.room-night .classroom-quick-labs button:focus-visible{
+  background:rgba(228,189,108,.20)!important;color:#F7E3AC!important;
+  box-shadow:inset 0 0 0 1px rgba(228,189,108,.40);
+}
+body.room-night .classroom-quick-labs button.is-film{color:#F5DDA0}
+body.room-night .classroom-quick-labs .cql-film-dot{background:#E4BD6C}
 
 /* Responsive unified classroom top Dock */
 @media (max-width:1120px){
   body.mode-classroom .hud-top{padding:12px 18px 0 20px}
   #spatialRail.cr-dock .rail-num{display:none}
   #spatialRail.cr-dock button.rail-station{padding:0 10px}
+}
+@media (max-width:960px){
+  .classroom-quick-labs{padding:3px 5px;gap:2px}
+  .classroom-quick-labs button{padding:4px 8.5px;font-size:11.5px}
+  .desk-ipad-corner .mini-ipad-3d{width:120px;height:84px}
 }
 @media (max-width:900px){
   body.mode-classroom .hud-top{
@@ -1771,17 +1827,26 @@ body.mode-classroom #classroomSparks{position:fixed;inset:0;z-index:21;pointer-e
   #spatialRail.cr-dock button.cr-dock-mark{width:38px;padding:0;font-size:18px}
   #spatialRail.cr-dock .rail-num{display:none}
   .cr-dock-sep{height:16px;margin:0 2px}
+  body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){
+    top:106px;left:auto;right:10px;bottom:10px;
+    width:min(410px,calc(100vw - 20px));
+  }
   body.mode-classroom:not(.mode-story) #catalogDrawer{top:106px;left:8px;right:8px;bottom:8px;width:auto}
 }
 @media (max-width:680px){
-  body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){top:auto;left:0;right:0;bottom:0}
+  body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){top:auto;left:0;right:0;bottom:0;width:100%}
+  .classroom-quick-labs{max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;padding:3px 4px;gap:2px}
+  .classroom-quick-labs::-webkit-scrollbar{display:none}
+  .classroom-quick-labs button{padding:4px 8px;font-size:11px;flex:none}
+  body.has-sheet .classroom-quick-labs{display:none!important}
   .cr-brand-btn{height:36px;padding:0 12px}
   .cr-brand-name{font-size:13.5px}
   .cr-icon-pill{width:36px;height:36px}
-  button.desk-ipad-corner.hud-ipad-3d{top:auto!important;bottom:64px!important;right:10px!important}
+  button.desk-ipad-corner.hud-ipad-3d{top:auto!important;bottom:108px!important;right:10px!important}
   body.first-visit-calm button.desk-ipad-corner.hud-ipad-3d{opacity:0;pointer-events:none}
 }
 @media (max-width:560px){
+  .classroom-quick-labs .cql-lead{display:none}
   #spatialRail.cr-dock .rail-lbl,
   #spatialRail.cr-dock .rail-lib-lbl{display:none}
   #spatialRail.cr-dock button.rail-station,

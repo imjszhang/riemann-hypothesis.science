@@ -50,6 +50,7 @@ body.ipad-stage-dim #presentation-classroom{
 body.has-ipad-overlay{overflow:hidden;height:100vh}
 body.has-ipad-overlay #presentation-classroom .hud-top,
 body.has-ipad-overlay #presentation-classroom .spatial-rail,
+body.has-ipad-overlay #presentation-classroom #classroomQuickLabs,
 body.has-ipad-overlay #presentation-classroom #boardDeckSwitch,
 body.has-ipad-overlay #presentation-classroom .classroom-rail-progress,
 body.has-ipad-overlay #presentation-classroom #classroomToolsBl,
@@ -1189,6 +1190,7 @@ body.room-night .classroom-rail-progress-bar{background:#E4BD6C}
 /* Sleek pulsing hotspot dots (overview only; label unfurls smoothly on hover/focus) */
 .spatial-pins{position:fixed;inset:0;z-index:8;pointer-events:none;transition:opacity .22s ease}
 .spatial-pins.is-hidden{opacity:0;pointer-events:none}
+.spatial-pins.is-hidden .spatial-pin,body.first-visit-calm .spatial-pins .spatial-pin,body.guided-active .spatial-pins .spatial-pin{pointer-events:none!important}
 @keyframes pinPulse{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.85);opacity:0}}
 .spatial-pin{
   position:fixed;left:0;top:0;transform:translate(-50%,-50%);
@@ -1216,6 +1218,11 @@ body.room-night .classroom-rail-progress-bar{background:#E4BD6C}
   background:#FBF8F1!important;border-color:#1F3A2E!important;box-shadow:0 8px 22px -6px rgba(15,32,24,.42);
 }
 .spatial-pin:hover .pin-lbl,.spatial-pin:focus-visible .pin-lbl{max-width:190px;opacity:1}
+.spatial-pin.is-right-edge:hover,.spatial-pin.is-right-edge:focus-visible{
+  flex-direction:row-reverse;
+  padding:0 8px 0 11px;
+  transform:translate(calc(-100% + 11px),-50%);
+}
 @media (prefers-reduced-motion:reduce){.spatial-pin .pin-dot::after{animation:none;opacity:0}}
 body.room-night .board-deck-switch{
   background:rgba(11,18,24,.80)!important;border-color:rgba(228,189,108,.26)!important;
@@ -1903,12 +1910,14 @@ body.has-sheet .welcome-ribbon{opacity:0;pointer-events:none;transform:translate
 .welcome-ribbon .wr-ghost:hover{background:rgba(255,248,228,.09)!important;color:#FFF8E6!important}
 
 /* First-visit calm & guided active modes: keep foreground physical iPad accessible at bottom-right */
+body.first-visit-calm #classroomQuickLabs,
 body.first-visit-calm #boardDeckSwitch,
 body.first-visit-calm #spatialPins,
 body.first-visit-calm #eastWallCue,
 body.first-visit-calm #spatialRail,
 body.first-visit-calm .classroom-rail-progress,
 body.first-visit-calm #classroomToolsBl,
+body.guided-active #classroomQuickLabs,
 body.guided-active #boardDeckSwitch,
 body.guided-active #spatialPins,
 body.guided-active #eastWallCue,
@@ -2452,6 +2461,14 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
         <button type="button" id="guidedExitBtn" class="is-ghost">自由逛</button>
       </div>
     </div>
+    <div id="classroomQuickLabs" class="classroom-quick-labs" hidden role="group" aria-label="动手实验直达">
+      <span class="cql-lead">动手玩</span>
+      <button type="button" data-quick-lab="story:strip">素数声波</button>
+      <button type="button" data-quick-lab="story:seven-eighths">7/8 排雷</button>
+      <button type="button" data-quick-lab="story:legacy">零点排斥</button>
+      <button type="button" data-quick-lab="story:limits">真假翻牌</button>
+      <button type="button" data-quick-lab="film:classroom-cut" class="is-film"><span class="cql-film-dot" aria-hidden="true"></span>65 秒短片</button>
+    </div>
     <div id="boardDeckSwitch" class="board-deck-switch" role="group" aria-label="北墙黑板内容">
       <button type="button" data-deck-switch="classroom-story" aria-pressed="true">入门 6 课</button>
       <button type="button" data-deck-switch="legacy-rh" aria-pressed="false">经典推导（英文）</button>
@@ -2730,7 +2747,7 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
         </div>
       </div>
       <div class="dir-search-wrap">
-        <input type="search" id="dirSearch" class="dir-search" placeholder="搜索实验、短片、书目、论文或资料…" aria-label="搜索资料库">
+        <input type="search" id="dirSearch" class="dir-search" placeholder="搜素数声波、7/8 排雷、65 秒短片或资料…" aria-label="搜索资料库">
         <button type="button" id="dirSearchClear" class="dir-search-clear" title="清空搜索" aria-label="清空搜索" hidden>×</button>
       </div>
       <div id="dirQuickTabs" class="dir-quick-tabs" role="group" aria-label="资料库分组筛选"></div>

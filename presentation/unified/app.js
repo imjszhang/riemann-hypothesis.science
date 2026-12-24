@@ -1110,7 +1110,13 @@
   }
 
   function resolveFocusSpineLabel() {
-    if (activeCompanionMode === 'story-board' || activeCompanionMode === 'media') return '声波 · 01';
+    if (activeCompanionMode === 'story-board') {
+      if (activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits') return '真相 · 02';
+      if (activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision') return '实验 · 03';
+      if (activeStoryChapterId === 'story:continue') return '典籍 · 05';
+      return '声波 · 01';
+    }
+    if (activeCompanionMode === 'media') return '声波 · 01';
     if (activeCompanionMode === 'shelf-hub') return '典籍 · 05';
     const item = activeItemId ? itemById.get(activeItemId) : null;
     if (item?.kind === 'study-narrative' || item?.kind === 'native-film' || item?.kind === 'html-video') return '声波 · 01';
@@ -1229,7 +1235,12 @@
     if (!tourTransitioning) exitTour({ silent: true });
     renderPassToken++;
     mediaLoadToken++;
-    if (opts.fromBack !== true) viewHistory = [];
+    if (opts.fromBack !== true) {
+      viewHistory = [];
+      dirQuery = typeof opts.query === 'string' ? opts.query : '';
+      dirGroupFilter = typeof opts.group === 'string' ? opts.group : 'all';
+    }
+    $('dirSearch').value = dirQuery;
     if (opts.filter) {
       const mappedFilter = opts.filter === 'deliverable' ? 'workspace' : opts.filter === 'reference' ? 'all' : opts.filter;
       if (VALID_DIR_FILTERS.has(mappedFilter)) {
@@ -1241,7 +1252,7 @@
       dirLevel = opts.level;
       document.querySelectorAll('[data-dir-level]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.dirLevel === dirLevel)));
     }
-    if (typeof opts.query === 'string') {
+    if (opts.fromBack === true && typeof opts.query === 'string') {
       dirQuery = opts.query;
       $('dirSearch').value = dirQuery;
     }
@@ -1260,6 +1271,7 @@
     if (catSpine) catSpine.textContent = `典藏 · ${allItems.length}`;
     renderCatalogDirectory();
     syncSurfaceLayout();
+    syncSectionChrome();
     triggerSheetEnter($('catalogDrawer'));
     emitEvent('statechange', getPublicState());
   }
@@ -1336,9 +1348,18 @@
     if (gb) gb.hidden = !showGuided;
     const gsc = $('guidedStageCard');
     if (gsc) gsc.hidden = !showGuided;
+    const qlEl = $('classroomQuickLabs');
+    if (qlEl) {
+      const showQuickLabs = activePresentation === 'classroom'
+        && activeStation === 'overview'
+        && activeVista === 'overview'
+        && boardStudyId === 'classroom-story'
+        && !focusOpen && !catalogOpen && !showCalm && !showGuided;
+      qlEl.hidden = !showQuickLabs;
+    }
     const deckEl = $('boardDeckSwitch');
     if (deckEl) {
-      const showDeck = activePresentation === 'classroom' && activeStation === 'overview' && !focusOpen && !catalogOpen && !showCalm && !showGuided;
+      const showDeck = activePresentation === 'classroom' && activeStation === 'overview' && activeVista === 'overview' && !focusOpen && !catalogOpen && !showCalm && !showGuided;
       deckEl.hidden = !showDeck;
     }
     const catCount = document.querySelector('#catalogToggle .rail-lib-count');
@@ -1350,7 +1371,7 @@
       expBtn.hidden = activePresentation !== 'classroom';
       expBtn.title = (showCalm || showGuided) ? '展开底部控制台自由探索' : '开启 3 分钟 5 站星象剧场导游';
     }
-    syncSpatialPinsVisibility();
+    updateSpatialPins();
     renderDeskIpadPreview();
   }
 
@@ -1840,12 +1861,12 @@
   // ── Unified 5-Chapter Axis (1-to-1 with handheld iPad Dock: 01 声波 / 02 真相 / 03 实验 / 04 素数 / 05 典籍) ──
   const STATION_ORDER = ['overview', 'surface-proof', 'labs', 'planetarium', 'shelf'];
   const STATION_LABELS = {
-    overview: '声波 · 黑板',
-    'surface-proof': '真相 · 地形',
-    labs: '实验 · 零点台',
-    planetarium: '素数 · 星象',
-    shelf: '典籍 · 书架',
-    media: '放映幕短片'
+    overview: '01 声波',
+    'surface-proof': '02 真相',
+    labs: '03 实验',
+    planetarium: '04 素数',
+    shelf: '05 典籍',
+    media: '65 秒短片'
   };
   let roomAtmosphere = 'day';
   const SPATIAL_PINS = [
@@ -1864,9 +1885,14 @@
     { id: 'pin-desk-ipad', kind: 'ours', label: '拿起桌上的 iPad', pos: [2.68, 1.15, 4.56], action: () => {
       closeDrawers(false);
       activatePresentation('story', { transition: 'pickup' });
-    } }
+    } },
+    { id: 'pin-board-wave', kind: 'ours', anchor: 'board-0', storyOnly: true, label: '素数声波实验', action: () => openStoryBoard('story:strip') },
+    { id: 'pin-board-78', kind: 'ext', anchor: 'board-1', storyOnly: true, label: '7/8 排雷图', action: () => openStoryBoard('story:seven-eighths') },
+    { id: 'pin-board-repulsion', kind: 'author', anchor: 'board-2', storyOnly: true, label: '零点互相排斥', action: () => openStoryBoard('story:legacy') },
+    { id: 'pin-east-film', kind: 'ours', anchor: 'east-screen', label: '65 秒科普短片', action: () => goToStation('media') }
   ];
   let spatialPinNodes = new Map();
+  const spatialPinById = new Map(SPATIAL_PINS.map(p => [p.id, p]));
   function initSpatialPins() {
     const wrap = $('spatialPins');
     if (!wrap || spatialPinNodes.size) return;
@@ -2449,7 +2475,7 @@
     const show = activePresentation === 'classroom'
       && !focusOpen
       && !catalogOpen
-      && boardStudyId === 'classroom-story'
+      && !guidedActive
       && activeVista === 'overview'
       && !userNavigatedAway
       && (classroomDriver ? classroomDriver.isOverview() : true);
@@ -2457,19 +2483,22 @@
     if (cue) cue.hidden = true;
   }
   function updateSpatialPins() {
-    if (!classroomDriver || !spatialPinNodes.size) return;
     syncSpatialPinsVisibility();
+    if (!classroomDriver || !spatialPinNodes.size) return;
     const wrap = $('spatialPins');
     if (!wrap || wrap.classList.contains('is-hidden')) return;
     const projected = classroomDriver.projectWorldPoints(SPATIAL_PINS);
     for (const p of projected) {
       const el = spatialPinNodes.get(p.id);
       if (!el) continue;
-      if (!p.visible) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; continue; }
+      const meta = spatialPinById.get(p.id);
+      const hiddenByDeck = Boolean(meta?.storyOnly && boardStudyId !== 'classroom-story');
+      if (!p.visible || hiddenByDeck) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; el.classList.remove('is-right-edge'); continue; }
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
       el.style.left = `${Math.round(p.x)}px`;
       el.style.top = `${Math.round(p.y)}px`;
+      el.classList.toggle('is-right-edge', p.x > (window.innerWidth || 1440) - 150);
     }
   }
   function updateCursorTooltip(info) {
@@ -2507,7 +2536,7 @@
       exploreUnlocked = true;
       guidedActive = false;
     }
-    activeStation = name;
+    activeStation = name === 'media' ? 'overview' : name;
     userNavigatedAway = name !== 'overview';
     if (name === 'overview') {
       closeDrawers(false);
@@ -2644,6 +2673,13 @@
     switchBoardDeck(id, 0);
     classroomDriver?.focusVista('overview');
     syncSectionChrome();
+    updateSpatialPins();
+  }));
+  document.querySelectorAll('[data-quick-lab]').forEach(b => b.addEventListener('click', () => {
+    const target = b.dataset.quickLab;
+    if (!target) return;
+    if (target === 'film:classroom-cut') { goToStation('media'); return; }
+    openStoryBoard(target);
   }));
 
   // ── Library: one searchable list in four plain groups ──
@@ -2701,12 +2737,51 @@
     { key: 'reading', title: '进阶读物与探索' },
     { key: 'archive', title: '参考来源与文献' }
   ];
+  const INTERACTIVE_LAB_ENTRIES = [
+    {
+      id: 'lab:prime-wave',
+      chapterId: 'story:strip',
+      title: '素数声波实验室',
+      subtitle: '拖动波浪数、听素数节拍，一键推偏 1 个零点感受失控走音',
+      provLabel: '互动实验',
+      provKind: 'ours',
+      keywords: '素数声波 声波 节拍 音频 推偏 零点 素数阶梯 互动实验 prime wave sound detune'
+    },
+    {
+      id: 'lab:strip-78',
+      chapterId: 'story:seven-eighths',
+      title: '7/8 排雷图与 167 年推进尺',
+      subtitle: '一眼看懂 1/2 线与 7/8 边界的距离（≠ 87.5%，外部论文、本项目未复核）',
+      provLabel: '互动图解',
+      provKind: 'ext',
+      keywords: '7/8 排雷 排雷图 167 年 推进尺 临界带 无零区 OpenAI 1/2 线 互动图解 zero-free strip timeline'
+    },
+    {
+      id: 'lab:zero-repulsion',
+      chapterId: 'story:legacy',
+      title: '零点互相排斥直方图',
+      subtitle: '用前 100 个真实零点现场统计间距，对比随机雨点与原子核能级排斥',
+      provLabel: '互动实验',
+      provKind: 'author',
+      keywords: '零点排斥 互相排斥 直方图 间距 原子核 能级 随机 雨点 泊松 GUE 互动实验 zero spacing repulsion'
+    },
+    {
+      id: 'lab:myth-cards',
+      chapterId: 'story:limits',
+      title: '别踩坑：3 张真假直觉翻牌',
+      subtitle: '猜一猜 60 位验算、7/8 与银行密码的常见误区，分清观察与证明',
+      provLabel: '互动自测',
+      provKind: 'ours',
+      keywords: '真假翻牌 翻牌 辟谣 踩坑 误区 银行密码 60 位 观察 证明 互动自测 myth quiz'
+    }
+  ];
   function renderDirQuickTabs() {
     const bar = $('dirQuickTabs');
     if (!bar) return;
     bar.replaceChildren();
     const tabs = [
       { key: 'all', label: `全部 ${allItems.length}` },
+      { key: 'labs', label: `动手实验 ${INTERACTIVE_LAB_ENTRIES.length}` },
       ...LIBRARY_GROUPS.map(g => ({
         key: g.key,
         label: `${g.title === '参考来源与文献' ? '来源' : g.title === '进阶读物与探索' ? '读物' : g.title} ${allItems.filter(it => libraryGroupOf(it) === g.key).length}`
@@ -2723,14 +2798,49 @@
     body.replaceChildren();
     const q = dirQuery.trim().toLowerCase();
     if ($('dirSearchClear')) $('dirSearchClear').hidden = !dirQuery;
+    const labMatches = (dirGroupFilter === 'all' || dirGroupFilter === 'labs')
+      ? INTERACTIVE_LAB_ENTRIES.filter(lab => {
+          if (!q) return true;
+          return `${lab.title} ${lab.subtitle} ${lab.provLabel} ${lab.keywords}`.toLowerCase().includes(q);
+        })
+      : [];
     const match = item => {
+      if (dirGroupFilter === 'labs') return false;
       if (dirGroupFilter !== 'all' && libraryGroupOf(item) !== dirGroupFilter) return false;
       if (!q) return true;
-      return `${item.title} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[item.kind] || ''} ${(item.meta?.tags || []).join(' ')} ${(item.meta?.authors || []).join(' ')}`.toLowerCase().includes(q);
+      const disp = readerLabel(item);
+      return `${disp.title} ${disp.subtitle} ${item.title} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[item.kind] || ''} ${(item.meta?.tags || []).join(' ')} ${(item.meta?.authors || []).join(' ')}`.toLowerCase().includes(q);
     };
     const visible = allItems.filter(match);
-    $('dirSummary').textContent = (q || dirGroupFilter !== 'all') ? `找到 ${visible.length} 项（共 ${allItems.length} 项）` : `共收录 ${allItems.length} 项学习与研究资料`;
-    if (!visible.length) { add('p', '没有匹配的条目。试试清空搜索词或切换上方分组。', body, 'muted'); return; }
+    const totalMatches = labMatches.length + visible.length;
+    if (!q && dirGroupFilter === 'all') {
+      $('dirSummary').textContent = `${INTERACTIVE_LAB_ENTRIES.length} 项动手实验 · 共收录 ${allItems.length} 项学习与研究资料`;
+    } else if (!q && dirGroupFilter === 'labs') {
+      $('dirSummary').textContent = `显示 ${labMatches.length} 项动手互动实验（资料库另收录 ${allItems.length} 项）`;
+    } else {
+      $('dirSummary').textContent = `找到 ${totalMatches} 项（${labMatches.length ? `含 ${labMatches.length} 项动手实验，` : ''}共 ${allItems.length} 项资料）`;
+    }
+    if (!totalMatches) { add('p', '没有匹配的条目。试试清空搜索词或切换上方分组。', body, 'muted'); return; }
+    if (labMatches.length) {
+      const wrap = add('div', null, body, 'dir-group');
+      const head = add('div', null, wrap, 'dir-group-title');
+      add('span', '动手互动实验', head);
+      add('span', `${labMatches.length} 项`, head);
+      const list = add('div', null, wrap, 'dir-list');
+      for (const lab of labMatches) {
+        const b = button('', list, () => {
+          openStoryBoard(lab.chapterId, { mode: activePresentation === 'story' ? 'theater' : 'companion' });
+        }, 'dir-item');
+        b.setAttribute('aria-current', String(activeCompanionMode === 'story-board' && activeStoryChapterId === lab.chapterId));
+        const top = add('div', null, b, 'dir-item-top');
+        add('strong', lab.title, top);
+        const badgeWrap = add('span', null, top);
+        badgeWrap.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:wrap;flex:none';
+        const p = add('span', lab.provLabel, badgeWrap, 'drawer-prov');
+        p.dataset.kind = lab.provKind;
+        add('small', lab.subtitle, b);
+      }
+    }
     for (const group of LIBRARY_GROUPS) {
       const groupItems = visible.filter(item => libraryGroupOf(item) === group.key);
       if (!groupItems.length) continue;
@@ -2915,6 +3025,9 @@
     userNavigatedAway = true;
     diagnostics.activeItemId = null;
     if (activePresentation === 'classroom') {
+      if (ch.id === 'story:strip') activeStation = 'overview';
+      else if (ch.id === 'story:seven-eighths' || ch.id === 'story:limits') activeStation = 'surface-proof';
+      else if (ch.id === 'story:legacy') activeStation = 'labs';
       if (ch.id === 'story:continue') classroomDriver?.focusVista('shelf');
       else classroomDriver?.focusBoard(ch.id);
     }
@@ -3351,6 +3464,9 @@
     activeItemId = item.id;
     activeCompanionMode = 'item';
     activeStoryChapterId = null;
+    if (activePresentation === 'classroom' && (item.id === 'film:classroom-cut' || item.id === 'film:riemann-zeros-residuals')) {
+      activeStation = 'overview';
+    }
     activeGalleryEntries = null;
     activeIntroWidget = opts.introWidget ?? null;
     activeIntroN40Summary = Boolean(opts.includeN40Summary);
@@ -3410,6 +3526,7 @@
     });
 
     syncSurfaceLayout();
+    syncSectionChrome();
     setDrawerTab(drawerTab);
     emitEvent('itemopen', { itemId: item.id, tab: drawerTab, mode: theaterMode ? 'theater' : 'companion' });
     return true;
@@ -5053,7 +5170,7 @@
                 if (hitMeta?.groupKind === 'shelf') {
                   activeStation = 'shelf';
                 } else if (it?.kind === 'experiment' || it?.kind === 'native-film' || it?.kind === 'html-video') {
-                  activeStation = it.kind === 'experiment' ? 'labs' : 'media';
+                  activeStation = it.kind === 'experiment' ? 'labs' : 'overview';
                 } else if (it?.kind === 'gallery' || it?.kind === 'proof-reader') {
                   activeStation = 'surface-proof';
                 }
