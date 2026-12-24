@@ -345,3 +345,157 @@ test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency 
   assert.ok(mq680.includes('top:auto;left:0;right:0;bottom:0;width:100%'), '680px rule must override width back to 100%');
   assert.ok(mq680.includes('bottom:108px!important;right:10px!important'), '680px rule must lift mini iPad above bottom dual strips');
 });
+
+test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema mode and mobile galaxy clearance hold', async () => {
+  const [appSource, sceneSource, cssSource] = await Promise.all([
+    readFile(join(root, 'presentation/unified/app.js'), 'utf8'),
+    readFile(join(root, 'presentation/unified/scene.js'), 'utf8'),
+    readFile(join(root, 'presentation/unified/story.css'), 'utf8')
+  ]);
+
+  // 1. 01 声波 top dock opens story:strip with 65s film shortcut while goToStation('overview') stays clean panoramic overview
+  assert.ok(appSource.includes("if (st === 'overview')") && appSource.includes("openStoryBoard('story:strip')"));
+  assert.ok(appSource.includes('▶ 观看 65 秒短片') && appSource.includes("fBtn.dataset.stripFilmBtn = 'true'"));
+
+  // 2. 02 真相 truth-hub unification + scientific boundaries + 05 典籍 Lean spine alignment
+  for (const needle of [
+    'const TRUTH_HUB_CARDS =',
+    'function openTruthHub(',
+    'function renderTruthHubBody(',
+    "['truth', '热搜三件事 & 7/8']",
+    "['flips', '3 张真假翻牌']",
+    "['gallery', '3D 地形与 21 图集']",
+    "if (activeCompanionMode === 'truth-hub') return '真相 · 02';",
+    "if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? '典籍 · 05' : '真相 · 02';",
+    "else if (prev.kind === 'truth-hub') openTruthHub({ subTab: prev.subTab, fromBack: true });",
+    "else if (snap.kind === 'truth-hub') openTruthHub({ subTab: snap.subTab, mode: 'theater', fromBack: true });",
+    '不含 7/8 线本身',
+    '±177,828',
+    '≠ 87.5%',
+    '外部论文，本项目未复核'
+  ]) {
+    assert.ok(appSource.includes(needle), `app.js must include truth-hub contract: ${needle}`);
+  }
+  assert.ok(appSource.includes("openTruthHub({ subTab: 'truth', mode: openMode })"), "goToStation('surface-proof') must open truth-hub");
+
+  // 3. 04 素数 standalone 3D Prime Galaxy station & mobile floating iPad hide rules
+  for (const needle of [
+    'function openPrimeGalaxyStation()',
+    'function exitPrimeGalaxyStation(',
+    'function renderPrimeGalaxyCard()',
+    "document.body.classList.toggle('galaxy-station-active', showGalaxyStation);",
+    '04 · 素数银河星云',
+    '✦ 开启 5 站星象之旅'
+  ]) {
+    assert.ok(appSource.includes(needle), `app.js must include standalone galaxy contract: ${needle}`);
+  }
+  assert.ok(appSource.includes("if (name === 'planetarium') {\n      openPrimeGalaxyStation();"), "goToStation('planetarium') must enter standalone galaxy mode");
+  const mq680 = cssSource.slice(cssSource.indexOf('@media (max-width:680px)', cssSource.indexOf('@media (max-width:900px)')), cssSource.indexOf('@media (max-width:560px)'));
+  assert.ok(mq680.includes('body.guided-active button.desk-ipad-corner.hud-ipad-3d') && mq680.includes('body.galaxy-station-active button.desk-ipad-corner.hud-ipad-3d'), '680px media query must hide floating iPad during guided and galaxy modes');
+
+  // 4. Localized 7/8 boards (zero dev/packaging jargon) + Board 03 legend padding fix
+  const devJargonRe = /\bdps\b|run\.json|zeros\.csv|presentation\.html|\bN40\b|N\s*=\s*40|Import \.science|Fork & Run|去片头 4K/i;
+  const zhStart = appSource.indexOf('const OPENAI_78_BOARD_ZH =');
+  const zhEnd = appSource.indexOf('const localizeOpenAiChapter =', zhStart);
+  assert.ok(zhStart > 0 && zhEnd > zhStart, 'app.js must define OPENAI_78_BOARD_ZH');
+  const zhSlice = appSource.slice(zhStart, zhEnd);
+  for (const k of ['question:', 'zeros:', 'precision:', 'evidence:', 'limits:', 'continue:']) {
+    assert.ok(zhSlice.includes(k), `OPENAI_78_BOARD_ZH must cover ${k}`);
+  }
+  assert.equal(zhSlice.match(devJargonRe), null, `OPENAI_78_BOARD_ZH leaked dev jargon: ${zhSlice.match(devJargonRe)?.[0]}`);
+  const scene78Start = sceneSource.indexOf("} else if (key === 'question') {");
+  const scene78End = sceneSource.indexOf('} else {', scene78Start + 100);
+  assert.ok(scene78Start > 0 && scene78End > scene78Start, 'scene.js must contain openai-7-8 drawChalkDiagram branches');
+  const scene78Slice = sceneSource.slice(scene78Start, scene78End);
+  const scene78TextLiterals = [...scene78Slice.matchAll(/fillText\(([^,]+),/g)].map(m => m[1]).join('\n')
+    + '\n'
+    + [...scene78Slice.matchAll(/\['([^']+)'/g)].map(m => m[1]).join('\n');
+  assert.equal(scene78TextLiterals.match(devJargonRe), null, `scene.js openai-7-8 rendered text leaked dev jargon: ${scene78TextLiterals.match(devJargonRe)?.[0]}`);
+  assert.ok(scene78Slice.includes('不含 7/8 线') && scene78Slice.includes('≠ 87.5%') && scene78Slice.includes('不证明定理'));
+  assert.ok(sceneSource.includes("ctx.fillText('--- 随机分布（易挤在一起）', px + pw - 12, py + 24);"), 'Board 03 legend must be right-padded');
+  assert.ok(sceneSource.includes("ctx.fillText('— 互相避开（像原子能级）', px + pw - 12, py + 48);"), 'Board 03 legend must be right-padded');
+
+  // 5. 65s film cinema mode & clean reader copy
+  assert.ok(appSource.includes("openItem(target.id, { mode: 'theater', focusScene: false })"), "goToStation('media') must open in theater mode");
+  const mediaStart = appSource.indexOf('function renderMediaContent(');
+  const mediaEnd = appSource.indexOf('const INTRO_WIDGET_LEADS =', mediaStart);
+  assert.ok(mediaStart > 0 && mediaEnd > mediaStart);
+  const mediaSlice = appSource.slice(mediaStart, mediaEnd);
+  assert.ok(!mediaSlice.includes('NATIVE RESEARCH FILM'), 'renderMediaContent must not expose English NATIVE RESEARCH FILM label');
+  assert.ok(!mediaSlice.includes('去片头 4K'), 'renderMediaContent must not expose 去片头 4K engineering copy');
+  assert.ok(mediaSlice.includes('65 秒中文科普短片 · 快速串起素数节拍、1/2 临界线与 2026 年 7/8 边界'));
+});
+
+test('targeted review fixes preserve responsive theater clearance, 1024px galaxy clearance, localized openItem boards, night-mode zeta-bridge contrast and state hygiene', async () => {
+  const [appSource, cssSource] = await Promise.all([
+    readFile(join(root, 'presentation/unified/app.js'), 'utf8'),
+    readFile(join(root, 'presentation/unified/story.css'), 'utf8')
+  ]);
+
+  // B-1 & m-4: desktop theater clearance above .hud-top + responsive overrides + full-screen mobile theater
+  assert.ok(cssSource.includes('top:calc(50% + 36px);'), 'desktop theater modal must clear .hud-top at 1024x768 and 1440x900');
+  assert.ok(cssSource.includes('height:min(calc(100vh - 108px),800px);'), 'desktop theater modal height must leave top/bottom breathing room');
+  const mq960 = cssSource.slice(cssSource.indexOf('@media (max-width:960px)'), cssSource.indexOf('@media (max-width:900px)'));
+  assert.ok(mq960.includes('body.mode-classroom:not(.mode-story) .drawer.is-theater') && mq960.includes('transform:translateY(0)'), '960px media query must reset centered transform cleanly');
+  const mq900 = cssSource.slice(cssSource.indexOf('@media (max-width:900px)'), cssSource.indexOf('@media (max-width:680px)', cssSource.indexOf('@media (max-width:900px)')));
+  assert.ok(mq900.includes('body.mode-classroom:not(.mode-story) .drawer.is-theater{top:106px;left:10px;right:10px;bottom:10px}'), '900px media query must clear two-row Dock for theater modal');
+  const mq680 = cssSource.slice(cssSource.indexOf('@media (max-width:680px)', cssSource.indexOf('@media (max-width:900px)')), cssSource.indexOf('@media (max-width:560px)'));
+  assert.ok(
+    mq680.includes('body.mode-classroom:not(.mode-story) .drawer.is-theater,')
+    && mq680.includes('top:0;left:0;right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;transform:none;border-radius:0;')
+    && mq680.includes('min-height:0;aspect-ratio:16 / 9;height:auto;max-height:44vh;'),
+    '680px media query must make mobile classroom theater full-screen with unclipped 16:9 video'
+  );
+
+  // M-1: hide corner mini-iPad at <=1180px during guided/galaxy modes
+  const mq1180Start = cssSource.indexOf('@media (max-width:1180px)');
+  const mq1180End = cssSource.indexOf('@media (max-width:1120px)');
+  assert.ok(mq1180Start > 0 && mq1180End > mq1180Start, 'story.css must define @media (max-width:1180px)');
+  const mq1180 = cssSource.slice(mq1180Start, mq1180End);
+  assert.ok(
+    mq1180.includes('body.guided-active button.desk-ipad-corner.hud-ipad-3d')
+    && mq1180.includes('body.galaxy-station-active button.desk-ipad-corner.hud-ipad-3d')
+    && mq1180.includes('opacity:0;pointer-events:none'),
+    '1180px media query must hide floating mini-iPad during guided and galaxy modes'
+  );
+
+  // M-2: openItem focusScene path must localize openai-7-8 boards
+  const openItemStart = appSource.indexOf('if (item.kind === \'study-narrative\') {');
+  const openItemEnd = appSource.indexOf('classroomDriver?.setBoardDeck(s, currentRun(s.id),', openItemStart);
+  assert.ok(openItemStart > 0 && openItemEnd > openItemStart);
+  const openItemSlice = appSource.slice(openItemStart, openItemEnd + 100);
+  assert.ok(openItemSlice.includes("s.id === 'openai-7-8' ? rawSlice.map(localizeOpenAiChapter) : rawSlice"), 'openItem focusScene must localize openai-7-8 board slice');
+
+  // M-3: night-mode light Field-Note overrides for zeta-bridge-card inside .fn-sheet
+  for (const sel of [
+    'body.room-night .fn-sheet .zeta-bridge-card{',
+    'body.room-night .fn-sheet .zeta-bridge-card .zb-tab{',
+    'body.room-night .fn-sheet .zeta-bridge-card .zb-formula,',
+    'body.room-night .fn-sheet .zeta-bridge-card .zb-formula code{',
+    'body.room-night .fn-sheet .zeta-bridge-card .zb-eq-tag{',
+    'body.room-night .fn-sheet .zeta-bridge-card .zb-chip{',
+    'body.room-night .fn-sheet .zeta-bridge-card .zb-copy{',
+    'body.room-night .fn-sheet .zeta-bridge-card .zb-note{',
+    'body.room-night .fn-sheet .zeta-bridge-card .zb-next-row button{'
+  ]) {
+    assert.ok(cssSource.includes(sel), `story.css must include night-mode light override: ${sel}`);
+  }
+
+  // m-1: openTruthHub focuses surface-proof vista in classroom mode
+  const truthStart = appSource.indexOf('function openTruthHub(');
+  const truthEnd = appSource.indexOf('function renderTruthHubBody(', truthStart);
+  assert.ok(truthStart > 0 && truthEnd > truthStart);
+  assert.ok(appSource.slice(truthStart, truthEnd).includes("if (activePresentation === 'classroom') classroomDriver?.focusVista('surface-proof');"), 'openTruthHub must focus surface-proof vista when in classroom mode');
+
+  // m-2: keep prime galaxy atmosphere steady across iPad pickup/putdown & mark manual night/day overrides
+  assert.ok(appSource.includes("closeDrawers(false, { keepPrimeGalaxy: targetStation === 'planetarium' });"), 'enterClassroom must preserve prime galaxy when landing in planetarium');
+  assert.ok(appSource.includes('if (snap) closeDrawers(false, { keepPrimeGalaxy: true });'), 'pickupIpad must not prematurely revert galaxy atmosphere');
+  assert.ok(appSource.includes('if (focusOpen || catalogOpen) closeDrawers(false, { keepPrimeGalaxy: true });'), '#switchToEditorial must not prematurely revert galaxy atmosphere');
+  assert.ok(appSource.includes('if (primeGalaxyActive) galaxyMoodManualOverride = true;'), 'iPad toggleAtmosphere must flag manual galaxy mood override');
+
+  // m-5: East wall mesh film theater mode, openai-7-8 spine label, >7/8 gallery copy, no dead appendStationNav('media')
+  assert.ok(appSource.includes("const openMode = (it?.kind === 'native-film' || it?.kind === 'html-video') ? 'theater' : 'companion';"), '3D mesh onOpenItem must open films in theater mode');
+  assert.ok(appSource.includes("if (item?.kind === 'study-narrative' && item.content?.studyId === 'openai-7-8') return '真相 · 02';"), 'resolveFocusSpineLabel must return 真相 · 02 for openai-7-8 narrative');
+  assert.ok(appSource.includes('严格大于 7/8 区域（不含 7/8 线本身）') && appSource.includes('已显示 >7/8 声明无零区'), 'renderGalleryContent must use >7/8 wording consistently');
+  assert.ok(!appSource.includes("appendStationNav(parent, 'media')"), 'dead appendStationNav(parent, media) call must be removed');
+});

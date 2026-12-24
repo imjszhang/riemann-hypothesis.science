@@ -571,10 +571,10 @@
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
-        ctx.font = '16px "PingFang SC", sans-serif';
+        ctx.font = '15px "PingFang SC", sans-serif';
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#f3cf8e'; ctx.fillText('--- 完全随机（容易挤在一起）', px + pw - 4, py + 24);
-        ctx.fillStyle = '#f7f2df'; ctx.fillText('— 互相避开（像原子能级）', px + pw - 4, py + 50);
+        ctx.fillStyle = '#f3cf8e'; ctx.fillText('--- 随机分布（易挤在一起）', px + pw - 12, py + 24);
+        ctx.fillStyle = '#f7f2df'; ctx.fillText('— 互相避开（像原子能级）', px + pw - 12, py + 48);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#c5d6c5'; ctx.font = '16px ui-monospace, monospace';
         ctx.fillText('0', px - 4, py + ph + 24);
@@ -843,13 +843,17 @@
         for (let k = 0; k < 7; k++) {
           ctx.beginPath(); ctx.arc(sx(0.5), py + 28 + k * 31, 5.5, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px Georgia, serif';
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px "PingFang SC", Georgia, serif';
         ctx.fillText('0', sx(0) - 6, py + ph + 32);
-        ctx.fillStyle = '#8ad1bb'; ctx.fillText('1/2 (RH)', sx(0.5) - 44, py + ph + 32);
-        ctx.fillStyle = '#e5b86d'; ctx.fillText('7/8', sx(7 / 8) - 18, py + ph + 32);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#8ad1bb'; ctx.fillText('1/2（猜想）', sx(0.5), py + ph + 32);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText('7/8', sx(7 / 8), py + ph + 32);
+        ctx.textAlign = 'left';
         ctx.fillStyle = '#f2ebd4'; ctx.fillText('1', sx(1) - 6, py + ph + 32);
-        ctx.font = '20px sans-serif'; ctx.fillStyle = '#e5b86d'; ctx.fillText('Re(s) > 7/8', sx(0.60), py + 44);
-        ctx.font = '18px sans-serif'; ctx.fillStyle = '#d7e0cf'; ctx.fillText('zero-free claim', sx(0.56), py + 70);
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 19px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d'; ctx.fillText('实部 > 7/8 声称无零', px + pw - 8, py + 42);
+        ctx.font = '16px "PingFang SC", sans-serif'; ctx.fillStyle = '#d7e0cf'; ctx.fillText('不含 7/8 线 · ≠ 87.5%', px + pw - 8, py + 68);
+        ctx.textAlign = 'left';
       } else if (key === 'zeros' && run?.rows?.length) {
         const dps = run.parameters?.precisions?.at(-1);
         const rows = run.rows.filter(r => dps === undefined || r.rootDps === dps).sort((a, b) => a.index - b.index);
@@ -871,12 +875,14 @@
           const ry = py + ph - (Number(r.height) / (maxT || 1)) * (ph - 16) - 6;
           ctx.beginPath(); ctx.arc(rx, ry, rows.length > 25 ? 4 : 5.5, 0, Math.PI * 2); ctx.fill();
         });
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px ui-monospace, monospace';
-        ctx.fillText(`N = ${rows.length} stored zeros`, px + 14, py + 26);
-        ctx.font = '19px ui-monospace, monospace'; ctx.fillStyle = '#b9cbb8';
-        ctx.fillText(`t₁ ≈ ${Number(rows[0].height).toFixed(2)}`, px + 14, py + 56);
-        ctx.fillText(`t_${rows.length} ≈ ${maxT.toFixed(2)}`, px + 14, py + 84);
-        ctx.fillText('index k', px + pw - 86, py + ph + 32);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
+        ctx.fillText(`已保存前 ${rows.length} 个零点`, px + 14, py + 26);
+        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#b9cbb8';
+        ctx.fillText(`第 1 个 ≈ ${Number(rows[0].height).toFixed(2)}`, px + 14, py + 56);
+        ctx.fillText(`第 ${rows.length} 个 ≈ ${maxT.toFixed(2)}`, px + 14, py + 84);
+        ctx.textAlign = 'right';
+        ctx.fillText('零点序号', px + pw, py + ph + 32);
+        ctx.textAlign = 'left';
       } else if (key === 'precision' && run?.rows?.length) {
         const precs = run.parameters?.precisions || [];
         const stats = precs.map(d => {
@@ -885,8 +891,8 @@
           return { d, maxV, logV: Math.log10(maxV) };
         });
         const px = x0 + 54, py = y0 + 54, pw = w - 108, ph = h - 102;
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px ui-monospace, monospace';
-        ctx.fillText('max |ζ(ρ)| at 80-dps reeval', px, y0 + 36);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px "PingFang SC", sans-serif';
+        ctx.fillText('80 位高精度验算最大误差', px, y0 + 36);
         ctx.strokeStyle = 'rgba(215,224,207,0.35)'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
         stats.forEach((s, i) => {
@@ -896,24 +902,26 @@
           ctx.fillStyle = i === 0 ? 'rgba(229,184,109,0.78)' : 'rgba(128,204,180,0.82)';
           ctx.fillRect(bx, py + ph - bh, barW, bh);
           ctx.strokeStyle = '#f2ebd4'; ctx.lineWidth = 2; ctx.strokeRect(bx, py + ph - bh, barW, bh);
-          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 23px ui-monospace, monospace';
-          ctx.fillText(`${s.d} dps`, bx + 28, py + ph + 32);
-          ctx.font = '19px ui-monospace, monospace';
-          ctx.fillText(`~10^${Math.round(s.logV)}`, bx + 26, py + ph - bh - 10);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
+          ctx.fillText(`${s.d} 位小数`, bx + barW / 2, py + ph + 32);
+          ctx.font = '18px "PingFang SC", sans-serif';
+          ctx.fillText(`约 10^${Math.round(s.logV)}`, bx + barW / 2, py + ph - bh - 10);
+          ctx.textAlign = 'left';
         });
       } else if (key === 'evidence') {
         const boxes = [
-          ['run.json', run ? `N=${run.parameters?.n ?? '—'} · ${run.rows?.length ?? 0} rows` : 'metadata'],
-          ['zeros.csv', 'exact decimals + SHA-256'],
-          ['presentation.html', 'process drill-down · Lean not-run']
+          ['计算参数与运行环境', run ? `前 ${run.parameters?.n ?? '—'} 个零点 · ${run.rows?.length ?? 0} 条记录` : '完整参数记录'],
+          ['高精度零点数值表', '精确小数位 · 文件校验指纹'],
+          ['可核查来源档案', '区分实算与浏览 · 未运行证明检查']
         ];
         boxes.forEach(([title, sub], i) => {
           const bx = x0 + 48, by = y0 + 26 + i * 100, bw = w - 96, bh = 72;
           ctx.strokeStyle = i === 2 ? '#e5b86d' : '#8ad1bb'; ctx.lineWidth = 2.5;
           ctx.strokeRect(bx, by, bw, bh);
-          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 23px ui-monospace, monospace';
+          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
           ctx.fillText(title, bx + 20, by + 32);
-          ctx.fillStyle = '#c5d6c5'; ctx.font = '18px sans-serif';
+          ctx.fillStyle = '#c5d6c5'; ctx.font = '17px "PingFang SC", sans-serif';
           ctx.fillText(sub, bx + 20, by + 58);
           if (i < 2) {
             ctx.strokeStyle = '#d7e0cf';
@@ -924,22 +932,25 @@
         const cy = y0 + h / 2;
         ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5; ctx.strokeRect(x0 + 28, cy - 86, 200, 172);
         ctx.strokeStyle = '#e5b86d'; ctx.strokeRect(x0 + w - 228, cy - 86, 200, 172);
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('Finite check', x0 + 48, cy - 38);
-        ctx.font = '19px ui-monospace, monospace'; ctx.fillStyle = '#c9dac8';
-        ctx.fillText(`N = ${run?.parameters?.n ?? 'finite'}`, x0 + 48, cy + 2);
-        ctx.fillText('on σ = 1/2', x0 + 48, cy + 34);
-        ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 58px Georgia, serif'; ctx.fillText('⇏', x0 + w / 2 - 26, cy + 20);
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('All-zeros proof', x0 + w - 208, cy - 38);
-        ctx.font = '19px ui-monospace, monospace'; ctx.fillStyle = '#e5b86d';
-        ctx.fillText('∀ρ: Re(ρ)=1/2', x0 + w - 208, cy + 2);
-        ctx.fillText('or Re(s)>7/8', x0 + w - 208, cy + 34);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif'; ctx.fillText('有限数值计算', x0 + 46, cy - 38);
+        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#c9dac8';
+        ctx.fillText(`仅前 ${run?.parameters?.n ?? 40} 个零点`, x0 + 46, cy + 2);
+        ctx.fillText('在 1/2 线上构造', x0 + 46, cy + 34);
+        ctx.fillStyle = '#e5b86d'; ctx.textAlign = 'center';
+        ctx.font = 'bold 58px Georgia, serif'; ctx.fillText('⇏', x0 + w / 2, cy + 16);
+        ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillText('不证明定理', x0 + w / 2, cy + 52);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif'; ctx.fillText('全平面数学定理', x0 + w - 208, cy - 38);
+        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d';
+        ctx.fillText('覆盖无穷多个零点', x0 + w - 208, cy + 2);
+        ctx.fillText('未运行证明检查', x0 + w - 208, cy + 34);
       } else if (key === 'continue') {
-        const steps = ['1. Import .science', '2. Fork & Run N′', '3. Re-export v+1'];
+        const steps = ['1. 导入研究档案', '2. 复制副本并改参数实算', '3. 保存新记录再导出'];
         steps.forEach((label, i) => {
           const bx = x0 + 54, by = y0 + 36 + i * 94, bw = w - 108, bh = 64;
           ctx.strokeStyle = i === 1 ? '#e5b86d' : '#8ad1bb'; ctx.lineWidth = 2.5;
           ctx.strokeRect(bx, by, bw, bh);
-          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 25px ui-monospace, monospace';
+          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
           ctx.fillText(label, bx + 26, by + 40);
           if (i < 2) {
             ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + bh + 4); ctx.lineTo(bx + bw / 2, by + bh + 26); ctx.stroke();

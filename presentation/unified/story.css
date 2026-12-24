@@ -1010,10 +1010,15 @@ body.mode-classroom:not(.mode-story) #catalogDrawer{
   background:var(--fn-paper);
 }
 body.mode-classroom .drawer.is-theater{
+  top:calc(50% + 36px);
   width:min(1180px,92vw);
-  height:min(88vh,840px);
+  height:min(calc(100vh - 108px),800px);
   border-radius:24px;
   background:var(--fn-paper);
+}
+body.mode-classroom:not(.mode-story) .drawer.is-theater .video-frame{
+  height:min(52vh,520px);
+  min-height:300px;
 }
 body.mode-classroom .drawer-backdrop.is-visible{
   background:rgba(14,22,18,.38);
@@ -1201,9 +1206,84 @@ body.mode-story .fn-sheet .drawer-body.is-edge-frame{padding:14px 24px 20px}
 .fn-sheet .quest-tier-tabs button[aria-pressed="true"],
 .fn-sheet .dir-quick-tabs button[aria-pressed="true"],
 .fn-sheet .pill-strip button[aria-pressed="true"],
-.fn-sheet .pill-strip button[aria-selected="true"]{
+.fn-sheet .pill-strip button[aria-selected="true"],
+.fn-sheet .seg-control button[aria-selected="true"]:hover:not(:disabled),
+.fn-sheet .seg-control button[aria-pressed="true"]:hover:not(:disabled),
+.fn-sheet .sub-tabs button[aria-selected="true"]:hover:not(:disabled),
+.fn-sheet .tier-switch button[aria-selected="true"]:hover:not(:disabled),
+.fn-sheet .cc-media-switch button[aria-pressed="true"]:hover:not(:disabled),
+.fn-sheet .st-seg button[aria-pressed="true"]:hover:not(:disabled),
+.fn-sheet .quest-tier-tabs button[aria-pressed="true"]:hover:not(:disabled),
+.fn-sheet .dir-quick-tabs button[aria-pressed="true"]:hover:not(:disabled),
+.fn-sheet .pill-strip button[aria-pressed="true"]:hover:not(:disabled),
+.fn-sheet .pill-strip button[aria-selected="true"]:hover:not(:disabled){
   background:var(--fn-pine)!important;border-color:var(--fn-pine)!important;color:#F7F3EA!important;
   box-shadow:none!important;
+}
+.fn-sheet .truth-hub-switcher{
+  margin:10px 0 12px;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--fn-line);
+}
+.fn-sheet .truth-hub-tabs{
+  display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;
+}
+.fn-sheet .truth-hub-tab{
+  padding:5px 12px;min-height:30px;border-radius:999px;
+  border:1px solid var(--fn-line-2);background:transparent;color:var(--fn-ink-2);
+  font-size:12px;font-weight:500;white-space:nowrap;
+  transition:background .18s ease,color .18s ease,border-color .18s ease;
+}
+.fn-sheet .truth-hub-tab:hover:not(:disabled){
+  border-color:var(--fn-ink)!important;color:var(--fn-ink)!important;background:rgba(30,70,58,.05)!important;
+}
+.fn-sheet .truth-hub-tab[aria-pressed="true"],
+.fn-sheet .truth-hub-tab[aria-pressed="true"]:hover:not(:disabled){
+  background:var(--fn-pine)!important;border-color:var(--fn-pine)!important;color:#F7F3EA!important;
+}
+.fn-sheet .truth-hub-detail{
+  padding:12px 13px;border-radius:12px;
+  background:#FFFFFF;border:1px solid var(--fn-line);
+  display:flex;flex-direction:column;gap:6px;
+}
+.fn-sheet .truth-hub-head{display:flex;align-items:center;gap:8px}
+.fn-sheet .truth-hub-title{font-size:13.5px;color:var(--fn-ink);line-height:1.4}
+.fn-sheet .truth-hub-copy{margin:0;font-size:12.8px;line-height:1.68;color:var(--fn-ink-2)}
+.fn-sheet .truth-hub-fact{
+  font-size:11.5px;font-weight:600;color:var(--fn-brass);letter-spacing:.02em;
+  padding-top:6px;border-top:1px dashed var(--fn-line);
+}
+.fn-sheet .surface-lab-bar.is-truth-compact{
+  padding:9px 11px;margin:0 0 10px;
+}
+/* Keep zeta-bridge-card crisp light Field-Note paper inside .fn-sheet even in night mode */
+body.room-night .fn-sheet .zeta-bridge-card{
+  background:#FBF8F1;border-color:rgba(31,58,46,.16);color:#23322B;
+}
+body.room-night .fn-sheet .zeta-bridge-card .zb-tab{
+  background:#FFFFFF;border-color:rgba(31,58,46,.18);color:#243830;
+}
+body.room-night .fn-sheet .zeta-bridge-card .zb-tab:hover:not(:disabled){
+  background:#EEF3EF;border-color:#1F3A2E;color:#173227;
+}
+body.room-night .fn-sheet .zeta-bridge-card .zb-tab[aria-pressed="true"],
+body.room-night .fn-sheet .zeta-bridge-card .zb-tab[aria-pressed="true"]:hover{
+  background:#1F3A2E;border-color:#1F3A2E;color:#F6F2E9;
+}
+body.room-night .fn-sheet .zeta-bridge-card .zb-formula,
+body.room-night .fn-sheet .zeta-bridge-card .zb-svg{
+  background:#FFFFFF;border-color:rgba(31,58,46,.12);
+}
+body.room-night .fn-sheet .zeta-bridge-card .zb-formula code{color:#173A2D}
+body.room-night .fn-sheet .zeta-bridge-card .zb-eq-tag{color:#7A3E14}
+body.room-night .fn-sheet .zeta-bridge-card .zb-chip{background:rgba(42,115,83,.12);color:#143F2C}
+body.room-night .fn-sheet .zeta-bridge-card .zb-copy{color:#1F2D27}
+body.room-night .fn-sheet .zeta-bridge-card .zb-note{color:#31423B}
+body.room-night .fn-sheet .zeta-bridge-card .zb-next-row button{
+  background:#FFFFFF;border-color:rgba(31,58,46,.24);color:#173227;
+}
+body.room-night .fn-sheet .zeta-bridge-card .zb-next-row button:hover{
+  background:#1F3A2E!important;border-color:#1F3A2E!important;color:#F6F2E9!important;
 }
 .fn-sheet .drawer-tier-bar{border-top-color:var(--fn-line);margin-top:12px;padding-top:10px}
 
@@ -1735,7 +1815,25 @@ body.room-night #spatialRail.cr-dock button.rail-station[aria-pressed="true"]:ho
 
 /* Keep unified top Dock ALWAYS visible (calm landing, explore, guided planetarium); hide retired bottom-left tools */
 body.first-visit-calm #spatialRail,
-body.guided-active #spatialRail{display:flex!important}
+body.guided-active #spatialRail,
+body.galaxy-station-active #spatialRail{display:flex!important}
+body.galaxy-station-active #spatialPins,
+body.galaxy-station-active #classroomQuickLabs,
+body.galaxy-station-active #boardDeckSwitch,
+body.galaxy-station-active #eastWallCue,
+body.galaxy-station-active #welcomeRibbon{display:none!important}
+body.galaxy-station-active:not(.guided-active) #guidedStageCard{bottom:22px}
+.gsc-head-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gsc-deep-link.is-tour-cta{
+  border:1px solid rgba(229,184,109,.52);background:rgba(229,184,109,.16);
+  color:#F5D98E;padding:3px 10px;
+}
+.gsc-deep-link.is-tour-cta:hover:not(:disabled){
+  background:#E5B86D!important;color:#11221B!important;border-color:#E5B86D!important;
+}
+body:not(.room-night) .gsc-deep-link.is-tour-cta{
+  border-color:rgba(31,58,46,.32);background:rgba(31,58,46,.08);color:#1F3A2E;
+}
 #classroomToolsBl{display:none!important}
 body.has-companion #spatialRail,
 body.has-theater #spatialRail,
@@ -1801,6 +1899,10 @@ body.room-night .classroom-quick-labs button.is-film{color:#F5DDA0}
 body.room-night .classroom-quick-labs .cql-film-dot{background:#E4BD6C}
 
 /* Responsive unified classroom top Dock */
+@media (max-width:1180px){
+  body.guided-active button.desk-ipad-corner.hud-ipad-3d,
+  body.galaxy-station-active button.desk-ipad-corner.hud-ipad-3d{opacity:0;pointer-events:none}
+}
 @media (max-width:1120px){
   body.mode-classroom .hud-top{padding:12px 18px 0 20px}
   #spatialRail.cr-dock .rail-num{display:none}
@@ -1810,6 +1912,10 @@ body.room-night .classroom-quick-labs .cql-film-dot{background:#E4BD6C}
   .classroom-quick-labs{padding:3px 5px;gap:2px}
   .classroom-quick-labs button{padding:4px 8.5px;font-size:11.5px}
   .desk-ipad-corner .mini-ipad-3d{width:120px;height:84px}
+  body.mode-classroom:not(.mode-story) .drawer.is-theater{
+    top:90px;left:16px;right:16px;bottom:16px;width:auto;height:auto;transform:translateY(16px);
+  }
+  body.mode-classroom:not(.mode-story) .drawer.is-theater.is-open{transform:translateY(0)}
 }
 @media (max-width:900px){
   body.mode-classroom .hud-top{
@@ -1832,9 +1938,19 @@ body.room-night .classroom-quick-labs .cql-film-dot{background:#E4BD6C}
     width:min(410px,calc(100vw - 20px));
   }
   body.mode-classroom:not(.mode-story) #catalogDrawer{top:106px;left:8px;right:8px;bottom:8px;width:auto}
+  body.mode-classroom:not(.mode-story) .drawer.is-theater{top:106px;left:10px;right:10px;bottom:10px}
 }
 @media (max-width:680px){
   body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){top:auto;left:0;right:0;bottom:0;width:100%}
+  body.mode-classroom:not(.mode-story) .drawer.is-theater,
+  body.mode-classroom:not(.mode-story) .drawer.is-theater.is-open{
+    top:0;left:0;right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;transform:none;border-radius:0;
+  }
+  body.mode-classroom:not(.mode-story) .drawer.is-theater .drawer-head{padding:12px 14px 10px}
+  body.mode-classroom:not(.mode-story) .drawer.is-theater .drawer-body{padding:12px 14px 24px}
+  body.mode-classroom:not(.mode-story) .drawer.is-theater .video-frame{
+    min-height:0;aspect-ratio:16 / 9;height:auto;max-height:44vh;
+  }
   .classroom-quick-labs{max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;padding:3px 4px;gap:2px}
   .classroom-quick-labs::-webkit-scrollbar{display:none}
   .classroom-quick-labs button{padding:4px 8px;font-size:11px;flex:none}
@@ -1843,7 +1959,11 @@ body.room-night .classroom-quick-labs .cql-film-dot{background:#E4BD6C}
   .cr-brand-name{font-size:13.5px}
   .cr-icon-pill{width:36px;height:36px}
   button.desk-ipad-corner.hud-ipad-3d{top:auto!important;bottom:108px!important;right:10px!important}
-  body.first-visit-calm button.desk-ipad-corner.hud-ipad-3d{opacity:0;pointer-events:none}
+  body.first-visit-calm button.desk-ipad-corner.hud-ipad-3d,
+  body.guided-active button.desk-ipad-corner.hud-ipad-3d,
+  body.galaxy-station-active button.desk-ipad-corner.hud-ipad-3d{opacity:0;pointer-events:none}
+  body.galaxy-station-active:not(.guided-active) #guidedStageCard{bottom:12px;max-height:54vh}
+  body.guided-active #guidedStageCard{bottom:64px;max-height:48vh}
 }
 @media (max-width:560px){
   .classroom-quick-labs .cql-lead{display:none}
