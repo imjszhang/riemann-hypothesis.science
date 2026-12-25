@@ -32,6 +32,14 @@ npm run presentation:build:unified -- \
 
 `catalog.json` 中的 `storage` 记录可携带的 Notebook 相对路径。当前约定：旧材料在 Notebook 根目录，源码位于 `presentation/implementation/`，数值输入位于 `extensions/openai-7-8/runs/n20/` 和 `runs/n40/`。资源保留逻辑来源路径与实际 `storagePath`，同字节资源的不同归因保存在 `origins` 中。哈希去重不合并原作者和复制操作的身份。
 
+### 开场世界《临界线》
+
+裸地址先进入 `presentation/unified/critical-line.js` 的实时 3D 世界。带 `view`、`act`、`item` 等参数，或 `?presentation=classroom`，会直接进入原有页面；`?presentation=critical` 可显式打开开场。浏览器没有硬件 WebGL2 时不注册该世界，沿用原回退。
+
+键盘：空格拆成波浪或重组，X 推偏第一零点，T 昼夜，R 重播，Enter 或 Esc 进入教室。触屏：双击、长按、双指轻点、三指轻点依次对应前四项，双指张合为远近。教室西窗可点回。
+
+`page.html` 里的启动海报与 `makeLayout()` 共用一组镜头常数，修改一处须同步另一处，`tests/critical-line.test.mjs` 会检查。测量接口为 `CriticalLine.stage.world.measure()` 与 `checkBlocks()`。
+
 ## 冻结源码并在真实 Session 构建
 
 提交实现并保持工作树干净后，使用统一构建器生成源码清单：

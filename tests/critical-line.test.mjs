@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
+import { inflateRawSync } from 'node:zlib';
+import { getUnifiedSourcePaths } from '../scripts/build-unified-presentation.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const read = p => readFile(join(root, p), 'utf8');
+
+async function load() {
+  const sandbox = { console }; sandbox.window = sandbox; sandbox.globalThis = sandbox;
+  runInNewContext(await read('presentation/unified/explorable.js'), sandbox, { filename: 'explorable.js' });
+  runInNewContext(await read('presentation/unified/critical-line.js'), sandbox, { filename: 'critical-line.js' });
+  const gammas = (await read('data/legacy-classroom/results/zeros.csv')).trim().split('\n').slice(1).map(l => Number(l.split(',')[1]));
+  return { ...sandbox.CriticalLine, computeExactPsi: sandbox.RiemannExplorable.computeExactPsi, gammas };
+}
+/* Minimal reader for the stored float64 .npz mesh. */
+function readNpz(buf) {
+  const out = {}, end = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6])); let at = buf.readUInt32LE(end + 16);
+  for (let i = 0, n = buf.readUInt16LE(end + 10); i < n; i++) {
+    const method = buf.readUInt16LE(at + 10), size = buf.readUInt32LE(at + 20), nl = buf.readUInt16LE(at + 28), lo = buf.readUInt32LE(at + 42), name = buf.toString('utf8', at + 46, at + 46 + nl);
+    const from = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28); let d = buf.subarray(from, from + size); if (method === 8) d = inflateRawSync(d);
+    const raw = Uint8Array.from(d.subarray(10 + d.readUInt16LE(8))); out[name.replace('.npy', '')] = new Float64Array(raw.buffer);
+    at += 46 + nl + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
+  }
+  return out;
+}
+
+test('critical-line world is registered in the build, inline-safe and offline', async () => {
+  assert((await getUnifiedSourcePaths()).includes('presentation/unified/critical-line.js'));
+  const [js, page] = await Promise.all([read('presentation/unified/critical-line.js'), read('presentation/unified/page.html')]);
+  assert.equal(page.split('/*CRITICAL*/').length, 2);
+  assert(!/<\/script/i.test(js));
+  assert(!/https?:\/\/|\bfetch\(|new Image\(|TextureLoader|GLTFLoader/.test(js), 'no network, no external assets');
+});
+
+test('browser zeta reproduces the stored mesh and vanishes at the 100 stored zeros', async () => {
+  const { math, gammas } = await load(); assert.equal(gammas.length, 100);
+  assert(Math.max(...gammas.map(g => Math.hypot(...math.zeta(0.5, g)))) < 1e-9);
+  const f = readNpz(await readFile(join(root, 'data/legacy-classroom/results/field.npz'))), n = f.sigma.length, row = math.makeZetaRow(Array.from(f.sigma), 36); let err = 0;
+  f.t.forEach((t, i) => { const r = row(t); for (let j = 0; j < n; j++) err = Math.max(err, Math.hypot(r.re[j] - f.real[i * n + j], r.im[j] - f.imag[i * n + j])); });
+  assert(err < 1e-8, `mesh error ${err}`);
+});
+
+test('staircase comes from exact psi: 25 steps, and island scaling about the eye preserves the front view', async () => {
+  const { math, computeExactPsi } = await load(), jumps = math.jumpsFromPsi(computeExactPsi);
+  assert.equal(jumps.length, 25); assert.equal(jumps.filter(j => j.power === 1).length, 17);
+  for (const j of jumps) assert(Math.abs(j.psi - j.prev - Math.log(j.prime)) < 1e-9);
+  for (const portrait of [false, true]) {
+    const L = math.makeLayout(portrait), proj = p => [(p[0] - L.C0[0]) / -(p[2] - L.C0[2]), (p[1] - L.C0[1]) / -(p[2] - L.C0[2])], depths = new Set();
+    for (const j of jumps) { const p = L.stepRef(j.x, j.psi), s = L.depthOf(j.x), a = proj(p), b = proj(L.homothety(p, s)); depths.add(s); assert(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-12); }
+    assert(depths.size >= 23);
+  }
+});
+
+test('hundred lamps are one point from the eye, linear in gamma, and split only when a zero is moved', async () => {
+  const { math, gammas } = await load();
+  for (const portrait of [false, true]) {
+    const L = math.makeLayout(portrait), proj = p => [(p[0] - L.C0[0]) / -p[2], (p[1] - L.C0[1]) / -p[2]], at = gammas.map(g => proj(L.lampPos(g)));
+    assert(at.every(p => Math.hypot(p[0] - at[0][0], p[1] - at[0][1]) < 1e-12));
+    const depth = gammas.map(g => -L.lampPos(g)[2]); depth.forEach((d, i) => assert(Math.abs(d / gammas[i] - depth[0] / gammas[0]) < 1e-9));
+    const [r, l] = [0.78, 0.22].map(s => proj(L.lampPos(gammas[0], s))); assert(r[0] - l[0] > 0.3); assert(Math.abs(r[0] + l[0]) < 1e-12);
+  }
+});
+
+test('partial sums converge toward psi yet keep a residue; every bridge shares one gain', async () => {
+  const { math, computeExactPsi, gammas } = await load(), xs = Array.from({ length: 200 }, (_, i) => 2.5 + i * 0.285), exact = computeExactPsi(xs, 60).psi;
+  const rms = k => Math.sqrt(xs.reduce((a, x, i) => a + (gammas.slice(0, k).reduce((v, g) => v - math.waveTerm(x, g), math.smoothBase(x)) - exact[i]) ** 2, 0) / xs.length);
+  assert(rms(100) < rms(10) && rms(10) < rms(0)); assert(rms(100) > 0.05, 'a finite sum must not equal the staircase');
+  const src = await read('presentation/unified/critical-line.js'); assert.equal(src.match(/waveGain:/g).length, 1);
+});
+
+test('opening screen states one boundary sentence and keeps older deep links and fallbacks', async () => {
+  const [page, app, js] = await Promise.all(['page.html', 'app.js', 'critical-line.js'].map(f => read('presentation/unified/' + f)));
+  const section = page.slice(page.indexOf('id="presentation-critical"'), page.indexOf('</section>', page.indexOf('id="presentation-critical"')));
+  assert(section.includes('100 个已知零点的艺术呈现，不是证明。'));
+  for (const banned of ['已证明', '87.5', 'Alpöge', 'Alpoge']) assert(!section.includes(banned) && !js.includes(banned), banned);
+  assert(app.includes("registry.has('critical')) presentation = 'critical'"));
+  for (const key of ['view', 'act', 'item', 'chapter', 'directory']) assert(new RegExp(`const bare = [^;]*'${key}'`).test(app), key);
+  assert(app.includes("if (id === 'critical')"), 'a failed world falls back to the classroom');
+  assert(app.includes('Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。') && app.includes('纯假设演示'));
+});
+
+test('pre-boot poster draws the same staircase through the same camera constants', async () => {
+  const { math } = await load(), page = await read('presentation/unified/page.html'), sets = [...page.matchAll(/\{a:([\d.]+),b:([\d.]+),tanHalfW:([\d.]+),lookElev:([\d.]+),starElev:([\d.]+),eclR:([\d.]+),eclDX:(-[\d.]+),eclDY:([\d.]+)\}/g)];
+  assert.equal(sets.length, 2);
+  assert.equal((await read('presentation/unified/critical-line.js')).match(/BACK = (\d+);/)[1], page.match(/matches\?0:(\d+)/)[1]);
+  [true, false].forEach((portrait, i) => { const L = math.makeLayout(portrait); assert.deepEqual(sets[i].slice(1).map(Number), ['a', 'b', 'tanHalfW', 'lookElev', 'starElev', 'eclR', 'eclDX', 'eclDY'].map(k => L[k])); });
+});

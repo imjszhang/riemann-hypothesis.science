@@ -665,6 +665,8 @@
   let activeStoryChapterId = null;
   let userNavigatedAway = false;
   let roomLoadingDone = false;
+  let criticalStage = null;
+  let criticalHandover = false;
   let activeSection = 'workspace';
   let workspaceDeckId = getDefaultBoardDeckId();
   let classroomDriver = null, classroomPromise = null;
@@ -2009,6 +2011,7 @@
     }
     classroomDriver?.setAtmosphere?.(next);
     storyDriver?.setAtmosphere?.(next);
+    criticalStage?.setNight(next === 'night');
     renderDeskIpadPreview();
     if (!silent) showToast(next === 'night' ? '已切换至深夜自习氛围' : '已切换至午后暖阳氛围');
     emitEvent('statechange', getPublicState());
@@ -2276,6 +2279,10 @@
     if (action?.kind === 'open-ipad') {
       closeDrawers(false);
       activatePresentation('story', { transition: 'pickup' });
+      return true;
+    }
+    if (action?.kind === 'critical-line') {
+      returnToCriticalLine();
       return true;
     }
     return false;
@@ -3347,6 +3354,25 @@
         });
       }
       appendGlossaryFold(body, ['临界带', '实部', '非平凡零点', 'Lean']);
+      appendEvidenceFold(body, {
+        label: '《临界线》开场世界：哪些是数据，哪些是艺术',
+        build: ev => {
+          for (const [head, text] of [
+            ['那颗星', '100 盏灯的纵深与零点高度 γ 成线性（14.13 到 236.52）。零点取自 mpmath.zetazero，这个算法本来就在 1/2 线上找零点，所以画面里的对齐是对命题的展示，不是验证，更不是证明。'],
+            ['那座石阶', '横轴是 x（2 到 60），高度是加权素数阶梯 ψ(x)，共 25 级。岛城的远近、样式和装饰是艺术处理；每座岛以主镜头为中心等比缩放，所以正面轮廓不变。'],
+            ['100 道长桥', '每道桥是显式公式里一个零点贡献的波。为了看得见，展开时所有桥用同一倍率放大：横屏约为石阶高度比例的 11 倍，竖屏约 8 倍；合成石阶时回到与石阶相同的比例。100 道波只能逼近阶梯，留下的波纹就是真实误差，黄铜描边才是准确的 ψ(x)。'],
+            ['云海下的地形', '高度取 log(1+|ζ(σ+it)|)，横轴是实部 σ，与石阶的横轴 x 不是同一把尺。日食对应 ζ 在 s=1 的极点，它贡献平滑的主坡道。'],
+            ['素数极光与日冕', '石阶上方的光取自 −Σcos(γ·ln x)：100 个零点叠加后，亮处落在素数与素数幂上。日冕光束的方位按 100 个零点的间距排列。'],
+            ['X 键', '纯假设演示：把第一零点推到 0.78，并补上对称的 0.22。不代表存在这样的零点。'],
+            ['金色玻璃帷幕', '表示 OpenAI/math 的外部声明：Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。']
+          ]) {
+            const p = add('p', null, ev);
+            add('strong', head + '：', p);
+            p.append(text);
+          }
+          if (criticalSupported) button('飞回《临界线》', add('div', null, ev, 'cc-actions'), () => returnToCriticalLine());
+        }
+      });
       appendEvidenceFold(body, {
         label: '查看数据与文献来源',
         build: ev => {
@@ -5784,6 +5810,70 @@
     }
   });
 
+  // ── 《临界线》 opening world: registered only where hardware WebGL2 exists, so every older path keeps its behaviour ──
+  const criticalSupported = Boolean(window.__criticalBoot?.supported && window.CriticalLine?.mount && window.THREE && $('presentation-critical'));
+  function legacyZeros() {
+    const list = explorable?.extractLegacyZeros?.(data) || [];
+    return list.length ? list : [];
+  }
+  if (criticalSupported) {
+    registry.set('critical', {
+      id: 'critical',
+      label: '临界线',
+      async activate(opts = {}) {
+        $('presentation-story').hidden = true;
+        $('presentation-editorial').hidden = true;
+        if (!opts.fromRoom) $('presentation-classroom').hidden = true;
+        document.body.classList.remove('mode-story', 'mode-classroom');
+        document.body.classList.add('mode-critical');
+        diagnostics.readingMode = false;
+        if (!criticalStage) {
+          criticalStage = window.CriticalLine.mount({
+            root: $('presentation-critical'),
+            THREE: window.THREE,
+            zeros: legacyZeros(),
+            computeExactPsi: explorable.computeExactPsi,
+            onEnterRoom: enterRoomFromCriticalLine,
+            onToggleAtmosphere: () => setAtmosphere(roomAtmosphere === 'night' ? 'day' : 'night', { silent: true }),
+            onState: info => { diagnostics.criticalLine = info; },
+            onError: err => diagnostics.errors.push(String(err?.message ?? err))
+          });
+          window.CriticalLine.stage = criticalStage;
+          criticalStage.setNight(roomAtmosphere === 'night');
+        }
+        await criticalStage.activate({ fromRoom: Boolean(opts.fromRoom) });
+        document.documentElement.classList.remove('cl-boot');
+        $('presentation-classroom').hidden = true;
+      },
+      deactivate() {
+        document.documentElement.classList.remove('cl-boot');
+        document.body.classList.remove('mode-critical');
+        criticalStage?.sleep();
+        if (!criticalHandover) criticalStage ? criticalStage.hide() : ($('presentation-critical').hidden = true);
+      }
+    });
+  }
+  // The camera has just flown through the lit window: keep that light on screen until the room stands behind it.
+  async function enterRoomFromCriticalLine() {
+    criticalHandover = true;
+    try {
+      await activatePresentation('classroom');
+      await nextTwoFrames();
+      classroomDriver?.setBackgroundIdle?.(false);
+      await criticalStage?.fadeAway();
+    } finally {
+      criticalHandover = false;
+    }
+  }
+  async function returnToCriticalLine() {
+    if (!criticalSupported || activePresentation !== 'classroom') return false;
+    closeDrawers(false);
+    exitTour({ silent: true });
+    updateCursorTooltip(null);
+    await classroomDriver?.flyToWestWindow?.();
+    return activatePresentation('critical', { fromRoom: true });
+  }
+
   registry.set('editorial', {
     id: 'editorial',
     label: '图文导读',
@@ -5994,6 +6084,11 @@
       if (id === 'classroom') classroomDriver?.setIpadPropState?.('desk');
     } catch (err) {
       diagnostics.errors.push(String(err?.message ?? err));
+      if (id === 'critical') {
+        criticalHandover = false;
+        await activatePresentation('classroom');
+        return false;
+      }
       hideRoomLoadingVeil();
       if (id !== 'story') {
         await activatePresentation('story', { notice: '当前设备无法载入 3D 教室；已自动切换至 iPad 交互展台，全部互动实验、短片与资料均可离线使用。' });
@@ -6136,7 +6231,7 @@
   function getDeepLink(overrides = {}) {
     const params = new URLSearchParams();
     const pres = overrides.presentation ?? activePresentation;
-    if (pres && pres !== 'classroom') params.set('presentation', pres);
+    if (pres && pres !== 'classroom' && pres !== 'critical') params.set('presentation', pres);
     if (pres === 'story') {
       const act = overrides.act ?? storyAct;
       if (act && act > 1) params.set('act', String(act));
@@ -6163,6 +6258,8 @@
     } else if (overrides.directory || catalogOpen) {
       params.set('directory', '1');
     }
+    // A bare address opens 《临界线》, so a link to the plain classroom has to say so.
+    if (pres === 'classroom' && criticalSupported && ![...params.keys()].length) params.set('presentation', 'classroom');
     const qs = params.toString();
     const base = `${location.origin && location.origin !== 'null' ? location.origin : ''}${location.pathname || ''}`;
     return qs ? `${base}?${qs}` : (base || '?');
@@ -6272,6 +6369,8 @@
     } else if (presParam && registry.has(presParam)) {
       presentation = presParam;
     }
+    const bare = !presParam && !['view', 'act', 'section', 'vista', 'board', 'boardPage', 'run', 'item', 'tab', 'mode', 'chapter', 'directory'].some(k => params.has(k));
+    if (bare && registry.has('critical')) presentation = 'critical';
     const actParam = Number(params.get('act') || 0);
     const act = Number.isInteger(actParam) && actParam >= 1 && actParam <= 4 ? actParam : null;
     if (act && !presParam) presentation = 'story';
@@ -6318,7 +6417,7 @@
       activeSection = sectionForBoardDeck(deck);
       if (activeSection === 'workspace') workspaceDeckId = deck.id;
     }
-    hasExplicitBootFocus = Boolean(link.item || link.vista || link.board || link.section || link.directory || link.presentation !== 'classroom');
+    hasExplicitBootFocus = Boolean(link.item || link.vista || link.board || link.section || link.directory || !['classroom', 'critical'].includes(link.presentation));
     renderBoardControls();
 
     await activatePresentation(link.presentation, { ...(link.notice ? { notice: link.notice } : {}), ...(link.act ? { act: link.act } : {}) });

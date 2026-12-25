@@ -29,6 +29,7 @@
     onOpenItem = () => {},
     onOpenChapter = () => {},
     onZeroPick = () => {},
+    onExhibitAction = () => {},
     onHover = () => {},
     onVistaChange = () => {},
     onUserNavigate = () => {},
@@ -381,6 +382,24 @@
     }
 
     function home() { focusVista('overview'); }
+    // Fly up to the largest western pane; resolves when the glass fills the view.
+    function flyToWestWindow() {
+      if (disposed || !skyMeshes.length) return Promise.resolve(false);
+      const boxes = skyMeshes.map(n => new THREE.Box3().setFromObject(n)).filter(b => !b.isEmpty());
+      if (!boxes.length) return Promise.resolve(false);
+      const area = b => { const s = b.getSize(new THREE.Vector3()); return s.y * Math.max(s.x, s.z); };
+      const c = boxes.sort((a, b) => area(b) - area(a))[0].getCenter(new THREE.Vector3());
+      const dir = new THREE.Vector3(camera.position.x - c.x, 0, camera.position.z - c.z);
+      const s = boxes[0].getSize(new THREE.Vector3());
+      if (s.x < s.z) dir.z = 0; else dir.x = 0;
+      // the pane row is one mesh of six lights: aim at a light, not at the mullion between them
+      if (s.x < s.z) c.z += s.z / 12; else c.x += s.x / 12;
+      dir.normalize();
+      overviewActive = false;
+      fly([c.x + dir.x * 1.05, c.y, c.z + dir.z * 1.05], [c.x, c.y + 0.02, c.z], 46);
+      const wait = tween ? tween.duration + 40 : 0;
+      return new Promise(resolve => setTimeout(() => resolve(true), wait));
+    }
 
     function applyViewOffset() {
       if (disposed || !renderer || !camera) return;
@@ -2672,7 +2691,7 @@
     }
 
     function interactiveTargets() {
-      const list = [...boards.filter(b => b.visible), ...legacyExhibits.filter(n => n.isMesh && n.visible)];
+      const list = [...boards.filter(b => b.visible), ...legacyExhibits.filter(n => n.isMesh && n.visible), ...skyMeshes.filter(n => n.userData.exhibitAction)];
       for (const grp of interactiveGroups) {
         grp.traverse(node => { if (node.isMesh && node.visible) list.push(node); });
       }
@@ -3341,6 +3360,11 @@
             node.userData.origSkyMap = m.map || null;
             node.material = m.clone();
             skyMeshes.push(node);
+            if (window.__criticalBoot?.supported && window.CriticalLine?.mount) {
+              node.userData.exhibitAction = { kind: 'critical-line' };
+              node.userData.label = '西窗外 · 临界线';
+              node.userData.hint = '点击飞回云海';
+            }
           } else if (/diffuser/i.test(String(m.name || '')) && !diffuserMats.includes(m)) {
             diffuserMats.push(m);
           }
@@ -3511,6 +3535,7 @@
         replayBoard,
         setPanelOffset,
         home,
+        flyToWestWindow,
         resize,
         setVisible,
         dispose,
