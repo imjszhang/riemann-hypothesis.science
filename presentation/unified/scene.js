@@ -2350,7 +2350,7 @@
       // Left Swiss editorial column
       ctx.fillStyle = '#946519';
       ctx.font = '700 9px -apple-system,sans-serif';
-      ctx.fillText('素数谐波 · 声学直觉', 34, 118);
+      ctx.fillText('台阶与波 · 声学直觉', 34, 118);
       ctx.fillStyle = '#17221C';
       ctx.font = '700 30px Georgia,serif';
       ctx.fillText('素数会唱歌吗', 34, 158);

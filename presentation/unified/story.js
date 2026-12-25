@@ -457,58 +457,21 @@
     }
   ];
 
+  /* 五站，按故事的顺序：台阶、波、灯、红线、教室。名字、编号和问题只从 PlaceState.PLACES 读取。 */
   const STAGE_CHAPTERS = [
-    {
-      id: 'wave',
-      num: '01',
-      glyph: 'ζ(s)',
-      nav: '素数声波',
-      short: '声波',
-      eyebrow: '素数谐波',
-      headline: '素数会唱歌吗',
-      lead: '每个零点像一颗定音叉：全排在正中 1/2 红线上时，素数台阶的波浪最平稳。一旦推偏，立刻失控走音。'
-    },
-    {
-      id: 'truth',
-      num: '02',
-      glyph: 'Re = ½',
-      nav: '热搜真相',
-      short: '真相',
-      eyebrow: '2026 热搜',
-      headline: '三件事，一眼分清',
-      lead: '别被热搜标题吓住。把 1859 年的百年猜想和 2026 年两条独立进展摆进同一个透明立体带子里看。'
-    },
-    {
-      id: 'labs',
-      num: '03',
-      glyph: 'Δt',
-      nav: '亲手实验',
-      short: '实验',
-      eyebrow: '实测规律',
-      headline: '自己拨开黑盒',
-      lead: '换一位计算精度、数一遍零点间距，亲眼看清有限实验到底验证了什么，又停在哪一步。'
-    },
-    {
-      id: 'prime',
-      num: '04',
-      glyph: 'p ∈ ℙ',
-      nav: '守护素数',
-      short: '素数',
-      eyebrow: '专属坐标',
-      headline: '找到你的素数',
-      lead: '输入生日或任意幸运数字，中间的星环会立刻转动，锁定离它最近的那颗素数。'
-    },
-    {
-      id: 'archive',
-      num: '05',
-      glyph: '∞',
-      nav: '典籍续做',
-      short: '典籍',
-      eyebrow: '典籍续做',
-      headline: '读懂，再出发',
-      lead: '21 幅经典插图、5 条电脑逐行检查的证明声明（Lean），和零代码就能交给 AI 的下一步探索任务。'
-    }
+    { id: 'prime', num: '01', nav: '', short: '', glyph: 'p ∈ ℙ', eyebrow: '第一、二幕', headline: '素数为什么难捉摸', lead: '每遇到一个素数，台阶就上一级。看不出规律，对吧？几千年来，大家也看不出。' },
+    { id: 'wave', num: '02', nav: '', short: '', glyph: 'ζ(s)', eyebrow: '第三幕', headline: '台阶是怎么叠出来的', lead: '每盏灯送出一道波。把波一道道加上去，坡就折成了台阶。' },
+    { id: 'labs', num: '03', nav: '', short: '', glyph: 'Δt', eyebrow: '第四幕', headline: '黎曼猜了什么', lead: '他猜：所有这样的灯，都在同一条直线上。' },
+    { id: 'truth', num: '04', nav: '', short: '', glyph: 'Re = ½', eyebrow: '第五幕', headline: '如果有一盏灯不在线上', lead: '哪怕只有一盏灯不在线上，台阶的起伏都会大得多。这只是假设。' },
+    { id: 'archive', num: '05', nav: '', short: '', glyph: '∞', eyebrow: '第六、七幕', headline: '后来的人怎样接过这盏灯', lead: '他没有等到答案。后来的人，在这样的房间里接着找。' }
   ];
+  if (typeof window !== 'undefined' && window.PlaceState) {
+    const stations = window.PlaceState.STATIONS || [];
+    STAGE_CHAPTERS.forEach((ch, i) => {
+      const p = stations[i];
+      if (p) { ch.num = p.no; ch.nav = p.label; ch.short = p.label; ch.question = p.question; ch.story = p.story; }
+    });
+  }
 
   // Minimal offline editorial SVG fallback (used ONLY when WebGL is unavailable)
   function renderChapterFallbackSvg(kind, isNight) {
@@ -2062,11 +2025,11 @@
   }, ...(DOCK_GLYPHS[key] || []).map(([tag, attrs]) => s(tag, attrs)));
 
   const CHAPTER_CARDS = [
-    { label: '听觉实验', title: '每个零点，一根音叉', text: '把零点对应的波一根根叠起来，就能一步步描出素数台阶的形状。叠得越多，台阶越清楚。', go: 'wave', goLabel: '打开素数声波' },
-    { label: '热搜三件事', title: '先分清，再转发', text: '', go: 'map78', goLabel: '打开 7/8 排雷图' },
-    { label: '动手试试', title: '三个点开就能玩的实验', text: '不用写代码。拖一拖、换一换，看看有限的计算能告诉我们什么。', go: 'gauge', goLabel: '打开 60 位验算台' },
-    { label: '守护素数', title: '输入一个数字', text: '生日、纪念日或幸运数字都可以。', go: null, goLabel: '' },
-    { label: '继续探索', title: '读懂之后，去哪里', text: '按兴趣挑一个：看图、看电脑怎么检查证明，或把下一步交给 AI。', go: null, goLabel: '' }
+    { label: '第一、二幕', title: '素数为什么难捉摸', text: '每遇到一个素数，台阶就上一级。', go: null, goLabel: '' },
+    { label: '第三幕', title: '台阶是怎么叠出来的', text: '每盏灯送出一道波。把波一道道加上去，坡就折成了台阶。', go: 'wave', goLabel: '打开素数声波' },
+    { label: '第四幕', title: '黎曼猜了什么', text: '他猜：所有这样的灯，都在同一条直线上。', go: 'gauge', goLabel: '打开 60 位验算台' },
+    { label: '第五幕', title: '如果有一盏灯不在线上', text: '', go: 'map78', goLabel: '打开 7/8 排雷图' },
+    { label: '第六、七幕', title: '后来的人怎样接过这盏灯', text: '从 1859 到 2026，人们怎样算、怎样证、怎样查。', go: null, goLabel: '' }
   ];
 
   function createStoryPresentation({ root, data, services }) {
@@ -2076,10 +2039,11 @@
     const zeroCount = latest?.n || 40;
     const lowDigits = latest?.low || 30;
     const highDigits = latest?.high || 60;
-    const catalogCount = ((data?.catalog?.deliverables?.length || 0) + (data?.catalog?.references?.length || 0)) || 39;
+    const catalogCount = typeof svc.libraryTotal === 'function' ? svc.libraryTotal() : (((data?.catalog?.deliverables?.length || 0) + (data?.catalog?.references?.length || 0)) || 39);
     const state = {
       act: 1,
       chapter: 0,
+      roomZone: 'board',
       truthTab: 0,
       mood: svc.getAtmosphere?.() || 'day',
       primeResult: null,
@@ -2131,6 +2095,10 @@
         case 'gallery': return svc.openItem?.('deliverable:gallery:legacy-rh');
         case 'lean': return svc.openItem?.('deliverable:proof:legacy-rh');
         case 'spark': return svc.openShelfHub?.();
+        case 'guides': return svc.openShelfHub?.();
+        case 'sources': return svc.openItem?.('kb:sources');
+        case 'board:1859': case 'board:1896': case 'board:1932': case 'board:machine': case 'board:2026': case 'board:you':
+          return svc.openStoryBoard?.(id);
         default: return svc.openLibrary?.();
       }
     }
@@ -2387,11 +2355,11 @@
 
     function chapterStats(idx) {
       switch (idx) {
-        case 0: return [['½', '零点都该站的那条红线'], [String(zeroCount), '个零点，用两种精度各算一遍']];
-        case 1: return [['7/8', '外部论文声明的边界'], ['25%', '右半边被推进的部分']];
+        case 0: return [[String(state.primeResult?.n ?? '—'), '你输入的数字'], [String(state.primeResult?.nearestPrime ?? '—'), '离它最近的素数']];
+        case 1: return [['½', '零点都该站的那条红线'], [String(zeroCount), '个零点，用两种精度各算一遍']];
         case 2: return [['3', '个点开就能玩的实验'], ['100', '个零点排成的音阶尺']];
-        case 3: return [[String(state.primeResult?.n ?? '—'), '你输入的数字'], [String(state.primeResult?.nearestPrime ?? '—'), '离它最近的素数']];
-        default: return [['21', '幅带中文说明的经典插图'], ['5', '条电脑逐行检查的声明']];
+        case 3: return [['7/8', '外部论文声明的边界'], ['25%', '右半边被推进的部分']];
+        default: return [['6', '块从 1859 到 2026 的黑板'], ['3', '个区：黑板、实验台、书架']];
       }
     }
     function renderStats(idx) {
@@ -2485,7 +2453,7 @@
           distEl.textContent = r.isPrime ? '本身就是素数' : `只差 ${r.delta} 步`;
           facEl.textContent = r.isPrime ? `${r.n} 无法再拆分` : `${r.n} = ${r.factorExpr}`;
           stage.triggerPrimeLock(r.nearestPrime);
-          if (state.chapter === 3) renderStats(3);
+          if (state.chapter === 0) renderStats(0);
           restartAnim(bigEl, 'is-swap');
           if (!silent) svc.onPrimeChange?.(r);
         };
@@ -2509,11 +2477,42 @@
         );
         applyPrime(state.primeResult.n, true);
       } else {
-        cardBody.append(launchList([
-          ['I', 'gallery', '经典图集', '21 幅带中文说明的插图'],
-          ['II', 'lean', '计算机证明', '5 条 Lean 声明速览'],
-          ['III', 'spark', 'AI 小实验', '零代码交给 AI 继续探索']
-        ]));
+        const zoneLabels = (window.PlaceState?.ZONES || [{ id: 'board', label: '黑板' }, { id: 'bench', label: '实验台' }, { id: 'shelf', label: '书架' }]);
+        const zoneRow = h('div', { class: 'ipad-room-zones', role: 'tablist', 'aria-label': '教室三区' });
+        zoneLabels.forEach(z => {
+          const b = h('button', {
+            type: 'button', role: 'tab', class: 'ipad-room-zone', text: z.label,
+            'aria-selected': String((state.roomZone || 'board') === z.id),
+            onclick: () => { state.roomZone = z.id; renderCard(state.chapter); }
+          });
+          zoneRow.append(b);
+        });
+        const z = state.roomZone || 'board';
+        cardBody.append(zoneRow);
+        if (z === 'board') {
+          cardBody.append(launchList([
+            ['I', 'board:1859', '1859 · 很有可能', '论文原话与未完成的证明'],
+            ['II', 'board:1896', '1896 · 坡度被证明了', '素数定理不是黎曼猜想'],
+            ['III', 'board:1932', '1932 · 旧稿里的算法', 'Riemann–Siegel 公式'],
+            ['IV', 'board:machine', '机器点亮更多的灯', '算得再多也不等于证明'],
+            ['V', 'board:2026', '2026 · 两项独立的成果', 'OpenAI 的 7/8 与 Alpöge / Lean'],
+            ['VI', 'board:you', '你也可以接过这盏灯', '一个小问题与续做指南']
+          ]));
+        } else if (z === 'bench') {
+          cardBody.append(launchList([
+            ['I', 'ruler', '前 100 盏灯的尺子', '前 100 个零点与素数计数'],
+            ['II', 'gauge', '30 位与 60 位精度实验', '误差缩小，但不证明'],
+            ['III', 'repel', '灯的间距', '相邻零点互相排斥'],
+            ['IV', 'gallery', '海面地形模型', '每个深谷就是一个零点']
+          ]));
+        } else {
+          cardBody.append(launchList([
+            ['I', 'lean', '证明阅读', '5 条 Lean 声明速览'],
+            ['II', 'guides', '两套讲义', '经典推导与 7/8 前沿专题'],
+            ['III', 'film', '短片', '65 秒科普与 89.5 秒讲解'],
+            ['IV', 'sources', '来源与续做指南', '查证来源，接着做']
+          ]));
+        }
       }
       restartAnim(card);
     }
@@ -2586,7 +2585,7 @@
       } else if (ch.id === 'labs') {
         row.append(btn('ipad-btn is-primary', '从验算台开始 →', ev => launchDestination('gauge', ev), { 'data-spec': '' }));
       } else if (ch.id === 'prime') {
-        row.append(btn('ipad-btn is-ghost', '✦ 去岛城的夜空里看它', () => svc.enterPlanetarium?.()));
+        row.append(btn('ipad-btn is-ghost', '✦ 去台阶上看它', () => svc.enterPlanetarium?.()));
       } else {
         row.append(btn('ipad-btn is-ghost', `全部资料 ${catalogCount} ↗`, () => svc.openLibrary?.()));
       }
@@ -2795,6 +2794,11 @@
       const target = Math.max(1, Math.min(STAGE_CHAPTERS.length, Number(n) || 1));
       return setChapter(target - 1);
     }
+    function setRoomZone(zone) {
+      if (['board', 'bench', 'shelf'].includes(zone)) state.roomZone = zone;
+      if (state.chapter === STAGE_CHAPTERS.length - 1) renderCard(state.chapter);
+      return state.roomZone;
+    }
 
     renderChapter(0);
     setAtmosphere(state.mood);
@@ -2825,12 +2829,14 @@
         closeEvidence();
       },
       goToAct,
+      setRoomZone,
       getAct: () => state.act,
+      getRoomZone: () => state.roomZone,
       setChapter,
       setPrimeNumber(raw) {
         const r = resolvePrime(raw);
         state.primeResult = r;
-        if (state.chapter === 3) {
+        if (state.chapter === 0) {
           if (primeUpdater) primeUpdater(r.n);
           else renderStats(3);
         }

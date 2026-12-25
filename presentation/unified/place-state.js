@@ -1,18 +1,27 @@
 /* 唯一的全站状态：观众此刻在哪里，以及世界、教室、iPad 共同读取的那几样东西。
+ * This is the only place where a station's name, order, question and story acts are written down.
  * Pure logic, no DOM: every surface subscribes here instead of asking "is the classroom open?" on its own. */
 (() => {
   'use strict';
 
-  /* Five places plus the front view. `station` is the classroom's own name for the same chapter. */
+  /* One red line: five lamps in the order of the story. Internal ids never change, so old links keep working. */
   const PLACES = Object.freeze([
-    { id: 'front', no: '', label: '正面', title: '正面主视角', station: null },
-    { id: 'waves', no: '01', label: '声波', title: '百桥', station: 'overview' },
-    { id: 'sea', no: '02', label: '真相', title: '临界海', station: 'surface-proof' },
-    { id: 'lamps', no: '03', label: '实验', title: '灯列', station: 'labs' },
-    { id: 'isles', no: '04', label: '素数', title: '岛城', station: 'planetarium' },
-    { id: 'room', no: '05', label: '典籍', title: '教室', station: 'shelf' }
+    { id: 'front', no: '', label: '全景', question: '先看全貌，再选一处。', station: null, story: null },
+    { id: 'isles', no: '01', label: '台阶', question: '素数为什么难捉摸？', station: 'planetarium', story: Object.freeze([1, 2]) },
+    { id: 'waves', no: '02', label: '波', question: '台阶是怎么叠出来的？', station: 'overview', story: Object.freeze([3]) },
+    { id: 'lamps', no: '03', label: '灯', question: '黎曼猜了什么？', station: 'labs', story: Object.freeze([4]) },
+    { id: 'sea', no: '04', label: '红线', question: '如果有一盏灯不在线上？', station: 'surface-proof', story: Object.freeze([5]) },
+    { id: 'room', no: '05', label: '教室', question: '后来的人怎样接过这盏灯？', station: 'shelf', story: Object.freeze([6, 7]) }
+  ].map(Object.freeze));
+  /* The room's three zones: the only secondary navigation inside the classroom. */
+  const ZONES = Object.freeze([
+    { id: 'board', label: '黑板', question: '后来发生了什么？', station: null },
+    { id: 'bench', label: '实验台', question: '后人怎样检查这些灯？', station: 'labs' },
+    { id: 'shelf', label: '书架', question: '我想查证，或接着做', station: 'shelf' }
   ].map(Object.freeze));
   const byId = new Map(PLACES.map(p => [p.id, p])), byStation = new Map(PLACES.filter(p => p.station).map(p => [p.station, p]));
+  const STATIONS = Object.freeze(PLACES.filter(p => p.station));
+  const zoneById = new Map(ZONES.map(z => [z.id, z]));
   const ERAS = Object.freeze(['1859', '1896', '1958', '2026']);
   const HOSTS = new Set(['critical', 'classroom', 'story', 'editorial']);
   const int = (v, a, b, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
@@ -73,20 +82,27 @@
 
   /* `?place=` round trip. Anything else in the address belongs to the older deep links. */
   const placeFromSearch = search => { const v = new URLSearchParams(search).get('place'); return byId.has(v) ? v : null; };
+  const zoneFromSearch = search => { const v = new URLSearchParams(search).get('zone'); return zoneById.has(v) ? v : null; };
   function searchForPlace(id, extra = {}) {
     if (!byId.has(id)) return '';
     const q = new URLSearchParams(); if (id !== 'front') q.set('place', id);
     if (id === 'isles' && extra.isle && extra.isle !== 19) q.set('isle', String(extra.isle));
     if (id === 'lamps' && extra.zero && extra.zero !== 1) q.set('zero', String(extra.zero));
+    if (id === 'room' && zoneById.has(extra.zone)) q.set('zone', extra.zone);
     const s = q.toString(); return s ? `?${s}` : '';
   }
   /* `?story=0` … `?story=7` opens one scene directly. */
   const storyFromSearch = search => { const v = new URLSearchParams(search).get('story'); return /^[0-7]$/.test(v || '') ? Number(v) : null; };
   const searchForStory = n => (Number.isInteger(n) && n >= 0 && n <= 7 ? `?story=${n}` : '');
-  /* Neighbours for ← → style travel; the front view is the hub between 05 and 01. */
+  /* Which station a story scene belongs to (prologue joins the first step). */
+  const placeForStory = n => { const i = Math.round(Number(n)); if (!Number.isFinite(i) || i < 0) return 'front'; const hit = PLACES.find(p => p.story && p.story.includes(Math.min(7, i))); return hit ? hit.id : 'isles'; };
+  /* The first scene of a station, for "听这一段". */
+  const storyOfPlace = id => { const p = byId.get(id); return p && p.story ? p.story[0] : 0; };
+  /* Neighbours for ← → style travel and "下一站": the front view is the hub between 05 and 01. */
   const step = (id, d) => PLACES[(PLACES.findIndex(p => p.id === id) + d + PLACES.length) % PLACES.length].id;
+  const nextPlace = id => { const i = STATIONS.findIndex(p => p.id === id); return i < 0 ? null : STATIONS[(i + 1) % STATIONS.length].id; };
 
-  const api = Object.freeze({ PLACES, ERAS, byId: id => byId.get(id) || null, byStation: s => byStation.get(s) || null, createPlaceState, placeFromSearch, searchForPlace, storyFromSearch, searchForStory, step });
+  const api = Object.freeze({ PLACES, STATIONS, ZONES, ERAS, byId: id => byId.get(id) || null, byStation: s => byStation.get(s) || null, zone: id => zoneById.get(id) || null, createPlaceState, placeFromSearch, zoneFromSearch, searchForPlace, storyFromSearch, searchForStory, placeForStory, storyOfPlace, step, nextPlace });
   if (typeof window !== 'undefined') window.PlaceState = api;
   if (typeof globalThis !== 'undefined') globalThis.PlaceState = api;
 })();

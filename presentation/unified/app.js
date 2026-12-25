@@ -465,6 +465,7 @@
   }
   const sectionDecks = buildSectionDecks();
   const storyApi = window.RiemannStory || null;
+  /* 六块黑板：从 1859 到 2026 的一条时间线，接在故事第六、七幕之后。 */
   function buildClassroomStoryDeck() {
     const precisionStudy = data.studies.find(s => s.kind === 'zero-precision') || null;
     const latestRun = precisionStudy ? ((precisionStudy.runs || []).slice().sort((a, b) => (a.parameters?.n ?? 0) - (b.parameters?.n ?? 0)).at(-1) || null) : null;
@@ -472,77 +473,79 @@
     const maxLo = sm && storyApi?.formatSci ? storyApi.formatSci(sm.maxByPrecision[sm.low]).order : '10⁻²⁹';
     const maxHi = sm && storyApi?.formatSci ? storyApi.formatSci(sm.maxByPrecision[sm.high]).order : '10⁻⁵⁹';
     const nVal = sm?.n ?? latestRun?.parameters?.n ?? 40;
-    const nextN = nVal + 20;
     return {
       id: 'classroom-story',
       kind: 'section-deck',
       section: 'workspace',
-      title: '入门 6 课',
+      title: '黑板 · 1859 → 2026',
       run: latestRun,
       chapters: [
         {
-          id: 'story:strip',
-          diagram: 'story-strip-half',
-          eyebrow: '起步 · 01',
-          category: 'ext',
-          title: '素数藏着什么秘密？',
-          body: '从小学认识的 2、3、5、7 出发，把真实零点叠加成波，亲耳听见素数台阶浮现。',
-          footer: '点击打开可听的素数声波实验室',
-          hoverHint: '点击打开素数声波与 1/2 线实验室'
-        },
-        {
-          id: 'story:seven-eighths',
-          diagram: 'story-strip-78',
-          eyebrow: '核心 · 02',
-          category: 'ext',
-          title: '1/2 线与 7/8：差有多远？',
-          body: '猜想说零点都在 1/2 线上；2026 年稿件声称大于 7/8 无零点，中间还差一大段，不是 87.5%。',
-          footer: '外部声明 · OpenAI/math 2026 稿件（未复核）',
-          hoverHint: '点击查看 1859–2026 历史推进尺'
-        },
-        {
-          id: 'story:legacy',
-          diagram: 'story-legacy',
-          eyebrow: '发现 · 03',
+          id: 'board:1859',
+          eyebrow: '01 · 1859',
           category: 'author',
-          title: '意外发现：零点互相排斥',
-          body: '统计前 100 个真实零点发现：它们很少挤在一起，更像原子能级一样互相避开。',
-          footer: '点击看零点排斥直方图与 3D 零点地形',
-          hoverHint: '点击看零点排斥直方图与 3D 地形'
+          title: '他留下一句“很有可能”',
+          body: '黎曼在 1859 年的论文里写下：所有非平凡零点，很有可能都在实部 1/2 的直线上。他试了几次，没能证明，先放下了。',
+          footer: '论文原话与未完成的证明',
+          hoverHint: '看 1859 年论文原话与讲义'
         },
         {
-          id: 'story:precision',
-          diagram: 'story-precision',
-          eyebrow: '实验 · 04',
-          category: 'ours',
-          title: '算到 60 位小数，能证明吗？',
-          body: `把前 ${nVal} 个零点分别算到 30 位与 60 位小数，误差从约 ${maxLo} 降到 ${maxHi}，但仍不证明猜想。`,
-          footer: '本页实算 · 点击飞向前排零点实验台',
-          hoverHint: '点击飞往左桌高精度实验台'
+          id: 'board:1896',
+          eyebrow: '02 · 1896',
+          category: 'author',
+          title: '坡度被证明了',
+          body: '高斯看出的素数坡度，由阿达马与德拉瓦莱·普桑各自独立证明。但猜想仍在：坡度被证明，不等于每一盏灯都在线上。',
+          footer: '素数定理不是黎曼猜想',
+          hoverHint: '看 1896 年证明了什么'
         },
         {
-          id: 'story:limits',
-          diagram: 'story-limits',
-          eyebrow: '防坑 · 05',
-          category: 'ours',
-          title: '别踩坑：3 张真假翻牌',
-          body: '有限计算不证明定理；先猜一猜再翻牌，一眼看懂观察与证明的真实边界。',
-          footer: '这说明计算更准，不证明定理',
-          hoverHint: '点击玩 3 张真假直觉翻牌'
+          id: 'board:1932',
+          eyebrow: '03 · 1932',
+          category: 'author',
+          title: '旧稿里的算法',
+          body: '西格尔从黎曼未发表的手稿里读出了计算零点的方法，也就是今天的 Riemann–Siegel 公式。它让后人算得更远。',
+          footer: '手稿里的算法，不是证明',
+          hoverHint: '看 1932 年发现的算法'
         },
         {
-          id: 'story:continue',
-          diagram: 'story-continue',
-          eyebrow: '开干 · 06',
+          id: 'board:machine',
+          eyebrow: '04 · 机器',
           category: 'ours',
-          title: '我也能接着研究什么？',
-          body: '挑一个好奇问题，一键复制给 AI 的指令，零代码也能跑出自己的新实验。',
-          footer: '滑块只看已有数据 · 真实运行才算新研究',
-          hoverHint: '点击打开研究任务台与书架'
+          title: '机器点亮更多的灯',
+          body: `机器把灯一盏盏点亮：已验证的范围内，每一盏都在线上。算得再多，也不等于证明。这里保留 30 位与 60 位精度实验、零点间距和真假翻牌。`,
+          footer: `前 ${nVal} 个零点：误差约 ${maxLo} → ${maxHi}，仍不证明猜想`,
+          hoverHint: '看精度实验、零点间距与真假翻牌'
+        },
+        {
+          id: 'board:2026',
+          eyebrow: '05 · 2026',
+          category: 'ext',
+          title: '两项独立的成果',
+          body: '左边是 OpenAI 的 7/8 结果，右边是 Alpöge 的完整证明与 Lean 核验声明。两项分开归因，本项目没有自行重跑。',
+          footer: '外部声明 · 本项目没有自行重跑',
+          hoverHint: '分开看清 2026 年的两项成果'
+        },
+        {
+          id: 'board:you',
+          eyebrow: '06 · 接过灯',
+          category: 'ours',
+          title: '你也可以接过这盏灯',
+          body: '一个马上能动手的小问题：把前 100 个零点的间距，扩到 500 个，直方图会变吗？在 Open-Science 里复制一份，改参数重新算。',
+          footer: '复制可写副本 → 改参数实算 → 保留新记录',
+          hoverHint: '打开续做指南与小实验'
         }
       ]
     };
   }
+  /* 旧黑板不再挂在墙上，但旧链接和旧实验入口仍然能找到它们原来的内容。 */
+  const LEGACY_STORY_BOARDS = {
+    'story:strip': { id: 'story:strip', eyebrow: '实验 · 波', title: '素数声波', body: '', footer: '', hoverHint: '' },
+    'story:seven-eighths': { id: 'story:seven-eighths', eyebrow: '2026 · 7/8', title: '1/2 线与 7/8', body: '', footer: '', hoverHint: '' },
+    'story:legacy': { id: 'story:legacy', eyebrow: '实验台', title: '零点互相排斥', body: '', footer: '', hoverHint: '' },
+    'story:precision': { id: 'story:precision', eyebrow: '实验台', title: '精度实验', body: '', footer: '', hoverHint: '' },
+    'story:limits': { id: 'story:limits', eyebrow: '实验台', title: '真假翻牌', body: '', footer: '', hoverHint: '' },
+    'story:continue': { id: 'story:continue', eyebrow: '书架', title: '接着做', body: '', footer: '', hoverHint: '' }
+  };
   const classroomStoryDeck = buildClassroomStoryDeck();
   sectionDecks.set('classroom-story', classroomStoryDeck);
 
@@ -660,18 +663,20 @@
   // ── 唯一的地点状态。Where the viewer stands and what the world, the room and the iPad all show is read from here only. ──
   const PlaceState = window.PlaceState;
   const store = PlaceState.createPlaceState();
+  const visitedPlaces = new Set(['front']);
   const { inRoom, inWorld, onIpad, onPaper, onSite } = store;
   const worldReady = () => registry.has('critical');
   const legacyStudyKey = data.studies.find(st => st.kind === 'legacy')?.id || 'legacy-rh';
   let storyDriver = null;
   let storyAct = 1;
+  let lastStoryScene = 0;
   let activeStation = 'overview';
   let activeCompanionMode = null; // null | 'story-board' | 'shelf-hub' | 'item'
   let activeStoryChapterId = null;
   let userNavigatedAway = false;
   let roomLoadingDone = false;
   let criticalStage = null;
-  let worldNotes = null, placeBusy = false, placeNext = null;
+  let worldNotes = null, placeBusy = false, placeNext = null, beneathZone = null;
   let activeSection = 'workspace';
   let workspaceDeckId = getDefaultBoardDeckId();
   let classroomDriver = null, classroomPromise = null;
@@ -700,7 +705,7 @@
   let proofSubTab = 'reader';
   let selectedFigureId = null, allFiguresChecked = false, figureFilterChapter = '';
   let selectedProcessRecordId = null, selectedDocId = null;
-  let dirFilter = 'all', dirLevel = 'all', dirQuery = '', dirGroupFilter = 'all', edRefLevel = 'all', refShelfFilter = 'all';
+  let dirFilter = 'all', dirLevel = 'all', dirQuery = '', dirGroupFilter = 'all', dirTypeFilter = 'all', edRefLevel = 'all', refShelfFilter = 'all';
   let tableSearch = '', tablePrecision = 'all';
   let viewHistory = [];
   let lightboxEntries = [], lightboxIndex = 0;
@@ -953,6 +958,7 @@
     if (!focusOpen) return null;
     if (activeCompanionMode === 'truth-hub') return { kind: 'truth-hub', subTab: truthSubTab, label: '三件事，一眼分清' };
     if (activeCompanionMode === 'shelf-hub') return { kind: 'shelf-hub', label: '书架与研究起点' };
+    if (activeCompanionMode === 'bench-hub') return { kind: 'bench-hub', label: '实验台' };
     if (activeCompanionMode === 'story-board' && activeStoryChapterId) {
       const ch = classroomStoryDeck.chapters.find(c => c.id === activeStoryChapterId);
       return { kind: 'story-board', chapterId: activeStoryChapterId, label: ch?.title || '入门黑板' };
@@ -1016,6 +1022,7 @@
     if (prev.kind === 'catalog') openCatalogDrawer({ fromBack: true });
     else if (prev.kind === 'truth-hub') openTruthHub({ subTab: prev.subTab, fromBack: true });
     else if (prev.kind === 'shelf-hub') openShelfHub({ fromBack: true });
+    else if (prev.kind === 'bench-hub') openBenchHub({ fromBack: true });
     else if (prev.kind === 'story-board') openStoryBoard(prev.chapterId, { fromBack: true });
     else if (prev.kind === 'item') openItem(prev.itemId, { tab: prev.tab, mode: prev.mode, chapterId: prev.chapterId, focusScene: false, fromBack: true });
   }
@@ -1196,22 +1203,23 @@
   }
 
   function resolveFocusSpineLabel() {
-    if (activeCompanionMode === 'truth-hub') return '真相 · 02';
+    if (activeCompanionMode === 'truth-hub') return '红线 · 04';
+    if (activeCompanionMode === 'bench-hub') return '实验台';
     if (activeCompanionMode === 'story-board') {
-      if (activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits') return '真相 · 02';
-      if (activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision') return '实验 · 03';
-      if (activeStoryChapterId === 'story:continue') return '典籍 · 05';
-      return '声波 · 01';
+      if (activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits' || activeStoryChapterId === 'board:2026') return '红线 · 04';
+      if (activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision' || activeStoryChapterId === 'board:machine') return '实验台';
+      if (activeStoryChapterId === 'story:continue' || activeStoryChapterId === 'board:you') return '书架';
+      return '黑板';
     }
-    if (activeCompanionMode === 'media') return '声波 · 01';
-    if (activeCompanionMode === 'shelf-hub') return '典籍 · 05';
+    if (activeCompanionMode === 'media') return '书架';
+    if (activeCompanionMode === 'shelf-hub') return '书架';
     const item = activeItemId ? itemById.get(activeItemId) : null;
-    if (item?.kind === 'study-narrative' && item.content?.studyId === 'openai-7-8') return '真相 · 02';
-    if (item?.kind === 'study-narrative' || item?.kind === 'native-film' || item?.kind === 'html-video') return '声波 · 01';
-    if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? '典籍 · 05' : '真相 · 02';
-    if (item?.kind === 'gallery') return '真相 · 02';
-    if (item?.kind === 'experiment' || item?.kind === 'precision-lab' || item?.kind === 'legacy-experiment') return '实验 · 03';
-    return '典籍 · 05';
+    if (item?.kind === 'study-narrative' && item.content?.studyId === 'openai-7-8') return '红线 · 04';
+    if (item?.kind === 'study-narrative' || item?.kind === 'native-film' || item?.kind === 'html-video') return '教室';
+    if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? '书架' : '红线 · 04';
+    if (item?.kind === 'gallery') return '实验台';
+    if (item?.kind === 'experiment' || item?.kind === 'precision-lab' || item?.kind === 'legacy-experiment') return '实验台';
+    return '教室';
   }
 
   function triggerSheetEnter(el) {
@@ -1308,7 +1316,7 @@
     } else if (inWorld()) syncWorldShift();
 
     const tgl = $('toggleDrawerMode');
-    tgl.hidden = !onSite() || activeCompanionMode === 'story-board' || activeCompanionMode === 'shelf-hub';
+    tgl.hidden = !onSite() || activeCompanionMode === 'story-board' || activeCompanionMode === 'shelf-hub' || activeCompanionMode === 'bench-hub';
     tgl.innerHTML = theaterMode ? FN_ICON_COLLAPSE : FN_ICON_EXPAND;
     const tglLabel = theaterMode ? (inWorld() ? '收为侧栏（边看世界）' : '收为侧栏（边看 3D 教室）') : '放大全屏阅读';
     tgl.title = tglLabel;
@@ -1328,7 +1336,9 @@
     if (opts.fromBack !== true) {
       viewHistory = [];
       dirQuery = typeof opts.query === 'string' ? opts.query : '';
-      dirGroupFilter = typeof opts.group === 'string' ? opts.group : 'all';
+      const currentHome = inWorld() ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';
+      dirGroupFilter = typeof opts.group === 'string' ? opts.group : currentHome;
+      dirTypeFilter = 'all';
     }
     $('dirSearch').value = dirQuery;
     if (opts.filter) {
@@ -1358,7 +1368,7 @@
     diagnostics.activeItemId = null;
     catalogOpen = true;
     const catSpine = $('catalogSpineLbl');
-    if (catSpine) catSpine.textContent = `典藏 · ${allItems.length}`;
+    if (catSpine) catSpine.textContent = `资料 · ${libraryTotal()}`;
     renderCatalogDirectory();
     syncSurfaceLayout();
     syncSectionChrome();
@@ -1417,15 +1427,28 @@
     return true;
   }
   // ── Minimal 3D-Core Spatial Chrome ──
+  /* Which of the room's three zones the viewer is standing in. The room's own secondary navigation reads this. */
+  function currentRoomZone() {
+    if (!inRoom()) return null;
+    if (activeVista === 'labs' || activeVista === 'surface-proof') return 'bench';
+    if (activeVista === 'shelf' || activeVista === 'media') return 'shelf';
+    return 'board';
+  }
   function syncSectionChrome() {
     diagnostics.activeSection = activeSection;
-    document.querySelectorAll('[data-section]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.section === activeSection)));
     document.querySelectorAll('[data-ed-section]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.edSection === activeSection)));
-    document.querySelectorAll('[data-deck-switch]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.deckSwitch === boardStudyId)));
     document.querySelectorAll('[data-station]').forEach(b => {
       const pressed = worldReady() && onSite() ? PlaceState.byStation(b.dataset.station)?.id === store.get('place') : (guidedActive || primeGalaxyActive) ? b.dataset.station === 'planetarium' : b.dataset.station === activeStation;
       b.setAttribute('aria-pressed', String(pressed));
     });
+    const zone = currentRoomZone();
+    const zoneNav = $('roomZones');
+    if (zoneNav) {
+      zoneNav.hidden = !inRoom();
+      zoneNav.querySelectorAll('[data-zone]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.zone === zone)));
+    }
+    const backWorld = $('backToWorld');
+    if (backWorld) backWorld.hidden = !inRoom();
     const showCalm = inRoom() && !worldReady()
       && !exploreUnlocked && !guidedActive && !primeGalaxyActive && !userNavigatedAway
       && !focusOpen && !catalogOpen && activeVista === 'overview' && boardStudyId === 'classroom-story';
@@ -1434,39 +1457,20 @@
     document.body.classList.toggle('first-visit-calm', showCalm);
     document.body.classList.toggle('guided-active', showGuided);
     document.body.classList.toggle('galaxy-station-active', showGalaxyStation);
-    const backBtn = $('backToOverviewBtn');
-    if (backBtn) {
-      const atCleanOverview = boardStudyId === 'classroom-story' && activeVista === 'overview' && !userNavigatedAway && !focusOpen && !catalogOpen && !guidedActive && !primeGalaxyActive;
-      backBtn.hidden = atCleanOverview || showCalm || showGuided;
-    }
     const wr = $('welcomeRibbon');
     if (wr) wr.hidden = !showCalm;
     const gb = $('guidedBar');
-    if (gb) gb.hidden = !showGuided;
+    if (gb) gb.hidden = true;
     const gsc = $('guidedStageCard');
-    if (gsc) gsc.hidden = !(showGuided || showGalaxyStation);
-    const qlEl = $('classroomQuickLabs');
-    if (qlEl) {
-      const showQuickLabs = inRoom()
-        && activeStation === 'overview'
-        && activeVista === 'overview'
-        && boardStudyId === 'classroom-story'
-        && !focusOpen && !catalogOpen && !showCalm && !showGuided && !showGalaxyStation;
-      qlEl.hidden = !showQuickLabs;
-    }
-    const deckEl = $('boardDeckSwitch');
-    if (deckEl) {
-      const showDeck = inRoom() && activeStation === 'overview' && activeVista === 'overview' && !focusOpen && !catalogOpen && !showCalm && !showGuided && !showGalaxyStation;
-      deckEl.hidden = !showDeck;
-    }
+    if (gsc) gsc.hidden = !showGalaxyStation;
     const catCount = document.querySelector('#catalogToggle .rail-lib-count');
-    if (catCount) catCount.textContent = String(allItems.length);
+    if (catCount) catCount.textContent = String(libraryTotal());
     const catBtn = $('catalogToggle');
-    if (catBtn) catBtn.setAttribute('aria-label', `全部资料 ${allItems.length}`);
+    if (catBtn) catBtn.setAttribute('aria-label', `资料库，共 ${libraryTotal()} 项`);
     const expBtn = $('exploreModeBtn');
     if (expBtn) {
       expBtn.hidden = !inRoom();
-      expBtn.title = (showCalm || showGuided) ? '展开底部控制台自由探索' : '从头听黎曼的故事';
+      expBtn.title = '从头听黎曼的故事';
     }
     updateSpatialPins();
     renderDeskIpadPreview();
@@ -1952,44 +1956,23 @@
     closeDrawers(false);
     classroomDriver?.focusVista(b.dataset.vista);
   }));
-  $('backToOverviewBtn')?.addEventListener('click', () => {
-    setVistaPopoverOpen(false);
-    goToStation('overview');
-  });
   $('cameraReset')?.addEventListener('click', () => { exitTour({ silent: true }); goToStation('overview'); });
 
-  // ── Unified 5-Chapter Axis (1-to-1 with handheld iPad Dock: 01 声波 / 02 真相 / 03 实验 / 04 素数 / 05 典籍) ──
-  const STATION_ORDER = ['overview', 'surface-proof', 'labs', 'planetarium', 'shelf'];
-  const STATION_LABELS = {
-    overview: '01 声波',
-    'surface-proof': '02 真相',
-    labs: '03 实验',
-    planetarium: '04 素数',
-    shelf: '05 典籍',
-    media: '65 秒短片'
-  };
+  // ── 五站：名字、顺序和问题只从 PlaceState 读取；教室内部只有黑板、实验台、书架三个区 ──
+  const STATION_ORDER = PlaceState.STATIONS.map(p => p.station);
+  const stationLabel = key => { const p = PlaceState.byStation(key); return p ? `${p.no} ${p.label}` : ''; };
   const mood = () => (store.get('night') ? 'night' : 'day');
   const SPATIAL_PINS = [
-    { id: 'pin-openai', kind: 'ours', label: '高精度算零点实验', pos: [-2.35, 1.32, 4.55], action: () => goToStation('labs') },
-    { id: 'pin-legacy-ruler', kind: 'author', label: '前 100 个零点音阶尺', pos: [-2.48, 1.62, 1.48], action: () => {
-      activeStation = 'labs'; userNavigatedAway = true; syncSectionChrome();
-      const it = itemById.get('deliverable:experiment:legacy-rh');
-      if (it) { classroomDriver?.focusItem(it); openItem(it.id, { mode: 'companion', focusScene: false }); }
-    } },
-    { id: 'pin-surface', kind: 'author', label: '零点地形图（3D）', pos: [0.98, 2.02, 1.47], action: () => goToStation('surface-proof') },
-    { id: 'pin-proof', kind: 'author', label: '计算机怎么验证明', pos: [4.38, 1.98, 1.47], action: () => {
-      activeStation = 'surface-proof'; userNavigatedAway = true; syncSectionChrome();
-      const it = itemById.get('deliverable:proof:legacy-rh');
-      if (it) { classroomDriver?.focusItem(it); openItem(it.id, { mode: 'companion', focusScene: false }); }
-    } },
-    { id: 'pin-desk-ipad', kind: 'ours', label: '拿起桌上的 iPad', pos: [2.68, 1.15, 4.56], action: () => {
-      closeDrawers(false);
-      activatePresentation('story', { transition: 'pickup' });
-    } },
-    { id: 'pin-board-wave', kind: 'ours', anchor: 'board-0', storyOnly: true, label: '素数声波实验', action: () => openStoryBoard('story:strip') },
-    { id: 'pin-board-78', kind: 'ext', anchor: 'board-1', storyOnly: true, label: '7/8 排雷图', action: () => openStoryBoard('story:seven-eighths') },
-    { id: 'pin-board-repulsion', kind: 'author', anchor: 'board-2', storyOnly: true, label: '零点互相排斥', action: () => openStoryBoard('story:legacy') },
-    { id: 'pin-east-film', kind: 'ours', anchor: 'east-screen', label: '65 秒科普短片', action: () => goToStation('media') }
+    { id: 'pin-zone-board', zone: 'board', kind: 'ours', label: '黑板', pos: [0, 2.35, 1.47], action: () => goToClassroomZone('board') },
+    { id: 'pin-zone-bench', zone: 'bench', kind: 'ours', label: '实验台', pos: [-2.55, 1.72, 4.55], action: () => goToClassroomZone('bench') },
+    { id: 'pin-zone-shelf', zone: 'shelf', kind: 'ours', label: '书架', pos: [4.38, 2.3, 1.47], action: () => goToClassroomZone('shelf') },
+    { id: 'pin-desk-ipad', zone: 'board', kind: 'ours', label: '拿起桌上的 iPad', pos: [2.68, 1.15, 4.56], action: () => pickupIpad() },
+    { id: 'pin-openai', zone: 'bench', kind: 'ours', label: '高精度算零点实验', pos: [-2.35, 1.32, 4.55], action: () => openItem('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false }) },
+    { id: 'pin-legacy-ruler', zone: 'bench', kind: 'author', label: '前 100 个零点音阶尺', pos: [-2.48, 1.62, 1.48], action: () => openItem('deliverable:experiment:legacy-rh', { mode: 'companion', focusScene: false }) },
+    { id: 'pin-surface', zone: 'bench', kind: 'author', label: '零点地形图（3D）', pos: [0.98, 2.02, 1.47], action: () => openItem('deliverable:gallery:legacy-rh', { mode: 'companion', focusScene: false }) },
+    { id: 'pin-spacing', zone: 'bench', kind: 'author', label: '零点互相排斥', pos: [1.6, 1.5, 4.55], action: () => openStoryBoard('story:legacy', { mode: 'companion' }) },
+    { id: 'pin-proof', zone: 'shelf', kind: 'author', label: '计算机怎么验证明', pos: [4.38, 1.98, 1.47], action: () => openItem('deliverable:proof:legacy-rh', { mode: 'companion', focusScene: false }) },
+    { id: 'pin-east-film', zone: 'shelf', kind: 'ours', anchor: 'east-screen', label: '65 秒科普短片', action: () => openItem('film:classroom-cut', { mode: 'theater', focusScene: false }) }
   ];
   let spatialPinNodes = new Map();
   const spatialPinById = new Map(SPATIAL_PINS.map(p => [p.id, p]));
@@ -1997,9 +1980,11 @@
     const wrap = $('spatialPins');
     if (!wrap || spatialPinNodes.size) return;
     for (const pin of SPATIAL_PINS) {
-      const b = button('', wrap, pin.action, 'spatial-pin');
+      const isZone = String(pin.id).startsWith('pin-zone-');
+      const b = button('', wrap, pin.action, isZone ? 'spatial-pin is-zone' : 'spatial-pin');
       b.id = pin.id;
       b.dataset.kind = pin.kind;
+      if (pin.zone) b.dataset.zone = pin.zone;
       b.setAttribute('aria-label', pin.label);
       add('span', '', b, 'pin-dot');
       add('span', pin.label, b, 'pin-lbl');
@@ -2014,7 +1999,7 @@
     const btn = $('moodToggle');
     if (btn) {
       btn.setAttribute('aria-pressed', String(next === 'night'));
-      btn.textContent = next === 'night' ? '☾' : '☀';
+      btn.textContent = next === 'night' ? '☾ 夜晚' : '☀ 白天';
     }
     classroomDriver?.setAtmosphere?.(next);
     storyDriver?.setAtmosphere?.(next);
@@ -2027,6 +2012,25 @@
     if (primeGalaxyActive) galaxyMoodManualOverride = true;
     setAtmosphere(mood() === 'night' ? 'day' : 'night');
   });
+  function syncMoreMenu() {
+    const btn = $('moreMenuBtn'), menu = $('moreMenu');
+    if (btn && menu) btn.setAttribute('aria-expanded', String(!menu.hidden));
+    const snd = $('soundToggle');
+    if (snd) { snd.textContent = store.get('sound') ? '声音 · 开' : '声音 · 关'; snd.setAttribute('aria-pressed', String(store.get('sound'))); }
+  }
+  function setMoreMenuOpen(open) {
+    const menu = $('moreMenu'); if (!menu) return;
+    menu.hidden = !open; syncMoreMenu();
+  }
+  $('moreMenuBtn')?.addEventListener('click', e => { e.stopPropagation(); setMoreMenuOpen($('moreMenu')?.hidden !== false); });
+  document.addEventListener('click', e => { if (!$('moreMenu')?.hidden && !$('moreMenu')?.contains(e.target) && e.target !== $('moreMenuBtn')) setMoreMenuOpen(false); });
+  $('soundToggle')?.addEventListener('click', () => {
+    store.set({ sound: !store.get('sound') });
+    if (store.get('sound')) playExhibitTone({ freqs: [392, 587.3], duration: 0.3 });
+    syncMoreMenu();
+  });
+  store.subscribe((st, c) => { if ('sound' in c) syncMoreMenu(); });
+  $('readingToggle')?.addEventListener('click', () => { setMoreMenuOpen(false); closeDrawers(false); pickupIpad({ handoffCurrentSheet: false }); });
   function appendPitchVolumeBridge(parent) {
     const box = add('div', null, parent, 'bridge-card');
     add('div', '关键一步：为什么零点同时有“14.13”和“1/2”两个数？', box, 'bridge-card-title');
@@ -2304,7 +2308,7 @@
     unlockExploreMode();
     if (action?.kind === 'open-ipad') {
       closeDrawers(false);
-      activatePresentation('story', { transition: 'pickup' });
+      pickupIpad();
       return true;
     }
     if (action?.kind === 'critical-line') {
@@ -2312,35 +2316,6 @@
       return true;
     }
     return false;
-  }
-
-  const GUIDED_STOPS = [
-    { id: 'news', badge: '第 1 / 5 幕 · 2026 热搜直击', title: '为什么 167 年后的今天，它又全网刷屏？' },
-    { id: 'galaxy', badge: '第 2 / 5 幕 · 素数银河星云', title: '2,500 颗星里的神秘斜纹 · 找到你的专属素数' },
-    { id: 'heartbeat', badge: '第 3 / 5 幕 · 素数宇宙的心跳', title: '为什么全网紧盯那条红色 1/2 线？' },
-    { id: 'hunter', badge: '第 4 / 5 幕 · 零点猎人', title: '发射探测器撞击 >7/8 金色能量力场！' },
-    { id: 'card', badge: '第 5 / 5 幕 · 探索者纪念卡', title: '3 分钟看懂 2026 热搜 · 带走你的专属星光卡' }
-  ];
-
-  function renderGuidedBarChrome() {
-    const dotsWrap = $('guidedDots');
-    const lbl = $('guidedLabel');
-    const prevBtn = $('guidedPrevBtn');
-    const nextBtn = $('guidedNextBtn');
-    const exitBtn = $('guidedExitBtn');
-    if (dotsWrap) {
-      dotsWrap.replaceChildren();
-      GUIDED_STOPS.forEach((st, i) => {
-        const d = button('', dotsWrap, () => startGuidedWalkthrough(i), 'gb-dot');
-        d.setAttribute('aria-label', `${st.badge}：${st.title}`);
-        if (i < guidedStop) d.classList.add('is-done');
-        if (i === guidedStop) d.setAttribute('aria-current', 'step');
-      });
-    }
-    if (lbl) lbl.textContent = `第 ${guidedStop + 1} / ${GUIDED_STOPS.length} 幕`;
-    if (prevBtn) prevBtn.disabled = guidedStop === 0;
-    if (nextBtn) nextBtn.textContent = guidedStop === GUIDED_STOPS.length - 1 ? '☀ 亮灯 · 自由逛' : '下一幕 →';
-    if (exitBtn) exitBtn.hidden = guidedStop === GUIDED_STOPS.length - 1;
   }
 
   function renderPrimeGalaxyCard() {
@@ -2440,278 +2415,36 @@
     return true;
   }
 
-  function startGuidedWalkthrough(index = 0) {
-    const clamped = Math.max(0, Math.min(GUIDED_STOPS.length - 1, Number(index) || 0));
-    guidedTransitioning = true;
-    try {
-      if (!guidedActive) {
-        preTourAtmosphere = primeGalaxyActive ? preGalaxyAtmosphere : mood();
-      }
-      primeGalaxyActive = false;
-      galaxyMoodManualOverride = false;
-      guidedActive = true;
-      guidedStop = clamped;
-      welcomeDismissed = true;
-      activeCompanionMode = null;
-      activeStoryChapterId = null;
-      activeItemId = null;
-      activeGalleryEntries = null;
-      catalogOpen = false;
-      theaterMode = false;
-      focusOpen = false;
-      userNavigatedAway = true;
-      diagnostics.activeItemId = null;
-
-      // Turn down the lights into the cinematic Midnight Planetarium!
-      if (mood() !== 'night') setAtmosphere('night', { silent: true });
-      const st = GUIDED_STOPS[clamped];
-      syncSurfaceLayout();
-      syncSectionChrome();
-      renderGuidedBarChrome();
-
-      const card = $('guidedStageCard');
-      if (!card) return false;
-      card.replaceChildren();
-      const head = add('div', null, card, 'gsc-head');
-      const tg = add('div', null, head, 'gsc-title-grp');
-      add('span', st.badge, tg, 'gsc-badge');
-      add('h3', st.title, tg, 'gsc-title');
-
-      if (st.id === 'news') {
-        classroomDriver?.setPrimeGalaxyState?.({ visible: false });
-        classroomDriver?.setSurfaceTheaterMode?.(true);
-        classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
-        classroomDriver?.setSurfaceProbe?.(0.5, false);
-        classroomDriver?.setSurfaceHistoryYear?.('2026');
-        classroomDriver?.focusVista?.('overview');
-        button('☀ 切回白天教室', head, () => unlockExploreMode(), 'gsc-deep-link');
-        add('p', '灯光已暗下——中央升起 5 道真实零点光柱。点下面 3 张卡，10 秒分清 2026 热搜里最容易吵混的三件事：', card, 'gsc-prompt');
-        const tl = add('div', null, card, 'gsc-timeline');
-        const fb = add('p', '提示：这是 2026 年两条完全独立的前沿进展，彼此无关；这里仅做客观介绍，未运行计算机证明验证。', card, 'gsc-feedback is-gold');
-        const btns = [];
-        [
-          ['1859 · 黎曼 8 页手稿', '百万美元悬案源头', '黎曼猜想：所有决定素数节奏的零点，都排在正中红色 1/2 线上。', ''],
-          ['2026 · OpenAI >7/8', '2026 前沿论文（未验证）', 'OpenAI 2026 论文声称排除了严格大于 7/8 区域（不含 7/8 线本身），不是“完成了 87.5%”！', 'is-gold'],
-          ['2026 · Alpöge / Lean', '独立形式化进展（未验证）', '这是另一条独立的完整猜想形式化进展，与 OpenAI 7/8 互不混用；此处仅作介绍，未运行证明检查器。', '']
-        ].forEach(([t, sub, msg, tone], i) => {
-          const b = button('', tl, () => {
-            btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-            fb.className = `gsc-feedback${tone ? ' ' + tone : ''}`;
-            fb.textContent = msg;
-            playExhibitTone({ freqs: [i === 1 ? 523.2 : 392, i === 2 ? 587.3 : 493.9], duration: 0.25 });
-          }, 'gsc-tl-btn');
-          b.dataset.newsChip = String(i);
-          b.setAttribute('aria-pressed', String(i === 1));
-          add('strong', t, b);
-          add('span', sub, b);
-          btns.push(b);
-        });
-      } else if (st.id === 'galaxy') {
-        classroomDriver?.setSurfaceTheaterMode?.(false);
-        classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
-        classroomDriver?.setSurfaceProbe?.(0.5, false);
-        classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: 'spiral', lockNumber: userLuckyResult.n });
-        classroomDriver?.focusPrimeGalaxy?.();
-        button('打开完整黑板讲义 ↗', head, () => { unlockExploreMode(); openStoryBoard('story:strip'); }, 'gsc-deep-link');
-        add('p', '半空悬浮着 2,500 颗星——亮金色的全都是素数，混乱中竟排成银河斜纹！输入你的生日或幸运数字，锁定专属星光：', card, 'gsc-prompt');
-        const inRow = add('div', null, card, 'gsc-input-row');
-        const inp = document.createElement('input');
-        inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = String(userLuckyResult.n);
-        inp.placeholder = '例如 19980520 或 2026';
-        inp.className = 'gsc-num-input'; inp.dataset.galaxyInput = 'true';
-        inp.setAttribute('aria-label', '输入你的生日或幸运数字');
-        inRow.append(inp);
-        const fb = add('p', '', card, 'gsc-feedback is-gold');
-        const updateLucky = (raw, play = true) => {
-          setLucky(raw);
-          inp.value = String(userLuckyResult.n);
-          const curMode = classroomDriver?.diagnostics?.primeGalaxyMode || 'spiral';
-          classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: curMode, lockNumber: userLuckyResult.n });
-              if (userLuckyResult.isPrime) {
-            fb.className = 'gsc-feedback is-gold';
-            fb.textContent = `✦ 哇！${userLuckyResult.n} 本身就是一颗罕见的素数恒星！它不能再被拆成更小的素数积木。`;
-          } else {
-            fb.className = 'gsc-feedback is-gold';
-            fb.textContent = `${userLuckyResult.n} = ${userLuckyResult.factorExpr}；离它最近的「专属守护素数」是 ${userLuckyResult.nearestPrime}（只差 ${userLuckyResult.delta} 步）！`;
-          }
-          if (play) playExhibitTone({ freqs: [523.2, 659.2, 784], duration: 0.32, gain: 0.055 });
-        };
-        button('✦ 锁定星光', inRow, () => updateLucky(inp.value, true), 'is-gold-btn').dataset.galaxyLockBtn = 'true';
-        inp.addEventListener('keydown', e => { if (e.key === 'Enter') updateLucky(inp.value, true); });
-        const ctrl = add('div', null, card, 'gsc-controls');
-        for (const preset of ['2026', '520', '19990101']) {
-          button(preset, ctrl, () => updateLucky(preset, true)).dataset.galaxyPreset = preset;
-        }
-        const mBtns = [];
-        [['乌兰星河', 'spiral'], ['共振光环', 'wave']].forEach(([lbl, md], i) => {
-          const mb = button(lbl, ctrl, () => {
-            mBtns.forEach(x => x.setAttribute('aria-pressed', String(x === mb)));
-            classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: md, lockNumber: userLuckyResult.n });
-            playExhibitTone({ freqs: md === 'wave' ? [440, 554.4, 659.2] : [392, 493.9], duration: 0.25 });
-          });
-          mb.dataset.galaxyModeBtn = md;
-          mb.setAttribute('aria-pressed', String(i === 0));
-          mBtns.push(mb);
-        });
-        updateLucky(userLuckyResult.n, false);
-      } else if (st.id === 'heartbeat') {
-        classroomDriver?.setPrimeGalaxyState?.({ visible: false });
-        classroomDriver?.setSurfaceTheaterMode?.(true);
-        classroomDriver?.setSurfaceProbe?.(0.5, false);
-        classroomDriver?.setSurfaceHistoryYear?.('2026');
-        classroomDriver?.triggerSurfaceHeartbeat?.({ active: true, detuned: false });
-        classroomDriver?.setSurfaceView?.('valley');
-        button('打开声波实验室 ↗', head, () => { unlockExploreMode(); openStoryBoard('story:strip'); }, 'gsc-deep-link');
-        add('p', '100 万以内预测 78,628 个素数，实际 78,498 个（只差 130 个）！全靠这 5 道光柱背后的零点死守红线 1/2：', card, 'gsc-prompt');
-        const ctrl = add('div', null, card, 'gsc-controls');
-        const fb = add('p', '🎵 和谐共鸣中：如果所有零点都在红线上，100 万处的素数误差量级被死死锁在 ±1,000 以内！', card, 'gsc-feedback');
-        const bHarm = button('🎵 聆听素数宇宙的心跳', ctrl, () => {
-          bHarm.setAttribute('aria-pressed', 'true');
-          bRogue.setAttribute('aria-pressed', 'false');
-          classroomDriver?.triggerSurfaceHeartbeat?.({ active: true, detuned: false });
-          [1, 2, 3, 4, 5].forEach((n, idx) => {
-            setTimeout(() => {
-              if (!guidedActive || guidedStop !== 2) return;
-              classroomDriver?.playSurfaceBeaconPulse?.(n);
-              playExhibitTone({ freqs: [261.6 * Math.pow(2, idx / 6)], duration: 0.24 });
-            }, idx * 240);
-          });
-          fb.className = 'gsc-feedback';
-          fb.textContent = '🎵 和谐共鸣中：零点像精准节拍器一样守住红线 1/2，误差量级稳在 ±1,000（100 万处）！';
-        });
-        bHarm.dataset.hbBtn = 'harmony'; bHarm.setAttribute('aria-pressed', 'true');
-        const bRogue = button('⚡ 放出 1 颗“叛徒零点”', ctrl, () => {
-          bHarm.setAttribute('aria-pressed', 'false');
-          bRogue.setAttribute('aria-pressed', 'true');
-          classroomDriver?.triggerSurfaceHeartbeat?.({ active: true, detuned: true });
-          playExhibitTone({ freqs: [220, 238, 311], detune: 35, wave: 'sawtooth', duration: 0.36, gain: 0.05 });
-          fb.className = 'gsc-feedback is-warn';
-          fb.textContent = '⚡ 红色警报！纯假设演示：只要真出现 1 颗偏离 1/2 的零点，素数分布的整齐节奏就会剧烈失控！';
-        }, 'is-warn-btn');
-        bRogue.dataset.hbBtn = 'detune'; bRogue.setAttribute('aria-pressed', 'false');
-      } else if (st.id === 'hunter') {
-        classroomDriver?.setPrimeGalaxyState?.({ visible: false });
-        classroomDriver?.setSurfaceTheaterMode?.(true);
-        classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
-        classroomDriver?.setSurfaceHistoryYear?.('2026');
-        classroomDriver?.setSurfaceView?.('perspective');
-        classroomDriver?.setSurfaceProbe?.(0.5, true);
-        button('看 40 零点 60 位实验 ↗', head, () => { unlockExploreMode(); goToStation('labs'); }, 'gsc-deep-link');
-        add('p', '红色激光是 1/2 线，金色能量罩是 2026 OpenAI 声称排清的 >7/8 区。发射探测器撞一下，看真实差距有多大：', card, 'gsc-prompt');
-        const ctrl = add('div', null, card, 'gsc-controls');
-        const sRow = add('div', null, ctrl, 'gsc-slider-row');
-        const sLbl = add('span', '探测器 0.50（在 1/2 红线上）', sRow, 'gsc-slider-lbl');
-        const slider = document.createElement('input');
-        slider.type = 'range'; slider.min = '0.50'; slider.max = '0.94'; slider.step = '0.01'; slider.value = '0.50';
-        slider.dataset.probeSlider = 'true';
-        slider.setAttribute('aria-label', '发射零点探测器');
-        sRow.append(slider);
-        const fb = add('p', '把探测器射向金色力场，亲眼看看热搜说的 7/8 到底挡住了多大一块！', card, 'gsc-feedback');
-        const applyProbe = (val, play = true) => {
-          const v = Number(val);
-          classroomDriver?.setSurfaceHistoryYear?.('2026');
-          const res = classroomDriver?.setSurfaceProbe?.(v, true) || { bounced: v > 0.875, clampedSigma: Math.min(0.86, v) };
-          slider.value = String(res.bounced ? 0.86 : v);
-          if (res.bounced) {
-            sLbl.textContent = '被 7/8 金色力场弹回！';
-            fb.className = 'gsc-feedback is-gold';
-            fb.textContent = '砰！被 >7/8 力场弹飞！换算 100 万处误差量级仍高达 ±177,828（比黎曼 ±1,000 宽 177 倍，≠ 87.5%，外部论文未验证）！';
-            if (play) playExhibitTone({ freqs: [196, 587.3, 784], wave: 'triangle', duration: 0.30, gain: 0.075 });
-          } else if (v > 0.51) {
-            sLbl.textContent = `扫描迷雾区 ${v.toFixed(2)}`;
-            fb.className = 'gsc-feedback is-warn';
-            fb.textContent = '1/2 到 7/8 之间这大片迷雾尚未排清（占右半边路的 75%）——真正的世纪难题还在这里！';
-            if (play) playExhibitTone({ freqs: [261.6, 293.7], detune: 18, wave: 'sawtooth', duration: 0.22, gain: 0.042 });
-          } else {
-            sLbl.textContent = '探测器 0.50（在 1/2 红线上）';
-            fb.className = 'gsc-feedback';
-            fb.textContent = '探测器停靠在红色 1/2 线上。';
-            if (play) playExhibitTone({ freqs: [392], duration: 0.2 });
-          }
-        };
-        slider.addEventListener('input', () => applyProbe(slider.value, false));
-        button('🚀 射向 >7/8 金色力场', ctrl, () => applyProbe(0.92), 'is-gold-btn').dataset.probeBtn = 'bounce';
-        button('🔍 扫描 1/2—7/8 迷雾', ctrl, () => applyProbe(0.70), 'is-warn-btn').dataset.probeBtn = 'scan';
-        button('📜 1958 蓝楔', ctrl, () => {
-          classroomDriver?.setSurfaceHistoryYear?.('1958');
-          fb.className = 'gsc-feedback';
-          fb.textContent = '1958 年挖出的靠边蓝条，越往高处越窄，无法圈出固定宽度。';
-        }).dataset.wallYear = '1958';
-        button('2026 金墙', ctrl, () => {
-          classroomDriver?.setSurfaceHistoryYear?.('2026');
-          fb.className = 'gsc-feedback is-gold';
-          fb.textContent = '2026 OpenAI 论文声称排除严格大于 7/8 固定宽金墙（不含 7/8 线本身，未独立验证）。';
-        }).dataset.wallYear = '2026';
-      } else if (st.id === 'card') {
-        classroomDriver?.setSurfaceProbe?.(0.5, false);
-        classroomDriver?.setSurfaceHistoryYear?.('2026');
-        classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
-        classroomDriver?.setSurfaceTheaterMode?.(true);
-        classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: 'spiral', lockNumber: userLuckyResult.n });
-        classroomDriver?.focusVista?.('overview');
-
-        const sv = add('div', null, card, 'gsc-souvenir');
-        const svMain = add('div', null, sv, 'gsc-souvenir-main');
-        add('span', '✦ 你的专属守护素数', svMain, 'gsc-souvenir-lbl');
-        add('strong', String(userLuckyResult.nearestPrime), svMain, 'gsc-souvenir-num');
-        add('span', userLuckyResult.isPrime ? `（${userLuckyResult.n} 本身就是素数！）` : `（来自 ${userLuckyResult.n} · 只差 ${userLuckyResult.delta} 步）`, sv, 'gsc-souvenir-sub');
-
-        const qGrid = add('div', null, card, 'gsc-quiz');
-        [
-          ['7/8 = 证明了 87.5%？', '错！仅推进右半边（1→1/2）的 25%，量级差 177 倍，且不含 7/8 线。'],
-          ['算到 60 位 = 证明了？', '错！40 个零点算再准也覆盖不了无穷多个，且脚本在 1/2 线上找根。'],
-          ['证出会秒破银行密码？', '错！猜想管素数误差界，密码靠大数分解难，两者并非一回事。']
-        ].forEach(([q, a]) => {
-          const qb = button('', qGrid, () => {
-            const open = qb.getAttribute('aria-expanded') === 'true';
-            qb.setAttribute('aria-expanded', String(!open));
-            span.textContent = open ? '点我揭晓真相' : a;
-            if (!open) playExhibitTone({ freqs: [523.2, 659.2], duration: 0.22 });
-          }, 'gsc-quiz-btn');
-          qb.setAttribute('aria-expanded', 'false');
-          add('strong', q, qb);
-          const span = add('span', '点我揭晓真相', qb);
-        });
-        const grad = add('div', null, card, 'gsc-grad');
-        button('☀ 亮灯 · 自由逛教室', grad, () => { unlockExploreMode(); goToStation('overview'); }, 'is-primary');
-        button('挑一个零代码 AI 小实验 →', grad, () => { unlockExploreMode(); goToStation('shelf'); });
-        if (itemById.has('film:classroom-cut')) {
-          button('▶ 看 65 秒复盘短片', grad, () => { unlockExploreMode(); goToStation('media'); });
-        }
-      }
-
-      emitEvent('statechange', getPublicState());
-    } finally {
-      guidedTransitioning = false;
-    }
-    return true;
-  }
-
-  $('guidedPrevBtn')?.addEventListener('click', () => startGuidedWalkthrough(guidedStop - 1));
-  $('guidedNextBtn')?.addEventListener('click', () => {
-    if (guidedStop >= GUIDED_STOPS.length - 1) { unlockExploreMode(); goToStation('overview'); }
-    else startGuidedWalkthrough(guidedStop + 1);
-  });
-  $('guidedExitBtn')?.addEventListener('click', () => { unlockExploreMode(); goToStation('overview'); });
+  /* The old five-act walkthrough is gone: the eight-scene story is the only guided path.
+   * Kept as a method name so older hosts and links keep working; it opens the story at the matching scene. */
+  function startGuidedWalkthrough(index = 0) { return startStory(Math.min(7, Math.max(0, Number(index) || 0))); }
   $('exploreModeBtn')?.addEventListener('click', () => {
-    if (canTell()) { startStory(0); return; }
-    if (guidedActive || (!exploreUnlocked && !focusOpen && !catalogOpen)) unlockExploreMode();
-    else startGuidedWalkthrough(0);
+    if (canTell() || !inRoom()) { startStory(0); return; }
+    if (!exploreUnlocked && !focusOpen && !catalogOpen) unlockExploreMode();
+    else startStory(0);
   });
 
+  /* 全景只露出三个区名和桌上的 iPad；走进某个区，才显示那个区的标签。 */
+  const pinVisibleAt = (pin, vista) => {
+    if (!pin) return false;
+    if (String(pin.id).startsWith('pin-zone-')) return vista === 'overview' || !vista;
+    if (pin.id === 'pin-desk-ipad') return vista === 'overview' || !vista;
+    if (pin.zone === 'bench') return vista === 'labs' || vista === 'surface-proof';
+    if (pin.zone === 'shelf') return vista === 'shelf' || vista === 'media';
+    return false;
+  };
   function syncSpatialPinsVisibility() {
     const wrap = $('spatialPins');
     const cue = $('eastWallCue');
-    const show = inRoom()
-      && !focusOpen
-      && !catalogOpen
-      && !guidedActive
-      && !primeGalaxyActive
-      && activeVista === 'overview'
-      && !userNavigatedAway
-      && (classroomDriver ? classroomDriver.isOverview() : true);
-    if (wrap) wrap.classList.toggle('is-hidden', !show);
     if (cue) cue.hidden = true;
+    if (!wrap) return;
+    const show = inRoom() && !focusOpen && !catalogOpen && !primeGalaxyActive && !(inRoom() && document.body.classList.contains('has-ipad-overlay'));
+    wrap.classList.toggle('is-hidden', !show);
+    for (const [id, node] of spatialPinNodes) {
+      const on = show && pinVisibleAt(spatialPinById.get(id), activeVista);
+      node.hidden = !on;
+      if (!on) { node.style.opacity = '0'; node.style.pointerEvents = 'none'; }
+    }
   }
   function updateSpatialPins() {
     syncSpatialPinsVisibility();
@@ -2723,8 +2456,8 @@
       const el = spatialPinNodes.get(p.id);
       if (!el) continue;
       const meta = spatialPinById.get(p.id);
-      const hiddenByDeck = Boolean(meta?.storyOnly && boardStudyId !== 'classroom-story');
-      if (!p.visible || hiddenByDeck) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; el.classList.remove('is-right-edge'); continue; }
+      const allowed = pinVisibleAt(meta, activeVista);
+      if (!p.visible || !allowed) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; el.classList.remove('is-right-edge'); continue; }
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
       el.style.left = `${Math.round(p.x)}px`;
@@ -2796,21 +2529,32 @@
     syncSectionChrome();
     return true;
   }
-  document.querySelectorAll('[data-station]').forEach(b => b.addEventListener('click', () => {
-    const st = b.dataset.station;
-    if (worldReady()) { goToPlace(PlaceState.byStation(st)?.id, { inside: true }); return; }
-    if (st === 'overview') {
-      if (guidedActive && !guidedTransitioning) unlockExploreMode();
-      else { exploreUnlocked = true; guidedActive = false; }
-      if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
-      if (boardStudyId !== 'classroom-story') switchBoardDeck('classroom-story', 0, { silent: true });
-      activeStation = 'overview';
-      openStoryBoard('story:strip');
-      return;
+  /* The five lamps are built from PlaceState.PLACES. One name, one order, one question for the whole site. */
+  function renderStationNav() {
+    const rail = $('spatialRail');
+    if (!rail) return;
+    rail.replaceChildren();
+    const line = document.createElement('span'); line.className = 'rail-line'; line.setAttribute('aria-hidden', 'true'); rail.append(line);
+    for (const p of PlaceState.STATIONS) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'rail-station rail-lamp'; b.dataset.place = p.id; b.dataset.station = p.station;
+      b.title = `${p.no} ${p.label} · ${p.question}`;
+      b.setAttribute('aria-label', `${p.no} ${p.label}：${p.question}`);
+      b.setAttribute('aria-pressed', 'false');
+      const num = document.createElement('span'); num.className = 'rail-num'; num.textContent = p.no;
+      const dot = document.createElement('i'); dot.className = 'lamp-dot'; dot.setAttribute('aria-hidden', 'true');
+      const lbl = document.createElement('span'); lbl.className = 'rail-lbl'; lbl.textContent = p.label;
+      const q = document.createElement('span'); q.className = 'rail-q'; q.textContent = p.question;
+      b.append(num, dot, lbl, q);
+      b.addEventListener('click', () => {
+        if (worldReady()) { goToPlace(p.id, { inside: p.id === 'room' }); return; }
+        goToStation(p.station);
+      });
+      rail.append(b);
     }
-    goToStation(st);
-  }));
-  $('dockHomeBtn')?.addEventListener('click', () => (worldReady() ? goToPlace('front') : goToStation('overview')));
+  }
+  renderStationNav();
+  store.subscribe((st, c) => { if ('place' in c) { if (st.place) visitedPlaces.add(st.place); syncLampStates(); } });
   $('eastWallCue')?.addEventListener('click', () => goToStation('media'));
 
   // Unified Classroom Top Dock: spring magnification, specular brass rim & spark bursts
@@ -2909,22 +2653,37 @@
     items.forEach(el => el.addEventListener('click', spark));
     requestAnimationFrame(measure);
   })();
-  document.querySelectorAll('[data-deck-switch]').forEach(b => b.addEventListener('click', () => {
-    const id = b.dataset.deckSwitch;
+  /* The classroom's only secondary navigation: 黑板 / 实验台 / 书架, one-to-one with the real places. */
+  function goToClassroomZone(zone) {
+    const z = PlaceState.zone(zone);
+    if (!z) return false;
+    if (tourTransitioning) exitTour({ silent: true });
     closeDrawers(false);
-    userNavigatedAway = false;
-    activeStation = 'overview';
-    switchBoardDeck(id, 0);
-    classroomDriver?.focusVista('overview');
+    exitTour({ silent: true });
+    exploreUnlocked = true;
+    welcomeDismissed = true;
+    userNavigatedAway = true;
+    if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
+    if (zone === 'board') {
+      activeStation = 'overview'; activeVista = 'overview'; setActiveVistaButton('overview');
+      if (boardStudyId !== 'classroom-story') switchBoardDeck('classroom-story', 0, { silent: true });
+      classroomDriver?.focusVista('overview');
+    } else if (zone === 'bench') {
+      activeStation = 'labs'; activeVista = 'labs'; setActiveVistaButton('labs');
+      classroomDriver?.focusVista('labs');
+      openBenchHub();
+    } else {
+      activeStation = 'shelf'; activeVista = 'shelf'; setActiveVistaButton('shelf');
+      classroomDriver?.focusVista('shelf');
+      openShelfHub({ mode: 'companion' });
+    }
     syncSectionChrome();
-    updateSpatialPins();
-  }));
-  document.querySelectorAll('[data-quick-lab]').forEach(b => b.addEventListener('click', () => {
-    const target = b.dataset.quickLab;
-    if (!target) return;
-    if (target === 'film:classroom-cut') { goToStation('media'); return; }
-    openStoryBoard(target);
-  }));
+    recordPlace(true);
+    emitEvent('statechange', getPublicState());
+    return true;
+  }
+  document.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => goToClassroomZone(b.dataset.zone)));
+  $('backToWorld')?.addEventListener('click', () => { closeDrawers(false); goToPlace('room', { inside: false }); });
 
   // ── Library: one searchable list in four plain groups ──
   // Layer-2 beginner-friendly display labels (never modifies catalog-resources.mjs or data/)
@@ -2970,17 +2729,62 @@
     if (item.kind === 'guide' || item.kind === 'knowledge') return { kind: 'ours', label: '学习导读' };
     return { kind: 'ext', label: '外部文献' };
   }
-  function libraryGroupOf(item) {
-    if (item.category === 'deliverable') return ['html-video', 'native-film'].includes(item.kind) ? 'film' : 'research';
-    if (item.kind === 'source-snapshot' || String(item.id).startsWith('reference:source:') || ['kb:sources', 'kb:claims', 'kb:source-guide'].includes(item.id)) return 'archive';
-    return 'reading';
+  /* 资料库：第一层按观众的问题（五站）分组，类型只作筛选。每项只有一个家，引用不重复计数。 */
+  function libraryTotal() { return allItems.length + INTERACTIVE_LAB_ENTRIES.length; }
+  const LIBRARY_HOMES = PlaceState.STATIONS;
+  const LIBRARY_HOME_OF = {
+    'guide:beginner-start': 'isles', 'book:mazur-stein-primes-rh': 'isles', 'course:quanta-rh-explained': 'isles',
+    'deliverable:experiment:legacy-rh': 'waves', 'course:3b1b-zeta-analytic': 'waves', 'lab:prime-wave': 'waves',
+    'lit:riemann-1859-wilkins': 'lamps', 'lit:bombieri-clay-2000': 'lamps', 'lit:conrey-ams-2003': 'lamps',
+    'book:du-sautoy-music-of-the-primes': 'lamps', 'book:derbyshire-prime-obsession': 'lamps', 'book:edwards-riemanns-zeta': 'lamps',
+    'book:titchmarsh-zeta': 'lamps', 'course:numberphile-rh-frenkel': 'lamps', 'course:mit-18-781-number-theory': 'lamps',
+    'course:mit-18-785-number-theory-1': 'lamps',
+    'lab:strip-78': 'sea', 'lit:openai-quasi-rh-2026': 'sea', 'kb:source-guide': 'sea',
+    'reference:source:openai-7-8:source:family-003': 'sea', 'reference:source:openai-7-8:source:mpmath': 'sea',
+    'deliverable:narrative:legacy-rh': 'room', 'deliverable:narrative:openai-7-8': 'room', 'deliverable:proof:legacy-rh': 'room',
+    'deliverable:gallery:legacy-rh': 'room', 'deliverable:experiment:openai-7-8': 'room',
+    'film:classroom-cut': 'room', 'film:riemann-zeros-residuals': 'room',
+    'guide:interactive-research': 'room', 'guide:resource-roadmap': 'room', 'guide:starter-templates': 'room',
+    'kb:claims': 'room', 'kb:sources': 'room', 'kb:questions': 'room', 'lit:alpoge-remark-2026': 'room',
+    'lab:zero-repulsion': 'room', 'lab:myth-cards': 'room'
+  };
+  function libraryHomeOf(entry) {
+    if (LIBRARY_HOME_OF[entry.id]) return LIBRARY_HOME_OF[entry.id];
+    if (entry.kind === 'source-snapshot' || String(entry.id).startsWith('reference:source:legacy-rh:')) return 'room';
+    if (entry.category === 'deliverable') return 'room';
+    if (entry.kind === 'book' || entry.kind === 'course-video' || entry.kind === 'literature') return 'lamps';
+    return 'lamps';
   }
-  const LIBRARY_GROUPS = [
-    { key: 'research', title: '实验与讲义' },
-    { key: 'film', title: '科普短片' },
-    { key: 'reading', title: '进阶读物与探索' },
-    { key: 'archive', title: '参考来源与文献' }
+  const LIBRARY_TYPES = [
+    { id: 'all', label: '全部' }, { id: 'hands', label: '动手' }, { id: 'film', label: '短片' },
+    { id: 'read', label: '读物' }, { id: 'source', label: '来源' }
   ];
+  function libraryTypeOf(entry) {
+    if (String(entry.id).startsWith('lab:')) return 'hands';
+    if (entry.kind === 'experiment') return 'hands';
+    if (entry.kind === 'html-video' || entry.kind === 'native-film') return 'film';
+    if (entry.kind === 'source-snapshot' || entry.id === 'kb:sources' || entry.kind === 'literature' && String(entry.id).startsWith('reference:source:')) return 'source';
+    return 'read';
+  }
+  const LIBRARY_TOP = {
+    isles: ['guide:beginner-start', 'book:mazur-stein-primes-rh', 'course:quanta-rh-explained'],
+    waves: ['lab:prime-wave', 'deliverable:experiment:legacy-rh', 'course:3b1b-zeta-analytic'],
+    lamps: ['lit:riemann-1859-wilkins', 'book:derbyshire-prime-obsession', 'lit:bombieri-clay-2000'],
+    sea: ['lab:strip-78', 'kb:source-guide', 'lit:openai-quasi-rh-2026'],
+    room: ['deliverable:experiment:openai-7-8', 'film:classroom-cut', 'deliverable:proof:legacy-rh']
+  };
+  function libraryFlags(entry) {
+    const flags = [];
+    if (entry.lab) { if (entry.lab.flags) flags.push(...entry.lab.flags); return flags; }
+    const item = entry.item || {}, access = item.content?.access || item.access;
+    const english = item.kind === 'literature' || item.kind === 'book' || item.kind === 'course-video' ||
+      ['deliverable:narrative:legacy-rh', 'film:riemann-zeros-residuals'].includes(item.id);
+    if (english) flags.push('英文');
+    if (access === 'external-link') flags.push('需要联网');
+    if (item.meta?.level === 'research' || item.meta?.level === 'advanced' ||
+      ['deliverable:proof:legacy-rh', 'deliverable:narrative:legacy-rh', 'deliverable:narrative:openai-7-8', 'reference:source:openai-7-8:source:family-003', 'kb:claims'].includes(item.id)) flags.push('难度偏高');
+    return flags;
+  }
   const INTERACTIVE_LAB_ENTRIES = [
     {
       id: 'lab:prime-wave',
@@ -2989,6 +2793,7 @@
       subtitle: '拖动波浪数、听素数节拍，一键推偏 1 个零点感受失控走音',
       provLabel: '互动实验',
       provKind: 'ours',
+      flags: [],
       keywords: '素数声波 声波 节拍 音频 推偏 零点 素数阶梯 互动实验 prime wave sound detune'
     },
     {
@@ -2998,6 +2803,7 @@
       subtitle: '一眼看懂 1/2 线与 7/8 边界的距离（≠ 87.5%，外部论文、本项目未复核）',
       provLabel: '互动图解',
       provKind: 'ext',
+      flags: ['难度偏高'],
       keywords: '7/8 排雷 排雷图 167 年 推进尺 临界带 无零区 OpenAI 1/2 线 互动图解 zero-free strip timeline'
     },
     {
@@ -3007,6 +2813,7 @@
       subtitle: '用前 100 个真实零点现场统计间距，对比随机雨点与原子核能级排斥',
       provLabel: '互动实验',
       provKind: 'author',
+      flags: [],
       keywords: '零点排斥 互相排斥 直方图 间距 原子核 能级 随机 雨点 泊松 GUE 互动实验 zero spacing repulsion'
     },
     {
@@ -3016,25 +2823,65 @@
       subtitle: '猜一猜 60 位验算、7/8 与银行密码的常见误区，分清观察与证明',
       provLabel: '互动自测',
       provKind: 'ours',
+      flags: ['难度偏高'],
       keywords: '真假翻牌 翻牌 辟谣 踩坑 误区 银行密码 60 位 观察 证明 互动自测 myth quiz'
     }
   ];
+  function libraryEntries() {
+    const labs = INTERACTIVE_LAB_ENTRIES.map(lab => ({
+      id: lab.id, kind: 'lab', title: lab.title, subtitle: lab.subtitle, lab,
+      prov: { kind: lab.provKind, label: lab.provLabel }
+    }));
+    const items = allItems.map(item => {
+      const disp = readerLabel(item);
+      return { id: item.id, kind: item.kind, category: item.category, title: disp.title, subtitle: disp.subtitle || item.summary || '', item, prov: provenanceOf(item) };
+    });
+    return [...labs, ...items];
+  }
   function renderDirQuickTabs() {
     const bar = $('dirQuickTabs');
     if (!bar) return;
     bar.replaceChildren();
-    const tabs = [
-      { key: 'all', label: `全部 ${allItems.length}` },
-      { key: 'labs', label: `动手实验 ${INTERACTIVE_LAB_ENTRIES.length}` },
-      ...LIBRARY_GROUPS.map(g => ({
-        key: g.key,
-        label: `${g.title === '参考来源与文献' ? '来源' : g.title === '进阶读物与探索' ? '读物' : g.title} ${allItems.filter(it => libraryGroupOf(it) === g.key).length}`
-      }))
+    const entries = libraryEntries();
+    const homes = [
+      { key: 'all', label: `全部 ${libraryTotal()}` },
+      ...LIBRARY_HOMES.map(p => ({ key: p.id, label: `${p.no} ${p.label} ${entries.filter(e => libraryHomeOf(e) === p.id).length}`, title: p.question }))
     ];
-    for (const t of tabs) {
-      const b = button(t.label, bar, () => { dirGroupFilter = t.key; renderCatalogDirectory(); });
-      b.setAttribute('aria-pressed', String(dirGroupFilter === t.key));
-    }
+    const addBar = (list, current, pick, cls) => {
+      const g = add('div', null, bar, cls);
+      for (const t of list) {
+        const b = button(t.label, g, () => pick(t.key));
+        b.setAttribute('aria-pressed', String(current === t.key));
+        if (t.title) b.title = t.title;
+      }
+    };
+    addBar(homes, dirGroupFilter, k => { dirGroupFilter = k; renderCatalogDirectory(); }, 'dir-tab-group dir-home-group');
+    addBar(LIBRARY_TYPES, dirTypeFilter, k => { dirTypeFilter = k; renderCatalogDirectory(); }, 'dir-tab-group dir-type-group');
+  }
+  function renderLibraryEntry(e, list) {
+    const b = button('', list, () => {
+      if (e.lab) { openStoryBoard(e.lab.chapterId, { mode: onIpad() ? 'theater' : 'companion' }); return; }
+      const item = e.item;
+      if (inRoom()) {
+        userNavigatedAway = true;
+        if (item.kind === 'study-narrative') switchBoardDeck(item.content.studyId, 0);
+        classroomDriver?.focusItem(item);
+        openItem(item.id, { focusScene: false });
+      } else if (inWorld()) {
+        openItem(item.id, { focusScene: false });
+      } else {
+        openItem(item.id, { mode: 'theater', focusScene: false });
+      }
+    }, 'dir-item');
+    b.dataset.itemId = e.id;
+    b.setAttribute('aria-current', String(Boolean(e.item && e.item.id === activeItemId)));
+    const top = add('div', null, b, 'dir-item-top');
+    add('strong', e.title, top);
+    const badgeWrap = add('span', null, top);
+    badgeWrap.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:wrap;flex:none';
+    if (e.prov) { const p = add('span', e.prov.label, badgeWrap, 'drawer-prov'); p.dataset.kind = e.prov.kind; }
+    for (const f of libraryFlags(e)) add('span', f, badgeWrap, f === '需要联网' ? 'badge is-network' : 'badge');
+    if (e.subtitle) add('small', e.subtitle, b);
   }
   function renderCatalogDirectory() {
     renderDirQuickTabs();
@@ -3042,78 +2889,43 @@
     body.replaceChildren();
     const q = dirQuery.trim().toLowerCase();
     if ($('dirSearchClear')) $('dirSearchClear').hidden = !dirQuery;
-    const labMatches = (dirGroupFilter === 'all' || dirGroupFilter === 'labs')
-      ? INTERACTIVE_LAB_ENTRIES.filter(lab => {
-          if (!q) return true;
-          return `${lab.title} ${lab.subtitle} ${lab.provLabel} ${lab.keywords}`.toLowerCase().includes(q);
-        })
-      : [];
-    const match = item => {
-      if (dirGroupFilter === 'labs') return false;
-      if (dirGroupFilter !== 'all' && libraryGroupOf(item) !== dirGroupFilter) return false;
+    const all = libraryEntries();
+    const visible = all.filter(e => {
+      if (dirGroupFilter !== 'all' && libraryHomeOf(e) !== dirGroupFilter) return false;
+      if (dirTypeFilter !== 'all' && libraryTypeOf(e) !== dirTypeFilter) return false;
       if (!q) return true;
-      const disp = readerLabel(item);
-      return `${disp.title} ${disp.subtitle} ${item.title} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[item.kind] || ''} ${(item.meta?.tags || []).join(' ')} ${(item.meta?.authors || []).join(' ')}`.toLowerCase().includes(q);
-    };
-    const visible = allItems.filter(match);
-    const totalMatches = labMatches.length + visible.length;
-    if (!q && dirGroupFilter === 'all') {
-      $('dirSummary').textContent = `${INTERACTIVE_LAB_ENTRIES.length} 项动手实验 · 共收录 ${allItems.length} 项学习与研究资料`;
-    } else if (!q && dirGroupFilter === 'labs') {
-      $('dirSummary').textContent = `显示 ${labMatches.length} 项动手互动实验（资料库另收录 ${allItems.length} 项）`;
+      const item = e.item || {};
+      return `${e.title} ${e.subtitle} ${item.title || ''} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[e.kind] || ''} ${(item.meta?.tags || []).join(' ')} ${(item.meta?.authors || []).join(' ')} ${e.lab?.keywords || ''}`.toLowerCase().includes(q);
+    });
+    const home = dirGroupFilter === 'all' ? null : PlaceState.byId(dirGroupFilter);
+    if (!q && dirGroupFilter === 'all' && dirTypeFilter === 'all') {
+      $('dirSummary').textContent = `${LIBRARY_HOMES.length} 个问题 · 共 ${libraryTotal()} 项（含 ${INTERACTIVE_LAB_ENTRIES.length} 项动手实验）`;
     } else {
-      $('dirSummary').textContent = `找到 ${totalMatches} 项（${labMatches.length ? `含 ${labMatches.length} 项动手实验，` : ''}共 ${allItems.length} 项资料）`;
+      $('dirSummary').textContent = `${home ? `${home.no} ${home.label} · ${home.question} · ` : ''}找到 ${visible.length} 项（共收录 ${libraryTotal()} 项）`;
     }
-    if (!totalMatches) { add('p', '没有匹配的条目。试试清空搜索词或切换上方分组。', body, 'muted'); return; }
-    if (labMatches.length) {
+    if (!visible.length) { add('p', '没有匹配的条目。试试清空搜索词或切换上方分组。', body, 'muted'); return; }
+    const groups = dirGroupFilter === 'all' ? LIBRARY_HOMES : [PlaceState.byId(dirGroupFilter)];
+    for (const p of groups) {
+      const group = visible.filter(e => libraryHomeOf(e) === p.id);
+      if (!group.length) continue;
       const wrap = add('div', null, body, 'dir-group');
+      wrap.dataset.home = p.id;
       const head = add('div', null, wrap, 'dir-group-title');
-      add('span', '动手互动实验', head);
-      add('span', `${labMatches.length} 项`, head);
-      const list = add('div', null, wrap, 'dir-list');
-      for (const lab of labMatches) {
-        const b = button('', list, () => {
-          openStoryBoard(lab.chapterId, { mode: onIpad() ? 'theater' : 'companion' });
-        }, 'dir-item');
-        b.setAttribute('aria-current', String(activeCompanionMode === 'story-board' && activeStoryChapterId === lab.chapterId));
-        const top = add('div', null, b, 'dir-item-top');
-        add('strong', lab.title, top);
-        const badgeWrap = add('span', null, top);
-        badgeWrap.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:wrap;flex:none';
-        const p = add('span', lab.provLabel, badgeWrap, 'drawer-prov');
-        p.dataset.kind = lab.provKind;
-        add('small', lab.subtitle, b);
+      add('span', `${p.no} · ${p.question}`, head);
+      add('span', `${group.length} 项`, head);
+      const tops = (LIBRARY_TOP[p.id] || []).slice(0, 3);
+      const first = tops.map(id => group.find(e => e.id === id)).filter(Boolean);
+      const rest = group.filter(e => !first.includes(e));
+      if (first.length) {
+        add('div', '先看这个', wrap, 'dir-subhead');
+        const list = add('div', null, wrap, 'dir-list');
+        for (const e of first) renderLibraryEntry(e, list);
       }
-    }
-    for (const group of LIBRARY_GROUPS) {
-      const groupItems = visible.filter(item => libraryGroupOf(item) === group.key);
-      if (!groupItems.length) continue;
-      const wrap = add('div', null, body, 'dir-group');
-      const head = add('div', null, wrap, 'dir-group-title');
-      add('span', group.title, head);
-      add('span', `${groupItems.length} 项`, head);
-      const list = add('div', null, wrap, 'dir-list');
-      for (const item of groupItems) {
-        const b = button('', list, () => {
-          if (inRoom()) {
-            userNavigatedAway = true;
-            if (item.kind === 'study-narrative') switchBoardDeck(item.content.studyId, 0);
-            classroomDriver?.focusItem(item);
-            openItem(item.id, { focusScene: false });
-          } else {
-            openItem(item.id, { ...(inWorld() ? {} : { mode: 'theater' }), focusScene: false });
-          }
-        }, 'dir-item');
-        b.setAttribute('aria-current', String(item.id === activeItemId));
-        const disp = readerLabel(item);
-        const top = add('div', null, b, 'dir-item-top');
-        add('strong', disp.title, top);
-        const badgeWrap = add('span', null, top);
-        badgeWrap.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:wrap;flex:none';
-        const prov = provenanceOf(item);
-        if (prov) { const p = add('span', prov.label, badgeWrap, 'drawer-prov'); p.dataset.kind = prov.kind; }
-        if (item.content?.access === 'external-link') add('span', '需联网', badgeWrap, 'badge is-network');
-        if (disp.subtitle || item.summary) add('small', disp.subtitle || item.summary, b);
+      if (rest.length) {
+        const det = add('details', null, wrap, 'dir-more');
+        add('summary', `其余 ${rest.length} 项`, det);
+        const list = add('div', null, det, 'dir-list');
+        for (const e of rest) renderLibraryEntry(e, list);
       }
     }
   }
@@ -3132,9 +2944,10 @@
     });
   }
   $('brandPill').addEventListener('click', () => {
+    closeDrawers(false);
     if (worldReady()) { goToPlace('front'); return; }
     if (inRoom()) goToStation('overview');
-    else { closeDrawers(false); activatePresentation('classroom'); }
+    else activatePresentation('classroom');
   });
   $('catalogToggle').addEventListener('click', () => catalogOpen ? closeDrawers(false) : openCatalogDrawer());
   $('closeCatalog').addEventListener('click', () => closeDrawers(false));
@@ -3221,10 +3034,10 @@
     const prevKey = idx > 0 ? STATION_ORDER[idx - 1] : null;
     const nextKey = idx < STATION_ORDER.length - 1 ? STATION_ORDER[idx + 1] : null;
     appendStepNav(parent, {
-      prevLabel: prevKey ? `← ${STATION_LABELS[prevKey]}` : '已是第一站',
+      prevLabel: prevKey ? `← ${stationLabel(prevKey)}` : '已是第一站',
       onPrev: prevKey ? () => goToStation(prevKey) : null,
       counter: `${idx + 1} / ${STATION_ORDER.length}`,
-      nextLabel: nextKey ? `${STATION_LABELS[nextKey]} →` : '回到黑板全景',
+      nextLabel: nextKey ? `${stationLabel(nextKey)} →` : '回到黑板全景',
       onNext: () => goToStation(nextKey || 'overview')
     });
   }
@@ -3391,19 +3204,19 @@
         build: ev => {
           for (const [head, text] of [
             ['那颗星', '100 盏灯的纵深与零点高度 γ 成线性（14.13 到 236.52）。零点取自 mpmath.zetazero，这个算法本来就在 1/2 线上找零点，所以画面里的对齐是对命题的展示，不是验证，更不是证明。'],
-            ['那座石阶', '横轴是 x（2 到 60），高度是加权素数阶梯 ψ(x)，共 25 级：除了素数，4、8、9 这样的素数的幂也算一级，每级升高 ln p，所以高矮不同。黎曼 1859 年原文用的台阶与它相近，但不完全相同。岛城的远近、样式和装饰是艺术处理；每座岛以主镜头为中心等比缩放，所以正面轮廓不变。'],
+            ['那座石阶', '横轴是 x（2 到 60），高度是加权素数阶梯 ψ(x)，共 25 级：除了素数，4、8、9 这样的素数的幂也算一级，每级升高 ln p，所以高矮不同。黎曼 1859 年原文用的台阶与它相近，但不完全相同。石城的远近、样式和装饰是艺术处理；每座岛以主镜头为中心等比缩放，所以正面轮廓不变。'],
             ['100 道长桥', '每道桥是显式公式里一个零点贡献的波。为了看得见，展开时所有桥用同一倍率放大：横屏约为石阶高度比例的 11 倍，竖屏约 8 倍；合成石阶时回到与石阶相同的比例。100 道波只能逼近阶梯，留下的波纹就是真实误差，黄铜描边才是准确的 ψ(x)。飞回正面主视角时，石阶会换回准确的 ψ(x)。'],
             ['云海下的地形', '高度取 log(1+|ζ(σ+it)|)，横轴是实部 σ，与石阶的横轴 x 不是同一把尺。日食对应 ζ 在 s=1 的极点，它贡献平滑的主坡道。'],
             ['素数极光与日冕', '石阶上方的光取自 −Σcos(γ·ln x)：100 个零点叠加后，亮处落在素数与素数幂上。日冕光束的方位按 100 个零点的间距排列。'],
             ['X 键', '纯假设演示：把第一零点推到 0.78，并补上对称的 0.22。不代表存在这样的零点。'],
             ['金色玻璃帷幕', '表示 OpenAI/math 的外部声明：Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。1859 年的帷幕立在 1/2 处，画成断开的样子，因为那是猜想；1896 年只有 σ = 1 这条线本身；1958 年的窄带越高越窄，宽度是示意。'],
-            ['灯列的刻度环', '前 40 盏带精密刻度环，因为本项目实际做过 N20 与 N40 计算；光晕半径按残差 |ζ| 的对数缩放，是放大示意。第 41 到 100 盏是继承的历史数据，只有虚线圈，本项目没有对它们做过同样的精度实验。'],
+            ['灯盏的刻度环', '前 40 盏带精密刻度环，因为本项目实际做过 N20 与 N40 计算；光晕半径按残差 |ζ| 的对数缩放，是放大示意。第 41 到 100 盏是继承的历史数据，只有虚线圈，本项目没有对它们做过同样的精度实验。'],
             ['间距分布', '展开时的 99 段间距按当地平均间距归一。两条参照线是随机矩阵规律与纯随机的理论曲线；99 个样本只能看出趋势，不是检验。'],
-            ['岛城与灯塔', '17 座主岛是素数，8 处遗迹是素数幂；建筑样式、街道与岛的远近是艺术处理。大于 59 的守护素数在画面范围之外，灯塔的位置只随数字大小示意，不在石阶的真实延长线上。'],
+            ['石城与灯塔', '17 座主岛是素数，8 处遗迹是素数幂；建筑样式、街道与岛的远近是艺术处理。大于 59 的守护素数在画面范围之外，灯塔的位置只随数字大小示意，不在石阶的真实延长线上。'],
             ['对数之钟', '一道光以 ln x 的匀速扫过石阶，经过每个素数幂时敲响。钟声强弱取 Λ(n)/√n，正是显式公式里每个素数幂的权重。声音本身是设计。'],
             ['天文台与教室', '43 号岛的大殿是虚构建筑。窗外的画面是从高窗位置实拍的同一个世界：离开正面，孤星就散成一列灯。'],
             ['高斯的坡', '高斯看的是素数有多密，大约每 ln x 个数里有一个；平滑坡道画的是 ψ(x) 的主项。两者是同一规律的不同写法，坡度的数值不能直接对照。'],
-            ['故事里的人和灯', '人物只用剪影，姿势、房间、湖边的树都是想象，没有替他编过话。灯列在第六幕逐渐点亮，节奏是艺术处理，不对应谁算了哪一盏。第七幕两位提灯人各走各的路，因为那是两项独立的成果。']
+            ['故事里的人和灯', '人物只用剪影，姿势、房间、湖边的树都是想象，没有替他编过话。灯盏在第六幕逐渐点亮，节奏是艺术处理，不对应谁算了哪一盏。第七幕两位提灯人各走各的路，因为那是两项独立的成果。']
           ]) {
             const p = add('p', null, ev);
             add('strong', head + '：', p);
@@ -3470,18 +3283,12 @@
   function openStoryBoard(chapterId, opts = {}) {
     const chapters = classroomStoryDeck.chapters;
     const idx = chapters.findIndex(c => c.id === chapterId);
-    if (idx < 0) return false;
+    const ch = idx >= 0 ? chapters[idx] : LEGACY_STORY_BOARDS[chapterId];
+    if (!ch) return false;
     if (!guidedTransitioning) { exploreUnlocked = true; guidedActive = false; }
     if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
-    const ch = chapters[idx];
-    if (ch.id === 'story:precision') {
-      goToStation('labs');
-      return true;
-    }
-    if (ch.id === 'story:continue') {
-      goToStation('shelf');
-      return true;
-    }
+    if (ch.id === 'story:precision') { goToClassroomZone('bench'); return true; }
+    if (ch.id === 'story:continue') { goToClassroomZone('shelf'); return true; }
     const sameBoard = focusOpen && activeCompanionMode === 'story-board' && activeStoryChapterId === ch.id;
     if (opts.fromBack !== true && !opts.silentHistory && !sameBoard) pushHistorySnapshot(captureCurrentSnapshot());
     activeCompanionMode = 'story-board';
@@ -3497,7 +3304,7 @@
       if (boardStudyId !== 'classroom-story' && ch.id !== 'story:continue') {
         switchBoardDeck('classroom-story', 0, { silent: true });
       }
-      if (ch.id === 'story:strip') activeStation = 'overview';
+      if (ch.id === 'story:strip' || ch.id.startsWith('board:')) activeStation = 'overview';
       else if (ch.id === 'story:seven-eighths' || ch.id === 'story:limits') activeStation = 'surface-proof';
       else if (ch.id === 'story:legacy') activeStation = 'labs';
       if (ch.id === 'story:continue') classroomDriver?.focusVista('shelf');
@@ -3508,7 +3315,13 @@
       'story:seven-eighths': ['ext', '前沿进展（未验证）'],
       'story:legacy': ['author', '数学发现'],
       'story:limits': ['ours', '科学边界'],
-      'story:continue': ['ours', '动手探索']
+      'story:continue': ['ours', '动手探索'],
+      'board:1859': ['author', '1859 论文'],
+      'board:1896': ['author', '1896 证明'],
+      'board:1932': ['author', '1932 手稿'],
+      'board:machine': ['ours', '有限计算'],
+      'board:2026': ['ext', '2026 外部成果'],
+      'board:you': ['ours', '接着做']
     };
     const [provKind, provLabel] = provMap[ch.id] || ['ours', '入门'];
     setCardHeader({ provKind, provLabel, title: ch.title, subtitle: ch.eyebrow });
@@ -3678,17 +3491,72 @@
           if (itemById.has('kb:questions')) button('还能研究什么', acts, () => openItem('kb:questions', { mode: 'theater' }));
         }
       });
+
+    } else if (ch.id === 'board:1859') {
+      add('p', '1859 年 11 月，黎曼在论文《论小于已知数的素数个数》里写下：所有非平凡零点，很有可能都在实部 1/2 的直线上。他写道，当然希望有严格的证明；试了几次没有成功，先放下了。', body, 'story-hook');
+      add('p', '他说的是“很有可能”，不是证明。原话是德文：es ist sehr wahrscheinlich, dass alle Wurzeln reell sind.', body, 'cc-lead');
+      const acts = add('div', null, body, 'cc-actions');
+      if (itemById.has('lit:riemann-1859-wilkins')) button('读 1859 年论文（原文，需联网）', acts, () => openItem('lit:riemann-1859-wilkins'));
+      if (itemById.has('deliverable:narrative:legacy-rh')) button('看经典推导讲义（英文）', acts, () => openItem('deliverable:narrative:legacy-rh', { mode: 'theater' }));
+      appendGlossaryFold(body, ['非平凡零点', '实部']);
+    } else if (ch.id === 'board:1896') {
+      add('p', '1896 年，阿达马与德拉瓦莱·普桑各自独立证明了素数定理：高斯看出的坡度成立。', body, 'story-hook');
+      add('p', '但坡度被证明，不等于每一盏灯都在线上。黎曼猜想仍在：它问的是零点是否全部位于 1/2 线，比素数定理强得多。', body, 'cc-take');
+      const acts = add('div', null, body, 'cc-actions');
+      if (itemById.has('lit:bombieri-clay-2000')) button('读 Clay 问题陈述（需联网）', acts, () => openItem('lit:bombieri-clay-2000'));
+      if (itemById.has('guide:beginner-start')) button('回看学习地图', acts, () => openItem('guide:beginner-start'));
+    } else if (ch.id === 'board:1932') {
+      add('p', '1932 年，西格尔从黎曼未发表的手稿里读出了他计算零点的方法，也就是今天的 Riemann–Siegel 公式。', body, 'story-hook');
+      add('p', '这个方法让后人能把灯算得更高、更准，但它本身不是证明。', body, 'cc-take');
+      const acts = add('div', null, body, 'cc-actions');
+      if (itemById.has('deliverable:narrative:legacy-rh')) button('看经典推导讲义（英文）', acts, () => openItem('deliverable:narrative:legacy-rh', { mode: 'theater' }));
+      if (itemById.has('kb:sources')) button('看来源登记表', acts, () => openItem('kb:sources'));
+    } else if (ch.id === 'board:machine') {
+      add('p', '机器点亮的灯越来越多。已验证的范围内，每一盏都在线上。但算得再多，也不等于证明：脚本沿 1/2 线找零点，有限样本覆盖不了无穷。', body, 'story-hook');
+      const acts = add('div', null, body, 'cc-actions');
+      if (itemById.has('deliverable:experiment:openai-7-8')) button('打开 30 位与 60 位精度实验', acts, () => openItem('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false }), 'primary');
+      button('看零点互相排斥', acts, () => openStoryBoard('story:legacy', { mode: 'companion' }));
+      button('玩真假翻牌', acts, () => openStoryBoard('story:limits', { mode: 'companion' }));
+      const quizMount = add('div', null, body);
+      if (explorable?.renderMisconceptionsAndLedger) explorable.renderMisconceptionsAndLedger(quizMount, { showCards: true, showLedger: false, compact: true, onOpenItem: id => openItem(id) });
+      add('p', '这说明计算更准，不证明定理。', body, 'cc-take');
+      appendGlossaryFold(body, ['残差']);
+    } else if (ch.id === 'board:2026') {
+      add('p', '2026 年有两项互相独立的成果。分开归因，各写清日期、机构；本项目没有自行重跑。', body, 'story-hook');
+      const two = add('div', null, body, 'cc-curated-list');
+      const left = add('div', null, two, 'cc-gap-card');
+      add('div', '左 · OpenAI 的 7/8 结果', left, 'cc-curated-title');
+      add('p', '论文署期 2026-09-30，2026-10-06 公开。声明 Re(s) > 7/8 无零点，不含 7/8 这条线；它不等于完整黎曼猜想，也不是 87.5%。本项目没有自行重跑。', left, 'cc-body');
+      const right = add('div', null, two, 'cc-gap-card');
+      add('div', '右 · Alpöge 的完整证明与 Lean 核验', right, 'cc-curated-title');
+      add('p', '2026-11-20，Levent Alpöge 公布完整猜想的 Lean 证明；2026-11-21，Lean FRO 与 Mathlib Initiative 联合声明陈述和证明均已核验无误。这是与 OpenAI 结果独立的外部声明，本项目没有自行重跑。', right, 'cc-body');
+      const acts = add('div', null, body, 'cc-actions');
+      if (itemById.has('lit:openai-quasi-rh-2026')) button('看 OpenAI 论文条目（需联网）', acts, () => openItem('lit:openai-quasi-rh-2026'));
+      if (itemById.has('kb:source-guide')) button('读 7/8 与临界线导读', acts, () => openItem('kb:source-guide'));
+      if (itemById.has('deliverable:proof:legacy-rh')) button('看证明声明阅读器', acts, () => openItem('deliverable:proof:legacy-rh', { mode: 'theater' }));
+      if (itemById.has('reference:source:legacy-rh:source:1')) button('看 Lean 联合声明原文', acts, () => openItem('reference:source:legacy-rh:source:1'));
+      appendGlossaryFold(body, ['临界带', '实部', '非平凡零点', 'Lean']);
+    } else if (ch.id === 'board:you') {
+      add('p', '一个马上能动手的小问题：把前 100 个零点的间距，扩到 500 个，直方图会变吗？', body, 'story-hook');
+      add('p', '在 Open-Science 里复制一份可写副本，改参数重新算，把新结果放在独立目录，不覆盖原记录。只拖网页上的滑块不会产生新实验。', body, 'cc-lead');
+      const acts = add('div', null, body, 'cc-actions');
+      if (itemById.has('guide:interactive-research')) button('读续做指南', acts, () => openItem('guide:interactive-research', { mode: 'theater' }), 'primary');
+      if (itemById.has('guide:starter-templates')) button('看两份探索模板', acts, () => openItem('guide:starter-templates'));
+      button('打开研究起点', acts, () => goToClassroomZone('shelf'));
+      appendGlossaryFold(body, ['Fork', 'Lean']);
     }
 
-    const prevCh = idx > 0 ? chapters[idx - 1] : null;
-    const nextCh = idx < chapters.length - 1 ? chapters[idx + 1] : null;
-    appendStepNav(body, {
-      prevLabel: prevCh ? `← ${String(idx).padStart(2, '0')} 板` : '已是首板',
-      onPrev: prevCh ? () => openStoryBoard(prevCh.id) : null,
-      counter: `${idx + 1} / ${chapters.length}`,
-      nextLabel: nextCh ? `${String(idx + 2).padStart(2, '0')} 板 →` : '看书架与续做 →',
-      onNext: nextCh ? () => openStoryBoard(nextCh.id) : () => goToStation('shelf')
-    });
+    if (idx >= 0) {
+      const prevCh = idx > 0 ? chapters[idx - 1] : null;
+      const nextCh = idx < chapters.length - 1 ? chapters[idx + 1] : null;
+      appendStepNav(body, {
+        prevLabel: prevCh ? `← ${String(idx).padStart(2, '0')} 板` : '已是首板',
+        onPrev: prevCh ? () => openStoryBoard(prevCh.id) : null,
+        counter: `${idx + 1} / ${chapters.length}`,
+        nextLabel: nextCh ? `${String(idx + 2).padStart(2, '0')} 板 →` : '看书架与续做 →',
+        onNext: nextCh ? () => openStoryBoard(nextCh.id) : () => goToClassroomZone('shelf')
+      });
+    }
     syncSectionChrome();
     emitEvent('statechange', getPublicState());
     return true;
@@ -3772,6 +3640,46 @@
       cliCmd: () => '# 本任务纯属阅读与 AI 陪读，无需运行终端命令；切换到上方「发给 Open-Science AI」一键复制即可。'
     }
   ];
+
+  function renderBenchHubBody(body) {
+    add('p', '后人用四样东西检查这排灯：尺子、精度、间距和地形。它们都在教室里，走近就能看。', body, 'story-hook');
+    const entries = [
+      ['deliverable:experiment:legacy-rh', '前 100 盏灯的尺子', '前 100 个零点的高度，与百万以内的素数计数。'],
+      ['deliverable:experiment:openai-7-8', '30 位与 60 位精度实验', '前 20 / 40 个零点分别算到 30 位和 60 位，误差缩小，但仍是有限计算。'],
+      ['story:legacy', '灯的间距', '前 100 盏灯相邻间距排开：相邻零点互相排斥。'],
+      ['deliverable:gallery:legacy-rh', '海面地形模型', '可旋转的 |ζ| 曲面，每个深谷就是一个零点。']
+    ];
+    const list = add('div', null, body, 'cc-curated-list');
+    for (const [id, title, sub] of entries) {
+      const b = button('', list, () => {
+        if (id === 'story:legacy') { openStoryBoard('story:legacy', { mode: theaterMode ? 'theater' : 'companion' }); return; }
+        openItem(id, { mode: theaterMode ? 'theater' : 'companion', focusScene: false });
+      }, 'cc-curated-item');
+      add('strong', title, b);
+      add('small', sub, b);
+    }
+    add('p', '这些是检查和实验，不是证明。', body, 'cc-take');
+  }
+  function openBenchHub(opts = {}) {
+    if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
+    if (opts.fromBack !== true) pushHistorySnapshot(captureCurrentSnapshot());
+    activeCompanionMode = 'bench-hub';
+    activeStoryChapterId = null;
+    activeItemId = null;
+    activeGalleryEntries = null;
+    theaterMode = opts.mode === 'theater' || onIpad();
+    catalogOpen = false;
+    focusOpen = true;
+    activeStation = 'labs';
+    userNavigatedAway = true;
+    diagnostics.activeItemId = null;
+    setCardHeader({ provKind: 'ours', provLabel: '实验台', title: '后人怎样检查这些灯？', subtitle: '尺子 · 精度 · 间距 · 地形' });
+    syncSurfaceLayout();
+    renderFocusBody();
+    syncSectionChrome();
+    emitEvent('statechange', getPublicState());
+    return true;
+  }
 
   function openShelfHub(opts = {}) {
     if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
@@ -3900,7 +3808,7 @@
     addGroup('精选书课与一手论文（外链需联网）', ['course:3b1b-zeta-analytic', 'book:du-sautoy-music-of-the-primes', 'lit:bombieri-clay-2000', 'lit:openai-quasi-rh-2026']);
 
     const acts = add('div', null, body, 'cc-actions');
-    button(`在资料库查看全部 ${allItems.length} 项 →`, acts, () => openCatalogDrawer());
+    button(`在资料库查看全部 ${libraryTotal()} 项 →`, acts, () => openCatalogDrawer());
     appendStationNav(body, 'shelf');
     syncSectionChrome();
     emitEvent('statechange', getPublicState());
@@ -5412,6 +5320,10 @@
       renderTruthHubBody(body);
       return;
     }
+    if (activeCompanionMode === 'bench-hub') {
+      renderBenchHubBody(body);
+      return;
+    }
     const item = itemById.get(activeItemId);
     if (!item) return;
     if (theaterMode && item.content?.access === 'proof-and-documents' && proofSubTab === 'reader' && drawerTab === 'content') {
@@ -5781,6 +5693,7 @@
             openStoryBoard: chapterId => openStoryBoard(chapterId, { mode: 'theater' }),
             openShelfHub: () => openShelfHub({ mode: 'theater' }),
             openLibrary: () => openCatalogDrawer(),
+            libraryTotal: () => libraryTotal(),
             analyzeUserNumber: raw => analyzeUserNumber(raw),
             setLaunchOrigin: (x, y) => {
               const dr = $('focusDrawer');
@@ -5791,24 +5704,14 @@
               dr.style.setProperty('--app-oy-dy', `${dy}px`);
             },
             enterClassroom: () => {
-              const targetStation = stationForIpadAct(storyDriver?.getAct?.() || storyAct);
               if (putDownIntoWorld()) return;
-              closeDrawers(false, { keepPrimeGalaxy: targetStation === 'planetarium' });
+              closeDrawers(false);
+              const zone = storyDriver?.getRoomZone?.() || 'board';
               exploreUnlocked = true;
               welcomeDismissed = true;
-              activeStation = targetStation;
-              userNavigatedAway = targetStation !== 'overview';
-              if (targetStation === 'planetarium') {
-                activatePresentation('classroom', { transition: 'putdown' }).then(() => {
-                  openPrimeGalaxyStation();
-                });
-                return;
-              }
-              guidedActive = false;
               activatePresentation('classroom', { transition: 'putdown' }).then(() => {
                 classroomDriver?.setPrimeGalaxyState?.({ visible: false });
-                classroomDriver?.focusVista?.(targetStation);
-                syncSectionChrome();
+                goToClassroomZone(zone);
               });
             },
             onPrimeChange: r => {
@@ -5843,6 +5746,7 @@
       }
       storyDriver.setAtmosphere?.(mood());
       storyDriver.setPrimeNumber?.(userLuckyResult.n);
+      if (opts.zone) storyDriver.setRoomZone?.(opts.zone);
       if (opts.act) storyDriver.goToAct(opts.act, { smooth: false });
       storyDriver.show();
       storyDriver.showNotice(opts.notice || '');
@@ -5883,16 +5787,23 @@
       services: {
         still: lowMotion,
         dissolve: () => { if (criticalStage) { criticalStage.holdFrame(); criticalStage.releaseFrame(); } },
-        onScene: (n, soft) => { if (n > 0 || soft) markHeard(); recordStory(n); },
+        onScene: (n, soft) => { lastStoryScene = n; if (n > 0 || soft) markHeard(); recordStory(n); },
         onFinished: markHeard,
         onEnd: how => {
           markHeard();
           if (!worldReady()) { $('presentation-critical').hidden = true; document.body.classList.remove('story-drawn'); document.documentElement.classList.remove('cl-boot'); recordPlace(true); return; }
           if (how === 'leave') return;
+          /* Skipping the story drops the viewer at the station of the scene they were watching. */
+          if (how === 'skip') {
+            const dest = PlaceState.placeForStory(lastStoryScene);
+            if (dest === 'room') goToPlace('room', { inside: true });
+            else goToPlace(dest);
+            return;
+          }
           store.set({ settled: true, place: 'front' });
           criticalStage?.toFront();
           recordPlace(true);
-          if (how === 'end') store.set({ note: true });
+          store.set({ note: true });
         }
       }
     });
@@ -5900,7 +5811,15 @@
   /* Every way in — first visit, ?story=, the button, Riemann himself, the older guide entrances — comes through here. */
   async function startStory(n = 0, opts = {}) {
     const i = Math.min(7, Math.max(0, Math.round(Number(n) || 0)));
-    if (!canTell()) return startGuidedWalkthrough(Math.min(4, i));
+    if (!canTell()) {
+      if (!window.RiemannStory?.mount || !$('presentation-critical')) return false;
+      const t = teller();
+      $('presentation-critical').hidden = false;
+      $('presentation-critical').querySelector('.cl-cover')?.classList.add('is-gone');
+      document.body.classList.add('story-drawn');
+      t.drawings();
+      return t.play(i, opts);
+    }
     closeDrawers(false);
     if (!worldReady()) { // no hardware WebGL2: the same words over eight drawings, above whatever this machine shows otherwise
       const t = teller();
@@ -6019,6 +5938,23 @@
     if (!PlaceState.byId(id)) return false;
     if (!worldReady()) return goToStation(PlaceState.byId(id).station || 'overview');
     if (placeBusy) { placeNext = [id, opts]; return false; } // while passing through the window only the latest wish is kept
+    /* A classroom opened straight from its address (?place=room) has no world yet: build it before travelling, and say so. */
+    if (!criticalStage) {
+      showToast('正在准备外面的世界…');
+      try {
+        await activatePresentation('critical', { place: inRoom() ? 'room' : (store.get('place') || 'front') });
+      } catch (err) {
+        diagnostics.errors.push(String(err?.message ?? err));
+        showToast('外面的世界暂时打不开，请稍后再试。');
+        return false;
+      }
+      if (!criticalStage) { showToast('外面的世界暂时打不开，请稍后再试。'); return false; }
+    }
+    /* The stage may exist while the world is still being built (for example skipping the story right away). */
+    if (!criticalStage.world) {
+      try { await criticalStage.ensure?.(); } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); }
+      if (!criticalStage.world) { showToast('外面的世界还在准备，请稍后再试。'); return false; }
+    }
     if (storyTeller?.active) storyTeller.finish('leave');
     if (!opts.keepNote) store.set({ note: false });
     if (focusOpen || catalogOpen) closeDrawers(false);
@@ -6150,7 +6086,9 @@
   let historyReady = false;
   function recordPlace(replace = false) {
     if (!historyReady) return;
-    const next = `${location.pathname}${PlaceState.searchForPlace(store.get('place'), store.snapshot())}`;
+    const snap = store.snapshot();
+    if (inRoom()) snap.zone = currentRoomZone();
+    const next = `${location.pathname}${PlaceState.searchForPlace(store.get('place'), snap)}`;
     if (next === `${location.pathname}${location.search}`) return;
     try { history[replace ? 'replaceState' : 'pushState']({ place: store.get('place') }, '', next); } catch { /* some hosts forbid it; the page still works */ }
   }
@@ -6171,7 +6109,7 @@
       if (!worldReady()) return;
       if (link.isle) store.set({ isle: link.isle });
       if (link.zero) store.set({ zero: link.zero });
-      if (link.place) { goToPlace(link.place, { inside: link.place === 'room', record: false }); return; }
+      if (link.place) { goToPlace(link.place, { inside: link.place === 'room', record: false }).then(() => { if (link.zone && inRoom()) goToClassroomZone(link.zone); }); return; }
       if (link.presentation === 'critical') { goToPlace('front', { record: false }); return; }
       closeDrawers(false);
       openLink(link);
@@ -6179,21 +6117,29 @@
   }
 
   // ── the one navigation, the same in the world and in the room ──
+  function syncLampStates() {
+    document.querySelectorAll('#spatialRail [data-place]').forEach(b => {
+      const id = b.dataset.place, cur = onSite() && store.get('place') === id;
+      b.classList.toggle('is-current', cur);
+      b.classList.toggle('is-visited', !cur && visitedPlaces.has(id));
+    });
+  }
   function syncPlaceChrome() {
-    const st = store.snapshot(), at = PlaceState.byId(st.place), world = inWorld();
+    const st = store.snapshot(), world = inWorld();
     document.body.classList.toggle('world-calm', (world && !st.settled) || st.story >= 0);
-    if (st.story >= 0) document.documentElement.classList.remove('cl-tale'); // the story holds the menu back itself from here
+    if (st.story >= 0) document.documentElement.classList.remove('cl-tale');
     document.body.dataset.place = worldReady() && onSite() ? st.place : '';
     document.querySelectorAll('[data-station]').forEach(b => {
       if (worldReady() && onSite()) { const on = PlaceState.byStation(b.dataset.station)?.id === st.place; b.setAttribute('aria-pressed', String(on)); if (on) b.setAttribute('aria-current', 'location'); else b.removeAttribute('aria-current'); }
     });
-    const home = $('dockHomeBtn');
-    if (home && worldReady()) { home.title = '回到正面主视角'; home.setAttribute('aria-label', '回到正面主视角'); home.setAttribute('aria-pressed', String(world && at?.id === 'front')); }
+    syncLampStates();
     const guide = $('guideToggle');
     if (guide) guide.hidden = !canTell() || !onSite();
-    const back = $('backToOverviewBtn');
-    if (back && world) { back.hidden = st.place === 'front' || !st.settled; back.innerHTML = '⌂<span> 正面</span>'; back.title = '回到正面主视角'; back.setAttribute('aria-label', '回到正面主视角'); }
-    else if (back) { back.innerHTML = '⌂<span> 全景</span>'; back.title = '回到教室全景'; back.setAttribute('aria-label', '回到教室全景'); }
+    const reading = $('readingToggle');
+    if (reading) reading.hidden = inRoom();
+    const backWorld = $('backToWorld');
+    if (backWorld) backWorld.hidden = !inRoom();
+    syncMoreMenu();
   }
   $('guideToggle')?.addEventListener('click', () => startStory(0));
   /* A drawer or a field note takes one side of the screen; the picture moves over and keeps its subject in sight. */
@@ -6228,31 +6174,32 @@
   });
 
   function actForClassroomState() {
-    if (inWorld()) return Math.max(1, PlaceState.PLACES.findIndex(p => p.id === store.get('place')));
-    if (guidedActive) return guidedStop === 1 ? 4 : (guidedStop === 3 ? 2 : 1);
-    if (primeGalaxyActive) return 4;
-    if (activeStation === 'surface-proof') return 2;
+    if (inWorld()) { const i = PlaceState.STATIONS.findIndex(p => p.id === store.get('place')); return i >= 0 ? i + 1 : 1; }
+    if (primeGalaxyActive) return 1;
+    if (inRoom()) return 5; // the classroom chapter holds the three zones; the zone comes along separately
+    if (activeStation === 'planetarium') return 1;
+    if (activeStation === 'overview') return 2;
     if (activeStation === 'labs') return 3;
-    if (activeStation === 'planetarium') return 4;
+    if (activeStation === 'surface-proof') return 4;
     if (activeStation === 'shelf') return 5;
-    if (activeStation === 'overview' && boardStudyId === 'openai-7-8') return 2;
     return 1;
   }
   function stationForIpadAct(act) {
     const n = Number(act) || 1;
-    if (n === 2) return 'surface-proof';
+    if (n === 2) return 'overview';
     if (n === 3) return 'labs';
-    if (n === 4) return 'planetarium';
+    if (n === 4) return 'surface-proof';
     if (n === 5) return 'shelf';
-    return 'overview';
+    return 'planetarium';
   }
   async function pickupIpad({ handoffCurrentSheet = false } = {}) {
     const snap = handoffCurrentSheet && (focusOpen || catalogOpen)
       ? (catalogOpen ? { kind: 'catalog' } : captureCurrentSnapshot())
       : null;
     const targetAct = actForClassroomState();
+    beneathZone = inRoom() ? currentRoomZone() : null;
     if (snap) closeDrawers(false, { keepPrimeGalaxy: true });
-    const ok = await activatePresentation('story', { transition: 'pickup', act: targetAct });
+    const ok = await activatePresentation('story', { transition: 'pickup', act: targetAct, zone: beneathZone });
     if (!ok || !snap || !onIpad()) return ok;
     if (snap.kind === 'catalog') openCatalogDrawer({ fromBack: true });
     else if (snap.kind === 'truth-hub') openTruthHub({ subTab: snap.subTab, mode: 'theater', fromBack: true });
@@ -6266,10 +6213,10 @@
     if (store.get('beneath') === 'classroom' || !registry.has('critical')) return false;
     closeDrawers(false);
     const place = store.get('beneath') ? store.get('place') : PlaceState.byStation(stationForIpadAct(storyDriver?.getAct?.() || storyAct))?.id || 'front';
+    if (store.get('beneath') !== 'classroom') beneathZone = null;
     activatePresentation('critical', { transition: 'putdown', place });
     return true;
   }
-  $('topIpadToggle')?.addEventListener('click', () => pickupIpad({ handoffCurrentSheet: true }));
   $('openInIpadBtn')?.addEventListener('click', () => pickupIpad({ handoffCurrentSheet: true }));
 
   let ipadTransitionToken = 0;
@@ -6418,6 +6365,7 @@
       if (toWorld) syncSurfaceLayout();
       syncSectionChrome();
       updateSpatialPins();
+      if (!toWorld && beneathZone) { const z = beneathZone; beneathZone = null; goToClassroomZone(z); }
       emitEvent('presentationchange', { presentation: store.get('host') });
       emitEvent('statechange', getPublicState());
       return true;
@@ -6453,10 +6401,7 @@
     return true;
   }
 
-  $('switchToEditorial').addEventListener('click', () => {
-    if (focusOpen || catalogOpen) closeDrawers(false, { keepPrimeGalaxy: true });
-    activatePresentation('story', { transition: 'pickup' });
-  });
+  $('switchToEditorial').addEventListener('click', () => pickupIpad());
   $('welcomeStartBtn')?.addEventListener('click', () => startStory(0));
   $('welcomeFilmBtn')?.addEventListener('click', () => { unlockExploreMode(); goToStation('media'); });
   $('welcomeDismissBtn')?.addEventListener('click', () => unlockExploreMode());
@@ -6591,6 +6536,7 @@
     const pres = overrides.presentation ?? store.get('host');
     if (pres && pres !== 'classroom' && pres !== 'critical') params.set('presentation', pres);
     if (pres === 'critical' && !overrides.item && !activeItemId && !catalogOpen) new URLSearchParams(PlaceState.searchForPlace(store.get('place'), store.snapshot())).forEach((v, k) => params.set(k, v));
+    if (pres === 'classroom' && inRoom() && !overrides.item && !catalogOpen) { params.set('place', 'room'); const z = overrides.zone ?? currentRoomZone(); if (z) params.set('zone', z); }
     if (pres === 'story') {
       const act = overrides.act ?? storyAct;
       if (act && act > 1) params.set('act', String(act));
@@ -6617,8 +6563,8 @@
     } else if (overrides.directory || catalogOpen) {
       params.set('directory', '1');
     }
-    // A bare address opens 《临界线》, so a link to the plain classroom has to say so.
-    if (pres === 'classroom' && criticalSupported && ![...params.keys()].length) params.set('presentation', 'classroom');
+    // A bare address opens 《临界线》, so a link to the plain classroom has to say where.
+    if (pres === 'classroom' && criticalSupported && ![...params.keys()].length) params.set('place', 'room');
     const qs = params.toString();
     const base = `${location.origin && location.origin !== 'null' ? location.origin : ''}${location.pathname || ''}`;
     return qs ? `${base}?${qs}` : (base || '?');
@@ -6732,10 +6678,11 @@
     } else if (presParam && registry.has(presParam)) {
       presentation = presParam;
     }
-    const bare = !presParam && !['view', 'act', 'section', 'vista', 'board', 'boardPage', 'run', 'item', 'tab', 'mode', 'chapter', 'directory'].some(k => params.has(k));
+    const bare = !presParam && !['view', 'act', 'section', 'vista', 'board', 'boardPage', 'run', 'item', 'tab', 'mode', 'chapter', 'directory', 'zone'].some(k => params.has(k));
     if (bare && registry.has('critical')) presentation = 'critical';
     // ?place= names one of the places; older parameters keep opening exactly what they used to
     const place = bare ? PlaceState.placeFromSearch(search) : null;
+    const zone = place === 'room' || params.get('place') === 'room' ? PlaceState.zoneFromSearch(search) : null;
     if (place === 'room') presentation = 'classroom';
     const story = bare ? PlaceState.storyFromSearch(search) : null;
     const isle = Number(params.get('isle')) || null, zero = Number(params.get('zero')) || null;
@@ -6755,7 +6702,7 @@
     const mode = modeParam === 'companion' || modeParam === 'theater' ? modeParam : undefined;
     const chapter = params.get('chapter') || undefined;
     const directory = params.get('directory') === '1' || params.get('directory') === 'true';
-    return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory, place: story === null ? place : null, isle, zero, story };
+    return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory, place: story === null ? place : null, zone, isle, zero, story };
   }
 
   async function boot() {
@@ -6807,6 +6754,7 @@
     await activatePresentation(link.presentation, { ...(link.notice ? { notice: link.notice } : {}), ...(link.act ? { act: link.act } : {}), ...arrival });
     document.documentElement.classList.remove('cl-tale');
     if (link.place && !worldReady() && inRoom()) goToStation(PlaceState.byId(link.place)?.station || 'overview');
+    if (link.zone && inRoom()) goToClassroomZone(link.zone);
 
     if (link.presentation === 'classroom' && link.vista && inRoom()) {
       if (link.item) focusVista(link.vista);

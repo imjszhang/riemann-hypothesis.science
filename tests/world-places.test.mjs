@@ -29,8 +29,13 @@ test('the world is split by duty, registered in the build, offline and inline-sa
 
 test('one store answers where the viewer is, refuses impossible values and notifies once per change', async () => {
   const { PlaceState } = await load('place-state'), s = PlaceState.createPlaceState({ host: 'critical' });
-  assert.deepEqual(plain(PlaceState.PLACES.map(p => p.id)), ['front', 'waves', 'sea', 'lamps', 'isles', 'room']);
-  assert.deepEqual(plain(PlaceState.PLACES.slice(1).map(p => p.label)), ['声波', '真相', '实验', '素数', '典籍']);
+  assert.deepEqual(plain(PlaceState.PLACES.map(p => p.id)), ['front', 'isles', 'waves', 'lamps', 'sea', 'room']);
+  assert.deepEqual(plain(PlaceState.PLACES.slice(1).map(p => p.label)), ['台阶', '波', '灯', '红线', '教室']);
+  assert.deepEqual(plain(PlaceState.PLACES.slice(1).map(p => p.question)), ['素数为什么难捉摸？', '台阶是怎么叠出来的？', '黎曼猜了什么？', '如果有一盏灯不在线上？', '后来的人怎样接过这盏灯？']);
+  assert.deepEqual(plain(PlaceState.PLACES.slice(1).map(p => p.story)), [[1, 2], [3], [4], [5], [6, 7]]);
+  assert.deepEqual(plain(PlaceState.ZONES.map(z => z.id)), ['board', 'bench', 'shelf']);
+  assert.equal(PlaceState.placeForStory(0), 'isles'); assert.equal(PlaceState.placeForStory(2), 'isles'); assert.equal(PlaceState.placeForStory(3), 'waves'); assert.equal(PlaceState.placeForStory(4), 'lamps'); assert.equal(PlaceState.placeForStory(5), 'sea'); assert.equal(PlaceState.placeForStory(7), 'room');
+  assert.equal(PlaceState.nextPlace('isles'), 'waves'); assert.equal(PlaceState.nextPlace('room'), 'isles');
   assert(s.inWorld() && !s.inRoom() && s.onSite() && !s.onIpad());
   const seen = []; s.subscribe((st, c) => seen.push(Object.keys(c).join()));
   s.set({ zero: 400, waves: -3 }); assert.equal(s.get('zero'), 100); assert.equal(s.get('waves'), 0);
@@ -45,6 +50,8 @@ test('?place= round-trips for every place and never claims older parameters', as
   const { PlaceState } = await load('place-state');
   for (const p of PlaceState.PLACES) assert.equal(PlaceState.placeFromSearch(PlaceState.searchForPlace(p.id)) ?? 'front', p.id);
   assert.equal(PlaceState.searchForPlace('front'), ''); assert.equal(PlaceState.searchForPlace('lamps', { zero: 30 }), '?place=lamps&zero=30'); assert.equal(PlaceState.searchForPlace('isles', { isle: 43 }), '?place=isles&isle=43');
+  assert.equal(PlaceState.searchForPlace('room', { zone: 'bench' }), '?place=room&zone=bench');
+  assert.equal(PlaceState.zoneFromSearch('?place=room&zone=shelf'), 'shelf'); assert.equal(PlaceState.zoneFromSearch('?place=room&zone=moon'), null);
   assert.equal(PlaceState.placeFromSearch('?place=moon'), null);
   assert.match(await read('presentation/unified/app.js'), /const place = bare \? PlaceState\.placeFromSearch\(search\) : null;/);
 });

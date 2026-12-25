@@ -50,8 +50,6 @@ body.ipad-stage-dim #presentation-classroom{
 body.has-ipad-overlay{overflow:hidden;height:100vh}
 body.has-ipad-overlay #presentation-classroom .hud-top,
 body.has-ipad-overlay #presentation-classroom .spatial-rail,
-body.has-ipad-overlay #presentation-classroom #classroomQuickLabs,
-body.has-ipad-overlay #presentation-classroom #boardDeckSwitch,
 body.has-ipad-overlay #presentation-classroom .classroom-rail-progress,
 body.has-ipad-overlay #presentation-classroom #classroomToolsBl,
 body.has-ipad-overlay #presentation-classroom #switchToEditorial,
@@ -63,11 +61,6 @@ body.has-ipad-overlay #presentation-classroom #welcomeRibbon,
 body.has-ipad-overlay #presentation-classroom #cursorTooltip,
 body.has-ipad-overlay #presentation-classroom #vistaWrap,
 body.has-ipad-overlay #presentation-classroom #guidedStageCard,
-body.has-ipad-overlay #presentation-classroom #guidedBar{
-  opacity:0!important;
-  pointer-events:none!important;
-  transition:opacity .28s ease;
-}
 /* First-Person Foreground Physical iPad Pro (bottom-right desk edge; only ONE iPad in the scene) */
 #pin-desk-ipad{display:none!important}
 button.desk-ipad-corner.hud-ipad-3d{
@@ -1910,15 +1903,11 @@ body.has-sheet .welcome-ribbon{opacity:0;pointer-events:none;transform:translate
 .welcome-ribbon .wr-ghost:hover{background:rgba(255,248,228,.09)!important;color:#FFF8E6!important}
 
 /* First-visit calm & guided active modes: keep foreground physical iPad accessible at bottom-right */
-body.first-visit-calm #classroomQuickLabs,
-body.first-visit-calm #boardDeckSwitch,
 body.first-visit-calm #spatialPins,
 body.first-visit-calm #eastWallCue,
 body.first-visit-calm #spatialRail,
 body.first-visit-calm .classroom-rail-progress,
 body.first-visit-calm #classroomToolsBl,
-body.guided-active #classroomQuickLabs,
-body.guided-active #boardDeckSwitch,
 body.guided-active #spatialPins,
 body.guided-active #eastWallCue,
 body.guided-active #welcomeRibbon,
@@ -2519,6 +2508,151 @@ body.mode-critical{overflow:hidden}
 @media(max-width:680px){.world-note{top:auto;left:0;right:0;bottom:0;width:auto;max-height:44vh;border-radius:18px 18px 0 0;padding:16px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(28px)}.world-note-tab{right:50%;transform:translateX(50%);bottom:calc(44px + env(safe-area-inset-bottom));white-space:nowrap}.wn-head h2{font-size:19px}.wn-find{font-size:14px;margin-bottom:10px}.cr-icon-pill.is-guide{padding:0 11px;font-size:12px}.cl-hint{bottom:58px;font-size:12px;line-height:1.7}.cl-note{font-size:11px;letter-spacing:.04em;width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){.world-note,.world-note.is-open,#siteChrome .hud-top{transition-duration:.15s;transform:none}.critical-stage,.cl-cover,.cl-hint{transition-duration:.15s}.cl-cover{animation:none}}
 </style>
+
+<style>
+/* ── 《临界线》导航：一条细红线，串着五盏灯；顶栏只有品牌、五盏灯、听故事、资料（+更多） ── */
+#spatialRail.rail-lamps{
+  position:relative;display:flex;align-items:flex-end;gap:0;height:58px;padding:0 4px;
+  background:transparent!important;box-shadow:none!important;border:0!important;overflow:visible!important;
+}
+#spatialRail.rail-lamps::after{display:none!important}
+#spatialRail.rail-lamps .rail-line{
+  position:absolute;left:12px;right:12px;top:19px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(184,59,40,.15),rgba(214,84,58,.92) 20%,rgba(214,84,58,.92) 80%,rgba(184,59,40,.15));
+  box-shadow:0 0 8px rgba(214,84,58,.35);
+}
+#spatialRail.rail-lamps button.rail-lamp{
+  position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:3px;min-width:50px;height:56px;padding:11px 8px 2px;border:0;border-radius:12px;
+  background:transparent;color:#F6F1E3;text-shadow:0 1px 6px rgba(0,0,0,.75);
+  font:500 12.5px/1 "PingFang SC","Hiragino Sans GB",system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;
+}
+#spatialRail.rail-lamps button.rail-lamp:hover:not(:disabled){background:rgba(255,255,255,.06)!important;color:#FFF8E6!important}
+#spatialRail.rail-lamps .rail-num{
+  position:absolute;top:-1px;left:5px;font:500 9px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#E5C67A;opacity:.72;text-shadow:none;
+}
+#spatialRail.rail-lamps .lamp-dot{
+  width:11px;height:11px;border-radius:50%;flex:none;background:transparent;
+  border:1.5px solid rgba(229,198,122,.62);box-sizing:border-box;
+  transition:background .2s ease,box-shadow .2s ease,transform .2s ease,border-color .2s ease;
+}
+#spatialRail.rail-lamps button.rail-lamp.is-visited .lamp-dot{
+  background:rgba(229,183,104,.55);border-color:rgba(240,205,135,.95);
+  box-shadow:0 0 8px rgba(229,183,104,.6);
+}
+#spatialRail.rail-lamps button.rail-lamp.is-current .lamp-dot,
+#spatialRail.rail-lamps button.rail-lamp[aria-pressed="true"] .lamp-dot{
+  background:#FFE9B8;border-color:#FFF4D6;transform:scale(1.3);
+  box-shadow:0 0 0 3px rgba(229,183,104,.26),0 0 16px rgba(255,214,130,.95);
+}
+#spatialRail.rail-lamps button.rail-lamp[aria-pressed="true"] .rail-lbl{color:#FFF3D0;font-weight:600}
+#spatialRail.rail-lamps .rail-lbl{display:inline;font-size:12.5px;line-height:1.1}
+#spatialRail.rail-lamps .rail-q{
+  position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:30;
+  padding:5px 10px;border-radius:9px;background:rgba(20,32,27,.94);border:1px solid rgba(229,183,104,.4);
+  color:#F6F1E3;font-size:12px;line-height:1.35;white-space:nowrap;text-shadow:none;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s ease;
+}
+#spatialRail.rail-lamps button.rail-lamp:hover .rail-q,
+#spatialRail.rail-lamps button.rail-lamp:focus-visible .rail-q{opacity:1;visibility:visible}
+#spatialRail.rail-lamps button.rail-lamp:focus-visible{outline:2px solid #FFE9B8;outline-offset:2px}
+
+.cr-head-btn{
+  height:36px;padding:0 13px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;
+  font-size:12.5px;font-weight:500;white-space:nowrap;
+  background:rgba(246,242,233,.88);color:#151F1A;border:1px solid rgba(20,30,25,.14);
+  box-shadow:0 8px 20px -14px rgba(10,20,15,.45);
+}
+.cr-head-btn:hover:not(:disabled){background:#fff!important;border-color:#151F1A!important;color:#151F1A!important}
+body.room-night .cr-head-btn{background:rgba(12,18,21,.86)!important;border-color:rgba(226,188,108,.3)!important;color:#F0EBDC!important}
+body.room-night .cr-head-btn:hover:not(:disabled){background:rgba(20,28,32,.96)!important}
+.more-wrap{position:relative;display:inline-flex}
+.more-menu{
+  position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:132px;padding:5px;
+  display:flex;flex-direction:column;gap:2px;border-radius:14px;
+  background:rgba(248,245,236,.98);border:1px solid rgba(30,42,36,.16);
+  box-shadow:0 16px 36px -16px rgba(10,20,15,.55);
+}
+.more-menu[hidden]{display:none!important}
+.more-menu button{
+  text-align:left;border:0;background:transparent;padding:8px 11px;border-radius:9px;
+  font-size:12.5px;color:#1E2A24;white-space:nowrap;
+}
+.more-menu button:hover,.more-menu button:focus-visible{background:rgba(30,42,36,.08)}
+.more-menu button[aria-pressed="true"]{background:rgba(204,164,84,.22);color:#5b4210;font-weight:600}
+body.room-night .more-menu{background:rgba(14,22,20,.98);border-color:rgba(226,188,108,.3)}
+body.room-night .more-menu button{color:#EFEAD9}
+body.room-night .more-menu button:hover{background:rgba(239,234,217,.1)}
+
+.spatial-pin.is-zone{width:auto;height:28px;padding:0 12px 0 9px;gap:7px;background:rgba(251,248,241,.94)}
+.spatial-pin.is-zone .pin-lbl{max-width:190px;opacity:1}
+.spatial-pin.is-zone .pin-dot::after{display:none}
+/* 教室里的三个区：只在教室里出现 */
+.room-zones{
+  position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:19;
+  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  background:rgba(20,42,33,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(204,164,84,.38);box-shadow:0 10px 26px -14px rgba(10,20,15,.55);
+}
+.room-zones[hidden]{display:none!important}
+.room-zones button{
+  border:0;background:transparent;padding:6px 15px;border-radius:999px;
+  font-size:12.5px;font-weight:500;color:rgba(237,232,218,.78);white-space:nowrap;
+}
+.room-zones button:hover:not(:disabled){background:rgba(255,255,255,.08);color:#FFF8E6}
+.room-zones button[aria-pressed="true"]{background:#FBF9F4;color:#17221C;font-weight:600}
+body.room-night .room-zones{background:rgba(11,18,24,.86)!important;border-color:rgba(228,189,108,.3)!important}
+body.room-night .room-zones button[aria-pressed="true"]{background:#F2EEE4;color:#17221C}
+.room-back-world{
+  position:fixed;left:16px;bottom:16px;z-index:19;padding:8px 14px;border-radius:999px;
+  background:rgba(20,42,33,.86);color:#F3EEE0;border:1px solid rgba(204,164,84,.42);
+  font-size:12.5px;font-weight:500;box-shadow:0 10px 26px -14px rgba(10,20,15,.55);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.room-back-world:hover{background:#24413A;color:#FFF8E6}
+.room-back-world[hidden]{display:none!important}
+body.room-night .room-back-world{background:rgba(11,18,24,.86);border-color:rgba(228,189,108,.3)}
+body.has-companion .room-zones,body.has-theater .room-zones,body.has-sheet .room-zones,
+body.has-companion .room-back-world,body.has-theater .room-back-world,body.has-sheet .room-back-world{opacity:0;pointer-events:none}
+
+/* 资料库：五站分组 + 类型筛选 + “先看这个”与折叠 */
+#dirQuickTabs{flex-wrap:wrap;overflow:visible;height:auto;max-height:none;gap:6px;padding-bottom:2px}
+.dir-tab-group{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}
+.dir-type-group{border-left:1px solid rgba(30,42,36,.14);padding-left:8px;margin-left:2px}
+.dir-subhead{font-size:11.5px;font-weight:600;letter-spacing:.06em;color:#8a6a2c;margin:2px 2px 6px}
+.dir-more{margin:8px 0 0}
+.dir-more>summary{cursor:pointer;font-size:12.5px;font-weight:500;color:#5E6B64;padding:7px 4px;border-radius:8px;list-style:none}
+.dir-more>summary::-webkit-details-marker{display:none}
+.dir-more>summary::before{content:"▸ ";font-size:11px}
+.dir-more[open]>summary::before{content:"▾ "}
+.dir-more>summary:hover{color:#1E2A24;background:rgba(30,42,36,.04)}
+.dir-more .dir-list{margin-top:6px}
+.dir-item .badge{font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(30,42,36,.07);color:#44524b;white-space:nowrap}
+.dir-item .badge.is-network{background:rgba(176,122,30,.14);color:#7a5510}
+
+/* 窄屏：五站名称不隐藏；顶栏排成两行 */
+@media(max-width:900px){
+  body.mode-critical .hud-top,body.mode-classroom .hud-top,body.mode-story .hud-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "dock dock";row-gap:6px}
+  #spatialRail.rail-lamps{justify-content:center;max-width:100%}
+  body:not(.has-ipad-overlay) #roomZones{top:104px}
+}
+@media(max-width:680px){
+  #spatialRail.cr-dock .rail-lbl{display:inline!important}
+  #spatialRail.rail-lamps button.rail-lamp{min-width:44px;padding:10px 4px 1px}
+  #spatialRail.rail-lamps .rail-lbl{font-size:11.5px}
+  #spatialRail.rail-lamps .rail-q{font-size:11px;white-space:normal;width:142px;text-align:center;left:50%}
+  .cr-head-btn{height:34px;padding:0 10px;font-size:12px}
+  .cr-head-btn .guide-l{display:inline!important}
+  .room-zones{top:96px;max-width:calc(100vw - 16px)}
+  .room-zones button{padding:5px 12px;font-size:12px}
+  .room-back-world{left:10px;bottom:10px;padding:7px 12px;font-size:12px}
+}
+@media(max-width:560px){
+  #spatialRail.cr-dock .rail-lbl{display:inline!important}
+  #spatialRail.rail-lamps button.rail-lamp{min-width:40px}
+}
+</style>
 </head>
 <body class="mode-classroom">
 
@@ -2608,28 +2742,6 @@ body.mode-critical{overflow:hidden}
 
   <nav class="hud-bottom" aria-label="教室空间导航">
     <div id="guidedStageCard" class="guided-stage-card" hidden role="region" aria-label="3D 互动导游任务卡"></div>
-    <div id="guidedBar" class="guided-bar" hidden role="region" aria-label="3 分钟 5 站导览进度">
-      <div class="gb-dots" id="guidedDots" role="group" aria-label="导览站点"></div>
-      <span class="gb-label" id="guidedLabel">第 1 / 5 站</span>
-      <div class="gb-actions">
-        <button type="button" id="guidedPrevBtn">← 上一站</button>
-        <button type="button" id="guidedNextBtn" class="is-next">下一站 →</button>
-        <button type="button" id="guidedExitBtn" class="is-ghost">自由逛</button>
-      </div>
-    </div>
-    <div id="classroomQuickLabs" class="classroom-quick-labs" hidden role="group" aria-label="动手实验直达">
-      <span class="cql-lead">动手玩</span>
-      <button type="button" data-quick-lab="story:strip">素数声波</button>
-      <button type="button" data-quick-lab="story:seven-eighths">7/8 排雷</button>
-      <button type="button" data-quick-lab="story:legacy">零点排斥</button>
-      <button type="button" data-quick-lab="story:limits">真假翻牌</button>
-      <button type="button" data-quick-lab="film:classroom-cut" class="is-film"><span class="cql-film-dot" aria-hidden="true"></span>65 秒短片</button>
-    </div>
-    <div id="boardDeckSwitch" class="board-deck-switch" role="group" aria-label="北墙黑板内容">
-      <button type="button" data-deck-switch="classroom-story" aria-pressed="true">入门 6 课</button>
-      <button type="button" data-deck-switch="legacy-rh" aria-pressed="false">经典推导（英文）</button>
-      <button type="button" data-deck-switch="openai-7-8" aria-pressed="false">7/8 前沿专题</button>
-    </div>
     <div id="workspaceSubdock" class="hud-subdock" hidden role="group" aria-label="专题黑板"></div>
     <div id="hudDock" class="hud-dock" hidden>
       <div class="dock-group" id="sectionDeckGroup" role="group" aria-label="一级内容层级">
@@ -2693,10 +2805,9 @@ body.mode-critical{overflow:hidden}
 <div id="siteChrome">
   <header class="hud-top">
     <div class="hud-tl">
-      <button type="button" id="brandPill" class="cr-brand-btn" title="回到教室全景" aria-label="黎曼猜想.science">
+      <button type="button" id="brandPill" class="cr-brand-btn" title="回到全景" aria-label="黎曼猜想.science，回到全景">
         <span class="cr-brand-name" id="projectTitle"><b>黎曼猜想</b><span>.science</span></span>
       </button>
-      <button type="button" id="backToOverviewBtn" class="hud-pill cr-back-pill" hidden title="回到教室全景">⌂ 全景</button>
       <div id="hoverPill" class="hover-pill" hidden aria-live="polite">
         <span id="hoverTag" class="tag">互动</span>
         <span id="hoverText"></span>
@@ -2704,25 +2815,30 @@ body.mode-critical{overflow:hidden}
     </div>
 
     <div class="cr-dock-wrap">
-      <nav id="spatialRail" class="spatial-rail cr-dock" data-spec="" role="group" aria-label="5 章空间导航">
-        <button type="button" id="dockHomeBtn" class="cr-dock-mark" title="回到教室全景" aria-label="回到教室全景"><span aria-hidden="true">ζ</span></button>
-        <span class="cr-dock-sep" aria-hidden="true"></span>
-        <button type="button" class="rail-station" data-station="overview" data-cr-ch="0" aria-pressed="true" title="01 声波 · 黑板与素数合奏"><svg class="cr-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12c1.6-5.2 3.4-5.2 5 0s3.4 5.2 5 0 3.4-5.2 5 0 2.4 3.6 4 2.2"/></svg><span class="rail-num">01</span><span class="rail-lbl">声波</span></button>
-        <button type="button" class="rail-station" data-station="surface-proof" data-cr-ch="1" aria-pressed="false" title="02 真相 · 7/8 专题与 3D 地形"><svg class="cr-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15"/><path d="M17.2 4.5v15" stroke-dasharray="1.4 2.2"/></svg><span class="rail-num">02</span><span class="rail-lbl">真相</span></button>
-        <button type="button" class="rail-station" data-station="labs" data-cr-ch="2" aria-pressed="false" title="03 实验 · 60 位验算台与百点尺"><svg class="cr-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v5.6L5.4 17.6a2 2 0 0 0 1.7 3h9.8a2 2 0 0 0 1.7-3l-5.1-8.5V3.5"/><path d="M7.4 14.6h9.2"/></svg><span class="rail-num">03</span><span class="rail-lbl">实验</span></button>
-        <button type="button" class="rail-station" data-station="planetarium" data-cr-ch="3" aria-pressed="false" title="04 素数 · 3D 星象剧场与守护素数"><svg class="cr-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.9"/><circle cx="17.3" cy="6.7" r="1.6" fill="currentColor" stroke="none"/></svg><span class="rail-num">04</span><span class="rail-lbl">素数</span></button>
-        <button type="button" class="rail-station" data-station="shelf" data-cr-ch="4" aria-pressed="false" title="05 典籍 · 书架、证明与 AI 续做"><svg class="cr-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6c3-1.3 6-1.1 9 1 3-2.1 6-2.3 9-1v12.5c-3-1.3-6-1.1-9 1-3-2.1-6-2.3-9-1z"/><path d="M12 7v12.5"/></svg><span class="rail-num">05</span><span class="rail-lbl">典籍</span></button>
-        <span class="cr-dock-sep" aria-hidden="true"></span>
-        <button type="button" id="catalogToggle" class="cr-dock-lib" title="打开资料库（全部内容可搜）" aria-label="全部资料 39"><span class="rail-lib-lbl">资料</span><span class="rail-lib-count">39</span><svg class="cr-lib-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9.5 7H17v7.5"/></svg></button>
+      <nav id="spatialRail" class="spatial-rail cr-dock rail-lamps" data-spec="" role="navigation" aria-label="五站导航">
+        <span class="rail-line" aria-hidden="true"></span>
       </nav>
     </div>
 
     <div class="hud-tr">
-      <button type="button" id="guideToggle" class="cr-icon-pill is-guide" title="从头听黎曼的故事" aria-label="从头听黎曼的故事" hidden><span class="guide-l">从头听黎曼的故事</span><span class="guide-s">听故事</span></button>
-      <button type="button" id="moodToggle" class="hud-pill hud-mood-circle cr-icon-pill" title="切换午后暖阳 / 深夜自习氛围" aria-label="切换午后暖阳或深夜自习氛围" aria-pressed="false">☀</button>
-      <button type="button" id="topIpadToggle" class="cr-icon-pill is-ipad" title="拿起 iPad 展册（同步当前章节或笔记）" aria-label="拿起 iPad"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="2.8" width="13.6" height="9.4" rx="2.1"/><path d="M10 17.2v-4.6M7.4 14.9 10 12.3l2.6 2.6"/></svg></button>
+      <button type="button" id="guideToggle" class="hud-pill cr-head-btn is-guide" title="从头听黎曼的故事" aria-label="听故事" hidden><span class="guide-l">听故事</span></button>
+      <button type="button" id="catalogToggle" class="hud-pill cr-head-btn is-lib" title="打开资料库（全部内容可搜）" aria-label="资料库"><span class="rail-lib-lbl">资料</span><span class="rail-lib-count">43</span></button>
+      <div class="more-wrap">
+        <button type="button" id="moreMenuBtn" class="hud-pill cr-head-btn" aria-expanded="false" aria-controls="moreMenu" title="更多设置">更多 ▾</button>
+        <div id="moreMenu" class="more-menu" hidden role="menu" aria-label="更多设置">
+          <button type="button" id="moodToggle" role="menuitem" aria-pressed="false">☀ 白天</button>
+          <button type="button" id="soundToggle" role="menuitemcheckbox" aria-pressed="false">声音 · 关</button>
+          <button type="button" id="readingToggle" role="menuitem">阅读版</button>
+        </div>
+      </div>
     </div>
   </header>
+  <nav id="roomZones" class="room-zones" hidden aria-label="教室的三个区">
+    <button type="button" data-zone="board" aria-pressed="true" title="后来发生了什么？">黑板</button>
+    <button type="button" data-zone="bench" aria-pressed="false" title="后人怎样检查这些灯？">实验台</button>
+    <button type="button" data-zone="shelf" aria-pressed="false" title="我想查证，或接着做">书架</button>
+  </nav>
+  <button type="button" id="backToWorld" class="room-back-world" hidden>← 回到世界</button>
   <div id="classroomSparks" class="ipad-sparks" aria-hidden="true"></div>
 
 
@@ -2933,7 +3049,7 @@ body.mode-critical{overflow:hidden}
 
 <!-- Resource Directory Companion Panel -->
 <aside id="catalogDrawer" class="drawer fn-sheet" data-spec="" aria-hidden="true" aria-label="探索与资料目录">
-  <div class="fn-spine" aria-hidden="true"><span class="fn-spine-lbl" id="catalogSpineLbl">典藏 · 39</span></div>
+  <div class="fn-spine" aria-hidden="true"><span class="fn-spine-lbl" id="catalogSpineLbl">资料 · 43</span></div>
   <div class="fn-main">
     <div class="drawer-head">
       <div class="drawer-crumb-row" id="catalogCrumbRow" hidden>
@@ -2944,14 +3060,14 @@ body.mode-critical{overflow:hidden}
         <div style="min-width:0">
           <div class="drawer-badges"><span class="drawer-prov" data-kind="ours">全站典藏目录</span></div>
           <h2>资料库</h2>
-          <p class="drawer-sub" id="dirSummary">全部学习与研究资料</p>
+          <p class="drawer-sub" id="dirSummary">5 个问题 · 共 43 项</p>
         </div>
         <div class="drawer-win-btns">
           <button type="button" id="closeCatalog" class="fn-icon-btn is-close" title="收起资料库" aria-label="收起资料库"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/></svg></button>
         </div>
       </div>
       <div class="dir-search-wrap">
-        <input type="search" id="dirSearch" class="dir-search" placeholder="搜素数声波、7/8 排雷、65 秒短片或资料…" aria-label="搜索资料库">
+        <input type="search" id="dirSearch" class="dir-search" placeholder="搜台阶、灯、红线、教室或任意资料…" aria-label="搜索资料库">
         <button type="button" id="dirSearchClear" class="dir-search-clear" title="清空搜索" aria-label="清空搜索" hidden>×</button>
       </div>
       <div id="dirQuickTabs" class="dir-quick-tabs" role="group" aria-label="资料库分组筛选"></div>
@@ -3027,7 +3143,6 @@ body.mode-critical{overflow:hidden}
   <select id="runSelect" tabindex="-1"></select>
 </div>
 
-<script>/*PLACESTATE*/</script>
-<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*APP*/</script>
+<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*APP*/</script>
 </body>
 </html>

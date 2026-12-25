@@ -1828,8 +1828,6 @@ body.first-visit-calm #spatialRail,
 body.guided-active #spatialRail,
 body.galaxy-station-active #spatialRail{display:flex!important}
 body.galaxy-station-active #spatialPins,
-body.galaxy-station-active #classroomQuickLabs,
-body.galaxy-station-active #boardDeckSwitch,
 body.galaxy-station-active #eastWallCue,
 body.galaxy-station-active #welcomeRibbon{display:none!important}
 body.galaxy-station-active:not(.guided-active) #guidedStageCard{bottom:22px}

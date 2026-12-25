@@ -25,7 +25,7 @@ test('story driver is transported, inline-safe and has exactly one template slot
   const template = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
   for (const slot of ['/*STORY*/', '/*STORYCSS*/']) assert.equal(template.split(slot).length, 2, slot);
   assert.match(template, /<body class="mode-classroom">/);
-  for (const id of ['roomLoadingVeil', 'spatialRail', 'cursorTooltip', 'spatialPins', 'boardDeckSwitch', 'eastWallCue', 'drawerBackBtn', 'imageLightbox', 'uiToast', 'dirQuickTabs', 'welcomeRibbon', 'glossaryPopover']) {
+  for (const id of ['roomLoadingVeil', 'spatialRail', 'cursorTooltip', 'spatialPins', 'roomZones', 'backToWorld', 'moreMenu', 'eastWallCue', 'drawerBackBtn', 'imageLightbox', 'uiToast', 'dirQuickTabs', 'welcomeRibbon', 'glossaryPopover']) {
     assert.match(template, new RegExp(`id="${id}"`), `template must include #${id}`);
   }
   const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
@@ -146,7 +146,7 @@ test('first-layer beginner copy stays free of repo and packaging jargon', async 
   // 3. app.js classroom-story titles/bodies, SPATIAL_PINS, READER_LABELS, RESEARCH_QUESTS card faces
   const appChecks = [
     ['classroomStoryDeck', sliceBetween(appSource, 'function buildClassroomStoryDeck()', 'const classroomStoryDeck =', 'classroomStoryDeck')],
-    ['SPATIAL_PINS', sliceBetween(appSource, 'const STATION_LABELS =', 'let spatialPinNodes =', 'SPATIAL_PINS')],
+    ['SPATIAL_PINS', sliceBetween(appSource, 'const SPATIAL_PINS =', 'let spatialPinNodes =', 'SPATIAL_PINS')],
     ['READER_LABELS', sliceBetween(appSource, 'const READER_LABELS =', 'function provenanceOf(', 'READER_LABELS')]
   ];
   for (const [label, chunk] of appChecks) {
@@ -212,7 +212,7 @@ test('handheld iPad trigger uses a 3D miniature component and mounts a sculptura
   for (const sym of ['createIpadSculptureStage', 'ipad-sculpture-stage', 'ipad-chapter-rail', 'analyzeUserNumber', 'setAtmosphere']) {
     assert.ok(storySource.includes(sym), `story.js must implement ${sym}`);
   }
-  for (const appName of ['素数声波', '65秒短片', '7/8 排雷图', '真假翻牌', '零点排斥', '60位验算台', '百点音阶尺', '经典图集', '计算机证明', 'AI 小实验']) {
+  for (const appName of ['素数声波', '65秒短片', '7/8 排雷图', '真假翻牌', '零点排斥', '60位验算台', '百点音阶尺', '海面地形模型', '两套讲义', '来源与续做指南']) {
     assert.ok(storySource.includes(appName), `iPad sculptural stage must include destination ${appName}`);
   }
   const jargonRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|explore_prime_waves\.py|run_zero_precision\.py/;
@@ -247,9 +247,9 @@ test('handheld iPad trigger uses a 3D miniature component and mounts a sculptura
   assert.ok(!appSource.includes('这个包里的全部内容'), 'Library summary must not say 这个包里的全部内容');
 });
 
-test('first-visit calm welcome card and 5-stop 3D guided walkthrough stay inside claim boundaries', async () => {
+test('first-visit calm welcome card and the eight-scene story fallback stay inside claim boundaries', async () => {
   const pageSource = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
-  for (const needle of ['id="guidedBar"', 'id="guidedStageCard"', 'id="exploreModeBtn"', 'first-visit-calm', '黎曼猜想.science']) {
+  for (const needle of ['id="guidedStageCard"', 'id="exploreModeBtn"', 'first-visit-calm', '黎曼猜想.science']) {
     assert.ok(pageSource.includes(needle), `page.html must include ${needle}`);
   }
   const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
@@ -257,9 +257,11 @@ test('first-visit calm welcome card and 5-stop 3D guided walkthrough stay inside
     assert.ok(sceneSource.includes(sym), `scene.js must include ${sym}`);
   }
   const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
-  for (const sym of ['GUIDED_STOPS', 'startGuidedWalkthrough', 'unlockExploreMode', 'analyzeUserNumber', 'appendPitchVolumeBridge', 'appendZetaBridgeWidget', 'focusPrimeGalaxy', 'setPrimeGalaxyState', 'setSurfaceTheaterMode', 'triggerSurfaceHeartbeat', '78,498', '177,828', 'setSurfaceProbe', 'setSurfaceHistoryYear', '欧拉', '二维棋盘', 'quickDetune', '音高快慢', '音量大小']) {
+  for (const sym of ['startGuidedWalkthrough', 'unlockExploreMode', 'analyzeUserNumber', 'appendPitchVolumeBridge', 'appendZetaBridgeWidget', 'focusPrimeGalaxy', 'setPrimeGalaxyState', 'setSurfaceTheaterMode', 'triggerSurfaceHeartbeat', '78,498', '177,828', 'setSurfaceProbe', 'setSurfaceHistoryYear', '欧拉', '二维棋盘', 'quickDetune', '音高快慢', '音量大小']) {
     assert.ok(appSource.includes(sym), `app.js must include ${sym}`);
   }
+  assert.ok(!appSource.includes('const GUIDED_STOPS'), 'the old five-act walkthrough must be gone; the eight-scene story is the fallback');
+  assert.ok(appSource.includes('t.drawings();'), 'without WebGL2 the story falls back to the eight drawings');
   const explSource = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
   assert.ok(explSource.includes('quickDetune') && explSource.includes('推偏 1 个零点看看'), 'explorable.js must support 1-click detune button');
   for (const banned of ['RH 仍未解决', 'RH 已被证明', '已获 Clay', '10 万亿']) {
@@ -289,45 +291,39 @@ test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency 
   assert.match(sceneSource, /board-\\d|\^board-\(\\d\+\)\$/);
   assert.ok(sceneSource.includes("pt.anchor === 'east-screen'"), 'scene.js must resolve east-screen anchor');
 
-  // 2. page.html quick-labs strip, right-edge pin CSS and updated placeholder
-  for (const id of ['classroomQuickLabs']) {
-    assert.match(pageSource, new RegExp(`id="${id}"`), `page.html must include #${id}`);
-  }
-  for (const target of ['story:strip', 'story:seven-eighths', 'story:legacy', 'story:limits', 'film:classroom-cut']) {
-    assert.ok(pageSource.includes(`data-quick-lab="${target}"`), `page.html must include quick-lab ${target}`);
-  }
+  // 2. the old quick-labs strip and deck switch are gone; the room's only secondary nav is 黑板 / 实验台 / 书架
+  assert.ok(!pageSource.includes('data-quick-lab'), 'quick-lab strip must leave the interface');
+  assert.ok(!pageSource.includes('data-deck-switch'), 'deck switch must leave the interface');
+  assert.ok(!pageSource.includes('id="classroomQuickLabs"') && !pageSource.includes('id="boardDeckSwitch"'));
+  assert.ok(pageSource.includes('id="roomZones"') && pageSource.includes('data-zone="board"') && pageSource.includes('data-zone="bench"') && pageSource.includes('data-zone="shelf"'));
   assert.ok(pageSource.includes('.spatial-pin.is-right-edge:hover'), 'page.html must unfurl right-edge spatial pins leftward');
   assert.ok(pageSource.includes('.spatial-pins.is-hidden .spatial-pin,body.first-visit-calm .spatial-pins .spatial-pin,body.guided-active .spatial-pins .spatial-pin{pointer-events:none!important}'), 'page.html must block pointer events on hidden spatial pins');
-  assert.ok(pageSource.includes('搜素数声波、7/8 排雷、65 秒短片或资料…'), 'page.html must update #dirSearch placeholder');
-  assert.ok(pageSource.includes('body.first-visit-calm #classroomQuickLabs') && pageSource.includes('body.guided-active #classroomQuickLabs'));
+  assert.ok(pageSource.includes('搜台阶、灯、红线、教室或任意资料…'), 'page.html must update #dirSearch placeholder');
 
-  // 3. app.js pins, STATION_LABELS, spine mapping, catalog labs & reset
-  for (const pinId of ['pin-board-wave', 'pin-board-78', 'pin-board-repulsion', 'pin-east-film']) {
+  // 3. app.js pins, station names from PlaceState, spine mapping, catalog homes & reset
+  for (const pinId of ['pin-zone-board', 'pin-zone-bench', 'pin-zone-shelf', 'pin-openai', 'pin-legacy-ruler', 'pin-surface', 'pin-spacing', 'pin-proof', 'pin-east-film']) {
     assert.ok(appSource.includes(`id: '${pinId}'`), `app.js must register ${pinId}`);
   }
-  assert.ok(appSource.includes("overview: '01 声波'") && appSource.includes("labs: '03 实验'") && appSource.includes("media: '65 秒短片'"));
-  assert.ok(appSource.includes("activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits') return '真相 · 02'"));
-  assert.ok(appSource.includes("activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision') return '实验 · 03'"));
-  assert.ok(appSource.includes("dirGroupFilter = typeof opts.group === 'string' ? opts.group : 'all'"));
-  assert.ok(appSource.includes('const disp = readerLabel(item);') && appSource.includes('${disp.title} ${disp.subtitle}'));
+  assert.ok(appSource.includes('const STATION_ORDER = PlaceState.STATIONS.map(p => p.station);'), 'station order must come from PLACES');
+  assert.ok(!appSource.includes('STATION_LABELS'), 'station labels must come from PLACES');
+  assert.ok(appSource.includes("activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits' || activeStoryChapterId === 'board:2026') return '红线 · 04'"));
+  assert.ok(appSource.includes("activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision' || activeStoryChapterId === 'board:machine') return '实验台'"));
+  assert.ok(appSource.includes("const currentHome = inWorld() ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"));
+  assert.ok(appSource.includes('const disp = readerLabel(item);') && appSource.includes('function libraryHomeOf(entry)') && appSource.includes('function libraryTotal()'));
 
   const pinVisStart = appSource.indexOf('function syncSpatialPinsVisibility()');
   const pinVisEnd = appSource.indexOf('function updateSpatialPins()', pinVisStart);
   assert.ok(pinVisStart > 0 && pinVisEnd > pinVisStart, 'app.js must define syncSpatialPinsVisibility');
   const pinVisSlice = appSource.slice(pinVisStart, pinVisEnd);
   assert.ok(!pinVisSlice.includes("boardStudyId === 'classroom-story'"), 'syncSpatialPinsVisibility must stay visible across board decks');
-  assert.ok(pinVisSlice.includes('!guidedActive'), 'syncSpatialPinsVisibility must hide pins during guided mode');
+  assert.ok(pinVisSlice.includes('pinVisibleAt'), 'spatial pins must follow the current zone');
 
   const chromeStart = appSource.indexOf('function syncSectionChrome()');
   const chromeEnd = appSource.indexOf('function renderDeskIpadPreview()', chromeStart);
   assert.ok(chromeStart > 0 && chromeEnd > chromeStart, 'app.js must define syncSectionChrome');
   const chromeSlice = appSource.slice(chromeStart, chromeEnd);
-  const qlCheckStart = chromeSlice.indexOf('const showQuickLabs =');
-  const qlCheckEnd = chromeSlice.indexOf('qlEl.hidden', qlCheckStart);
-  assert.ok(chromeSlice.slice(qlCheckStart, qlCheckEnd).includes("activeVista === 'overview'"), 'showQuickLabs must require overview vista');
-  const deckCheckStart = chromeSlice.indexOf('const showDeck =');
-  const deckCheckEnd = chromeSlice.indexOf('deckEl.hidden', deckCheckStart);
-  assert.ok(chromeSlice.slice(deckCheckStart, deckCheckEnd).includes("activeVista === 'overview'"), 'showDeck must require overview vista');
+  assert.ok(chromeSlice.includes("const zoneNav = $('roomZones');"), 'syncSectionChrome must drive the room zone navigation');
+  assert.ok(chromeSlice.includes('libraryTotal()'), 'catalog count must use one unified total');
   assert.ok(chromeSlice.includes('updateSpatialPins();'), 'syncSectionChrome must call updateSpatialPins()');
 
   const labStart = appSource.indexOf('const INTERACTIVE_LAB_ENTRIES = [');
@@ -339,9 +335,10 @@ test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency 
   }
   const bannedRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|原始档案|本包|残差|RH 仍未解决|RH 已被证明|已获 Clay|10 万亿/;
   assert.equal(labSlice.match(bannedRe), null, 'INTERACTIVE_LAB_ENTRIES must pass jargon and claim boundary checks');
-  const quickLabsStart = pageSource.indexOf('id="classroomQuickLabs"');
-  const quickLabsEnd = pageSource.indexOf('id="boardDeckSwitch"', quickLabsStart);
-  assert.equal(pageSource.slice(quickLabsStart, quickLabsEnd).match(bannedRe), null, '#classroomQuickLabs must pass jargon and claim boundary checks');
+  const zoneStart = pageSource.indexOf('id="roomZones"');
+  const zoneEnd = pageSource.indexOf('id="backToWorld"', zoneStart);
+  assert.ok(zoneStart > 0 && zoneEnd > zoneStart);
+  assert.equal(pageSource.slice(zoneStart, zoneEnd).match(bannedRe), null, '#roomZones must pass jargon and claim boundary checks');
 
   // 4. story.css responsive drawer clearance and mobile mini iPad lift
   assert.match(cssSource, /top:78px;left:auto;right:14px;bottom:14px;/);
@@ -359,8 +356,9 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
     readFile(join(root, 'presentation/unified/story.css'), 'utf8')
   ]);
 
-  // 1. 01 声波 top dock opens story:strip with 65s film shortcut while goToStation('overview') stays clean panoramic overview
-  assert.ok(appSource.includes("if (st === 'overview')") && appSource.includes("openStoryBoard('story:strip')"));
+  // 1. five lamps come from PLACES and the wall carries the six timeline boards
+  assert.ok(appSource.includes('PlaceState.STATIONS') && appSource.includes('function renderStationNav()'), 'the five lamps must be built from PLACES');
+  for (const id of ['board:1859', 'board:1896', 'board:1932', 'board:machine', 'board:2026', 'board:you']) assert.ok(appSource.includes(id), `six boards must include ${id}`);
   assert.ok(appSource.includes('▶ 观看 65 秒短片') && appSource.includes("fBtn.dataset.stripFilmBtn = 'true'"));
 
   // 2. 02 真相 truth-hub unification + scientific boundaries + 05 典籍 Lean spine alignment
@@ -371,8 +369,8 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
     "['truth', '热搜三件事 & 7/8']",
     "['flips', '3 张真假翻牌']",
     "['gallery', '3D 地形与 21 图集']",
-    "if (activeCompanionMode === 'truth-hub') return '真相 · 02';",
-    "if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? '典籍 · 05' : '真相 · 02';",
+    "if (activeCompanionMode === 'truth-hub') return '红线 · 04';",
+    "if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? '书架' : '红线 · 04';",
     "else if (prev.kind === 'truth-hub') openTruthHub({ subTab: prev.subTab, fromBack: true });",
     "else if (snap.kind === 'truth-hub') openTruthHub({ subTab: snap.subTab, mode: 'theater', fromBack: true });",
     '不含 7/8 线本身',
@@ -493,15 +491,15 @@ test('targeted review fixes preserve responsive theater clearance, 1024px galaxy
   assert.ok(truthStart > 0 && truthEnd > truthStart);
   assert.ok(appSource.slice(truthStart, truthEnd).includes("if (inRoom()) classroomDriver?.focusVista('surface-proof');"), 'openTruthHub must focus surface-proof vista when in classroom mode');
 
-  // m-2: keep prime galaxy atmosphere steady across iPad pickup/putdown & mark manual night/day overrides
-  assert.ok(appSource.includes("closeDrawers(false, { keepPrimeGalaxy: targetStation === 'planetarium' });"), 'enterClassroom must preserve prime galaxy when landing in planetarium');
+  // m-2: iPad pickup carries the room zone along and keeps the galaxy atmosphere steady
+  assert.ok(appSource.includes("const zone = storyDriver?.getRoomZone?.() || 'board';"), 'enterClassroom must return to the classroom zone the iPad was opened at');
   assert.ok(appSource.includes('if (snap) closeDrawers(false, { keepPrimeGalaxy: true });'), 'pickupIpad must not prematurely revert galaxy atmosphere');
-  assert.ok(appSource.includes('if (focusOpen || catalogOpen) closeDrawers(false, { keepPrimeGalaxy: true });'), '#switchToEditorial must not prematurely revert galaxy atmosphere');
+  assert.ok(appSource.includes("$('switchToEditorial').addEventListener('click', () => pickupIpad());"), 'the desk iPad must use the same pickup path');
   assert.ok(appSource.includes('if (primeGalaxyActive) galaxyMoodManualOverride = true;'), 'iPad toggleAtmosphere must flag manual galaxy mood override');
 
   // m-5: East wall mesh film theater mode, openai-7-8 spine label, >7/8 gallery copy, no dead appendStationNav('media')
   assert.ok(appSource.includes("const openMode = (it?.kind === 'native-film' || it?.kind === 'html-video') ? 'theater' : 'companion';"), '3D mesh onOpenItem must open films in theater mode');
-  assert.ok(appSource.includes("if (item?.kind === 'study-narrative' && item.content?.studyId === 'openai-7-8') return '真相 · 02';"), 'resolveFocusSpineLabel must return 真相 · 02 for openai-7-8 narrative');
+  assert.ok(appSource.includes("if (item?.kind === 'study-narrative' && item.content?.studyId === 'openai-7-8') return '红线 · 04';"), 'resolveFocusSpineLabel uses the new station names');
   assert.ok(appSource.includes('严格大于 7/8 区域（不含 7/8 线本身）') && appSource.includes('已显示 >7/8 声明无零区'), 'renderGalleryContent must use >7/8 wording consistently');
   assert.ok(!appSource.includes("appendStationNav(parent, 'media')"), 'dead appendStationNav(parent, media) call must be removed');
 });
