@@ -54,7 +54,7 @@ An independent research project, reference case and lifecycle benchmark for the 
 
 ## 研究展示页
 
-[研究展示层](architecture/presentation.md) 与 [统一设计](architecture/unified-presentation.md) 将语义资源目录（`catalog.json`）、宿主能力桥（`HostBridge` / `window.PresentationApp`）与可替换展示驱动（默认全屏 3D `classroom` 与无 WebGL/「纯文字版」同源 2D `story` 视图）严格分层。3D 教室是默认首屏与核心空间索引：北墙默认挂出 6 块动态粉笔图「全景讲义」并在全景顶部居中支持切换「全景讲义 | 旧包原版 | OpenAI 专题」；底部收束为单行 5 站空间栏（黑板讲义 · 实验台 · 曲面与证明 · 放映幕 · 书架与续做），辅以全景空间引脚、东墙提示与随光标中文提示；右侧伴随卡统一为两层结构（首层简洁并联动左侧 3D 展品，二层折叠原始数据/图表/哈希/源码）；资料库按 4 组收纳全部 39 项内容。东墙放映幕支持 65 秒无片头独立短片与 89.5 秒原生英文短片切换，书架提供 Fork 续做命令与分层入门书课指引。构建与发布方法见 [presentation/README.md](presentation/README.md)。
+[研究展示层](architecture/presentation.md) 与 [统一设计](architecture/unified-presentation.md) 将语义资源目录（`catalog.json`）、宿主能力桥（`HostBridge` / `window.PresentationApp`）与可替换展示驱动（世界 `critical`、3D `classroom` 与无 WebGL/「纯文字版」同源 2D `story` 视图）严格分层。裸地址首先进入可游历的 3D 世界《临界线》（一个正面主视角与五个地点），3D 教室是其中 43 号岛大殿里的讲堂与藏书室：北墙默认挂出 6 块动态粉笔图「全景讲义」并在全景顶部居中支持切换「全景讲义 | 旧包原版 | OpenAI 专题」；底部收束为单行 5 站空间栏（黑板讲义 · 实验台 · 曲面与证明 · 放映幕 · 书架与续做），辅以全景空间引脚、东墙提示与随光标中文提示；右侧伴随卡统一为两层结构（首层简洁并联动左侧 3D 展品，二层折叠原始数据/图表/哈希/源码）；资料库按 4 组收纳全部 39 项内容。东墙放映幕支持 65 秒无片头独立短片与 89.5 秒原生英文短片切换，书架提供 Fork 续做命令与分层入门书课指引。构建与发布方法见 [presentation/README.md](presentation/README.md)。
 
 [Open-Science 边界](architecture/open-science-boundary.md) 明确 Git 仓库、Session、原生包与包外发行材料的职责。Artifact 发布用于主要成果的身份、版本和呈现；Notebook 支持文件也可由原生导出收集，Git 跟踪和 `.gitignore` 不决定入包范围。
 

@@ -2143,7 +2143,7 @@
     const onOutsideClick = e => {
       if (e.target === backdrop || e.target === root) svc.enterClassroom?.();
     };
-    const backdrop = h('div', { class: 'ipad-stage-backdrop', title: '点击放回教室桌面' });
+    const backdrop = h('div', { class: 'ipad-stage-backdrop', title: '点击收起 iPad' });
     root.addEventListener('click', onOutsideClick);
 
     const device = h('div', { class: 'ipad-device' },
@@ -2207,7 +2207,7 @@
       type: 'button',
       id: 'storyMoodBtn',
       class: 'ipad-icon-pill',
-      title: '切换浅色 / 深色氛围（同步 3D 教室）',
+      title: '切换昼夜（世界与教室同步）',
       'aria-label': '切换浅色或深色氛围',
       'aria-pressed': String(state.mood === 'night'),
       onclick: () => {
@@ -2227,7 +2227,7 @@
       type: 'button',
       id: 'storyEnterRoom',
       class: 'ipad-icon-pill is-putdown',
-      title: '放回教室桌面',
+      title: '收起 iPad',
       'aria-label': '放下 iPad',
       onclick: () => svc.enterClassroom?.()
     }, putdownSvg);
@@ -2586,7 +2586,7 @@
       } else if (ch.id === 'labs') {
         row.append(btn('ipad-btn is-primary', '从验算台开始 →', ev => launchDestination('gauge', ev), { 'data-spec': '' }));
       } else if (ch.id === 'prime') {
-        row.append(btn('ipad-btn is-ghost', '✦ 在 3D 星象剧场里看它', () => svc.enterPlanetarium?.()));
+        row.append(btn('ipad-btn is-ghost', '✦ 去岛城的夜空里看它', () => svc.enterPlanetarium?.()));
       } else {
         row.append(btn('ipad-btn is-ghost', `全部资料 ${catalogCount} ↗`, () => svc.openLibrary?.()));
       }

@@ -143,7 +143,7 @@
   }
 
   // ── Widget A: Prime Waves & Counterfactual Lab ──
-  function renderPrimeWaveLab(container, { data, compact = false, initialK = 20, initialMaxX = 60, quickDetune = false, onZeroCountChange = null } = {}) {
+  function renderPrimeWaveLab(container, { data, compact = false, initialK = 20, initialMaxX = 60, quickDetune = false, onZeroCountChange = null, initialSigma = 0.5, onStateChange = null, bindState = null } = {}) {
     const zeros = extractLegacyZeros(data);
     if (!zeros.length) return false;
     const gammas = zeros.map(z => z.gamma);
@@ -151,7 +151,7 @@
     const state = {
       maxX: initialMaxX === 100 ? 100 : 60,
       k: Math.max(0, Math.min(maxK, initialK)),
-      sigma: 0.5
+      sigma: Math.max(0.5, Math.min(0.95, Number(initialSigma) || 0.5))
     };
     const gridCache = new Map();
     const getGridData = maxX => {
@@ -471,7 +471,15 @@
       if (sub) el('span', sub, box, 'expl-metric-sub');
     }
 
+    let told = '';
+    const tell = () => { const v = `${state.k}|${state.sigma}`; if (v === told) return; const first = !told; told = v; if (!first) onStateChange?.({ k: state.k, sigma: state.sigma }); };
+    bindState?.(({ k, detuned }) => {
+      const sigma = detuned === state.sigma > 0.505 ? state.sigma : detuned ? 0.78 : 0.5;
+      if (k === state.k && sigma === state.sigma) return;
+      state.k = Math.max(0, Math.min(maxK, k)); state.sigma = sigma; kInput.value = String(state.k); sInput.value = sigma.toFixed(2); told = `${state.k}|${state.sigma}`; paint();
+    }, () => card.isConnected || !told);
     function paint() {
+      tell();
       const { xs, psi } = getGridData(state.maxX);
       const res = computeExplicitPsi(xs, gammas, state.k, state.sigma);
       const rmse = computeRmse(res.approx, psi);

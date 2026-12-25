@@ -26,6 +26,7 @@
     data,
     hostBridge = null,
     initialBoardDeck = null,
+    background = false,
     onOpenItem = () => {},
     onOpenChapter = () => {},
     onZeroPick = () => {},
@@ -95,7 +96,7 @@
     const dynamicMaterials = new Set(), interactiveGroups = [], proceduralTextures = new Set();
     let room, renderer, camera, world, observer, stageFx = null, animation = 0, lastFrame = 0;
     let hemiLight = null, sunLight = null, fillLight = null, focusSpot = null, focusSpotTarget = null;
-    let nightLightsGroup = null, skyMeshes = [], nightSkyTex = null;
+    let nightLightsGroup = null, skyMeshes = [], westWindow = null, portalOn = false;
     const diffuserMats = [], sconceMats = [], shelfBookEntries = [];
     let atmosphere = 'day', targetSpotIntensity = 0;
     const spotTargetGoal = new THREE.Vector3(0, 1.4, 1.5);
@@ -382,24 +383,42 @@
     }
 
     function home() { focusVista('overview'); }
-    // Fly up to the largest western pane; resolves when the glass fills the view.
-    function flyToWestWindow() {
-      if (disposed || !skyMeshes.length) return Promise.resolve(false);
-      const boxes = skyMeshes.map(n => new THREE.Box3().setFromObject(n)).filter(b => !b.isEmpty());
-      if (!boxes.length) return Promise.resolve(false);
-      const area = b => { const s = b.getSize(new THREE.Vector3()); return s.y * Math.max(s.x, s.z); };
-      const c = boxes.sort((a, b) => area(b) - area(a))[0].getCenter(new THREE.Vector3());
-      const dir = new THREE.Vector3(camera.position.x - c.x, 0, camera.position.z - c.z);
-      const s = boxes[0].getSize(new THREE.Vector3());
-      if (s.x < s.z) dir.z = 0; else dir.x = 0;
-      // the pane row is one mesh of six lights: aim at a light, not at the mullion between them
-      if (s.x < s.z) c.z += s.z / 12; else c.x += s.x / 12;
-      dir.normalize();
-      overviewActive = false;
-      fly([c.x + dir.x * 1.05, c.y, c.z + dir.z * 1.05], [c.x, c.y + 0.02, c.z], 46);
-      const wait = tween ? tween.duration + 40 : 0;
-      return new Promise(resolve => setTimeout(() => resolve(true), wait));
-    }
+    // ── The tall west window as a way in and out: the page drives this camera together with the world's own ──
+    let warmed = false;
+    const portal = {
+      begin() { portalOn = true; tween = null; orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false; keys.clear(); pointer = null; clearHover(); parallaxX = parallaxY = 0; if (element.clientWidth && renderer.domElement.clientWidth !== element.clientWidth) resize(); },
+      frame(f) {
+        if (f) {
+          westWindow?.show(f.inside); // from outside, the open sash
+          camera.position.copy(f.pos); camera.quaternion.copy(f.quat); camera.fov = f.fov; camera.clearViewOffset(); camera.updateProjectionMatrix();
+        } else { westWindow?.show(true); overviewActive = true; fitOverview(true); }
+        if (stageFx?.state?.active) stageFx.render(camera, performance.now() * 0.001, true); else renderer.render(world, camera);
+        diagnostics.renderCount++;
+      },
+      end() { portalOn = false; westWindow?.show(true); applyViewOffset(); angles(); },
+      /* Entering ends exactly on the overview; leaving starts from wherever the visitor stands. */
+      pose() {
+        const read = () => { const d = camera.getWorldDirection(vec(0, 0, 0)); return { pos: camera.position.toArray(), dir: d.toArray(), fov: (camera.fov * Math.PI) / 180 }; };
+        if (visible && !portalOn) return read();
+        const keep = [camera.position.clone(), camera.quaternion.clone(), camera.fov]; const { width, height } = element.getBoundingClientRect(); if (height > 1) camera.aspect = width / height;
+        fitOverview(true); overviewActive = true; const p = read(); camera.position.copy(keep[0]); camera.quaternion.copy(keep[1]); camera.fov = keep[2]; return p;
+      },
+      async toWindow() { targetViewOffsetX = 0; const t0 = performance.now(); while (Math.abs(viewOffsetX) > 0.4 && performance.now() - t0 < 420) await new Promise(r => setTimeout(r, 16)); viewOffsetX = 0; applyViewOffset(); },
+      /* Compiles every program and uploads every texture before anyone walks in: a few milliseconds per frame, never one long stall. */
+      async warm() {
+        if (warmed) return;
+        warmed = true;
+        resize();
+        const breathe = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))), probe = new THREE.WebGLRenderTarget(4, 4), textures = new Set();
+        const compile = async target => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); let job = null; try { job = renderer.compileAsync?.(world, camera); } catch {} renderer.setRenderTarget(was); try { await job; } catch {} };
+        world.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture && !v.isRenderTargetTexture && v.image) textures.add(v); });
+        let t0 = performance.now(); await breathe();
+        for (const t of textures) { if (disposed) return; try { renderer.initTexture(t); } catch {} if (performance.now() - t0 > 5) { await breathe(); t0 = performance.now(); } }
+        await compile(probe); probe.dispose(); await breathe(); // the effect chain draws into linear targets, so its programs differ from direct ones
+        if (!disposed) portal.frame(null);
+      }
+    };
+    function setWorldView(v) { westWindow?.setView(v); forceIdleFrame = true; }
 
     function applyViewOffset() {
       if (disposed || !renderer || !camera) return;
@@ -419,7 +438,7 @@
     }
 
     function resize() {
-      if (disposed || !renderer) return;
+      if (disposed || !renderer || (!visible && diagnostics.loaded)) return;
       const { width, height } = element.getBoundingClientRect();
       if (width < 1 || height < 1) return;
       if (stageFx?.state?.active) {
@@ -1046,35 +1065,6 @@
       ctx.restore();
     }
 
-    function makeNightSkyTexture() {
-      const c = document.createElement('canvas');
-      c.width = 1024; c.height = 512;
-      const ctx = c.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, 0, 512);
-      g.addColorStop(0, '#070e1d');
-      g.addColorStop(0.55, '#10203a');
-      g.addColorStop(1, '#1c3150');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512);
-      // Soft crescent moon glow
-      const mg = ctx.createRadialGradient(740, 128, 6, 740, 128, 96);
-      mg.addColorStop(0, 'rgba(244,238,214,0.88)');
-      mg.addColorStop(0.18, 'rgba(204,220,248,0.28)');
-      mg.addColorStop(1, 'rgba(204,220,248,0)');
-      ctx.fillStyle = mg; ctx.fillRect(620, 20, 240, 220);
-      let s = 20261221;
-      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-      for (let i = 0; i < 120; i++) {
-        const sx = rnd() * 1024, sy = rnd() * 380;
-        const r = 0.6 + rnd() * 1.4;
-        ctx.fillStyle = `rgba(232,240,255,${0.25 + rnd() * 0.65})`;
-        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      proceduralTextures.add(tex);
-      return tex;
-    }
-
     function boardMaterial(chapter, index, study, run) {
       const canvas = document.createElement('canvas');
       canvas.width = 1440; canvas.height = 500;
@@ -1156,7 +1146,8 @@
       const texture = new THREE.CanvasTexture(canvas);
       texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
-      const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, metalness: 0 });
+      // the chalk carries a little light of its own: the sun now follows the world outside, and its shadow edge crosses the first board
+      const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, metalness: 0, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.26 });
       dynamicMaterials.add(material);
       return material;
     }
@@ -2584,7 +2575,7 @@
       if (world?.background?.isColor) world.background.setHex(isNight ? 0x101518 : 0xe7e2d7);
       if (sunLight) {
         sunLight.intensity = isNight ? 0.16 : (stageFx?.state?.active ? 2.42 : 1.72);
-        sunLight.color.setHex(isNight ? 0x7a9dd6 : 0xfff5e4);
+        sunLight.color.setHex(isNight ? 0x86a6da : 0xffe2b8);
       }
       if (hemiLight) {
         hemiLight.intensity = isNight ? 0.44 : (stageFx?.state?.active ? 1.18 : 1.8);
@@ -2603,21 +2594,7 @@
         m.emissiveIntensity = isNight ? 1.65 : 0.52;
       });
       sconceMats.forEach(m => { m.emissiveIntensity = isNight ? 2.4 : 0.65; });
-      for (const sm of skyMeshes) {
-        if (isNight) {
-          if (!nightSkyTex) nightSkyTex = makeNightSkyTexture();
-          sm.material.map = nightSkyTex;
-          sm.material.emissiveMap = nightSkyTex;
-          sm.material.emissive.setHex(0xffffff);
-          sm.material.emissiveIntensity = 0.72;
-        } else if (sm.userData.origSkyMap !== undefined) {
-          sm.material.map = sm.userData.origSkyMap;
-          sm.material.emissiveMap = null;
-          sm.material.emissive.setHex(0x000000);
-          sm.material.emissiveIntensity = 0;
-        }
-        sm.material.needsUpdate = true;
-      }
+      westWindow?.setNight(isNight);
       if (surfaceHalfMat) surfaceHalfMat.emissiveIntensity = isNight ? 1.65 : 0.75;
       if (surfaceZoneGlassMat) surfaceZoneGlassMat.emissiveIntensity = isNight ? 0.95 : 0.35;
       if (surface78LineMat) surface78LineMat.emissiveIntensity = isNight ? 1.55 : 0.65;
@@ -2914,7 +2891,7 @@
       animation = requestAnimationFrame(tick);
       const dt = Math.min(0.045, (time - lastFrame) / 1000 || 0);
       lastFrame = time;
-      if (!visible) return;
+      if (!visible || portalOn) return;
       if (backgroundIdle) {
         if (!forceIdleFrame && time - lastIdleRender < 85) return;
         lastIdleRender = time;
@@ -3199,7 +3176,7 @@
     function setVisible(val) {
       visible = Boolean(val);
       diagnostics.visible = visible;
-      if (!visible) { keys.clear(); pointer = null; clearHover(); }
+      if (!visible) { keys.clear(); pointer = null; clearHover(); stageFx?.state?.active ? stageFx.resize(2, 2) : renderer?.setSize(2, 2, false); } // asleep: the render targets go back to the GPU
       else resize();
     }
 
@@ -3340,7 +3317,11 @@
           m.emissiveIntensity = 0.52;
         }
       }
+      // While the visitor is still outside, furnishing pauses for a frame between pieces.
+      const pause = () => (background ? new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) : null);
+      await pause();
       room = (await new Promise((resolve, reject) => loader.parse(bytes.buffer, '', resolve, reject))).scene;
+      await pause();
       world.add(room);
       const tonedMats = new Set();
       room.traverse(node => {
@@ -3357,19 +3338,21 @@
           if (!m) continue;
           if (!tonedMats.has(m)) { tonedMats.add(m); applyMuseumMaterialTone(m); }
           if (/western sky/i.test(String(m.name || '')) && !skyMeshes.includes(node)) {
-            node.userData.origSkyMap = m.map || null;
-            node.material = m.clone();
             skyMeshes.push(node);
             if (window.__criticalBoot?.supported && window.CriticalLine?.mount) {
               node.userData.exhibitAction = { kind: 'critical-line' };
-              node.userData.label = '西窗外 · 临界线';
-              node.userData.hint = '点击飞回云海';
+              node.userData.label = '窗外 · 一百盏灯排成一列';
+              node.userData.hint = '点击飞出去';
             }
           } else if (/diffuser/i.test(String(m.name || '')) && !diffuserMats.includes(m)) {
             diffuserMats.push(m);
           }
         }
       });
+      if (skyMeshes.length && window.RoomWindow) {
+        const zeros = data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [];
+        westWindow = window.RoomWindow.create({ THREE, panes: skyMeshes, gammas: zeros.map(z => Number(z[1])).filter(Number.isFinite), direct: () => !stageFx?.state?.active });
+      }
       for (let i = 1; i <= 6; i++) {
         const board = room.getObjectByName(`Board_${i}`);
         if (!board?.material?.map) throw new Error('Classroom board is incomplete');
@@ -3387,13 +3370,11 @@
         const defRun = (modernStudy.runs || []).find(r => r.id === modernStudy.defaultRunId) || (modernStudy.runs || []).at(-1);
         buildModernInstrument(modernStudy, defRun);
       }
-      buildLegacyPlaques();
-      buildTerminalDisplay();
-      buildSurfaceOverlays();
-      buildPrimeGalaxyHologram();
-      buildMediaScreen();
-      buildReferenceShelf();
-      buildDeskIpadProp();
+      for (const build of [buildLegacyPlaques, buildTerminalDisplay, buildSurfaceOverlays, buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp]) {
+        await pause();
+        build();
+      }
+      await pause();
 
       // Reusable subtle warm-gold hover rim frame for the 6 North chalkboards
       {
@@ -3413,6 +3394,7 @@
       const initDeck = initialBoardDeck || data.studies[0];
       const initRun = (initDeck.kind === 'intro' || initDeck.kind === 'section-deck') ? null : ((initDeck.runs || []).find(r => r.id === initDeck.defaultRunId) || (initDeck.runs || []).at(-1) || null);
       setBoardDeck(initDeck, initRun, initDeck.chapters.slice(0, 6));
+      await pause();
 
       if (fxApi?.createClassroomStageFX) {
         stageFx = fxApi.createClassroomStageFX({
@@ -3427,6 +3409,7 @@
           reducedMotion: isReducedMotion()
         });
         if (stageFx.state.active) {
+          sun.position.copy(sun.target.position).addScaledVector(vec(-0.80, 0.46, 0.38).normalize(), 13);
           stageFx.syncMaterials(world);
           stageFx.bakeShadow();
         }
@@ -3436,6 +3419,7 @@
       syncFxDiagnostics();
 
       fitOverview(true);
+      westWindow?.setNight(false);
 
       listen(canvas, 'pointerdown', e => {
         canvas.focus({ preventScroll: true });
@@ -3502,6 +3486,7 @@
       diagnostics.loaded = true;
       element.dataset.loaded = 'true';
       resize();
+      if (background) portalOn = true; // prepared out of sight: nothing is drawn until warm() has compiled it
       animation = requestAnimationFrame(tick);
 
       return {
@@ -3535,7 +3520,8 @@
         replayBoard,
         setPanelOffset,
         home,
-        flyToWestWindow,
+        portal,
+        setWorldView,
         resize,
         setVisible,
         dispose,

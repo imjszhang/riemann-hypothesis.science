@@ -178,7 +178,7 @@ float sampleSunShadow(vec3 wp, float bias){
         m.position.set(...pos); m.scale.set(...scale); m.lookAt(0, 0, 0);
         envScene.add(m);
       }
-      return pmrem.fromScene(envScene, 0.045);
+      return pmrem.fromScene(envScene, 0.04);
     } finally {
       boxGeo.dispose(); mats.forEach(m => m.dispose()); pmrem.dispose();
     }

@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
+import { getUnifiedSourcePaths } from '../scripts/build-unified-presentation.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const read = p => readFile(join(root, p), 'utf8');
+const FILES = ['place-state', 'world-places', 'world-stage', 'world-notes', 'room-window'].map(f => `presentation/unified/${f}.js`);
+
+async function load(...files) {
+  const sandbox = { console, URLSearchParams }; sandbox.window = sandbox; sandbox.globalThis = sandbox;
+  for (const f of files) runInNewContext(await read(`presentation/unified/${f}.js`), sandbox, { filename: f });
+  return sandbox;
+}
+const plain = v => JSON.parse(JSON.stringify(v));
+
+test('the world is split by duty, registered in the build, offline and inline-safe', async () => {
+  const listed = await getUnifiedSourcePaths(), page = await read('presentation/unified/page.html');
+  for (const f of FILES) {
+    const src = await read(f);
+    assert(listed.includes(f), `${f} must be registered`);
+    assert(!/<\/script/i.test(src) && !/https?:\/\/|\bfetch\(|new Image\(|TextureLoader/.test(src), `${f} must stay offline`);
+  }
+  for (const slot of ['PLACESTATE', 'PLACES', 'STAGE', 'NOTES', 'ROOMWINDOW']) assert.equal(page.split(`/*${slot}*/`).length, 2, slot);
+});
+
+test('one store answers where the viewer is, refuses impossible values and notifies once per change', async () => {
+  const { PlaceState } = await load('place-state'), s = PlaceState.createPlaceState({ host: 'critical' });
+  assert.deepEqual(plain(PlaceState.PLACES.map(p => p.id)), ['front', 'waves', 'sea', 'lamps', 'isles', 'room']);
+  assert.deepEqual(plain(PlaceState.PLACES.slice(1).map(p => p.label)), ['声波', '真相', '实验', '素数', '典籍']);
+  assert(s.inWorld() && !s.inRoom() && s.onSite() && !s.onIpad());
+  const seen = []; s.subscribe((st, c) => seen.push(Object.keys(c).join()));
+  s.set({ zero: 400, waves: -3 }); assert.equal(s.get('zero'), 100); assert.equal(s.get('waves'), 0);
+  s.set({ place: 'nowhere', era: '1900' }); assert.equal(s.get('place'), 'front'); assert.equal(s.get('era'), '2026');
+  assert.equal(s.set({ zero: 100 }), false); assert.deepEqual(seen, ['zero,waves']);
+  assert.throws(() => s.set({ typo: 1 }));
+  // a listener that writes back is folded into the next round instead of recursing
+  let depth = 0, worst = 0; s.subscribe((st, c) => { worst = Math.max(worst, ++depth); if ('detuned' in c) s.set({ zero: 1 }); depth--; }); s.set({ detuned: true }); assert.equal(worst, 1); assert.equal(s.get('zero'), 1);
+});
+
+test('?place= round-trips for every place and never claims older parameters', async () => {
+  const { PlaceState } = await load('place-state');
+  for (const p of PlaceState.PLACES) assert.equal(PlaceState.placeFromSearch(PlaceState.searchForPlace(p.id)) ?? 'front', p.id);
+  assert.equal(PlaceState.searchForPlace('front'), ''); assert.equal(PlaceState.searchForPlace('lamps', { zero: 30 }), '?place=lamps&zero=30'); assert.equal(PlaceState.searchForPlace('isles', { isle: 43 }), '?place=isles&isle=43');
+  assert.equal(PlaceState.placeFromSearch('?place=moon'), null);
+  assert.match(await read('presentation/unified/app.js'), /const place = bare \? PlaceState\.placeFromSearch\(search\) : null;/);
+});
+
+test('no surface keeps its own idea of the current place', async () => {
+  const app = await read('presentation/unified/app.js');
+  assert(!/activePresentation\s*[!=]==/.test(app), 'location checks go through the store predicates');
+  assert(!/let activePresentation\b/.test(app));
+  assert((app.match(/\b(inRoom|inWorld|onIpad|onPaper|onSite)\(\)/g) || []).length > 30);
+});
+
+test('from the classroom window the hundred lamps are a row, and only the front makes them one star', async () => {
+  const { CriticalLine } = await load('explorable', 'critical-line', 'world-places'), gammas = (await read('data/legacy-classroom/results/zeros.csv')).trim().split('\n').slice(1).map(l => Number(l.split(',')[1]));
+  for (const portrait of [false, true]) {
+    const L = CriticalLine.math.makeLayout(portrait), F = CriticalLine.places.observatoryFrame(L), eye = F.toWorld(CriticalLine.places.WINDOW.gate);
+    const spread = from => { const d = gammas.map(g => L.lampPos(g).map((v, i) => v - from[i])).map(v => { const n = Math.hypot(...v); return v.map(q => q / n); }); let m = 1; for (const a of d) for (const b of d) m = Math.min(m, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]); return (Math.acos(Math.min(1, m)) * 180) / Math.PI; };
+    assert(spread(L.C0) < 1e-4, 'one star from the front'); assert(spread(eye) > 60, 'a long row from island 43');
+    const p = [3.2, 1.1, -4.7], q = F.toRoom(F.toWorld(p)); q.forEach((v, i) => assert(Math.abs(v - p[i]) < 1e-9)); // one frame joins both renderers
+  }
+});
+
+test('the pane undoes exactly the grade that the classroom applies', async () => {
+  const [win, fx] = await Promise.all([read('presentation/unified/room-window.js'), read('presentation/unified/stage-fx.js')]);
+  const [, power, sat, day, night] = win.match(/POWER = ([\d.]+), SAT = ([\d.]+), EXPOSURE = \{ day: ([\d.]+), night: ([\d.]+) \}/);
+  for (const v of [power, sat, day, night]) assert(fx.includes(v), `stage-fx.js no longer uses ${v}`);
+});
+
+test('science wording: the claim keeps its limits, the shift is hypothetical, inherited lamps are not our runs', async () => {
+  const [notes, places, stage, app] = await Promise.all(['world-notes', 'world-places', 'world-stage', 'app'].map(f => read(`presentation/unified/${f}.js`)));
+  assert(notes.includes('OpenAI/math 2026 年声明：Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。'));
+  assert(notes.includes('纯假设演示：真实的第一零点没有离开过 1/2 线。'));
+  assert(notes.includes('这一盏来自继承的历史数据，所以没有刻度环。本项目没有对它做过同样的精度实验。'));
+  assert(notes.includes('它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明'));
+  assert(notes.includes('灯塔的位置是艺术处理'));
+  for (const src of [notes, places, stage]) for (const banned of ['已证明', '87.5', 'Alpöge', 'Alpoge']) assert(!src.includes(banned), banned);
+  assert.match(places, /2026: \[0\.875, 0, 1, 0\]/); assert.match(places, /1896: \[1, 0,/); // the veil stands at 7/8; in 1896 only the line σ = 1 itself is excluded
+  assert.match(places, /const n = 40, A = new Float32Array\(n \* 4\)/, 'graduated rings only for the forty computed zeros');
+  assert(['桥', '岛', '灯塔', '艺术处理'].every(k => app.slice(app.indexOf('那座石阶') - 1200, app.indexOf('那座石阶') + 2000).includes(k)), 'the resource layer names the artistic choices');
+});
+
+test('the causeway adds the same waves as the stair, one at a time', async () => {
+  const places = await read('presentation/unified/world-places.js');
+  assert(places.includes('cwPart[i] -= waveTerm(cwX[i], g)') && places.includes('smoothBase(x)'), 'no second formula');
+});
+
+test('no blank covers between places', async () => {
+  const stage = await read('presentation/unified/world-stage.js'), app = await read('presentation/unified/app.js');
+  const travel = stage.slice(stage.indexOf('async function travel('), stage.indexOf('// ── what the viewer is looking at ──'));
+  assert(!/veil|cover|LoadingVeil/.test(travel), 'travel never hides the picture');
+  const pass = app.slice(app.indexOf('async function passWindow('), app.indexOf('let panoramaKey'));
+  assert(pass.length > 200 && !/LoadingVeil/.test(pass), 'the window is passed without a loading layer');
+});

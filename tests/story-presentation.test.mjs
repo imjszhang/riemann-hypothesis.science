@@ -184,7 +184,13 @@ test('beginner-first opened panels use progressive disclosure and Chinese galler
   assert.ok(explSource.includes('深绿折线：') && explSource.includes('青色曲线：'), 'Board 01 must include color look-here legend');
 
   const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
-  assert.ok(/initialK:\s*10/.test(appSource), 'Board 01 should start at K=10 so prime step waves are immediately visible');
+  // The number of summed waves is now one site-wide value (world, classroom and iPad read the same store), so Board 01 may no longer
+  // start from a private K=10. What the old check protected — steps visible the moment the board opens — is asserted on the shared value.
+  const board01 = appSource.slice(appSource.indexOf('没看懂「ζ 函数」和「零点」从哪来'), appSource.indexOf('appendPitchVolumeBridge(body);'));
+  assert.ok(/renderPrimeWaveLab\(labMount, \{[^}]*\.\.\.sharedWaveLab\(\)/.test(board01) && !/initialK/.test(board01), 'Board 01 must read the shared wave count');
+  assert.ok(appSource.includes("initialK: store.get('waves')"), 'the shared lab starts from the site-wide wave count');
+  const stateSource = await readFile(join(root, 'presentation/unified/place-state.js'), 'utf8');
+  assert.ok(Number(/waves: \[ (\d+)/.exec(stateSource)?.[1]) >= 10, 'the shared default must show prime steps immediately');
   assert.ok(appSource.includes('const CHAPTER_ZH_LABELS = {'), 'Gallery filters must map legacy English chapter names to Chinese');
   assert.ok(appSource.includes('quest-tier-tabs'), 'Shelf Quest Studio must organize quests into tiered tabs');
 });
@@ -485,7 +491,7 @@ test('targeted review fixes preserve responsive theater clearance, 1024px galaxy
   const truthStart = appSource.indexOf('function openTruthHub(');
   const truthEnd = appSource.indexOf('function renderTruthHubBody(', truthStart);
   assert.ok(truthStart > 0 && truthEnd > truthStart);
-  assert.ok(appSource.slice(truthStart, truthEnd).includes("if (activePresentation === 'classroom') classroomDriver?.focusVista('surface-proof');"), 'openTruthHub must focus surface-proof vista when in classroom mode');
+  assert.ok(appSource.slice(truthStart, truthEnd).includes("if (inRoom()) classroomDriver?.focusVista('surface-proof');"), 'openTruthHub must focus surface-proof vista when in classroom mode');
 
   // m-2: keep prime galaxy atmosphere steady across iPad pickup/putdown & mark manual night/day overrides
   assert.ok(appSource.includes("closeDrawers(false, { keepPrimeGalaxy: targetStation === 'planetarium' });"), 'enterClassroom must preserve prime galaxy when landing in planetarium');

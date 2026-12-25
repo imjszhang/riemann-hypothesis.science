@@ -32,11 +32,31 @@ npm run presentation:build:unified -- \
 
 `catalog.json` 中的 `storage` 记录可携带的 Notebook 相对路径。当前约定：旧材料在 Notebook 根目录，源码位于 `presentation/implementation/`，数值输入位于 `extensions/openai-7-8/runs/n20/` 和 `runs/n40/`。资源保留逻辑来源路径与实际 `storagePath`，同字节资源的不同归因保存在 `origins` 中。哈希去重不合并原作者和复制操作的身份。
 
-### 开场世界《临界线》
+### 世界《临界线》与五个地点
 
-裸地址先进入 `presentation/unified/critical-line.js` 的实时 3D 世界。带 `view`、`act`、`item` 等参数，或 `?presentation=classroom`，会直接进入原有页面；`?presentation=critical` 可显式打开开场。浏览器没有硬件 WebGL2 时不注册该世界，沿用原回退。
+裸地址进入实时 3D 世界，并一直留在那里。教室是世界里的一个房间，不是必经之路。
 
-键盘：空格拆成波浪或重组，X 推偏第一零点，T 昼夜，R 重播，Enter 或 Esc 进入教室。触屏：双击、长按、双指轻点、三指轻点依次对应前四项，双指张合为远近。教室西窗可点回。
+| 地点 | 地址 | 内容 |
+|---|---|---|
+| 正面主视角 | 裸地址 | 一颗星、一座石阶、一场日食 |
+| 01 声波 · 百桥 | `?place=waves` | 0 到 100 道波逐道叠加 |
+| 02 真相 · 临界海 | `?place=sea` | 推偏第一零点；1859、1896、1958、2026 的无零区边界 |
+| 03 实验 · 灯列 | `?place=lamps&zero=30` | 选灯、30 位与 60 位对比、相邻间距 |
+| 04 素数 · 岛城 | `?place=isles&isle=43` | 守护素数、远方灯塔、乌兰星河 |
+| 05 典籍 · 教室 | `?place=room` | 讲义、文献、证明资料与续做 |
+
+旧参数 `view`、`presentation`、`act`、`item`、`board`、`chapter`、`vista`、`section`、`directory` 继续打开原来的内容。没有硬件 WebGL2 时不注册世界，沿用原回退。
+
+键盘：1 到 5 前往地点，Enter 进入当前注视的地点，Esc 逐级返回并最终回到正面；空格、X、T、R 作用于眼前的东西。触屏：双击、长按、双指轻点、三指轻点依次对应这四项。手机上侧页是底部抽屉。
+
+源码分工：
+
+- `place-state.js`：唯一的地点与共享状态（零点、叠加数量、推偏、昼夜、守护素数等），以及 `?place=` 的读写。新功能请用它判断位置，不要再写 `activePresentation === 'classroom'`。
+- `critical-line.js`：世界的几何、光照、画质分级与测量接口。
+- `world-places.js`：五个地点的构图、飞行、航线避障、穿窗轨道与地点内的景物。
+- `world-stage.js`：把世界接到页面，处理输入、穿窗、休眠与唤醒。
+- `world-notes.js`：田野笔记侧页与三分钟导览文案。
+- `room-window.js`：教室窗外的景色。
 
 `page.html` 里的启动海报与 `makeLayout()` 共用一组镜头常数，修改一处须同步另一处，`tests/critical-line.test.mjs` 会检查。测量接口为 `CriticalLine.stage.world.measure()` 与 `checkBlocks()`。
 

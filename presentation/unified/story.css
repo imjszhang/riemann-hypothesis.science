@@ -1003,12 +1003,15 @@ body.room-night .fn-sheet:not(.is-open){box-shadow:none}
 @keyframes fnRise{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 
 /* Classroom companion & theater placement */
+body.mode-critical:not(.mode-story) #focusDrawer:not(.is-theater),
+body.mode-critical:not(.mode-story) #catalogDrawer,
 body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater),
 body.mode-classroom:not(.mode-story) #catalogDrawer{
   width:min(var(--companion-w,458px),calc(100vw - 24px));
   top:64px;left:auto;right:14px;bottom:14px;
   background:var(--fn-paper);
 }
+body.mode-critical .drawer.is-theater,
 body.mode-classroom .drawer.is-theater{
   top:calc(50% + 36px);
   width:min(1180px,92vw);
@@ -1016,10 +1019,12 @@ body.mode-classroom .drawer.is-theater{
   border-radius:24px;
   background:var(--fn-paper);
 }
+body.mode-critical:not(.mode-story) .drawer.is-theater .video-frame,
 body.mode-classroom:not(.mode-story) .drawer.is-theater .video-frame{
   height:min(52vh,520px);
   min-height:300px;
 }
+body.mode-critical .drawer-backdrop.is-visible,
 body.mode-classroom .drawer-backdrop.is-visible{
   background:rgba(14,22,18,.38);
   backdrop-filter:blur(8px);
@@ -1676,6 +1681,7 @@ body.mode-story .fn-sheet .ref-card{
    Unified Classroom Top Floating Dock (shares geometry, glyphs, paper-active state,
    spring magnification & brass specular rim with the handheld iPad Dock)
    ══════════════════════════════════════════════════════════════════════ */
+body.mode-critical .hud-top,
 body.mode-classroom .hud-top{
   position:fixed;top:0;left:0;right:0;z-index:18;
   height:82px;
@@ -1685,6 +1691,8 @@ body.mode-classroom .hud-top{
   transition:opacity .26s ease;
 }
 body.has-ipad-overlay .hud-top{opacity:0!important;pointer-events:none!important}
+body.mode-critical .hud-tl,
+body.mode-critical .hud-tr,
 body.mode-classroom .hud-tl,
 body.mode-classroom .hud-tr{
   display:flex;align-items:center;gap:8px;height:52px;pointer-events:auto;min-width:0;
@@ -1707,6 +1715,8 @@ body.room-night .cr-brand-btn{
 body.room-night .cr-brand-btn:hover:not(:disabled){background:rgba(20,28,32,.94)!important;border-color:rgba(226,188,108,.44)!important}
 body.room-night .cr-brand-name span{color:#E2BC6C}
 .cr-back-pill{height:36px;padding:0 12px;border-radius:999px;font-size:12px}
+.cr-back-pill,.cr-icon-pill.is-guide{white-space:nowrap;flex:none}
+@media(max-width:680px){.cr-back-pill span{display:none}.cr-back-pill{width:36px;padding:0;justify-content:center;font-size:15px}}
 
 .cr-icon-pill{
   width:38px;height:38px;padding:0;border-radius:50%;
@@ -1840,11 +1850,14 @@ body.has-theater #spatialRail,
 body.has-sheet #spatialRail{display:flex!important}
 
 /* Clean clearance below top Dock for companion & library Field-Note sheets */
+body.mode-critical:not(.mode-story) #focusDrawer:not(.is-theater),
+body.mode-critical:not(.mode-story) #catalogDrawer,
 body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater),
 body.mode-classroom:not(.mode-story) #catalogDrawer{
   top:78px;left:auto;right:14px;bottom:14px;
 }
 body.mode-classroom .hud-bottom{bottom:16px}
+body.mode-critical #classroomSparks,
 body.mode-classroom #classroomSparks{position:fixed;inset:0;z-index:21;pointer-events:none;overflow:hidden}
 
 /* Classroom-native quick-labs capsule strip (Blackboard Pine × Brushed Brass) */
@@ -1904,7 +1917,8 @@ body.room-night .classroom-quick-labs .cql-film-dot{background:#E4BD6C}
   body.galaxy-station-active button.desk-ipad-corner.hud-ipad-3d{opacity:0;pointer-events:none}
 }
 @media (max-width:1120px){
-  body.mode-classroom .hud-top{padding:12px 18px 0 20px}
+  body.mode-critical .hud-top,
+body.mode-classroom .hud-top{padding:12px 18px 0 20px}
   #spatialRail.cr-dock .rail-num{display:none}
   #spatialRail.cr-dock button.rail-station{padding:0 10px}
 }
@@ -1912,19 +1926,24 @@ body.room-night .classroom-quick-labs .cql-film-dot{background:#E4BD6C}
   .classroom-quick-labs{padding:3px 5px;gap:2px}
   .classroom-quick-labs button{padding:4px 8.5px;font-size:11.5px}
   .desk-ipad-corner .mini-ipad-3d{width:120px;height:84px}
-  body.mode-classroom:not(.mode-story) .drawer.is-theater{
+  body.mode-critical:not(.mode-story) .drawer.is-theater,
+body.mode-classroom:not(.mode-story) .drawer.is-theater{
     top:90px;left:16px;right:16px;bottom:16px;width:auto;height:auto;transform:translateY(16px);
   }
-  body.mode-classroom:not(.mode-story) .drawer.is-theater.is-open{transform:translateY(0)}
+  body.mode-critical:not(.mode-story) .drawer.is-theater.is-open,
+body.mode-classroom:not(.mode-story) .drawer.is-theater.is-open{transform:translateY(0)}
 }
 @media (max-width:900px){
-  body.mode-classroom .hud-top{
+  body.mode-critical .hud-top,
+body.mode-classroom .hud-top{
     height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;
     grid-template-areas:"brand actions" "dock dock";
     row-gap:8px;padding:10px 12px 0;
   }
-  body.mode-classroom .hud-tl{grid-area:brand;height:38px}
-  body.mode-classroom .hud-tr{grid-area:actions;height:38px}
+  body.mode-critical .hud-tl,
+body.mode-classroom .hud-tl{grid-area:brand;height:38px}
+  body.mode-critical .hud-tr,
+body.mode-classroom .hud-tr{grid-area:actions;height:38px}
   .cr-dock-wrap{grid-area:dock;position:static;transform:none;justify-self:center;max-width:100%}
   #spatialRail.cr-dock{height:auto;padding:4px;gap:2px;border-radius:16px;max-width:calc(100vw - 16px)}
   #spatialRail.cr-dock button.cr-dock-mark,
@@ -1933,22 +1952,31 @@ body.room-night .classroom-quick-labs .cql-film-dot{background:#E4BD6C}
   #spatialRail.cr-dock button.cr-dock-mark{width:38px;padding:0;font-size:18px}
   #spatialRail.cr-dock .rail-num{display:none}
   .cr-dock-sep{height:16px;margin:0 2px}
-  body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){
+  body.mode-critical:not(.mode-story) #focusDrawer:not(.is-theater),
+body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){
     top:106px;left:auto;right:10px;bottom:10px;
     width:min(410px,calc(100vw - 20px));
   }
-  body.mode-classroom:not(.mode-story) #catalogDrawer{top:106px;left:8px;right:8px;bottom:8px;width:auto}
-  body.mode-classroom:not(.mode-story) .drawer.is-theater{top:106px;left:10px;right:10px;bottom:10px}
+  body.mode-critical:not(.mode-story) #catalogDrawer,
+body.mode-classroom:not(.mode-story) #catalogDrawer{top:106px;left:8px;right:8px;bottom:8px;width:auto}
+  body.mode-critical:not(.mode-story) .drawer.is-theater,
+body.mode-classroom:not(.mode-story) .drawer.is-theater{top:106px;left:10px;right:10px;bottom:10px}
 }
 @media (max-width:680px){
-  body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){top:auto;left:0;right:0;bottom:0;width:100%}
-  body.mode-classroom:not(.mode-story) .drawer.is-theater,
+  body.mode-critical:not(.mode-story) #focusDrawer:not(.is-theater),
+body.mode-classroom:not(.mode-story) #focusDrawer:not(.is-theater){top:auto;left:0;right:0;bottom:0;width:100%}
+  body.mode-critical:not(.mode-story) .drawer.is-theater,
+body.mode-critical:not(.mode-story) .drawer.is-theater.is-open,
+body.mode-classroom:not(.mode-story) .drawer.is-theater,
   body.mode-classroom:not(.mode-story) .drawer.is-theater.is-open{
     top:0;left:0;right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;transform:none;border-radius:0;
   }
-  body.mode-classroom:not(.mode-story) .drawer.is-theater .drawer-head{padding:12px 14px 10px}
-  body.mode-classroom:not(.mode-story) .drawer.is-theater .drawer-body{padding:12px 14px 24px}
-  body.mode-classroom:not(.mode-story) .drawer.is-theater .video-frame{
+  body.mode-critical:not(.mode-story) .drawer.is-theater .drawer-head,
+body.mode-classroom:not(.mode-story) .drawer.is-theater .drawer-head{padding:12px 14px 10px}
+  body.mode-critical:not(.mode-story) .drawer.is-theater .drawer-body,
+body.mode-classroom:not(.mode-story) .drawer.is-theater .drawer-body{padding:12px 14px 24px}
+  body.mode-critical:not(.mode-story) .drawer.is-theater .video-frame,
+body.mode-classroom:not(.mode-story) .drawer.is-theater .video-frame{
     min-height:0;aspect-ratio:16 / 9;height:auto;max-height:44vh;
   }
   .classroom-quick-labs{max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;padding:3px 4px;gap:2px}

@@ -657,7 +657,12 @@
     return (s?.runs || []).find(r => r.id === rid) || null;
   };
 
-  let activePresentation = null;
+  // ── 唯一的地点状态。Where the viewer stands and what the world, the room and the iPad all show is read from here only. ──
+  const PlaceState = window.PlaceState;
+  const store = PlaceState.createPlaceState();
+  const { inRoom, inWorld, onIpad, onPaper, onSite } = store;
+  const worldReady = () => registry.has('critical');
+  const legacyStudyKey = data.studies.find(st => st.kind === 'legacy')?.id || 'legacy-rh';
   let storyDriver = null;
   let storyAct = 1;
   let activeStation = 'overview';
@@ -666,7 +671,7 @@
   let userNavigatedAway = false;
   let roomLoadingDone = false;
   let criticalStage = null;
-  let criticalHandover = false;
+  let worldNotes = null, placeBusy = false, placeNext = null;
   let activeSection = 'workspace';
   let workspaceDeckId = getDefaultBoardDeckId();
   let classroomDriver = null, classroomPromise = null;
@@ -980,7 +985,7 @@
         btn.textContent = `← 返回 · ${prev.label.length > 16 ? prev.label.slice(0, 15) + '…' : prev.label}`;
         trail.textContent = viewHistory.length > 1 ? viewHistory.slice(-3).map(s => s.label).join(' / ') : '';
         row.hidden = false;
-      } else if (focusOpen && activePresentation === 'story') {
+      } else if (focusOpen && onIpad()) {
         const chIdx = Math.max(0, Math.min(4, (storyDriver?.getAct?.() || storyAct || 1) - 1));
         btn.textContent = `← 回到 ${IPAD_CHAPTER_LABELS[chIdx]}`;
         trail.textContent = '黎曼猜想.science';
@@ -993,7 +998,7 @@
     const catBtn = $('catalogBackBtn');
     const catTrail = $('catalogCrumbTrail');
     if (catRow && catBtn && catTrail) {
-      if (catalogOpen && activePresentation === 'story') {
+      if (catalogOpen && onIpad()) {
         const chIdx = Math.max(0, Math.min(4, (storyDriver?.getAct?.() || storyAct || 1) - 1));
         catBtn.textContent = `← 回到 ${IPAD_CHAPTER_LABELS[chIdx]}`;
         catTrail.textContent = '黎曼猜想.science';
@@ -1217,7 +1222,7 @@
   }
 
   function syncIpadSheetBounds() {
-    if (activePresentation !== 'story') return;
+    if (!onIpad()) return;
     const dev = document.querySelector('#presentation-story .ipad-device');
     if (dev && (focusOpen || catalogOpen)) {
       dev.style.setProperty('--ipad-rx', '0deg');
@@ -1242,7 +1247,7 @@
   }
 
   window.addEventListener('resize', () => {
-    if (activePresentation === 'story' && (focusOpen || catalogOpen)) {
+    if (onIpad() && (focusOpen || catalogOpen)) {
       requestAnimationFrame(syncIpadSheetBounds);
     }
   });
@@ -1270,7 +1275,7 @@
     const foc = $('focusDrawer');
     const bg = $('drawerBackdrop');
 
-    if (activePresentation === 'story' && (focusOpen || catalogOpen)) {
+    if (onIpad() && (focusOpen || catalogOpen)) {
       syncIpadSheetBounds();
     }
 
@@ -1281,17 +1286,17 @@
     foc.classList.toggle('is-open', focusOpen);
     foc.setAttribute('aria-hidden', String(!focusOpen));
 
-    const showBackdrop = (focusOpen && theaterMode) || (catalogOpen && activePresentation === 'story');
+    const showBackdrop = (focusOpen && theaterMode) || (catalogOpen && onIpad());
     bg.classList.toggle('is-visible', showBackdrop);
 
     const isMobileSheet = window.innerWidth <= 680;
-    const hasCompanion = (catalogOpen || (focusOpen && !theaterMode)) && activePresentation === 'classroom';
+    const hasCompanion = (catalogOpen || (focusOpen && !theaterMode)) && onSite();
     document.body.classList.toggle('has-companion', hasCompanion && !isMobileSheet);
     document.body.classList.toggle('has-sheet', hasCompanion && isMobileSheet);
     document.body.classList.toggle('has-theater', Boolean(focusOpen && theaterMode));
 
     // Measure actual companion drawer width so the focused 3D exhibit centers cleanly in the left viewport.
-    if (activePresentation === 'classroom') {
+    if (inRoom()) {
       if (hasCompanion && !isMobileSheet) {
         const panelEl = catalogOpen ? cat : foc;
         const measured = Math.round(panelEl.getBoundingClientRect().width || 432);
@@ -1299,16 +1304,16 @@
       } else {
         classroomDriver?.setPanelOffset(0);
       }
-    }
+    } else if (inWorld()) syncWorldShift();
 
     const tgl = $('toggleDrawerMode');
-    tgl.hidden = activePresentation !== 'classroom' || activeCompanionMode === 'story-board' || activeCompanionMode === 'shelf-hub';
+    tgl.hidden = !onSite() || activeCompanionMode === 'story-board' || activeCompanionMode === 'shelf-hub';
     tgl.innerHTML = theaterMode ? FN_ICON_COLLAPSE : FN_ICON_EXPAND;
-    const tglLabel = theaterMode ? '收为侧栏（边看 3D 教室）' : '放大全屏阅读';
+    const tglLabel = theaterMode ? (inWorld() ? '收为侧栏（边看世界）' : '收为侧栏（边看 3D 教室）') : '放大全屏阅读';
     tgl.title = tglLabel;
     tgl.setAttribute('aria-label', tglLabel);
     const openIpadBtn = $('openInIpadBtn');
-    if (openIpadBtn) openIpadBtn.hidden = activePresentation !== 'classroom' || !focusOpen;
+    if (openIpadBtn) openIpadBtn.hidden = !onSite() || !focusOpen;
     syncHistoryChrome();
     diagnostics.drawerMode = focusOpen ? (theaterMode ? 'theater' : 'companion') : (catalogOpen ? 'directory' : null);
     syncSpatialPinsVisibility();
@@ -1386,7 +1391,7 @@
     syncSurfaceLayout();
     syncSectionChrome();
     setTimeout(() => { if (!focusOpen) $('drawerBody').replaceChildren(); }, 220);
-    if (easeCameraHome && wasFocus && activePresentation === 'classroom') {
+    if (easeCameraHome && wasFocus && inRoom()) {
       classroomDriver?.home();
     }
     if (wasFocus) emitEvent('itemclose', { itemId: prevItemId });
@@ -1404,7 +1409,7 @@
     classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
     classroomDriver?.setSurfaceProbe?.(0.5, false);
     const restoreTo = preTourAtmosphere || 'day';
-    if (roomAtmosphere !== restoreTo) setAtmosphere(restoreTo, { silent: true });
+    if (mood() !== restoreTo) setAtmosphere(restoreTo, { silent: true });
     preTourAtmosphere = 'day';
     syncSectionChrome();
     emitEvent('statechange', getPublicState());
@@ -1417,14 +1422,14 @@
     document.querySelectorAll('[data-ed-section]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.edSection === activeSection)));
     document.querySelectorAll('[data-deck-switch]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.deckSwitch === boardStudyId)));
     document.querySelectorAll('[data-station]').forEach(b => {
-      const pressed = (guidedActive || primeGalaxyActive) ? b.dataset.station === 'planetarium' : b.dataset.station === activeStation;
+      const pressed = worldReady() && onSite() ? PlaceState.byStation(b.dataset.station)?.id === store.get('place') : (guidedActive || primeGalaxyActive) ? b.dataset.station === 'planetarium' : b.dataset.station === activeStation;
       b.setAttribute('aria-pressed', String(pressed));
     });
-    const showCalm = activePresentation === 'classroom'
+    const showCalm = inRoom() && !worldReady()
       && !exploreUnlocked && !guidedActive && !primeGalaxyActive && !userNavigatedAway
       && !focusOpen && !catalogOpen && activeVista === 'overview' && boardStudyId === 'classroom-story';
-    const showGuided = activePresentation === 'classroom' && guidedActive;
-    const showGalaxyStation = activePresentation === 'classroom' && primeGalaxyActive && !guidedActive;
+    const showGuided = inRoom() && guidedActive;
+    const showGalaxyStation = inRoom() && primeGalaxyActive && !guidedActive;
     document.body.classList.toggle('first-visit-calm', showCalm);
     document.body.classList.toggle('guided-active', showGuided);
     document.body.classList.toggle('galaxy-station-active', showGalaxyStation);
@@ -1441,7 +1446,7 @@
     if (gsc) gsc.hidden = !(showGuided || showGalaxyStation);
     const qlEl = $('classroomQuickLabs');
     if (qlEl) {
-      const showQuickLabs = activePresentation === 'classroom'
+      const showQuickLabs = inRoom()
         && activeStation === 'overview'
         && activeVista === 'overview'
         && boardStudyId === 'classroom-story'
@@ -1450,7 +1455,7 @@
     }
     const deckEl = $('boardDeckSwitch');
     if (deckEl) {
-      const showDeck = activePresentation === 'classroom' && activeStation === 'overview' && activeVista === 'overview' && !focusOpen && !catalogOpen && !showCalm && !showGuided && !showGalaxyStation;
+      const showDeck = inRoom() && activeStation === 'overview' && activeVista === 'overview' && !focusOpen && !catalogOpen && !showCalm && !showGuided && !showGalaxyStation;
       deckEl.hidden = !showDeck;
     }
     const catCount = document.querySelector('#catalogToggle .rail-lib-count');
@@ -1459,11 +1464,12 @@
     if (catBtn) catBtn.setAttribute('aria-label', `全部资料 ${allItems.length}`);
     const expBtn = $('exploreModeBtn');
     if (expBtn) {
-      expBtn.hidden = activePresentation !== 'classroom';
+      expBtn.hidden = !inRoom();
       expBtn.title = (showCalm || showGuided) ? '展开底部控制台自由探索' : '开启 3 分钟 5 站星象剧场导游';
     }
     updateSpatialPins();
     renderDeskIpadPreview();
+    syncPlaceChrome();
   }
 
   function renderDeskIpadPreview() {
@@ -1471,7 +1477,7 @@
     if (!cv || !cv.getContext) return;
     const ctx = cv.getContext('2d');
     const W = cv.width, H = cv.height;
-    const night = roomAtmosphere === 'night';
+    const night = mood() === 'night';
     const act = actForClassroomState();
 
     // Near-flat lit air + one floor light pool (matches the handheld field-note layout)
@@ -1690,11 +1696,11 @@
     } else {
       renderBoardControls();
     }
-    if (activePresentation === 'classroom' && opts.easeHome !== false) {
+    if (inRoom() && opts.easeHome !== false) {
       activeVista = 'overview';
       setActiveVistaButton('overview');
       classroomDriver?.home();
-    } else if (activePresentation === 'editorial') {
+    } else if (onPaper()) {
       renderEditorialPresentation();
       if (!opts.preserveScroll) window.scrollTo({ top: 0, behavior: 'auto' });
     }
@@ -1710,7 +1716,7 @@
     if (!ch) return false;
     if (!tourTransitioning) exitTour({ silent: true });
     if (ch.targetAction === 'directory') {
-      if (activePresentation === 'classroom') classroomDriver?.focusBoard(ch.id);
+      if (inRoom()) classroomDriver?.focusBoard(ch.id);
       openCatalogDrawer({ filter: ch.dirFilter || 'all', level: ch.dirLevel || 'all', query: '' });
       return true;
     }
@@ -1718,14 +1724,14 @@
       switchBoardDeck(ch.targetDeckId, 0);
       const targetDeck = findBoardDeck(ch.targetDeckId);
       const first = targetDeck?.chapters?.[0];
-      if (activePresentation === 'classroom' && first) classroomDriver?.focusBoard(first.id);
+      if (inRoom() && first) classroomDriver?.focusBoard(first.id);
       if (ch.targetItemId && itemById.has(ch.targetItemId)) {
         return openItem(ch.targetItemId, { tab: 'content', mode: 'companion', chapterId: first?.id, focusScene: false });
       }
       return true;
     }
     if (ch.targetAction === 'media-theater') {
-      if (activePresentation === 'classroom') {
+      if (inRoom()) {
         activeVista = 'media';
         setActiveVistaButton('media');
         classroomDriver?.focusVista('media');
@@ -1735,7 +1741,7 @@
       }
       return true;
     }
-    if (activePresentation === 'classroom') {
+    if (inRoom()) {
       if (ch.targetAction === 'labs') {
         activeVista = 'labs';
         setActiveVistaButton('labs');
@@ -1828,7 +1834,7 @@
     if (dock) dock.hidden = tourActive;
     if (bar) bar.hidden = !tourActive;
     syncSectionChrome();
-    document.body.classList.toggle('has-tour', tourActive && activePresentation === 'classroom');
+    document.body.classList.toggle('has-tour', tourActive && inRoom());
     diagnostics.tourActive = tourActive;
     diagnostics.tourStep = tourStep;
     if (!tourActive || !bar) return;
@@ -1840,7 +1846,7 @@
     $('tourNextBtn').textContent = tourStep === TOUR_STEPS.length - 1 ? '完成并返回本包实作' : '下一步 →';
   }
   function goToTourStep(idx) {
-    if (!sectionDecks.size || !explorable || activePresentation !== 'classroom') return false;
+    if (!sectionDecks.size || !explorable || !inRoom()) return false;
     const clamped = Math.max(0, Math.min(TOUR_STEPS.length - 1, Number(idx) || 0));
     const step = TOUR_STEPS[clamped];
     if (!step) return false;
@@ -1881,7 +1887,7 @@
     }
     syncTourBar();
     if (closeDrawer) closeDrawers(easeHome);
-    else if (easeHome && activePresentation === 'classroom') classroomDriver?.home();
+    else if (easeHome && inRoom()) classroomDriver?.home();
     if (!silent) emitEvent('statechange', getPublicState());
     return true;
   }
@@ -1961,7 +1967,7 @@
     shelf: '05 典籍',
     media: '65 秒短片'
   };
-  let roomAtmosphere = 'day';
+  const mood = () => (store.get('night') ? 'night' : 'day');
   const SPATIAL_PINS = [
     { id: 'pin-openai', kind: 'ours', label: '高精度算零点实验', pos: [-2.35, 1.32, 4.55], action: () => goToStation('labs') },
     { id: 'pin-legacy-ruler', kind: 'author', label: '前 100 个零点音阶尺', pos: [-2.48, 1.62, 1.48], action: () => {
@@ -2002,7 +2008,7 @@
   }
   function setAtmosphere(mode, { silent = false } = {}) {
     const next = mode === 'night' ? 'night' : 'day';
-    roomAtmosphere = next;
+    store.set({ night: next === 'night' });
     document.body.classList.toggle('room-night', next === 'night');
     const btn = $('moodToggle');
     if (btn) {
@@ -2011,15 +2017,14 @@
     }
     classroomDriver?.setAtmosphere?.(next);
     storyDriver?.setAtmosphere?.(next);
-    criticalStage?.setNight(next === 'night');
     renderDeskIpadPreview();
-    if (!silent) showToast(next === 'night' ? '已切换至深夜自习氛围' : '已切换至午后暖阳氛围');
+    if (!silent && !inWorld()) showToast(next === 'night' ? '已切换至深夜自习氛围' : '已切换至午后暖阳氛围');
     emitEvent('statechange', getPublicState());
     return next;
   }
   $('moodToggle')?.addEventListener('click', () => {
     if (primeGalaxyActive) galaxyMoodManualOverride = true;
-    setAtmosphere(roomAtmosphere === 'night' ? 'day' : 'night');
+    setAtmosphere(mood() === 'night' ? 'day' : 'night');
   });
   function appendPitchVolumeBridge(parent) {
     const box = add('div', null, parent, 'bridge-card');
@@ -2137,7 +2142,7 @@
   function playExhibitTone({ freqs = [392], detune = 0, duration = 0.34, wave = 'triangle', gain = 0.06 } = {}) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
+      if (!AC || navigator.userActivation?.hasBeenActive === false) return; // browsers refuse sound before the first real gesture
       if (!sharedAudioCtx) sharedAudioCtx = new AC();
       if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
       const now = sharedAudioCtx.currentTime;
@@ -2162,7 +2167,7 @@
   function playIpadFoley(kind) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
+      if (!AC || navigator.userActivation?.hasBeenActive === false) return; // browsers refuse sound before the first real gesture
       if (!sharedAudioCtx) sharedAudioCtx = new AC();
       if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
       const ctx = sharedAudioCtx;
@@ -2272,7 +2277,27 @@
     }
     return { n, isPrime: prime, factors, factorExpr: factors.join(' × '), nearestPrime, delta };
   }
-  let userLuckyResult = analyzeUserNumber(2026);
+  let userLuckyResult = analyzeUserNumber(store.get('lucky')); // derived from the store, never set directly
+  const setLucky = raw => { store.set({ lucky: analyzeUserNumber(raw).n }); return userLuckyResult; };
+  store.subscribe((st, changed) => {
+    if ('lucky' in changed) {
+      userLuckyResult = analyzeUserNumber(st.lucky);
+      classroomDriver?.setPrimeGalaxyState?.({ lockNumber: st.lucky });
+      storyDriver?.setPrimeNumber?.(st.lucky);
+    }
+    if ('zero' in changed) { zeroIndices.set(legacyStudyKey, st.zero); if (inRoom()) classroomDriver?.selectZero?.(legacyStudyKey, st.zero, false); }
+    if ('detuned' in changed && !guidedActive) classroomDriver?.triggerSurfaceHeartbeat?.({ active: st.detuned, detuned: st.detuned });
+    if ('era' in changed) classroomDriver?.setSurfaceHistoryYear?.(st.era);
+    if ('settled' in changed || 'place' in changed || 'host' in changed || 'guide' in changed || 'travelling' in changed) syncPlaceChrome();
+  });
+  const pickZero = (studyId, n) => { if (studyId === legacyStudyKey) store.set({ zero: n }); else zeroIndices.set(studyId, n); };
+  /* The same wave lab sits on the blackboard, in the drawers and in the field note; all of them hold one shared pair of values. */
+  const sharedWaveLab = (extra = {}) => ({
+    initialK: store.get('waves'), initialSigma: store.get('detuned') ? 0.78 : 0.5,
+    onStateChange: v => store.set({ waves: v.k, detuned: v.sigma > 0.505 }),
+    bindState: (apply, alive) => { const off = store.subscribe((st, c) => { if (!alive()) return off(); if ('waves' in c || 'detuned' in c) apply({ k: st.waves, detuned: st.detuned }); }); },
+    ...extra
+  });
 
   function openExhibitCompanion(action) {
     unlockExploreMode();
@@ -2282,7 +2307,7 @@
       return true;
     }
     if (action?.kind === 'critical-line') {
-      returnToCriticalLine();
+      goToPlace('room', { inside: false });
       return true;
     }
     return false;
@@ -2341,11 +2366,10 @@
     inRow.append(inp);
     const fb = add('p', '', card, 'gsc-feedback is-gold');
     const updateLucky = (raw, play = true) => {
-      userLuckyResult = analyzeUserNumber(raw);
+      setLucky(raw);
       inp.value = String(userLuckyResult.n);
       const curMode = classroomDriver?.diagnostics?.primeGalaxyMode || 'spiral';
       classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: curMode, lockNumber: userLuckyResult.n });
-      storyDriver?.setPrimeNumber?.(userLuckyResult.n);
       if (userLuckyResult.isPrime) {
         fb.className = 'gsc-feedback is-gold';
         fb.textContent = `✦ 哇！${userLuckyResult.n} 本身就是一颗罕见的素数恒星！它不能再被拆成更小的素数积木。`;
@@ -2379,7 +2403,7 @@
   function openPrimeGalaxyStation() {
     const enteringFresh = !primeGalaxyActive;
     if (enteringFresh) {
-      preGalaxyAtmosphere = guidedActive ? preTourAtmosphere : roomAtmosphere;
+      preGalaxyAtmosphere = guidedActive ? preTourAtmosphere : mood();
       galaxyMoodManualOverride = false;
     }
     guidedActive = false;
@@ -2389,7 +2413,7 @@
     activeStation = 'planetarium';
     userNavigatedAway = true;
     if (focusOpen || catalogOpen) closeDrawers(false, { keepPrimeGalaxy: true });
-    if (roomAtmosphere !== 'night' && !galaxyMoodManualOverride) setAtmosphere('night', { silent: true });
+    if (mood() !== 'night' && !galaxyMoodManualOverride) setAtmosphere('night', { silent: true });
     classroomDriver?.setSurfaceTheaterMode?.(false);
     classroomDriver?.triggerSurfaceHeartbeat?.({ active: false });
     classroomDriver?.setSurfaceProbe?.(0.5, false);
@@ -2407,7 +2431,7 @@
     if (!primeGalaxyActive) return false;
     primeGalaxyActive = false;
     classroomDriver?.setPrimeGalaxyState?.({ visible: false });
-    if (restoreAtmosphere && !galaxyMoodManualOverride && roomAtmosphere !== preGalaxyAtmosphere) {
+    if (restoreAtmosphere && !galaxyMoodManualOverride && mood() !== preGalaxyAtmosphere) {
       setAtmosphere(preGalaxyAtmosphere, { silent: true });
     }
     galaxyMoodManualOverride = false;
@@ -2420,7 +2444,7 @@
     guidedTransitioning = true;
     try {
       if (!guidedActive) {
-        preTourAtmosphere = primeGalaxyActive ? preGalaxyAtmosphere : roomAtmosphere;
+        preTourAtmosphere = primeGalaxyActive ? preGalaxyAtmosphere : mood();
       }
       primeGalaxyActive = false;
       galaxyMoodManualOverride = false;
@@ -2438,7 +2462,7 @@
       diagnostics.activeItemId = null;
 
       // Turn down the lights into the cinematic Midnight Planetarium!
-      if (roomAtmosphere !== 'night') setAtmosphere('night', { silent: true });
+      if (mood() !== 'night') setAtmosphere('night', { silent: true });
       const st = GUIDED_STOPS[clamped];
       syncSurfaceLayout();
       syncSectionChrome();
@@ -2498,12 +2522,11 @@
         inRow.append(inp);
         const fb = add('p', '', card, 'gsc-feedback is-gold');
         const updateLucky = (raw, play = true) => {
-          userLuckyResult = analyzeUserNumber(raw);
+          setLucky(raw);
           inp.value = String(userLuckyResult.n);
           const curMode = classroomDriver?.diagnostics?.primeGalaxyMode || 'spiral';
           classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: curMode, lockNumber: userLuckyResult.n });
-          storyDriver?.setPrimeNumber?.(userLuckyResult.n);
-          if (userLuckyResult.isPrime) {
+              if (userLuckyResult.isPrime) {
             fb.className = 'gsc-feedback is-gold';
             fb.textContent = `✦ 哇！${userLuckyResult.n} 本身就是一颗罕见的素数恒星！它不能再被拆成更小的素数积木。`;
           } else {
@@ -2670,6 +2693,7 @@
   });
   $('guidedExitBtn')?.addEventListener('click', () => { unlockExploreMode(); goToStation('overview'); });
   $('exploreModeBtn')?.addEventListener('click', () => {
+    if (worldReady()) { startGuide(0); return; }
     if (guidedActive || (!exploreUnlocked && !focusOpen && !catalogOpen)) unlockExploreMode();
     else startGuidedWalkthrough(0);
   });
@@ -2677,7 +2701,7 @@
   function syncSpatialPinsVisibility() {
     const wrap = $('spatialPins');
     const cue = $('eastWallCue');
-    const show = activePresentation === 'classroom'
+    const show = inRoom()
       && !focusOpen
       && !catalogOpen
       && !guidedActive
@@ -2728,6 +2752,11 @@
   }
   function goToStation(name) {
     if (!STATION_ORDER.includes(name) && name !== 'media') return false;
+    if (inWorld()) {
+      const film = name === 'media' ? itemById.get('film:classroom-cut') || itemById.get('film:riemann-zeros-residuals') : null;
+      if (film) openItem(film.id, { mode: 'theater', focusScene: false }); else goToPlace(PlaceState.byStation(name)?.id || 'front');
+      return true;
+    }
     if (name === 'planetarium') {
       openPrimeGalaxyStation();
       return true;
@@ -2747,7 +2776,7 @@
       syncSectionChrome();
       return true;
     }
-    const is2D = activePresentation === 'story';
+    const is2D = onIpad();
     const openMode = is2D ? 'theater' : 'companion';
     if (name === 'labs') {
       const target = itemById.get('deliverable:experiment:openai-7-8') || itemById.get('deliverable:experiment:legacy-rh');
@@ -2768,6 +2797,7 @@
   }
   document.querySelectorAll('[data-station]').forEach(b => b.addEventListener('click', () => {
     const st = b.dataset.station;
+    if (worldReady()) { goToPlace(PlaceState.byStation(st)?.id, { inside: true }); return; }
     if (st === 'overview') {
       if (guidedActive && !guidedTransitioning) unlockExploreMode();
       else { exploreUnlocked = true; guidedActive = false; }
@@ -2779,7 +2809,7 @@
     }
     goToStation(st);
   }));
-  $('dockHomeBtn')?.addEventListener('click', () => goToStation('overview'));
+  $('dockHomeBtn')?.addEventListener('click', () => (worldReady() ? goToPlace('front') : goToStation('overview')));
   $('eastWallCue')?.addEventListener('click', () => goToStation('media'));
 
   // Unified Classroom Top Dock: spring magnification, specular brass rim & spark bursts
@@ -2826,7 +2856,7 @@
       raf = null;
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
       last = now;
-      if (activePresentation !== 'classroom' || document.body.classList.contains('has-ipad-overlay')) return;
+      if (!inRoom() || document.body.classList.contains('has-ipad-overlay')) return;
       const r = rail.getBoundingClientRect();
       const magOn = !reduced() && !coarse() && window.innerWidth >= 900;
       const center = r.left + r.width / 2;
@@ -2861,7 +2891,7 @@
     }
     const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     window.addEventListener('pointermove', e => {
-      if (activePresentation !== 'classroom' || document.body.classList.contains('has-ipad-overlay')) return;
+      if (!inRoom() || document.body.classList.contains('has-ipad-overlay')) return;
       ptr.cx = e.clientX; ptr.cy = e.clientY; ptr.inside = true;
       if (dState[0].rest === 0 && dState[items.length - 1].rest === 0) measure();
       kick();
@@ -3042,7 +3072,7 @@
       const list = add('div', null, wrap, 'dir-list');
       for (const lab of labMatches) {
         const b = button('', list, () => {
-          openStoryBoard(lab.chapterId, { mode: activePresentation === 'story' ? 'theater' : 'companion' });
+          openStoryBoard(lab.chapterId, { mode: onIpad() ? 'theater' : 'companion' });
         }, 'dir-item');
         b.setAttribute('aria-current', String(activeCompanionMode === 'story-board' && activeStoryChapterId === lab.chapterId));
         const top = add('div', null, b, 'dir-item-top');
@@ -3064,13 +3094,13 @@
       const list = add('div', null, wrap, 'dir-list');
       for (const item of groupItems) {
         const b = button('', list, () => {
-          if (activePresentation === 'classroom') {
+          if (inRoom()) {
             userNavigatedAway = true;
             if (item.kind === 'study-narrative') switchBoardDeck(item.content.studyId, 0);
             classroomDriver?.focusItem(item);
             openItem(item.id, { focusScene: false });
           } else {
-            openItem(item.id, { mode: 'theater', focusScene: false });
+            openItem(item.id, { ...(inWorld() ? {} : { mode: 'theater' }), focusScene: false });
           }
         }, 'dir-item');
         b.setAttribute('aria-current', String(item.id === activeItemId));
@@ -3096,12 +3126,13 @@
         return;
       }
       exitTour({ silent: true });
-      if (activePresentation === 'classroom') classroomDriver?.focusItem(primaryGuide);
+      if (inRoom()) classroomDriver?.focusItem(primaryGuide);
       openItem(primaryGuide.id, { theater: false, introWidget: null });
     });
   }
   $('brandPill').addEventListener('click', () => {
-    if (activePresentation === 'classroom') goToStation('overview');
+    if (worldReady()) { goToPlace('front'); return; }
+    if (inRoom()) goToStation('overview');
     else { closeDrawers(false); activatePresentation('classroom'); }
   });
   $('catalogToggle').addEventListener('click', () => catalogOpen ? closeDrawers(false) : openCatalogDrawer());
@@ -3225,13 +3256,13 @@
     activeItemId = null;
     activeGalleryEntries = null;
     truthSubTab = ['truth', 'flips', 'gallery'].includes(subTab) ? subTab : 'truth';
-    theaterMode = mode === 'theater' || activePresentation === 'story';
+    theaterMode = mode === 'theater' || onIpad();
     catalogOpen = false;
     focusOpen = true;
     activeStation = 'surface-proof';
     userNavigatedAway = true;
     diagnostics.activeItemId = null;
-    if (activePresentation === 'classroom') classroomDriver?.focusVista('surface-proof');
+    if (inRoom()) classroomDriver?.focusVista('surface-proof');
     setCardHeader({ provKind: 'ext', provLabel: '2026 热搜', title: '三件事，一眼分清', subtitle: '2026 热搜对比 · 7/8 排雷图与 3D 零点地形' });
     syncSurfaceLayout();
     syncSectionChrome();
@@ -3303,7 +3334,7 @@
         tb.setAttribute('aria-pressed', String(c.key === truthActiveCard));
       }
 
-      if (activePresentation === 'classroom' && !theaterMode) {
+      if (inRoom() && !theaterMode) {
         const lab = add('div', null, body, 'surface-lab-bar is-truth-compact');
         const row = add('div', null, lab, 'surface-lab-row');
         button('俯视临界带', row, () => classroomDriver?.setSurfaceView?.('top'));
@@ -3344,7 +3375,7 @@
           data,
           compact: true,
           onSwitchDeck: deckId => {
-            if (activePresentation === 'story') {
+            if (onIpad()) {
               const targetId = deckId === 'legacy-rh' ? 'deliverable:narrative:legacy-rh' : 'deliverable:narrative:openai-7-8';
               if (itemById.has(targetId)) { openItem(targetId, { mode: 'theater' }); return; }
             }
@@ -3355,22 +3386,27 @@
       }
       appendGlossaryFold(body, ['临界带', '实部', '非平凡零点', 'Lean']);
       appendEvidenceFold(body, {
-        label: '《临界线》开场世界：哪些是数据，哪些是艺术',
+        label: '这个世界：哪些是数据，哪些是艺术',
         build: ev => {
           for (const [head, text] of [
             ['那颗星', '100 盏灯的纵深与零点高度 γ 成线性（14.13 到 236.52）。零点取自 mpmath.zetazero，这个算法本来就在 1/2 线上找零点，所以画面里的对齐是对命题的展示，不是验证，更不是证明。'],
             ['那座石阶', '横轴是 x（2 到 60），高度是加权素数阶梯 ψ(x)，共 25 级。岛城的远近、样式和装饰是艺术处理；每座岛以主镜头为中心等比缩放，所以正面轮廓不变。'],
-            ['100 道长桥', '每道桥是显式公式里一个零点贡献的波。为了看得见，展开时所有桥用同一倍率放大：横屏约为石阶高度比例的 11 倍，竖屏约 8 倍；合成石阶时回到与石阶相同的比例。100 道波只能逼近阶梯，留下的波纹就是真实误差，黄铜描边才是准确的 ψ(x)。'],
+            ['100 道长桥', '每道桥是显式公式里一个零点贡献的波。为了看得见，展开时所有桥用同一倍率放大：横屏约为石阶高度比例的 11 倍，竖屏约 8 倍；合成石阶时回到与石阶相同的比例。100 道波只能逼近阶梯，留下的波纹就是真实误差，黄铜描边才是准确的 ψ(x)。飞回正面主视角时，石阶会换回准确的 ψ(x)。'],
             ['云海下的地形', '高度取 log(1+|ζ(σ+it)|)，横轴是实部 σ，与石阶的横轴 x 不是同一把尺。日食对应 ζ 在 s=1 的极点，它贡献平滑的主坡道。'],
             ['素数极光与日冕', '石阶上方的光取自 −Σcos(γ·ln x)：100 个零点叠加后，亮处落在素数与素数幂上。日冕光束的方位按 100 个零点的间距排列。'],
             ['X 键', '纯假设演示：把第一零点推到 0.78，并补上对称的 0.22。不代表存在这样的零点。'],
-            ['金色玻璃帷幕', '表示 OpenAI/math 的外部声明：Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。']
+            ['金色玻璃帷幕', '表示 OpenAI/math 的外部声明：Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。1859 年的帷幕立在 1/2 处，画成断开的样子，因为那是猜想；1896 年只有 σ = 1 这条线本身；1958 年的窄带越高越窄，宽度是示意。'],
+            ['灯列的刻度环', '前 40 盏带精密刻度环，因为本项目实际做过 N20 与 N40 计算；光晕半径按残差 |ζ| 的对数缩放，是放大示意。第 41 到 100 盏是继承的历史数据，只有虚线圈，本项目没有对它们做过同样的精度实验。'],
+            ['间距分布', '展开时的 99 段间距按当地平均间距归一。两条参照线是随机矩阵规律与纯随机的理论曲线；99 个样本只能看出趋势，不是检验。'],
+            ['岛城与灯塔', '17 座主岛是素数，8 处遗迹是素数幂；建筑样式、街道与岛的远近是艺术处理。大于 59 的守护素数在画面范围之外，灯塔的位置只随数字大小示意，不在石阶的真实延长线上。'],
+            ['对数之钟', '一道光以 ln x 的匀速扫过石阶，经过每个素数幂时敲响。钟声强弱取 Λ(n)/√n，正是显式公式里每个素数幂的权重。声音本身是设计。'],
+            ['天文台与教室', '43 号岛的大殿是虚构建筑。窗外的画面是从高窗位置实拍的同一个世界：离开正面，孤星就散成一列灯。']
           ]) {
             const p = add('p', null, ev);
             add('strong', head + '：', p);
             p.append(text);
           }
-          if (criticalSupported) button('飞回《临界线》', add('div', null, ev, 'cc-actions'), () => returnToCriticalLine());
+          if (criticalSupported) button('回到世界', add('div', null, ev, 'cc-actions'), () => returnToCriticalLine());
         }
       });
       appendEvidenceFold(body, {
@@ -3414,7 +3450,7 @@
       const galItem = itemById.get('deliverable:gallery:legacy-rh');
       if (galItem) {
         renderGalleryContent(galItem, body);
-        if (activePresentation === 'classroom') {
+        if (inRoom()) {
           appendEvidenceFold(body, {
             label: '查看图片来源、文件哈希与归因',
             build: ev => renderDeliverableProcess(galItem, ev)
@@ -3425,7 +3461,7 @@
       }
     }
 
-    if (activePresentation === 'classroom' && !theaterMode) appendStationNav(body, 'surface-proof');
+    if (inRoom() && !theaterMode) appendStationNav(body, 'surface-proof');
   }
 
   function openStoryBoard(chapterId, opts = {}) {
@@ -3449,12 +3485,12 @@
     activeStoryChapterId = ch.id;
     activeItemId = null;
     activeGalleryEntries = null;
-    theaterMode = opts.mode === 'theater' || activePresentation === 'story';
+    theaterMode = opts.mode === 'theater' || onIpad();
     catalogOpen = false;
     focusOpen = true;
     userNavigatedAway = true;
     diagnostics.activeItemId = null;
-    if (activePresentation === 'classroom') {
+    if (inRoom()) {
       if (boardStudyId !== 'classroom-story' && ch.id !== 'story:continue') {
         switchBoardDeck('classroom-story', 0, { silent: true });
       }
@@ -3497,14 +3533,9 @@
         explorable.renderPrimeWaveLab(labMount, {
           data,
           compact: true,
-          initialK: 10,
           initialMaxX: 60,
           quickDetune: true,
-          onZeroCountChange: n => {
-            const legacyId = data.studies.find(s => s.kind === 'legacy')?.id || 'legacy-rh';
-            zeroIndices.set(legacyId, n);
-            classroomDriver?.selectZero(legacyId, n, false);
-          }
+          ...sharedWaveLab()
         });
       }
       appendPitchVolumeBridge(body);
@@ -3545,7 +3576,7 @@
           data,
           compact: true,
           onSwitchDeck: deckId => {
-            if (activePresentation === 'story') {
+            if (onIpad()) {
               const targetId = deckId === 'legacy-rh' ? 'deliverable:narrative:legacy-rh' : 'deliverable:narrative:openai-7-8';
               if (itemById.has(targetId)) { openItem(targetId, { mode: 'theater' }); return; }
             }
@@ -3578,7 +3609,7 @@
       const acts = add('div', null, body, 'cc-actions');
       if (itemById.has('deliverable:gallery:legacy-rh')) button('看 3D 零点地形图', acts, () => goToStation('surface-proof'), 'primary');
       button('看经典英文原版推导', acts, () => {
-        if (activePresentation === 'story' && itemById.has('deliverable:narrative:legacy-rh')) {
+        if (onIpad() && itemById.has('deliverable:narrative:legacy-rh')) {
           openItem('deliverable:narrative:legacy-rh', { mode: 'theater' });
           return;
         }
@@ -3746,7 +3777,7 @@
     activeStoryChapterId = null;
     activeItemId = null;
     activeGalleryEntries = null;
-    theaterMode = opts.mode === 'theater' || activePresentation === 'story';
+    theaterMode = opts.mode === 'theater' || onIpad();
     catalogOpen = false;
     focusOpen = true;
     activeStation = 'shelf';
@@ -3886,7 +3917,7 @@
   document.querySelectorAll('[data-drawer-tab]').forEach(b => b.addEventListener('click', () => setDrawerTab(b.dataset.drawerTab)));
 
   function defaultTheaterForItem(item, tab) {
-    if (activePresentation === 'editorial' || activePresentation === 'story') return true;
+    if (onPaper() || onIpad()) return true;
     if (tab === 'process') return false;
     if (['guide', 'knowledge', 'document', 'proof-reader', 'source-snapshot'].includes(item?.kind)) return true;
     return false;
@@ -3905,7 +3936,7 @@
     activeItemId = item.id;
     activeCompanionMode = 'item';
     activeStoryChapterId = null;
-    if (activePresentation === 'classroom' && (item.id === 'film:classroom-cut' || item.id === 'film:riemann-zeros-residuals')) {
+    if (inRoom() && (item.id === 'film:classroom-cut' || item.id === 'film:riemann-zeros-residuals')) {
       activeStation = 'overview';
     }
     activeGalleryEntries = null;
@@ -3933,12 +3964,12 @@
     const requestedTheater = typeof opts.mode === 'string'
       ? (opts.mode === 'theater' ? true : opts.mode === 'companion' ? false : undefined)
       : opts.theater;
-    theaterMode = activePresentation === 'story' ? true : (requestedTheater ?? defaultTheaterForItem(item, drawerTab));
+    theaterMode = onIpad() ? true : (requestedTheater ?? defaultTheaterForItem(item, drawerTab));
     catalogOpen = false;
     focusOpen = true;
     userNavigatedAway = true;
 
-    if (activePresentation === 'classroom' && opts.focusScene === true) {
+    if (inRoom() && opts.focusScene === true) {
       if (item.kind === 'study-narrative') {
         const s = studyById.get(item.content.studyId);
         const chIdx = Math.max(0, (s?.chapters || []).findIndex(c => c.id === activeChapterId));
@@ -3993,7 +4024,7 @@
       if (!target) return;
       activeChapterId = target.id;
       diagnostics.chapterId = target.id;
-      if (activePresentation === 'classroom') {
+      if (inRoom()) {
         const page = Math.floor(nextIdx / 6);
         if (boardStudyId !== study.id || boardPage !== page) switchBoardDeck(study.id, page);
         classroomDriver?.focusBoard(target.id);
@@ -4050,7 +4081,7 @@
       const exp = catalog.deliverables.find(d => d.kind === 'experiment' && d.scope === study.id);
       if (exp) button('打开高精度算零点实验台', actions, () => { classroomDriver?.focusItem(exp); openItem(exp.id); }, 'primary');
     }
-    if (activePresentation === 'classroom') {
+    if (inRoom()) {
       button('重播黑板', actions, () => classroomDriver?.replayBoard(chapter.id));
     }
 
@@ -4078,7 +4109,7 @@
         sel.addEventListener('change', () => { prec = Number(sel.value); activePrecisions.set(study.id, prec); paint(); });
       }
       rangeControl('zeroIndex', `选择已记录零点（1 – ${count}）`, count, idx, parent, n => {
-        idx = n; zeroIndices.set(study.id, n); paint();
+        idx = n; pickZero(study.id, n); paint();
         classroomDriver?.selectZero(study.id, n, false);
       }, 1);
       const val = add('p', null, parent, 'metric'); val.id = 'zeroValue';
@@ -4115,7 +4146,7 @@
       add('p', '3D 零点地形网格：49 个实部 × 131 个高度；σ ∈ [0, 1]，t ∈ [10, 36]。', parent, 'metric');
       const b = button('旋转左侧 3D ζ 曲面模型', parent, () => classroomDriver?.rotateSurface(), 'primary');
       b.id = 'rotateSurface';
-      b.disabled = activePresentation !== 'classroom';
+      b.disabled = !inRoom();
     } else if (kind === 'chain') {
       const out = add('p', null, parent, 'metric'); out.id = 'chainValue';
       const paint = m => { out.textContent = `m = ${m} · X/m + m = ${(10000 / m + m).toFixed(2)} · X = 10,000`; };
@@ -4177,7 +4208,7 @@
           chart(zeros, idx - 1);
         };
         rangeControl('zeroIndex', `选择零点（第 1 – ${zeros.length} 个）`, zeros.length, idx, w, n => {
-          idx = n; zeroIndices.set(study.id, n); paint();
+          idx = n; pickZero(study.id, n); paint();
           classroomDriver?.selectZero(study.id, n, false);
         }, 1);
         paint();
@@ -4227,7 +4258,7 @@
           }
         },
         onZeroChange: index => {
-          zeroIndices.set(study.id, index);
+          pickZero(study.id, index);
           classroomDriver?.selectZero(study.id, index, false);
         }
       });
@@ -4242,7 +4273,7 @@
       classroomDriver?.focusItem(legacyExp);
       openItem(legacyExp.id, { mode: 'companion', focusScene: false });
     });
-    if (activePresentation === 'classroom') {
+    if (inRoom()) {
       button('看 7/8 前沿 6 块专题黑板', acts, () => {
         closeDrawers(false);
         userNavigatedAway = false;
@@ -4336,7 +4367,7 @@
         if (rIdx === curZero) rtr.classList.add('is-selected');
         vals.forEach(v => add('td', v, rtr));
         rtr.addEventListener('click', () => {
-          zeroIndices.set(study.id, rIdx);
+          pickZero(study.id, rIdx);
           tbody.querySelectorAll('tr.is-selected').forEach(x => x.classList.remove('is-selected'));
           rtr.classList.add('is-selected');
           classroomDriver?.selectZero(study.id, rIdx, false);
@@ -4353,7 +4384,7 @@
     const study = studyById.get(item.content.studyId);
     if (!study) return;
 
-    if (item.content.hasSurfaceModel && activePresentation === 'classroom' && !theaterMode) {
+    if (item.content.hasSurfaceModel && inRoom() && !theaterMode) {
       const lab = add('div', null, parent, 'surface-lab-bar');
       add('p', '把左侧这座绿色山脉想象成海拔地形图：海拔一路掉到 0（扎进底座）的深坑，就是一个零点。5 颗发光探针标出了前 5 个深坑，它们全都排在正中的红色 1/2 线上；金色玻璃片标出 2026 年稿件声称无零点的严格大于 7/8 区域（不含 7/8 线本身）。', lab);
       const row = add('div', null, lab, 'surface-lab-row');
@@ -4606,7 +4637,7 @@
     }
 
     if (proofSubTab === 'reader' && hasReader) {
-      if (!theaterMode && activePresentation === 'classroom') {
+      if (!theaterMode && inRoom()) {
         add('p', '就像代码写错语法会被编译器立刻抓出来一样，数学家也可以用一种叫 Lean 的程序语言，让电脑逐行检查证明有没有漏步。这里收录了 5 条关于黎曼猜想的外部形式化声明（未在此重跑验证）。', parent, 'story-hook');
         const preview = add('div', null, parent, 'lean-preview-list');
         LEAN_DECLARATIONS_ZH.slice(0, 2).forEach(dec => {
@@ -4951,7 +4982,7 @@
       const deck = findBoardDeck(deckId);
       const first = deck?.chapters?.[0];
       if (first) {
-        if (activePresentation === 'classroom') classroomDriver?.focusBoard(first.id);
+        if (inRoom()) classroomDriver?.focusBoard(first.id);
         const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === deckId);
         if (nar) openItem(nar.id, { tab: 'content', mode: 'companion', chapterId: first.id, focusScene: false });
       }
@@ -4960,7 +4991,7 @@
       const target = itemById.get(id);
       if (!target) return;
       exitTour({ silent: true });
-      if (activePresentation === 'classroom' && opts.mode !== 'theater') classroomDriver?.focusItem(target);
+      if (inRoom() && opts.mode !== 'theater') classroomDriver?.focusItem(target);
       openItem(id, { tab: 'content', focusScene: false, introWidget: null, ...opts });
     };
 
@@ -5021,12 +5052,8 @@
       rendered = explorable.renderPrimeWaveLab(mount, {
         data,
         compact: true,
-        initialK: 20,
         initialMaxX: 60,
-        onZeroCountChange: n => {
-          zeroIndices.set(legacyStudyId, n);
-          if (activePresentation === 'classroom') classroomDriver?.selectZero(legacyStudyId, n, false);
-        }
+        ...sharedWaveLab()
       });
     } else if (kind === 'timeline') {
       rendered = explorable.renderZeroFreeTimeline(mount, {
@@ -5090,7 +5117,7 @@
   }
 
   function renderReferenceDocumentBody(item, parent, showShelfNav) {
-    if (showShelfNav && activePresentation === 'classroom' && !viewHistory.length) {
+    if (showShelfNav && inRoom() && !viewHistory.length) {
       const bar = add('div', null, parent, 'cc-actions');
       bar.style.marginTop = '0';
       button('← 返回东墙书架与续做', bar, () => {
@@ -5413,7 +5440,7 @@
       default:
         add('p', item.summary || item.attribution, body);
     }
-    if (item.category === 'deliverable' && activePresentation === 'classroom') {
+    if (item.category === 'deliverable' && inRoom()) {
       appendEvidenceFold(body, {
         label: '查看证据、文件哈希与来源',
         open: drawerTab === 'process',
@@ -5613,7 +5640,36 @@
       if (!opts.keepStoryOverlay) document.body.classList.remove('mode-story');
       document.body.classList.add('mode-classroom');
       diagnostics.readingMode = false;
-      if (!classroomDriver) {
+      if (!classroomDriver) await prepareClassroom();
+      classroomDriver?.setVisible(true);
+      if (!placeBusy) classroomDriver?.portal?.end();
+      syncSurfaceLayout();
+      hideRoomLoadingVeil();
+      requestAnimationFrame(() => {
+        classroomDriver?.resize();
+        updateSpatialPins();
+      });
+    },
+    deactivate() {
+      exitTour({ silent: true });
+      updateCursorTooltip(null);
+      classroomDriver?.setPanelOffset(0);
+      classroomDriver?.setVisible(false);
+      $('presentation-classroom').hidden = true;
+      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater');
+    }
+  });
+  /* A room furnished late still shows what the viewer has already chosen outside. */
+  function syncRoomState() {
+    const st = store.snapshot(), d = classroomDriver;
+    if (!d) return;
+    if (d.getAtmosphere?.() !== mood()) d.setAtmosphere?.(mood());
+    d.selectZero?.(legacyStudyKey, st.zero, false);
+    d.triggerSurfaceHeartbeat?.({ active: st.detuned, detuned: st.detuned });
+    d.setSurfaceHistoryYear?.(st.era);
+    d.setPrimeGalaxyState?.({ lockNumber: st.lucky });
+  }
+  async function prepareClassroom() {
         if (!classroomPromise) {
           classroomPromise = (async () => {
             if (typeof window.createClassroomPresentation !== 'function') throw new Error('教室展示组件未提供');
@@ -5623,6 +5679,7 @@
               data,
               hostBridge: host,
               initialBoardDeck: initialDeck,
+              background: inWorld(),
               onOpenItem: (id, hitMeta) => {
                 userNavigatedAway = true;
                 if (hitMeta?.isShelfFrame) {
@@ -5657,7 +5714,7 @@
                 const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === studyId);
                 if (nar) openItem(nar.id, { tab: 'content', chapterId, mode: 'companion', focusScene: false });
               },
-              onZeroPick: (studyId, idx) => { zeroIndices.set(studyId, idx); },
+              onZeroPick: (studyId, idx) => pickZero(studyId, idx),
               onExhibitAction: (action) => openExhibitCompanion(action),
               onHover: info => updateCursorTooltip(info),
               onVistaChange: name => {
@@ -5674,6 +5731,7 @@
               onError: msg => {
                 diagnostics.errors.push(String(msg));
                 hideRoomLoadingVeil();
+                if (inWorld()) return; // the world does not depend on the room
                 activatePresentation('story', { notice: '当前设备无法载入 3D 教室；已自动切换至 iPad 交互展台，全部互动实验、短片与资料均可离线使用。' });
               }
             });
@@ -5684,7 +5742,7 @@
             if (!introRevealPlayed && !hasExplicitBootFocus && firstIntroId && boardStudyId === 'classroom-story') {
               introRevealPlayed = true;
               setTimeout(() => {
-                if (activePresentation === 'classroom' && !focusOpen && !catalogOpen && boardStudyId === 'classroom-story') {
+                if (inRoom() && !focusOpen && !catalogOpen && boardStudyId === 'classroom-story') {
                   classroomDriver?.pulseBoardFrame?.(firstIntroId, 1400);
                 }
               }, 160);
@@ -5692,24 +5750,9 @@
           })();
         }
         await classroomPromise;
-      }
-      classroomDriver?.setVisible(true);
-      syncSurfaceLayout();
-      hideRoomLoadingVeil();
-      requestAnimationFrame(() => {
-        classroomDriver?.resize();
-        updateSpatialPins();
-      });
-    },
-    deactivate() {
-      exitTour({ silent: true });
-      updateCursorTooltip(null);
-      classroomDriver?.setPanelOffset(0);
-      classroomDriver?.setVisible(false);
-      $('presentation-classroom').hidden = true;
-      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater');
-    }
-  });
+        syncRoomState();
+        return classroomDriver;
+  }
 
   registry.set('story', {
     id: 'story',
@@ -5746,6 +5789,7 @@
             },
             enterClassroom: () => {
               const targetStation = stationForIpadAct(storyDriver?.getAct?.() || storyAct);
+              if (putDownIntoWorld()) return;
               closeDrawers(false, { keepPrimeGalaxy: targetStation === 'planetarium' });
               exploreUnlocked = true;
               welcomeDismissed = true;
@@ -5766,12 +5810,12 @@
             },
             onPrimeChange: r => {
               if (r && r.nearestPrime) {
-                userLuckyResult = r;
-                classroomDriver?.setPrimeGalaxyState?.({ lockNumber: r.n });
+                setLucky(r.n);
               }
             },
             enterPlanetarium: () => {
               closeDrawers(false);
+              if (worldReady()) { goToPlace('isles', { guardian: true }); return; }
               userNavigatedAway = false;
               activeStation = 'overview';
               activatePresentation('classroom', { transition: 'putdown' }).then(() => {
@@ -5780,9 +5824,9 @@
             },
             toggleAtmosphere: () => {
               if (primeGalaxyActive) galaxyMoodManualOverride = true;
-              setAtmosphere(roomAtmosphere === 'night' ? 'day' : 'night');
+              setAtmosphere(mood() === 'night' ? 'day' : 'night');
             },
-            getAtmosphere: () => roomAtmosphere,
+            getAtmosphere: () => mood(),
             readText: id => {
               const sync = host.readTextSync(id);
               if (sync !== null && sync !== undefined) return sync;
@@ -5796,7 +5840,7 @@
         });
         diagnostics.story = storyDriver.diagnostics;
       }
-      storyDriver.setAtmosphere?.(roomAtmosphere);
+      storyDriver.setAtmosphere?.(mood());
       storyDriver.setPrimeNumber?.(userLuckyResult.n);
       if (opts.act) storyDriver.goToAct(opts.act, { smooth: false });
       storyDriver.show();
@@ -5810,21 +5854,54 @@
     }
   });
 
-  // ── 《临界线》 opening world: registered only where hardware WebGL2 exists, so every older path keeps its behaviour ──
-  const criticalSupported = Boolean(window.__criticalBoot?.supported && window.CriticalLine?.mount && window.THREE && $('presentation-critical'));
+  // ── 《临界线》 the world, and the main body of the site. Registered only where hardware WebGL2 exists; every older path keeps its behaviour without it. ──
+  const criticalSupported = Boolean(window.__criticalBoot?.supported && window.CriticalLine?.mount && window.THREE && window.WorldNotes && $('presentation-critical'));
   function legacyZeros() {
     const list = explorable?.extractLegacyZeros?.(data) || [];
     return list.length ? list : [];
   }
+  /* |ζ| left over at each computed zero, [30 digits, 60 digits], straight from the N40 run. */
+  function precisionPairs() {
+    const run = precisionContext().latestRun, out = [];
+    for (const r of run?.rows || []) {
+      const slot = Number(r.rootDps) === 30 ? 0 : Number(r.rootDps) === 60 ? 1 : -1;
+      if (slot >= 0) (out[r.index - 1] ||= [NaN, NaN])[slot] = Math.abs(Number(r.evaluationResidual));
+    }
+    return out;
+  }
+  const arrivedBefore = () => { try { return sessionStorage.getItem('cl-arrived') === '1'; } catch { return false; } };
+  /* A zero's own note: its height read as a pitch. Same offline synthesiser as the classroom, silent until asked for. */
+  function playZeroTone(n, gain = 0.05) {
+    if (!store.get('sound')) return;
+    const g = legacyZeros()[n - 1]?.gamma;
+    if (!g) return;
+    const f = 110 * Math.pow(g / 14.134725, 0.93);
+    playExhibitTone({ freqs: [f, f * 2], duration: 0.62, wave: 'sine', gain });
+  }
+  /* Among the bridges the ear follows the eye: the nearest one hums, louder as you come closer; each added wave sounds once. */
+  let lastWaveTone = 0;
+  store.subscribe((st, c) => { if (!('waves' in c) || !st.sound || st.place !== 'waves' || !st.waves || performance.now() - lastWaveTone < 90) return; lastWaveTone = performance.now(); playZeroTone(st.waves, 0.035); });
+  setInterval(() => {
+    if (!store.get('sound') || document.hidden || !inWorld() || store.get('place') !== 'waves' || store.get('travelling')) return;
+    const b = criticalStage?.world?.places.nearestBridge();
+    if (b && b.near > 0.05) playZeroTone(b.zero, 0.004 + 0.03 * b.near * b.near);
+  }, 1500);
+  /* The clock of logarithms: equal ratios are equal intervals, so a prime and its powers share one pitch class. */
+  function playPrimeBell(b) {
+    if (!store.get('sound') || !inWorld() || store.get('place') !== 'isles') return;
+    playExhibitTone({ freqs: [1320 / Math.pow(b.prime, 0.42)], duration: 0.9 / Math.sqrt(b.power || 1), wave: 'sine', gain: 0.018 + 0.05 * Math.min(1, b.strength || 0) });
+  }
   if (criticalSupported) {
+    const spacings = explorable.computeNormalizedSpacings?.(legacyZeros()) || [];
     registry.set('critical', {
       id: 'critical',
       label: '临界线',
       async activate(opts = {}) {
-        $('presentation-story').hidden = true;
+        if (!opts.keepStoryOverlay) $('presentation-story').hidden = true;
         $('presentation-editorial').hidden = true;
-        if (!opts.fromRoom) $('presentation-classroom').hidden = true;
-        document.body.classList.remove('mode-story', 'mode-classroom');
+        if (!opts.resume) $('presentation-classroom').hidden = true;
+        document.body.classList.remove('mode-classroom');
+        if (!opts.keepStoryOverlay) document.body.classList.remove('mode-story');
         document.body.classList.add('mode-critical');
         diagnostics.readingMode = false;
         if (!criticalStage) {
@@ -5833,45 +5910,244 @@
             THREE: window.THREE,
             zeros: legacyZeros(),
             computeExactPsi: explorable.computeExactPsi,
-            onEnterRoom: enterRoomFromCriticalLine,
-            onToggleAtmosphere: () => setAtmosphere(roomAtmosphere === 'night' ? 'day' : 'night', { silent: true }),
+            residuals: precisionPairs(),
+            spacings,
+            store,
+            services: {
+              analyze: n => analyzeUserNumber(n),
+              go: (id, o) => goToPlace(id, o),
+              note: v => store.set({ note: Boolean(v) }),
+              tone: playZeroTone,
+              bell: playPrimeBell,
+              say: text => showToast(text),
+              toggleNight: () => setAtmosphere(mood() === 'night' ? 'day' : 'night', { silent: true }),
+              blocked: () => !inWorld() || focusOpen || catalogOpen || !$('imageLightbox').hidden || !$('glossaryPopover').hidden,
+              endGuide: () => store.set({ guide: -1, note: false })
+            },
             onState: info => { diagnostics.criticalLine = info; },
             onError: err => diagnostics.errors.push(String(err?.message ?? err))
           });
           window.CriticalLine.stage = criticalStage;
-          criticalStage.setNight(roomAtmosphere === 'night');
+          worldNotes = window.WorldNotes.mount({
+            root: $('worldNote'), tab: $('worldNoteTab'), store, explorable, data, zeros: legacyZeros(), precision: precisionPairs(), waveLab: sharedWaveLab,
+            services: {
+              analyze: n => analyzeUserNumber(n),
+              sci: v => storyApi?.formatSci?.(v)?.text || Number(v).toExponential(1),
+              play: fresh => { if (fresh === true || store.get('waves') >= 100) criticalStage.world?.setWaves(0); criticalStage.world?.playWaves(); },
+              tone: playZeroTone,
+              shift: (x, y) => { if (!focusOpen && !catalogOpen) criticalStage?.setShift(x, y); },
+              go: (id, o) => goToPlace(id, o),
+              guardian: raw => goToGuardian(raw),
+              endGuide: () => store.set({ guide: -1, note: false }),
+              openItem: id => openItem(id, { focusScene: false }),
+              openTruth: () => openTruthHub({ mode: 'companion' }),
+              openStory: id => openStoryBoard(id, { mode: 'companion' }),
+              openRuns: () => { const it = itemById.get('deliverable:experiment:openai-7-8') || itemById.get('deliverable:experiment:legacy-rh'); if (it) openItem(it.id, { mode: 'companion', focusScene: false }); }
+            }
+          });
         }
-        await criticalStage.activate({ fromRoom: Boolean(opts.fromRoom) });
+        if (opts.resume) return;
+        await criticalStage.activate({ place: opts.place || store.get('place'), film: Boolean(opts.film) });
         document.documentElement.classList.remove('cl-boot');
+        try { sessionStorage.setItem('cl-arrived', '1'); } catch {}
         $('presentation-classroom').hidden = true;
+        syncSurfaceLayout();
+        syncSectionChrome();
+        scheduleClassroom();
       },
       deactivate() {
         document.documentElement.classList.remove('cl-boot');
-        document.body.classList.remove('mode-critical');
+        document.body.classList.remove('mode-critical', 'has-companion', 'has-sheet', 'has-theater');
         criticalStage?.sleep();
-        if (!criticalHandover) criticalStage ? criticalStage.hide() : ($('presentation-critical').hidden = true);
+        criticalStage ? criticalStage.hide() : ($('presentation-critical').hidden = true);
       }
     });
   }
-  // The camera has just flown through the lit window: keep that light on screen until the room stands behind it.
-  async function enterRoomFromCriticalLine() {
-    criticalHandover = true;
+
+  // ── Going somewhere. One entrance for the dock, the keyboard, the guide, the iPad, links and clicks in the world. ──
+  async function goToPlace(id, opts = {}) {
+    if (!PlaceState.byId(id)) return false;
+    if (!worldReady()) return goToStation(PlaceState.byId(id).station || 'overview');
+    if (placeBusy) { placeNext = [id, opts]; return false; } // while passing through the window only the latest wish is kept
+    if (!opts.keepNote) store.set({ guide: -1, note: false });
+    if (focusOpen || catalogOpen) closeDrawers(false);
+    if (opts.zero) store.set({ zero: opts.zero });
+    if (typeof opts.isle === 'number') store.set({ isle: opts.isle });
+    if (onIpad()) await activatePresentation(store.get('beneath') || 'critical', store.get('beneath') ? { transition: 'putdown' } : { place: id });
+    else if (onPaper()) await activatePresentation('critical', { place: id });
+    let ok = true;
+    if (id === 'room' && opts.inside) {
+      if (!inRoom()) ok = await passWindow('in');
+      else if (activeVista !== 'overview') goToStation('overview');
+    } else {
+      if (inRoom()) await passWindow('out');
+      if (opts.guardian) { const p = userLuckyResult.nearestPrime; opts = { ...opts, isle: p <= 59 ? p : 'far' }; if (p <= 59) store.set({ isle: p }); }
+      if (!(id === 'room' && store.get('place') === 'room' && criticalStage.world?.state.place === 'room')) ok = await criticalStage.travel(id, opts);
+    }
+    if (ok && opts.record !== false) recordPlace();
+    emitEvent('statechange', getPublicState());
+    return ok;
+  }
+  /* The number becomes light in the world first; within the city the viewer is flown there. */
+  function goToGuardian(raw) {
+    const r = setLucky(raw);
+    return goToPlace('isles', { isle: r.nearestPrime <= 59 ? r.nearestPrime : 'far', keepNote: true });
+  }
+  function startGuide(i = 0) {
+    if (!worldReady()) return startGuidedWalkthrough(i);
+    closeDrawers(false);
+    return (async () => { if (!inWorld()) await goToPlace('front'); return worldNotes?.startGuide(i); })();
+  }
+
+  // ── Through the open sash of the tall window. The room is clipped to the opening it is seen through, then the opening fills the view. ──
+  const portalEl = () => $('presentation-classroom');
+  const roomSide = {
+    async begin() {
+      await prepareClassroom();
+      const el = portalEl();
+      el.classList.add('is-portal');
+      el.style.clipPath = 'polygon(0 0,0 0,0 0)';
+      el.style.opacity = '0'; // the lit panes give way to the room behind them
+      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = ''; }));
+      el.hidden = false;
+      classroomDriver.setVisible(true);
+      classroomDriver.portal.begin();
+    },
+    frame(f, leaving = false) {
+      const el = portalEl();
+      if (!f) { el.style.clipPath = ''; classroomDriver.portal.frame(null); return; }
+      if (!f.visible && !f.inside) { el.style.clipPath = 'polygon(0 0,0 0,0 0)'; return; }
+      const pts = f.poly.map(p => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`);
+      if (leaving) el.style.clipPath = ''; // the pane shows the same world from the same spot, so the last indoor frame and the first outdoor one agree
+      else el.style.clipPath = f.cover ? '' : pts.length < 3 ? 'polygon(0 0,0 0,0 0)' : `polygon(${pts.join(',')})`;
+      classroomDriver.portal.frame(f);
+    },
+    end() { portalEl().hidden = true; portalEl().style.clipPath = ''; },
+    pose: () => classroomDriver.portal.pose()
+  };
+  async function passWindow(way) {
+    placeBusy = true;
+    const el = portalEl();
     try {
-      await activatePresentation('classroom');
-      await nextTwoFrames();
-      classroomDriver?.setBackgroundIdle?.(false);
-      await criticalStage?.fadeAway();
+      if (way === 'in') {
+        if (!classroomDriver) { if (store.get('place') !== 'room') await criticalStage.travel('room'); await prepareClassroom(); }
+        await classroomDriver.portal.warm();
+        await worldPanorama();
+        store.set({ place: 'room', travelling: true });
+        const ok = await criticalStage.enterRoom(roomSide);
+        if (!ok) return false;
+        await activatePresentation('classroom');
+        classroomDriver.portal.end();
+      } else {
+        exitTour({ silent: true });
+        updateCursorTooltip(null);
+        document.body.classList.add('is-leaving-room');
+        el.classList.add('is-portal');
+        store.set({ travelling: true });
+        await classroomDriver.portal.toWindow();
+        classroomDriver.portal.begin();
+        await criticalStage.leaveRoom(roomSide);
+        classroomDriver.portal.end();
+        await activatePresentation('critical', { resume: true });
+        store.set({ place: 'room' });
+      }
+      return true;
+    } catch (err) {
+      diagnostics.errors.push(String(err?.message ?? err));
+      el.hidden = !inRoom();
+      return false;
     } finally {
-      criticalHandover = false;
+      el.classList.remove('is-portal');
+      el.style.clipPath = '';
+      document.body.classList.remove('is-leaving-room');
+      store.set({ travelling: false });
+      placeBusy = false;
+      syncSectionChrome();
+      if (placeNext) { const [id, o] = placeNext; placeNext = null; setTimeout(() => goToPlace(id, o)); }
     }
   }
-  async function returnToCriticalLine() {
-    if (!criticalSupported || activePresentation !== 'classroom') return false;
-    closeDrawers(false);
-    exitTour({ silent: true });
-    updateCursorTooltip(null);
-    await classroomDriver?.flyToWestWindow?.();
-    return activatePresentation('critical', { fromRoom: true });
+  /* What the tall window looks out on: the world itself, photographed from where the glass stands. */
+  let panoramaKey = '';
+  async function worldPanorama() {
+    if (!classroomDriver?.setWorldView || !worldReady()) return;
+    const key = [mood(), store.get('detuned')].join();
+    if (key === panoramaKey) return;
+    try {
+      const w = await criticalStage.ensure();
+      const view = w.captureFrom?.();
+      if (view) { classroomDriver.setWorldView(view); panoramaKey = key; }
+    } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); }
+  }
+  store.subscribe((st, c) => { if (('night' in c || 'detuned' in c) && inRoom()) worldPanorama(); });
+
+  // The room is furnished while nobody is moving, so walking in later costs nothing.
+  let roomTimer = 0;
+  function scheduleClassroom() {
+    if (classroomPromise || roomTimer) return;
+    let last = performance.now();
+    const touch = () => { last = performance.now(); };
+    for (const t of ['pointerdown', 'pointermove', 'wheel', 'keydown']) window.addEventListener(t, touch, { passive: true });
+    roomTimer = setInterval(() => {
+      if (classroomPromise) { clearInterval(roomTimer); return; }
+      if (document.hidden || !inWorld() || !store.get('settled') || store.get('travelling') || store.get('guide') >= 0 || performance.now() - last < 3500) return;
+      clearInterval(roomTimer);
+      const el = portalEl();
+      el.classList.add('is-preparing');
+      el.hidden = false;
+      const go = () => prepareClassroom().then(async d => { if (!inRoom()) { await d.portal?.warm?.(); if (!inRoom() && !placeBusy) { d.setVisible(false); d.portal?.end?.(); } } }).catch(err => { diagnostics.errors.push(String(err?.message ?? err)); classroomPromise = null; })
+        .finally(() => { el.classList.remove('is-preparing'); if (!inRoom() && !placeBusy) el.hidden = true; });
+      window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 50);
+    }, 900);
+  }
+
+  // ── the address follows the viewer; back and forward bring them back ──
+  let historyReady = false;
+  function recordPlace() {
+    if (!historyReady) return;
+    const next = `${location.pathname}${PlaceState.searchForPlace(store.get('place'), store.snapshot())}`;
+    if (next === `${location.pathname}${location.search}`) return;
+    try { history.pushState({ place: store.get('place') }, '', next); } catch { /* some hosts forbid it; the page still works */ }
+  }
+  function watchHistory() {
+    if (!worldReady()) return;
+    historyReady = true;
+    window.addEventListener('popstate', () => {
+      const link = parseDeepLink(location.search);
+      if (link.isle) store.set({ isle: link.isle });
+      if (link.zero) store.set({ zero: link.zero });
+      if (link.place) { goToPlace(link.place, { inside: link.place === 'room', record: false }); return; }
+      if (link.presentation === 'critical') { goToPlace('front', { record: false }); return; }
+      closeDrawers(false);
+      openLink(link);
+    });
+  }
+
+  // ── the one navigation, the same in the world and in the room ──
+  function syncPlaceChrome() {
+    const st = store.snapshot(), at = PlaceState.byId(st.place), world = inWorld();
+    document.body.classList.toggle('world-calm', world && !st.settled);
+    document.body.classList.toggle('world-guide', st.guide >= 0);
+    document.body.dataset.place = worldReady() && onSite() ? st.place : '';
+    document.querySelectorAll('[data-station]').forEach(b => {
+      if (worldReady() && onSite()) { const on = PlaceState.byStation(b.dataset.station)?.id === st.place; b.setAttribute('aria-pressed', String(on)); if (on) b.setAttribute('aria-current', 'location'); else b.removeAttribute('aria-current'); }
+    });
+    const home = $('dockHomeBtn');
+    if (home && worldReady()) { home.title = '回到正面主视角'; home.setAttribute('aria-label', '回到正面主视角'); home.setAttribute('aria-pressed', String(world && at?.id === 'front')); }
+    const guide = $('guideToggle');
+    if (guide) { guide.hidden = !worldReady() || !onSite(); guide.setAttribute('aria-pressed', String(st.guide >= 0)); }
+    const back = $('backToOverviewBtn');
+    if (back && world) { back.hidden = st.place === 'front' || !st.settled; back.innerHTML = '⌂<span> 正面</span>'; back.title = '回到正面主视角'; back.setAttribute('aria-label', '回到正面主视角'); }
+    else if (back) { back.innerHTML = '⌂<span> 全景</span>'; back.title = '回到教室全景'; back.setAttribute('aria-label', '回到教室全景'); }
+  }
+  $('guideToggle')?.addEventListener('click', () => { if (store.get('guide') >= 0) store.set({ guide: -1, note: false }); else startGuide(0); });
+  /* A drawer or a field note takes one side of the screen; the picture moves over and keeps its subject in sight. */
+  function syncWorldShift() {
+    const open = (catalogOpen || focusOpen) && !(focusOpen && theaterMode);
+    $('worldNote').classList.toggle('is-covered', catalogOpen || focusOpen);
+    if (!open) { worldNotes?.layout(); return; }
+    if (window.innerWidth <= 680) { criticalStage?.setShift(0, -0.36); return; }
+    const w = (catalogOpen ? $('catalogDrawer') : $('focusDrawer')).getBoundingClientRect().width || 432;
+    criticalStage?.setShift(Math.min(0.46, (w + 18) / window.innerWidth), 0);
   }
 
   registry.set('editorial', {
@@ -5896,6 +6172,7 @@
   });
 
   function actForClassroomState() {
+    if (inWorld()) return Math.max(1, PlaceState.PLACES.findIndex(p => p.id === store.get('place')));
     if (guidedActive) return guidedStop === 1 ? 4 : (guidedStop === 3 ? 2 : 1);
     if (primeGalaxyActive) return 4;
     if (activeStation === 'surface-proof') return 2;
@@ -5920,13 +6197,21 @@
     const targetAct = actForClassroomState();
     if (snap) closeDrawers(false, { keepPrimeGalaxy: true });
     const ok = await activatePresentation('story', { transition: 'pickup', act: targetAct });
-    if (!ok || !snap || activePresentation !== 'story') return ok;
+    if (!ok || !snap || !onIpad()) return ok;
     if (snap.kind === 'catalog') openCatalogDrawer({ fromBack: true });
     else if (snap.kind === 'truth-hub') openTruthHub({ subTab: snap.subTab, mode: 'theater', fromBack: true });
     else if (snap.kind === 'shelf-hub') openShelfHub({ mode: 'theater', fromBack: true });
     else if (snap.kind === 'story-board') openStoryBoard(snap.chapterId, { mode: 'theater', fromBack: true });
     else if (snap.kind === 'item') openItem(snap.itemId, { tab: snap.tab, mode: 'theater', chapterId: snap.chapterId, focusScene: false, fromBack: true });
     return ok;
+  }
+  /* Lowering the iPad returns to where it was picked up. Opened straight from an address, it lowers onto the world. */
+  function putDownIntoWorld() {
+    if (store.get('beneath') === 'classroom' || !registry.has('critical')) return false;
+    closeDrawers(false);
+    const place = store.get('beneath') ? store.get('place') : PlaceState.byStation(stationForIpadAct(storyDriver?.getAct?.() || storyAct))?.id || 'front';
+    activatePresentation('critical', { transition: 'putdown', place });
+    return true;
   }
   $('topIpadToggle')?.addEventListener('click', () => pickupIpad({ handoffCurrentSheet: true }));
   $('openInIpadBtn')?.addEventListener('click', () => pickupIpad({ handoffCurrentSheet: true }));
@@ -5970,11 +6255,12 @@
     if (id === 'editorial' || id === '2d' || id === 'ipad') id = 'story';
     const next = registry.get(id);
     if (!next) return false;
-    const prevId = activePresentation;
+    const prevId = store.get('host');
     const reduce = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
-    // Live-backdrop dual-layer transition: 3D Classroom → Handheld iPad ("Pick up iPad")
-    if (opts.transition === 'pickup' && prevId === 'classroom' && id === 'story' && !opts.notice) {
+    // Live-backdrop dual-layer transition: wherever the viewer stands → Handheld iPad ("Pick up iPad")
+    if (opts.transition === 'pickup' && (prevId === 'classroom' || prevId === 'critical') && id === 'story' && !opts.notice) {
+      const fromWorld = prevId === 'critical';
       if (!opts.act) opts = { ...opts, act: actForClassroomState() };
       clearIpadTransitionClasses();
       const token = ++ipadTransitionToken;
@@ -5983,8 +6269,9 @@
       updateCursorTooltip(null);
       // Set invisible offscreen start pose BEFORE unhiding #presentation-story (zero start flash)
       storyEl.classList.add('is-ipad-prep-pickup');
-      activePresentation = 'story';
+      store.set({ host: 'story', beneath: prevId });
       diagnostics.activePresentation = 'story';
+      if (fromWorld) criticalStage?.dim(true);
       try {
         await next.activate({ ...opts, keepClassroomUnderlay: true });
       } catch (err) {
@@ -5992,6 +6279,8 @@
         document.body.classList.remove('has-ipad-overlay');
         diagnostics.errors.push(String(err?.message ?? err));
         hideRoomLoadingVeil();
+        store.set({ host: prevId, beneath: null });
+        if (fromWorld) criticalStage?.dim(false);
         return false;
       }
       if (token !== ipadTransitionToken) return false;
@@ -6003,29 +6292,33 @@
       storyEl.classList.remove('is-ipad-prep-pickup');
       void deviceEl.offsetWidth;
       storyEl.classList.add('is-ipad-picking-up');
-      classroomDriver?.setIpadPropState?.('pickup');
+      if (!fromWorld) classroomDriver?.setIpadPropState?.('pickup');
       playIpadFoley('pickup');
       await waitAnimDone(deviceEl, reduce ? 'ipadSimpleIn' : 'ipadDevicePickUp', reduce ? 260 : 760);
       if (token !== ipadTransitionToken) return false;
       // Keep the live 3D classroom visible & gently blurred behind the iPad, throttled for smooth iPad 3D FPS
-      classroomDriver?.setIpadPropState?.('held');
-      classroomDriver?.setBackgroundIdle?.(true);
+      if (!fromWorld) {
+        classroomDriver?.setIpadPropState?.('held');
+        classroomDriver?.setBackgroundIdle?.(true);
+      }
       clearIpadTransitionClasses();
       document.body.classList.add('mode-story', 'has-ipad-overlay');
-      emitEvent('presentationchange', { presentation: activePresentation });
+      emitEvent('presentationchange', { presentation: store.get('host') });
       emitEvent('statechange', getPublicState());
       return true;
     }
 
-    // Live-backdrop dual-layer transition: Handheld iPad → 3D Classroom ("Put down iPad")
-    if (opts.transition === 'putdown' && prevId === 'story' && id === 'classroom') {
+    // Live-backdrop dual-layer transition: Handheld iPad → the place it was picked up in ("Put down iPad")
+    if (opts.transition === 'putdown' && prevId === 'story' && (id === 'classroom' || id === 'critical')) {
+      const toWorld = id === 'critical';
       clearIpadTransitionClasses();
       const token = ++ipadTransitionToken;
       const storyEl = $('presentation-story');
-      const wasLiveUnderlay = document.body.classList.contains('has-ipad-overlay') && !$('presentation-classroom').hidden;
+      const wasLiveUnderlay = document.body.classList.contains('has-ipad-overlay') && store.get('beneath') === id && !$(toWorld ? 'presentation-critical' : 'presentation-classroom').hidden;
+      if (!wasLiveUnderlay && store.get('beneath')) registry.get(store.get('beneath'))?.deactivate?.();
       document.body.classList.add('ipad-transitioning', 'ipad-stage-dim');
-      activePresentation = 'classroom';
-      diagnostics.activePresentation = 'classroom';
+      store.set({ host: id, beneath: null, ...(toWorld ? {} : { place: 'room' }) });
+      diagnostics.activePresentation = id;
       classroomDriver?.setBackgroundIdle?.(false);
       if (!wasLiveUnderlay) {
         try {
@@ -6040,16 +6333,19 @@
         }
         await nextTwoFrames();
       } else {
-        document.body.classList.add('mode-classroom');
-        classroomDriver?.setVisible?.(true);
-        classroomDriver?.resize?.();
+        document.body.classList.add(toWorld ? 'mode-critical' : 'mode-classroom');
+        if (toWorld) criticalStage?.dim(false);
+        else {
+          classroomDriver?.setVisible?.(true);
+          classroomDriver?.resize?.();
+        }
         await new Promise(resolve => requestAnimationFrame(resolve));
       }
       if (token !== ipadTransitionToken) return false;
       const deviceEl = storyEl.querySelector('.ipad-device') || storyEl;
       void deviceEl.offsetWidth;
       storyEl.classList.add('is-ipad-putting-down');
-      classroomDriver?.setIpadPropState?.('putdown');
+      if (!toWorld) classroomDriver?.setIpadPropState?.('putdown');
       playIpadFoley('putdown');
       requestAnimationFrame(() => {
         if (token === ipadTransitionToken) {
@@ -6060,11 +6356,13 @@
       if (token !== ipadTransitionToken) return false;
       // Hide #presentation-story FIRST while keyframes still hold opacity: 0 (zero snap-back flash)
       registry.get('story')?.deactivate?.();
-      classroomDriver?.setIpadPropState?.('desk');
+      if (!toWorld) classroomDriver?.setIpadPropState?.('desk');
       clearIpadTransitionClasses();
       document.body.classList.remove('has-ipad-overlay');
+      if (toWorld) syncSurfaceLayout();
+      syncSectionChrome();
       updateSpatialPins();
-      emitEvent('presentationchange', { presentation: activePresentation });
+      emitEvent('presentationchange', { presentation: store.get('host') });
       emitEvent('statechange', getPublicState());
       return true;
     }
@@ -6074,10 +6372,9 @@
     clearIpadTransitionClasses();
     document.body.classList.remove('has-ipad-overlay');
     classroomDriver?.setBackgroundIdle?.(false);
-    if (activePresentation && activePresentation !== id) {
-      registry.get(activePresentation)?.deactivate?.();
-    }
-    activePresentation = id;
+    if (prevId && prevId !== id) registry.get(prevId)?.deactivate?.();
+    if (store.get('beneath') && store.get('beneath') !== id) registry.get(store.get('beneath'))?.deactivate?.();
+    store.set({ host: id, beneath: null, ...(id === 'classroom' ? { place: 'room', settled: true } : {}) });
     diagnostics.activePresentation = id;
     try {
       await next.activate(opts);
@@ -6085,7 +6382,8 @@
     } catch (err) {
       diagnostics.errors.push(String(err?.message ?? err));
       if (id === 'critical') {
-        criticalHandover = false;
+        console.warn('The world could not open:', err?.stack ?? err);
+        registry.delete('critical'); // this machine cannot keep the world open: every older path takes over
         await activatePresentation('classroom');
         return false;
       }
@@ -6094,7 +6392,7 @@
         await activatePresentation('story', { notice: '当前设备无法载入 3D 教室；已自动切换至 iPad 交互展台，全部互动实验、短片与资料均可离线使用。' });
       }
     }
-    emitEvent('presentationchange', { presentation: activePresentation });
+    emitEvent('presentationchange', { presentation: store.get('host') });
     emitEvent('statechange', getPublicState());
     return true;
   }
@@ -6103,7 +6401,7 @@
     if (focusOpen || catalogOpen) closeDrawers(false, { keepPrimeGalaxy: true });
     activatePresentation('story', { transition: 'pickup' });
   });
-  $('welcomeStartBtn')?.addEventListener('click', () => startGuidedWalkthrough(0));
+  $('welcomeStartBtn')?.addEventListener('click', () => (worldReady() ? startGuide(0) : startGuidedWalkthrough(0)));
   $('welcomeFilmBtn')?.addEventListener('click', () => { unlockExploreMode(); goToStation('media'); });
   $('welcomeDismissBtn')?.addEventListener('click', () => unlockExploreMode());
   $('switchToClassroom').addEventListener('click', () => { closeDrawers(false); activatePresentation('classroom'); });
@@ -6111,20 +6409,21 @@
 
   window.addEventListener('keydown', e => {
     const gl = $('glossaryPopover');
-    if (gl && !gl.hidden && e.key === 'Escape') { closeGlossary(); return; }
+    if (gl && !gl.hidden && e.key === 'Escape') { e.preventDefault(); closeGlossary(); return; }
     const lb = $('imageLightbox');
     if (lb && !lb.hidden) {
-      if (e.key === 'Escape') { closeLightbox(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); return; }
       if (e.key === 'ArrowLeft' && lightboxIndex > 0) { lightboxIndex--; renderLightbox(); return; }
       if (e.key === 'ArrowRight' && lightboxIndex < lightboxEntries.length - 1) { lightboxIndex++; renderLightbox(); return; }
       return;
     }
     if (e.key === 'Escape') {
       if (!$('vistaPopover')?.hidden) { setVistaPopoverOpen(false); return; }
-      if (focusOpen || catalogOpen) { closeDrawers(false); return; }
-      if (activePresentation === 'classroom' && (userNavigatedAway || activeVista !== 'overview' || activeStation !== 'overview')) {
+      if (focusOpen || catalogOpen) { e.preventDefault(); closeDrawers(false); return; }
+      if (onIpad()) { e.preventDefault(); if (!putDownIntoWorld()) activatePresentation('classroom', { transition: 'putdown' }); return; }
+      if (inRoom() && (userNavigatedAway || activeVista !== 'overview' || activeStation !== 'overview')) {
         goToStation('overview');
-      }
+      } else if (inRoom() && worldReady()) { e.preventDefault(); goToPlace('room', { inside: false }); }
       return;
     }
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
@@ -6133,7 +6432,8 @@
       if (e.key === 'ArrowRight' && activeGalleryIdx < activeGalleryEntries.items.length - 1) { activeGalleryEntries.setIndex(activeGalleryIdx + 1); return; }
     }
     if (focusOpen && theaterMode) return;
-    if (activePresentation === 'classroom' && e.key >= '1' && e.key <= '6') {
+    if (inRoom() && worldReady() && (e.key === '0' || e.key === 'Home')) { goToPlace('front'); return; }
+    if (inRoom() && e.key >= '1' && e.key <= '6') {
       const s = findBoardDeck(boardStudyId);
       const visibleSlice = s?.chapters?.slice(boardPage * 6, boardPage * 6 + 6) || [];
       const pickPool = s?.kind === 'section-deck' ? visibleSlice.filter(c => c.clickable !== false) : visibleSlice;
@@ -6159,7 +6459,9 @@
       version: 1,
       hostId: host.id,
       capabilities: { ...host.capabilities },
-      activePresentation,
+      activePresentation: store.get('host'),
+      place: store.get('place'),
+      shared: (({ zero, waves, detuned, night, lucky, isle, era, digits, spread, sound, note, guide, travelling, settled, beneath }) => ({ zero, waves, detuned, night, lucky, isle, era, digits, spread, sound, note, guide, travelling, settled, beneath }))(store.snapshot()),
       storyAct,
       activeStation,
       activeSection,
@@ -6175,7 +6477,7 @@
       boardPage,
       activeChapterId,
       activeVista,
-      atmosphere: roomAtmosphere,
+      atmosphere: mood(),
       guidedActive,
       guidedStop,
       primeGalaxyActive,
@@ -6221,7 +6523,7 @@
     if (!VALID_VISTAS.has(name)) return false;
     activeVista = name;
     setActiveVistaButton(name);
-    if (activePresentation === 'classroom') {
+    if (inRoom()) {
       classroomDriver?.focusVista(name);
     }
     emitEvent('statechange', getPublicState());
@@ -6230,8 +6532,9 @@
 
   function getDeepLink(overrides = {}) {
     const params = new URLSearchParams();
-    const pres = overrides.presentation ?? activePresentation;
+    const pres = overrides.presentation ?? store.get('host');
     if (pres && pres !== 'classroom' && pres !== 'critical') params.set('presentation', pres);
+    if (pres === 'critical' && !overrides.item && !activeItemId && !catalogOpen) new URLSearchParams(PlaceState.searchForPlace(store.get('place'), store.snapshot())).forEach((v, k) => params.set(k, v));
     if (pres === 'story') {
       const act = overrides.act ?? storyAct;
       if (act && act > 1) params.set('act', String(act));
@@ -6281,6 +6584,8 @@
     },
     focusVista,
     goToStation: name => goToStation(name),
+    goToPlace: (id, opts = {}) => goToPlace(id, opts),
+    startWorldGuide: (i = 0) => startGuide(i),
     openStoryBoard: chapterId => openStoryBoard(chapterId),
     openTruthHub: (opts = {}) => openTruthHub(opts),
     openPrimeGalaxyStation: () => openPrimeGalaxyStation(),
@@ -6289,7 +6594,7 @@
     setSurface78Zone: visible => { surface78Visible = Boolean(visible); classroomDriver?.setSurface78Zone?.(surface78Visible); },
     highlightSurfaceZero: idx => { surfaceHighlightZero = Number(idx) || null; classroomDriver?.highlightSurfaceZero?.(idx); },
     setAtmosphere: mode => setAtmosphere(mode),
-    startGuidedWalkthrough: (idx = 0) => startGuidedWalkthrough(idx),
+    startGuidedWalkthrough: (idx = 0) => (worldReady() ? startGuide(idx) : startGuidedWalkthrough(idx)),
     analyzeUserNumber,
     unlockExploreMode: () => unlockExploreMode(),
     setSection: (sec, opts = {}) => setSection(sec, opts),
@@ -6313,6 +6618,7 @@
     openDirectory: payload => PresentationApp.openDirectory(payload || {}),
     setPresentation: payload => PresentationApp.setPresentation(payload?.id ?? payload?.presentation, payload || {}),
     focusVista: payload => PresentationApp.focusVista(payload?.vista ?? payload?.name),
+    goToPlace: payload => PresentationApp.goToPlace(payload?.place ?? payload?.id, { inside: payload?.inside !== false }),
     goToStation: payload => PresentationApp.goToStation(payload?.station ?? payload?.name),
     setSection: payload => PresentationApp.setSection(payload?.section ?? payload?.id, payload || {}),
     setBoardDeck: payload => PresentationApp.setBoardDeck(payload?.studyId ?? payload?.board, payload?.page ?? 0),
@@ -6371,6 +6677,10 @@
     }
     const bare = !presParam && !['view', 'act', 'section', 'vista', 'board', 'boardPage', 'run', 'item', 'tab', 'mode', 'chapter', 'directory'].some(k => params.has(k));
     if (bare && registry.has('critical')) presentation = 'critical';
+    // ?place= names one of the places; older parameters keep opening exactly what they used to
+    const place = bare ? PlaceState.placeFromSearch(search) : null;
+    if (place === 'room') presentation = 'classroom';
+    const isle = Number(params.get('isle')) || null, zero = Number(params.get('zero')) || null;
     const actParam = Number(params.get('act') || 0);
     const act = Number.isInteger(actParam) && actParam >= 1 && actParam <= 4 ? actParam : null;
     if (act && !presParam) presentation = 'story';
@@ -6387,11 +6697,22 @@
     const mode = modeParam === 'companion' || modeParam === 'theater' ? modeParam : undefined;
     const chapter = params.get('chapter') || undefined;
     const directory = params.get('directory') === '1' || params.get('directory') === 'true';
-    return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory };
+    return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory, place, isle, zero };
   }
 
   async function boot() {
-    const link = parseDeepLink(location.search);
+    await openLink(parseDeepLink(location.search), true);
+    if (window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ namespace: 'open-science-presentation', version: 1, event: 'ready', state: getPublicState() }, '*');
+      } catch {
+        // Ignore cross-origin postMessage restrictions
+      }
+    }
+    watchHistory();
+  }
+
+  async function openLink(link, first = false) {
     if (link.run) {
       const [explicitStudy, explicitRun] = link.run.includes(':') ? link.run.split(':') : [null, link.run];
       if (explicitStudy && explicitRun) {
@@ -6420,9 +6741,13 @@
     hasExplicitBootFocus = Boolean(link.item || link.vista || link.board || link.section || link.directory || !['classroom', 'critical'].includes(link.presentation));
     renderBoardControls();
 
-    await activatePresentation(link.presentation, { ...(link.notice ? { notice: link.notice } : {}), ...(link.act ? { act: link.act } : {}) });
+    if (link.isle) store.set({ isle: link.isle });
+    if (link.zero) store.set({ zero: link.zero });
+    const arrival = link.presentation === 'critical' ? { place: link.place || 'front', film: first && !link.place && !arrivedBefore() } : {};
+    await activatePresentation(link.presentation, { ...(link.notice ? { notice: link.notice } : {}), ...(link.act ? { act: link.act } : {}), ...arrival });
+    if (link.place && !worldReady() && inRoom()) goToStation(PlaceState.byId(link.place)?.station || 'overview');
 
-    if (link.presentation === 'classroom' && link.vista && activePresentation === 'classroom') {
+    if (link.presentation === 'classroom' && link.vista && inRoom()) {
       if (link.item) focusVista(link.vista);
       else goToStation(link.vista);
     }
@@ -6431,19 +6756,12 @@
         tab: link.tab,
         mode: link.mode,
         chapterId: link.chapter,
-        focusScene: activePresentation === 'classroom' && !link.vista
+        focusScene: inRoom() && !link.vista
       });
     } else if (link.directory) {
       openCatalogDrawer();
     }
 
-    if (window.parent && window.parent !== window) {
-      try {
-        window.parent.postMessage({ namespace: 'open-science-presentation', version: 1, event: 'ready', state: getPublicState() }, '*');
-      } catch {
-        // Ignore cross-origin postMessage restrictions
-      }
-    }
   }
 
   boot();
