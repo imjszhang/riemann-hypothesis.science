@@ -34,7 +34,7 @@ npm run presentation:build:unified -- \
 
 ### 世界《临界线》与五个地点
 
-裸地址进入实时 3D 世界，并一直留在那里。教室是世界里的一个房间，不是必经之路。
+首次打开裸地址会播放故事《跟着黎曼，走进他写下的那一页纸》，`?story=0` 到 `?story=7` 直达某一幕；看过或跳过之后，裸地址停在正面。教室是世界里的一个房间，不是必经之路。
 
 | 地点 | 地址 | 内容 |
 |---|---|---|
@@ -55,7 +55,9 @@ npm run presentation:build:unified -- \
 - `critical-line.js`：世界的几何、光照、画质分级与测量接口。
 - `world-places.js`：五个地点的构图、飞行、航线避障、穿窗轨道与地点内的景物。
 - `world-stage.js`：把世界接到页面，处理输入、穿窗、休眠与唤醒。
-- `world-notes.js`：田野笔记侧页与三分钟导览文案。
+- `world-story.js`：序幕加七幕的剧本、字幕、节拍与人物调度，以及没有 WebGL2 时的八张分镜。史实登记在 `research/HISTORY.md`。
+- `world-cast.js`：黎曼、高斯、提灯人、书桌、湖边等程序化布景，以及故事用到的长堤与波的调度接口。
+- `world-notes.js`：田野笔记侧页与“这是什么”词条。
 - `room-window.js`：教室窗外的景色。
 
 `page.html` 里的启动海报与 `makeLayout()` 共用一组镜头常数，修改一处须同步另一处，`tests/critical-line.test.mjs` 会检查。测量接口为 `CriticalLine.stage.world.measure()` 与 `checkBlocks()`。

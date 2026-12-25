@@ -2393,12 +2393,73 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
 .cl-dissolve.is-gone{opacity:0}
 body:not(.mode-classroom):not(.mode-critical) #siteChrome,body.mode-story:not(.has-ipad-overlay) #siteChrome{display:none}
 #siteChrome .hud-top{transition:opacity 1.1s ease,transform 1.1s cubic-bezier(.22,1,.36,1),visibility 0s}
+html.cl-tale #siteChrome .hud-top{visibility:hidden;opacity:0;transition:none}
 body.world-calm #siteChrome .hud-top{opacity:0;transform:translateY(-10px);visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s .3s}
 body.ipad-stage-dim #presentation-critical{filter:brightness(.8) saturate(.94)}
 body.mode-story.has-ipad-overlay #presentation-critical{filter:brightness(.8) saturate(.94)}
 body.has-ipad-overlay .cl-hint,body.has-ipad-overlay .cl-note,body.has-ipad-overlay .world-note,body.has-ipad-overlay .world-note-tab{opacity:0!important;pointer-events:none!important}
 .cr-icon-pill.is-guide{width:auto;padding:0 14px;font-size:12.5px;letter-spacing:.04em;white-space:nowrap}
 .cr-icon-pill.is-guide[aria-pressed="true"]{background:#FBF9F4!important;color:#1E463A!important}
+/* 跟着黎曼：一屏一句，字幕、三个动作、八个刻度 */
+.cs{position:absolute;inset:0;z-index:5;pointer-events:none;color:#fbf2df;font-family:"Songti SC","Noto Serif SC",Georgia,serif;--cs-gold:#f3c27a}
+.cs[hidden],.cs [hidden]{display:none!important}
+.cs button,.cs input{pointer-events:auto;touch-action:manipulation}
+.critical-stage .cs-board{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;background:#060a12}
+.cs-act{position:absolute;left:28px;top:24px;margin:0;font-size:13px;letter-spacing:.16em;text-shadow:0 1px 8px rgba(0,0,0,.8);opacity:.62}
+.cs-act.is-new{animation:csAct 4.6s ease both}
+@keyframes csAct{0%{opacity:0}14%,70%{opacity:.95}100%{opacity:.62}}
+.cs-foot{position:absolute;left:0;right:0;bottom:0;padding:90px 24px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;background:linear-gradient(180deg,rgba(4,6,9,0),rgba(4,6,9,.34) 42%,rgba(4,6,9,.72))}
+.cs-cap{margin:0;max-width:min(94vw,1120px);min-height:1.5em;padding:.34em .95em .38em;border-radius:14px;font-size:clamp(20px,2.15vw,31px);line-height:1.5;letter-spacing:.045em;text-align:center;word-break:keep-all;overflow-wrap:anywhere;background:rgba(6,8,11,.66);opacity:0}
+.cs-cap span{display:inline-block;white-space:pre-wrap}.cs-cap.is-on{opacity:1}.cs-cap.is-on.is-new{animation:csCap .5s ease both}
+.cs-cap.is-strong{font-size:clamp(24px,2.7vw,40px);font-weight:600;letter-spacing:.08em;color:#fff6e2}
+@keyframes csCap{from{opacity:0}to{opacity:1}}
+.cs-bar{display:flex;align-items:center;gap:6px;min-height:40px;opacity:.82;transition:opacity .3s}
+.cs-bar:hover,.cs-bar:focus-within{opacity:1}
+.cs .cs-b{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:400 24px/1 system-ui}
+.cs .cs-play{font-size:13px;letter-spacing:-.04em}
+.cs .cs-b:hover,.cs .cs-t:hover{background:rgba(255,240,212,.14)}
+.cs .cs-t{min-height:40px;padding:0 13px;border:0;border-radius:999px;background:transparent;color:inherit;font:14px/1 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.05em;white-space:nowrap}
+.cs-dots{display:flex;gap:4px;margin:0 8px}
+.cs .cs-dots button{position:relative;width:30px;height:40px;padding:0;border:0;background:transparent}
+.cs-dots button::after{content:"";position:absolute;left:1px;right:1px;top:18.5px;height:3px;border-radius:3px;background:rgba(255,240,212,.28)}
+.cs-dots button.is-past::after{background:rgba(255,240,212,.72)}
+.cs-dots button[aria-current="true"]::after{background:var(--cs-gold)}
+.cs :focus-visible{outline:2px solid var(--cs-gold);outline-offset:2px}
+.cs-ask{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.cs .cs-pick{min-width:76px;min-height:54px;padding:6px 24px;border:1.5px solid rgba(243,194,122,.75);border-radius:14px;background:rgba(10,12,15,.72);color:#ffe9c4;font:600 25px/1 Georgia,"Songti SC",serif;animation:csCap .5s ease both}
+.cs .cs-pick:hover{background:rgba(120,78,28,.8)}
+.cs .cs-pick:disabled{opacity:.42}.cs .cs-pick.is-true{opacity:1;background:#f3c27a;color:#20150a}.cs .cs-pick.is-mine:not(.is-true){opacity:.8;border-style:dashed}
+.cs .cs-push{font-size:19px;letter-spacing:.06em;touch-action:none;user-select:none;-webkit-user-select:none}
+.cs .cs-push:active{background:#f3c27a;color:#20150a}
+.cs-range{width:min(46vw,460px);height:40px;accent-color:#f3c27a}
+.cs-count{min-width:5em;font-size:19px;font-variant-numeric:tabular-nums;color:#ffe2b0}
+.cs-tip{font-size:14px;opacity:.8}
+.cs-tag{position:absolute;left:0;top:0;padding:6px 13px 7px;border-left:2px solid var(--cs-gold);background:rgba(6,8,11,.6);line-height:1.3;opacity:0;white-space:nowrap}
+.cs-tag b{display:block;font:600 22px/1.25 Georgia,"Songti SC",serif;color:#ffe6bd}.cs-tag span{font-size:15px;opacity:.92}
+.cs-deep{position:absolute;left:50%;bottom:158px;transform:translateX(-50%);width:min(600px,calc(100vw - 32px));max-height:46vh;overflow:auto;padding:20px 24px 14px;border-radius:16px;background:rgba(250,246,236,.97);color:#1b241f;pointer-events:auto;box-shadow:0 30px 70px -30px #000;z-index:2}
+.cs-deep h2{margin:0 0 8px;font-size:19px;font-weight:600}.cs-deep p{margin:0;font-size:15.5px;line-height:1.85}
+.cs .cs-deep .cs-t{color:#1e463a;margin:6px 0 0 -13px}
+.cs-end{position:absolute;left:50%;top:15%;transform:translateX(-50%);display:flex;gap:14px;flex-wrap:wrap;justify-content:center;animation:csCap .9s ease both}
+.cs .cs-main,.cs .cs-quiet{min-height:52px;padding:10px 30px;border-radius:999px;font:600 18px/1.2 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.06em;white-space:nowrap}
+.cs .cs-main{border:0;background:#1f4a3c;color:#fbf4e4}.cs .cs-main:hover{background:#28604e}
+.cs .cs-quiet{border:1.5px solid #2b1d10;background:rgba(250,240,216,.88);color:#2b1d10}.cs .cs-quiet:hover{background:#fff8e6}
+.cs-dip{position:absolute;inset:0;background:#030506;opacity:0;z-index:-1}
+.cs-dip.is-on{animation:csDip .62s ease both}
+@keyframes csDip{0%,28%{opacity:1}100%{opacity:0}}
+body.world-story .critical-stage{cursor:default}
+body.world-story .cl-note{z-index:6;bottom:12px;opacity:.78;font-size:12.5px}
+body.world-story .cl-hint,body.world-story .world-note,body.world-story .world-note-tab{display:none!important}
+body.story-drawn #presentation-critical{z-index:60}
+body.story-drawn #siteChrome{display:none!important}
+.wn-list{display:grid;gap:2px;margin:0 0 14px}
+.world-note .wn-list button{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:baseline;padding:10px 0;border:0;border-bottom:1px solid var(--fn-line);border-radius:0;background:transparent;text-align:left;color:var(--fn-ink)}
+.world-note .wn-list button:hover{background:rgba(30,70,58,.06)}
+.wn-list b{font-size:13.5px;font-weight:600;color:var(--fn-brass)}.wn-list span{font-size:14px;line-height:1.5}
+.world-note.is-brief .wn-body>:not(.wn-find):not(.wn-more){display:none}
+.guide-s{display:none}
+@media(max-width:680px){.cs-act{left:18px;top:18px}.cs-foot{padding:70px 14px 44px;gap:10px}.cs-cap{word-break:normal;text-wrap:balance;font-size:20px;line-height:1.55;letter-spacing:.02em;padding:.4em .7em;max-width:calc(100vw - 24px)}.cs-cap.is-strong{font-size:23px;letter-spacing:.03em}.cs-bar{flex-wrap:wrap;justify-content:center;gap:2px;row-gap:0}.cs-dots{order:-1;flex:1 0 100%;margin:0;justify-content:center}.cs .cs-dots button{width:36px;height:26px}.cs-dots button::after{top:11px}.cs .cs-b{width:46px;height:44px}.cs .cs-t{min-height:44px}.cs-range{width:calc(100vw - 130px)}.cs-tip{width:100%;text-align:center;margin-top:-10px}.cs-count{min-width:4.4em;font-size:16px}.cs-end{top:12%;width:100%;gap:10px}.cs .cs-main,.cs .cs-quiet{padding:10px 24px;font-size:17px}.cs-deep{bottom:214px}.guide-l{display:none}.guide-s{display:inline}.world-note.is-brief{max-height:none}}
+@media(max-height:480px) and (min-width:681px){.cs-foot{padding:24px 14px 24px;gap:5px}.cs-cap,.cs-cap.is-strong{font-size:18px;line-height:1.4;padding:.25em .8em}.cs-bar{transform:scale(.88)}.cs-act{top:12px}body.world-story .cl-note{bottom:4px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.cs-act.is-new,.cs-cap.is-on.is-new,.cs-end,.cs .cs-pick,.cs-dip.is-on{animation:none}}
 /* 田野笔记 */
 .world-note{position:fixed;z-index:16;top:92px;right:20px;width:340px;max-height:calc(100vh - 128px);overflow:auto;overscroll-behavior:contain;padding:20px 22px 22px;border-radius:14px;border:1px solid var(--fn-line);box-shadow:0 26px 60px -30px rgba(0,0,0,.7);opacity:0;transform:translateX(18px);visibility:hidden;transition:opacity .32s ease,transform .42s cubic-bezier(.22,1,.36,1),visibility 0s .42s}
 .world-note.is-open{opacity:1;transform:none;visibility:visible;transition:opacity .32s ease,transform .42s cubic-bezier(.22,1,.36,1),visibility 0s}
@@ -2447,10 +2508,8 @@ body.has-companion .world-note-tab,body.has-theater .world-note-tab,body.has-she
 .critical-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cl-cover{position:absolute;inset:0;pointer-events:none}
 .cl-cover{background:#030506;transition:opacity 1.1s ease}
-.cl-cover canvas{position:absolute;inset:0;width:100%;height:100%;animation:clRing 2.6s ease-in-out infinite alternate}
+.cl-cover canvas{position:absolute;inset:0;width:100%;height:100%}
 .cl-cover.is-gone{opacity:0}
-.cl-cover.is-gone canvas{animation:none}
-@keyframes clRing{from{opacity:.86}to{opacity:1}}
 .cl-hint,.cl-note{position:absolute;margin:0;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);text-align:center;pointer-events:none;font-family:"Songti SC","Noto Serif SC",Georgia,serif;color:#f4ead6;text-shadow:0 1px 10px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.6)}
 .cl-hint{bottom:46px;white-space:nowrap;font-size:13px;letter-spacing:.08em;opacity:0;transition:opacity 1.4s ease}
 .cl-hint.is-on{opacity:.86}
@@ -2458,7 +2517,7 @@ body.has-companion .world-note-tab,body.has-theater .world-note-tab,body.has-she
 html.cl-boot #presentation-classroom{visibility:hidden}
 body.mode-critical{overflow:hidden}
 @media(max-width:680px){.world-note{top:auto;left:0;right:0;bottom:0;width:auto;max-height:44vh;border-radius:18px 18px 0 0;padding:16px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(28px)}.world-note-tab{right:50%;transform:translateX(50%);bottom:calc(44px + env(safe-area-inset-bottom));white-space:nowrap}.wn-head h2{font-size:19px}.wn-find{font-size:14px;margin-bottom:10px}.cr-icon-pill.is-guide{padding:0 11px;font-size:12px}.cl-hint{bottom:58px;font-size:12px;line-height:1.7}.cl-note{font-size:11px;letter-spacing:.04em;width:calc(100vw - 32px)}}
-@media(prefers-reduced-motion:reduce){.world-note,.world-note.is-open,#siteChrome .hud-top{transition-duration:.15s;transform:none}.critical-stage,.cl-cover,.cl-hint{transition-duration:.15s}.cl-cover canvas{animation:none}}
+@media(prefers-reduced-motion:reduce){.world-note,.world-note.is-open,#siteChrome .hud-top{transition-duration:.15s;transform:none}.critical-stage,.cl-cover,.cl-hint{transition-duration:.15s}.cl-cover{animation:none}}
 </style>
 </head>
 <body class="mode-classroom">
@@ -2468,39 +2527,53 @@ body.mode-critical{overflow:hidden}
   <canvas aria-hidden="true"></canvas>
   <div class="cl-cover"><canvas aria-hidden="true"></canvas></div>
   <p class="cl-hint" role="status"></p>
-  <p class="cl-note">100 个已知零点的艺术呈现，不是证明。</p>
+  <p class="cl-note">根据史实改编的艺术呈现，不是证明。</p>
   <div class="cl-tip" hidden></div>
 </section>
 <script>
 (function(){
-  // Opening poster, drawn before the 3D library is even parsed: the same ψ(x) steps through the same camera,
-  // so the live world dissolves in exactly on top of it. Constants mirror makeLayout() in critical-line.js (tested).
-  function poster(){
-    var W=innerWidth,H=innerHeight,r=Math.min(2,devicePixelRatio||1),P=W/H<.8,K=P?{a:9.7,b:9.4,tanHalfW:.292,lookElev:.262,starElev:.452,eclR:.088,eclDX:-.052,eclDY:.071}:{a:20,b:6.4,tanHalfW:.588,lookElev:.158,starElev:.292,eclR:.083,eclDX:-.0664,eclDY:.0498};
-    var c=document.querySelector('.cl-cover canvas'),g=c.getContext('2d');c.width=W*r;c.height=H*r;g.scale(r,r);
-    var th=Math.min(K.tanHalfW*H/W,.95),se=Math.sin(K.lookElev),ce=Math.cos(K.lookElev),n=Math.hypot(1,K.starElev),back=matchMedia('(prefers-reduced-motion:reduce)').matches?0:12,ey=-back*K.starElev/n,ez=back/n;
-    function at(x,y,z){y-=ey;z-=ez;var d=y*se-z*ce;return [W/2*(1+x/d/K.tanHalfW),H/2*(1-(y*ce+z*se)/d/th)];}
-    var hz=at(0,0,-1e6)[1],star=at(0,K.starElev*1e6,-1e6),u=W/2/K.tanHalfW,ex=star[0]+K.eclDX*u,ey2=star[1]-K.eclDY*u,R=K.eclR*u,q=g.createLinearGradient(0,0,0,hz);
-    q.addColorStop(0,'#141d1f');q.addColorStop(.55,'#33291f');q.addColorStop(1,'#7a4c28');g.fillStyle=q;g.fillRect(0,0,W,H);
-    q=g.createRadialGradient(ex,ey2,R*.98,ex,ey2,R*4.2);q.addColorStop(0,'rgba(255,226,172,.95)');q.addColorStop(.06,'rgba(255,204,140,.5)');q.addColorStop(.25,'rgba(226,160,96,.2)');q.addColorStop(1,'rgba(200,130,70,0)');g.fillStyle=q;g.fillRect(0,0,W,H);
-    g.fillStyle='#050607';g.beginPath();g.arc(ex,ey2,R,0,7);g.fill();
-    g.beginPath();var psi=0,v=at((2-31)*K.a,-80,-1000);g.moveTo(v[0],H);
-    for(var m=2;m<=60;m++){var t=m,f=2;while(t%f)f++;while(t%f===0)t/=f;v=at((m-31)*K.a,8+psi*K.b,-1000);g.lineTo(v[0],v[1]);if(t===1&&m<60)psi+=Math.log(f);v=at((m-31)*K.a,8+psi*K.b,-1000);g.lineTo(v[0],v[1]);}
-    v=at((60-31)*K.a,-80,-1000);g.lineTo(v[0],H);g.closePath();q=g.createLinearGradient(0,v[1]*.4,0,hz);q.addColorStop(0,'#15110d');q.addColorStop(1,'#3a2818');g.fillStyle=q;g.fill();
-    q=g.createLinearGradient(0,hz-H*.09,0,H);q.addColorStop(0,'rgba(150,112,74,0)');q.addColorStop(.14,'rgba(150,113,76,.16)');q.addColorStop(.3,'rgba(146,111,76,.72)');q.addColorStop(.42,'rgba(136,104,72,.95)');q.addColorStop(.55,'rgb(122,94,66)');q.addColorStop(1,'rgb(66,54,42)');g.fillStyle=q;g.fillRect(0,hz-H*.09,W,H);
-    q=g.createRadialGradient(star[0],star[1],0,star[0],star[1],R*1.1);q.addColorStop(0,'#fff8e8');q.addColorStop(.06,'rgba(255,236,196,.95)');q.addColorStop(.16,'rgba(255,206,130,.32)');q.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=q;g.fillRect(0,0,W,H);
+  // The page Riemann is writing. One drawing, used twice: here, before the 3D library is even parsed, and as the sheet on
+  // his desk (world-cast.js). Units are tangents of the front camera, so ink, sheet and stone share one projection.
+  // Constants mirror makeLayout() in critical-line.js (tested).
+  function lens(P){return P?{a:9.7,b:9.4,tanHalfW:.292,lookElev:.262,starElev:.452,eclR:.088,eclDX:-.052,eclDY:.071}:{a:20,b:6.4,tanHalfW:.588,lookElev:.158,starElev:.292,eclR:.083,eclDX:-.0664,eclDY:.0498};}
+  function paper(g,W,H,u,cx,cy,P){ // u = pixels per unit, (cx,cy) = the optical axis
+    var K=lens(P),e=Math.atan(K.lookElev),se=Math.sin(e),ce=Math.cos(e),sd=7; // lookElev is a slope, as in the world
+    function rnd(){sd=(sd*16807)%2147483647;return sd/2147483647;}
+    function at(x,y){var d=y*se+1000*ce;return [cx+u*x/d,cy-u*(y*ce-1000*se)/d];}
+    g.fillStyle='#e6d8ba';g.fillRect(0,0,W,H);
+    for(var i=0;i<900;i++){var x=cx+(rnd()-.5)*u*1.7,y=cy+(rnd()-.5)*u*2.2,l=u*(.004+.02*rnd()),t=rnd()*3.2;g.strokeStyle=rnd()<.5?'rgba(120,92,52,.07)':'rgba(255,250,232,.13)';g.lineWidth=u*.0012;g.beginPath();g.moveTo(x,y);g.lineTo(x+l*Math.cos(t),y+l*Math.sin(t));g.stroke();}
+    g.lineCap='round';g.lineJoin='round';
+    // a few lines of small handwriting above and below, too far away to read
+    function scrawl(y,x0,x1,h){g.strokeStyle='rgba(58,40,24,.50)';g.lineWidth=u*.0016;var x=x0;while(x<x1){var w=(.02+.05*rnd()),e=Math.min(x1,x+w);g.beginPath();g.moveTo(cx+x*u,cy-y*u);for(;x<e;x+=.0045){g.lineTo(cx+x*u,cy-(y+(rnd()-.45)*h*(rnd()<.14?2.1:.9))*u);}g.stroke();x+=.012;}}
+    var hw=K.tanHalfW;for(i=0;i<5;i++)scrawl((P?.55:.50)+i*.042,-hw*.86,hw*(i?.86:.5),P?.009:.011);
+    for(i=0;i<3;i++)scrawl((P?-.60:-.78)-i*.042,-hw*.86,hw*(i===2?.1:.86),P?.009:.011);
+    // the staircase: true ψ(x), one riser at every prime and prime power
+    var psi=0,p=[],v,m,f,q,num=[];for(m=2;m<=60;m++){q=m;f=2;while(q%f)f++;while(q%f===0)q/=f;v=at((m-31)*K.a,8+psi*K.b);p.push(v);if(q===1&&m<60){psi+=Math.log(f);p.push(at((m-31)*K.a,8+psi*K.b));if(f===m)num.push([m,psi]);}}
+    var b0=at(-29*K.a,-26),b1=at(29*K.a,-26);
+    g.strokeStyle='rgba(58,40,24,.20)';g.lineWidth=u*.0012;for(i=1;i<p.length;i++){if(Math.abs(p[i][0]-p[i-1][0])<1.5*u*.001)continue;for(var k=p[i-1][0];k<p[i][0];k+=u*.0085){g.beginPath();g.moveTo(k,b0[1]);g.lineTo(k+u*.0008,p[i][1]+u*.003);g.stroke();}}
+    g.strokeStyle='#2b1d10';g.lineWidth=u*.0034;g.beginPath();g.moveTo(b0[0],b0[1]);p.forEach(function(q){g.lineTo(q[0],q[1]);});g.lineTo(b1[0],b1[1]);g.closePath();g.stroke();
+    g.fillStyle='#2b1d10';g.textAlign='center';num.forEach(function(n){if(n[0]>13&&n[0]!==19&&n[0]!==31&&n[0]!==43)return;var z=at((n[0]+.5-31)*K.a,8+n[1]*K.b);g.font='italic '+(u*(P?.020:.026))+'px "Snell Roundhand","Apple Chancery","Segoe Script",Georgia,serif';g.fillText(n[0],z[0],z[1]-u*.010);});
   }
+  /* Candlelight falls from the upper right; the same falloff is used by the sheet on the desk while it fills the view. */
+  function poster(){
+    var W=innerWidth,H=innerHeight,r=Math.min(2,devicePixelRatio||1),P=W/H<.8,c=document.querySelector('.cl-cover canvas'),g=c.getContext('2d');c.width=W*r;c.height=H*r;
+    paper(g,W*r,H*r,W*r/2/lens(P).tanHalfW,W*r/2,H*r/2,P);
+    var R=Math.hypot(W,H)*r,q=g.createRadialGradient(W*r*.66,H*r*.30,0,W*r*.66,H*r*.30,R*.86);q.addColorStop(0,'rgba(255,238,206,1)');q.addColorStop(.35,'rgba(226,186,132,1)');q.addColorStop(.7,'rgba(120,82,48,1)');q.addColorStop(1,'rgba(46,28,16,1)');g.globalCompositeOperation='multiply';g.fillStyle=q;g.fillRect(0,0,W*r,H*r);
+  }
+  window.RiemannPage={lens:lens,draw:paper};
   var ok=false,want=false,at=null;
   try{
     var q=new URLSearchParams(location.search),p=q.get('presentation');
     want=p==='critical'||(!p&&!['view','act','section','vista','board','boardPage','run','item','tab','mode','chapter','directory'].some(function(k){return q.has(k);}));
-    at=q.get('place');if(want&&at==='room')want=false;
+    at=q.get('place');if(want&&at==='room')want=false;var st=q.get('story');st=/^[0-7]$/.test(st||'')?Number(st):null;
+    var heard=false;try{heard=localStorage.getItem('cl-story-heard')==='1';}catch(e){}
     var c=document.createElement('canvas'),g=c.getContext('webgl2',{failIfMajorPerformanceCaveat:true});
     ok=Boolean(g&&(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float')));
     var x=g&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext();
   }catch(e){ok=false;}
   window.__criticalBoot={supported:ok,wanted:want};
-  if(ok&&want){document.documentElement.classList.add('cl-boot');document.getElementById('presentation-critical').hidden=false;if(!at||at==='front')try{poster();}catch(e){}}
+  if(want&&(st!==null||(!heard&&!location.search)))document.documentElement.classList.add('cl-tale'); // the story opens: no menu before it
+  if(ok&&want){document.documentElement.classList.add('cl-boot');document.getElementById('presentation-critical').hidden=false;window.__criticalBoot.story=st===null?(!heard&&!location.search?0:-1):st;if(window.__criticalBoot.story===0||(!at&&st===null))try{poster();}catch(e){}}
 })();
 </script>
 
@@ -2525,9 +2598,9 @@ body.mode-critical{overflow:hidden}
   <button type="button" id="eastWallCue" class="east-wall-cue" hidden title="转向东墙观看短片与书架">东墙：短片与书架 →</button>
   <div id="welcomeRibbon" class="welcome-ribbon" role="region" aria-label="新手快速入口">
     <div class="wr-eyebrow">1859 — 2026 · 跨越 167 年的素数之谜</div>
-    <p class="wr-hook">关灯走进 3 分钟星象之旅，看懂素数节拍与 2026 热点真相。</p>
+    <p class="wr-hook">这间教室，是后人研究黎曼那一页纸的地方。先听他的故事，再来翻书。</p>
     <div class="wr-actions">
-      <button type="button" id="welcomeStartBtn" class="wr-main">✦ 3 分钟星象之旅</button>
+      <button type="button" id="welcomeStartBtn" class="wr-main">从头听黎曼的故事</button>
       <button type="button" id="welcomeFilmBtn" class="wr-sub">▶ 65 秒动画</button>
       <button type="button" id="welcomeDismissBtn" class="wr-ghost">自己逛</button>
     </div>
@@ -2589,7 +2662,7 @@ body.mode-critical{overflow:hidden}
   </nav>
 
   <div id="classroomToolsBl" class="classroom-tools-bl" hidden aria-hidden="true">
-    <button type="button" id="exploreModeBtn" class="cr-tool-pill is-gold" title="开启 3 分钟 5 站星象剧场导游">✦<span class="cr-tool-lbl"> 星象剧场</span></button>
+    <button type="button" id="exploreModeBtn" class="cr-tool-pill is-gold" title="从头听黎曼的故事">✦<span class="cr-tool-lbl"> 听故事</span></button>
   </div>
 
   <button type="button" id="switchToEditorial" class="desk-ipad-corner hud-ipad-3d" title="点击拿起 iPad" aria-label="拿起桌上的 iPad">
@@ -2645,7 +2718,7 @@ body.mode-critical{overflow:hidden}
     </div>
 
     <div class="hud-tr">
-      <button type="button" id="guideToggle" class="cr-icon-pill is-guide" title="三分钟导览" aria-pressed="false" hidden>三分钟导览</button>
+      <button type="button" id="guideToggle" class="cr-icon-pill is-guide" title="从头听黎曼的故事" aria-label="从头听黎曼的故事" hidden><span class="guide-l">从头听黎曼的故事</span><span class="guide-s">听故事</span></button>
       <button type="button" id="moodToggle" class="hud-pill hud-mood-circle cr-icon-pill" title="切换午后暖阳 / 深夜自习氛围" aria-label="切换午后暖阳或深夜自习氛围" aria-pressed="false">☀</button>
       <button type="button" id="topIpadToggle" class="cr-icon-pill is-ipad" title="拿起 iPad 展册（同步当前章节或笔记）" aria-label="拿起 iPad"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="2.8" width="13.6" height="9.4" rx="2.1"/><path d="M10 17.2v-4.6M7.4 14.9 10 12.3l2.6 2.6"/></svg></button>
     </div>
@@ -2955,6 +3028,6 @@ body.mode-critical{overflow:hidden}
 </div>
 
 <script>/*PLACESTATE*/</script>
-<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*APP*/</script>
+<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*APP*/</script>
 </body>
 </html>

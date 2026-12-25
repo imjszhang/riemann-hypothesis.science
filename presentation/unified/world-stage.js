@@ -6,12 +6,12 @@
   const CL = window.CriticalLine; if (!CL) return;
   const { clamp } = CL.math, nextFrame = () => new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
   const KEYS = {
-    front: [['拖动环绕', '滚轮走近', '点一处，就去那里'], ['空格 拆成波浪', 'X 推偏一个零点']],
+    front: [['拖动环绕', '滚轮走近', '点一处，问它是什么'], ['空格 拆成波浪', 'X 推偏一个零点']],
     waves: [['空格 逐道叠加', '← → 增减一道', '点桥听它的音']], sea: [['滚轮沿红线航行', 'X 推偏第一零点', '点帷幕换年代']],
     lamps: [['← → 换一盏灯', '拖动环顾', 'Enter 打开笔记']], isles: [['← → 换一座岛', '滚轮走进街道', '点岛直接前往']], room: [['Enter 穿窗进入教室', 'Esc 回到正面']]
   };
   const TOUCH = {
-    front: [['拖动环绕', '点一处，就去那里'], ['双击 拆成波浪', '长按 推偏']], waves: [['双击 逐道叠加', '点桥听它的音']], sea: [['双指沿红线航行', '长按 推偏第一零点']],
+    front: [['拖动环绕', '点一处，问它是什么'], ['双击 拆成波浪', '长按 推偏']], waves: [['双击 逐道叠加', '点桥听它的音']], sea: [['双指沿红线航行', '长按 推偏第一零点']],
     lamps: [['点一盏灯，把它点亮']], isles: [['点岛前往', '双指走进街道']], room: [['点高窗，进入教室']]
   };
 
@@ -28,6 +28,7 @@
       const step = i => { hint.textContent = list[i].join(' · '); hint.classList.add('is-on'); hintTimer = setTimeout(() => { hint.classList.remove('is-on'); if (i + 1 < list.length) hintTimer = setTimeout(() => step(i + 1), 1300); }, ms); }; step(0);
     }
     const hideHint = () => { clearTimeout(hintTimer); hint.classList.remove('is-on'); };
+    const tale = () => (services.story?.()?.active ? services.story() : null);
     const settle = () => { if (!store.get('settled')) store.set({ settled: true }); };
 
     // ── store → world ──
@@ -60,7 +61,7 @@
         .then(w => { world = w; api.world = w; w.setNight(store.get('night'), true); return w; }).finally(() => { building = null; });
       return building;
     }
-    const fit = () => { if (!world || !active) return; if (tall() !== isTall) { const at = store.get('place'); ensure().then(w => { w.resize(root.clientWidth, root.clientHeight); applyAll(); if (active) { w.start(); if (at !== 'front') w.go(at, { ...targets(), quick: true }); } }).catch(onError); return; } world.resize(root.clientWidth, root.clientHeight); };
+    const fit = () => { if (!world || !active) return; if (tall() !== isTall) { const at = store.get('place'); tale()?.detach(); ensure().then(w => { w.resize(root.clientWidth, root.clientHeight); applyAll(); if (active) { tale()?.attach(w); w.start(); if (at !== 'front') w.go(at, { ...targets(), quick: true }); } }).catch(onError); return; } world.resize(root.clientWidth, root.clientHeight); };
     let fitTimer = 0; const onResize = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 90); };
     const targets = () => ({ isle: store.get('isle'), zero: store.get('zero') });
 
@@ -70,10 +71,10 @@
     async function releaseFrame() { if (!dissolve || dissolve.hidden) return; await nextFrame(); await nextFrame(); dissolve.classList.add('is-gone'); await new Promise(r => setTimeout(r, 300)); dissolve.hidden = true; }
     let trip = 0;
     async function travel(id, opts = {}) {
-      if (!world || !active) return false; const my = ++trip; tipOff(); settle(); hideHint(); if (still()) holdFrame();
+      if (!world || !active) return false; tale()?.finish('leave'); const my = ++trip, from = store.get('place'); tipOff(); settle(); hideHint(); if (still()) holdFrame();
       const isle = opts.isle ?? store.get('isle'), zero = opts.zero ?? store.get('zero'), far = opts.isle === 'far'; store.set({ place: id, travelling: true, ...(far ? {} : { isle }), zero });
-      const done = await world.go(id, { isle, zero }); if (still()) releaseFrame(); if (my !== trip) return false; store.set({ travelling: false });
-      if (done !== false && !seen.has(id) && store.get('guide') < 0) { seen.add(id); showHint(id); } return done !== false;
+      const done = await world.go(id, { isle, zero }); if (still()) releaseFrame(); if (my !== trip) return false; store.set({ travelling: false, ...(done !== false && id !== from && id !== 'front' ? { note: true } : {}) });
+      if (done !== false && !seen.has(id)) { seen.add(id); showHint(id); } return done !== false;
     }
 
     // ── what the viewer is looking at ──
@@ -83,9 +84,16 @@
       if (keyFocus) return keyFocus; const h = placeOf(hover); if (h) return h; if (!world) return null; const L = world.layout, at = { lamps: L.lampPos(L.gamma0 || 14.1347), waves: [-120, 96, -339], sea: [12, 30, -330], isles: world.isles.find(j => j.x === 19).world.toArray(), room: world.isles.find(j => j.x === 43).world.toArray() };
       const w = root.clientWidth, hh = root.clientHeight; let best = null, bd = 1e9; for (const [k, p] of Object.entries(at)) { const s = world.screenOf(p); if (s[2] > 1 || k === store.get('place')) continue; const d = Math.hypot((s[0] - w / 2) / w, (s[1] - hh / 2) / hh); if (d < bd) { bd = d; best = k; } } return best;
     }
-    function use(h) { // a click: act on the thing here, or travel to where it can be acted on
-      const here = store.get('place'), pl = placeOf(h); if (!h) return false; settle();
-      if (h.kind === 'eclipse') { if (here !== 'front') services.go('front'); else services.say?.('日冕的 100 道光按零点高度排开；没有两道会挤在一起。'); return true; }
+    /* A click first answers „what is this“ on the paper; if the thing is worked on somewhere else, the paper offers the way there. */
+    const WHAT_OF = { eclipse: 'eclipse', bridge: 'bridge', lamp: 'lamp', well: 'sea', veil: 'veil', isle: 'isle', star: 'guardian', line: 'line', sea: 'sea' };
+    function use(h) {
+      const here = store.get('place'), pl = placeOf(h); if (!h) return false; settle(); if (h.kind === 'riemann') { services.tell?.(h.scene); return true; } const thing = h.kind === 'place' ? { lamps: 'lamp', sea: 'sea' }[h.place] : WHAT_OF[h.kind];
+      if (thing && !(h.kind === 'isle' && h.isle === 43)) { const away = pl && pl !== here; if (h.zero) store.set({ zero: h.zero }); if (h.kind === 'bridge') { world.places.pluck(h.zero); services.tone?.(h.zero); } if (h.kind === 'well') services.tone?.(h.zero); if (h.kind === 'star') store.set({ lucky: h.number }); if (h.kind === 'isle' && here === 'isles') services.go('isles', { isle: h.isle, keepNote: true });
+        else if (h.kind === 'lamp' && here === 'lamps') services.go('lamps', { zero: h.zero, keepNote: true }); services.what?.(thing, { ...h, go: away ? () => act(h) : null }); return true; }
+      return act(h);
+    }
+    function act(h) { // travel to where it can be acted on
+      const here = store.get('place'), pl = placeOf(h); if (!h) return false;
       if (h.kind === 'bridge') { store.set({ zero: h.zero }); world.places.pluck(h.zero); services.tone?.(h.zero); if (here !== 'waves') services.go('waves'); return true; }
       if (h.kind === 'lamp' || h.kind === 'well') { store.set({ zero: h.zero }); if (here === 'sea' && h.kind === 'well') { services.tone?.(h.zero); services.note?.(true); } else services.go('lamps', { zero: h.zero }); return true; }
       if (h.kind === 'veil') { if (here !== 'sea') services.go('sea'); else { const E = window.PlaceState.ERAS; store.set({ era: E[(E.indexOf(store.get('era')) + 1) % E.length] }); services.note?.(true); } return true; }
@@ -93,8 +101,9 @@
       if (h.kind === 'star') { store.set({ lucky: h.number }); services.note?.(true); return true; }
       if (pl) { services.go(pl); return true; } return false;
     }
+    const pickAt = (x, y) => world?.cast.pick(x, y) || world?.pick(x, y) || null;
     const tipOff = () => { hover = null; if (tip) tip.hidden = true; root.style.cursor = ''; };
-    function tipAt(x, y) { if (!world || busy || dimmed) return; const t = performance.now(); if (t - lastHover < 45) return; lastHover = t; const h = world.pick(x, y); hover = h; keyFocus = null; root.style.cursor = h ? 'pointer' : 'grab'; if (!tip) return; if (!h) { tip.hidden = true; return; } tip.textContent = h.label; tip.hidden = false; const w = tip.offsetWidth; tip.style.transform = `translate(${Math.round(clamp(x + 16, 8, root.clientWidth - w - 8))}px,${Math.round(clamp(y - 34, 8, root.clientHeight - 40))}px)`; }
+    function tipAt(x, y) { if (!world || busy || dimmed || tale()) return; const t = performance.now(); if (t - lastHover < 45) return; lastHover = t; const h = pickAt(x, y); hover = h; keyFocus = null; root.style.cursor = h ? 'pointer' : 'grab'; if (!tip) return; if (!h) { tip.hidden = true; return; } tip.textContent = h.label; tip.hidden = false; const w = tip.offsetWidth; tip.style.transform = `translate(${Math.round(clamp(x + 16, 8, root.clientWidth - w - 8))}px,${Math.round(clamp(y - 34, 8, root.clientHeight - 40))}px)`; }
 
     // ── keyboard ──
     const isControl = el => Boolean(el?.closest?.('input,select,textarea,button,a[href],summary,[contenteditable=""],[contenteditable="true"],[role="button"],[role="slider"],[role="tab"]')), typing = el => /^(INPUT|SELECT|TEXTAREA)$/.test(el?.tagName || '') || el?.isContentEditable;
@@ -102,6 +111,7 @@
     const onKey = e => {
       if (!active || busy || dimmed || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || services.blocked?.()) return; const el = document.activeElement; if (typing(el) || typing(e.target)) return;
       const k = e.key, held = isControl(el) || isControl(e.target); if (held && (k === ' ' || k === 'Enter' || k.startsWith('Arrow'))) return;
+      const t = tale(); if (t) { if (k === ' ' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) t.toggle(); } else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); if (!e.repeat) t.jump(k === 'ArrowLeft' ? -1 : 1); } else if (k === 'Escape') { e.preventDefault(); t.finish('skip'); } return; }
       if (k === ' ' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) { settle(); world?.toggleWaves(); } return; }
       if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); settle(); step(k === 'ArrowLeft' ? -1 : 1); return; } if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); settle(); world?.zoomBy(k === 'ArrowUp' ? 0.35 : -0.35); return; } if (e.repeat) return;
       if (k === 'x' || k === 'X') { settle(); store.set({ detuned: !store.get('detuned') }); } else if (k === 't' || k === 'T') { settle(); services.toggleNight?.(); } else if (k === 'r' || k === 'R') replay();
@@ -110,48 +120,54 @@
       else if (k === 'Escape') { e.preventDefault(); back(); }
     };
     /* Esc climbs one level at a time and always ends at the front view. */
-    function back() { settle(); if (store.get('guide') >= 0) return services.endGuide?.(); if (store.get('note')) return services.note?.(false); if (store.get('place') !== 'front') return services.go('front'); return world?.faceFront(); }
-    function replay() { settle(); store.set({ note: false, guide: -1, place: 'front', detuned: false, travelling: false }); trip++; world?.replay(); sync = true; store.set({ waves: 100 }); sync = false; }
+    function back() { settle(); if (store.get('note')) return services.note?.(false); if (store.get('place') !== 'front') return services.go('front'); return world?.faceFront(); }
+    /* R: hear it again from the first sentence. */
+    function replay() { settle(); services.tell?.(0); }
+    function toFront() { store.set({ note: false, place: 'front', detuned: false, travelling: false }); trip++; world?.replay(); sync = true; store.set({ waves: 100 }); sync = false; }
 
     // ── pointer ──
     const local = e => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, gap = () => { const p = [...pointers.values()]; return p.length < 2 ? 0 : Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); };
     const onDown = e => {
       if (!active || busy || dimmed || isControl(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return; if (isControl(document.activeElement)) document.activeElement.blur(); try { root.setPointerCapture(e.pointerId); } catch {}
       const p = local(e); pointers.set(e.pointerId, p); lastMove = performance.now(); clearTimeout(holdTimer);
+      if (tale()) { moved = 0; multi = 1; downAt = p; gesture = 'tale'; tale().pointer('down'); return; }
       if (pointers.size === 1) { moved = 0; multi = 1; downAt = p; gesture = 'drag'; if (e.pointerType !== 'mouse') holdTimer = setTimeout(() => { if (moved < 9 && multi === 1 && pointers.size === 1) { gesture = 'held'; settle(); navigator.vibrate?.(18); store.set({ detuned: !store.get('detuned') }); } }, 620); }
       else { multi = Math.max(multi, pointers.size); if (pointers.size === 2) { multiAt = performance.now(); gesture = 'pinch'; } }
     };
     const onMove = e => {
       if (!active) return; const p = local(e), q = pointers.get(e.pointerId); if (!q) { if (e.pointerType === 'mouse') tipAt(p[0], p[1]); return; }
       const d0 = gap(); pointers.set(e.pointerId, p); moved += Math.hypot(p[0] - q[0], p[1] - q[1]); const now = performance.now(), dt = (now - lastMove) / 1000; lastMove = now;
+      if (gesture === 'tale') { if (moved > 5 && !tale()?.pointer('move', p[0] - q[0], p[1] - q[1], root.clientWidth)) world?.drag(p[0] - q[0], p[1] - q[1], dt); return; }
       if (gesture === 'drag' && moved > 5) { settle(); if (tip) tip.hidden = true; root.style.cursor = 'grabbing'; world?.drag(p[0] - q[0], p[1] - q[1], dt); }
       else if (gesture === 'pinch' && pointers.size === 2) { settle(); const d1 = gap(); if (d0 > 8 && d1 > 8) { const c = [...pointers.values()]; world?.zoomBy(Math.log(d1 / d0) * 2.1, (c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2); } }
     };
     const onUp = e => {
-      if (!pointers.has(e.pointerId)) return; const p = local(e); pointers.delete(e.pointerId); clearTimeout(holdTimer); root.style.cursor = ''; if (pointers.size) return; world?.release(); const now = performance.now(); if (e.type === 'pointercancel') { gesture = null; return; }
+      if (!pointers.has(e.pointerId)) return; const p = local(e); pointers.delete(e.pointerId); clearTimeout(holdTimer); root.style.cursor = ''; if (pointers.size) return; world?.release(); const now = performance.now(); if (gesture === 'tale') { gesture = null; tale()?.pointer('up'); if (e.type !== 'pointercancel' && moved < 6 && tale() && !tale().asking && !tale().ended) tale().toggle(); return; } if (e.type === 'pointercancel') { gesture = null; return; }
       if (multi >= 2) { if (moved < 26 && now - multiAt < 420) { if (multi === 2) services.toggleNight?.(); else replay(); } gesture = null; return; }
       if (gesture === 'drag' && moved < 6 && downAt) {
-        if (e.pointerType === 'mouse') { const h = world?.pick(p[0], p[1]); if (h) use(h); else if (store.get('place') === 'room') services.go('room', { inside: true }); }
+        if (e.pointerType === 'mouse') { const h = pickAt(p[0], p[1]); if (h) use(h); else if (store.get('place') === 'room') services.go('room', { inside: true }); }
         else if (now - lastTap < 340) { lastTap = 0; clearTimeout(tapTimer); settle(); world?.toggleWaves(); }
-        else { lastTap = now; clearTimeout(tapTimer); tapTimer = setTimeout(() => { if (!active || busy) return; const h = world?.pick(p[0], p[1]); if (h) use(h); else if (store.get('place') === 'room') services.go('room', { inside: true }); }, 350); }
+        else { lastTap = now; clearTimeout(tapTimer); tapTimer = setTimeout(() => { if (!active || busy) return; const h = pickAt(p[0], p[1]); if (h) use(h); else if (store.get('place') === 'room') services.go('room', { inside: true }); }, 350); }
       }
       gesture = null;
     };
-    const onWheel = e => { if (!active || busy || dimmed) return; e.preventDefault(); settle(); const u = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1, p = local(e); world?.zoomBy(clamp(-e.deltaY * u, -160, 160) * 0.0021, p[0], p[1]); };
+    const onWheel = e => { if (!active || busy || dimmed) return; e.preventDefault(); if (tale()) return; settle(); const u = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1, p = local(e); world?.zoomBy(clamp(-e.deltaY * u, -160, 160) * 0.0021, p[0], p[1]); };
     root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp); root.addEventListener('pointerleave', () => { if (!pointers.size) tipOff(); }); root.addEventListener('wheel', onWheel, { passive: false }); root.addEventListener('contextmenu', e => e.preventDefault()); window.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
 
     const api = {
-      world: null, get active() { return active; }, get busy() { return busy; }, showHint, travel, back, replay, ensure, gaze, use, holdFrame, releaseFrame,
-      /* Opens the world. `place` says where the viewer stands; the first bare arrival plays the thirty-second film instead. */
-      async activate({ place = 'front', film = false } = {}) {
+      world: null, get active() { return active; }, get busy() { return busy; }, showHint, travel, back, replay, toFront, ensure, gaze, use, holdFrame, releaseFrame,
+      /* Opens the world. `place` says where the viewer stands; with a story playing, the world joins it in the middle of its sentence. */
+      async activate({ place = 'front' } = {}) {
         active = true; dimmed = false; root.hidden = false; root.classList.remove('is-under'); await nextFrame(); const w = await ensure(); if (!active) return; w.resize(root.clientWidth, root.clientHeight);
-        if (film && !still()) { w.debug.st.mode = 'film'; w.debug.st.filmT = 0; } applyAllExceptFilm(film && !still());
-        if (place !== 'front') { w.start(); await w.go(place, { ...targets(), quick: true }); } else if (!film) { w.debug.st.mode = 'free'; w.debug.st.veil = 0; w.start(); } else w.start();
-        store.set({ place, travelling: false, ...(film && !still() ? {} : { settled: true }) }); await nextFrame(); await nextFrame(); cover.classList.add('is-gone'); if (!film || still()) showHint(place); onState({ type: 'ready', state: w.state });
+        applyAll(); const t = tale(); if (t) { t.attach(w); w.start(); store.set({ place: 'front', travelling: false }); await nextFrame(); await nextFrame(); cover.classList.add('is-gone'); onState({ type: 'ready', state: w.state }); return; }
+        if (place !== 'front') { w.start(); await w.go(place, { ...targets(), quick: true }); } else { w.debug.st.mode = 'free'; w.debug.st.veil = 0; w.start(); }
+        store.set({ place, travelling: false, settled: true, ...(place !== 'front' ? { note: true } : {}) }); await nextFrame(); await nextFrame(); cover.classList.add('is-gone'); showHint(place); onState({ type: 'ready', state: w.state });
       },
-      sleep() { active = false; busy = false; pointers.clear(); clearTimeout(holdTimer); hideHint(); tipOff(); world?.stop(true); }, hide() { root.hidden = true; },
+      /* From anywhere in the open world into the story: the picture dissolves, nothing flies. */
+      tell(play) { if (!world || !active) return false; settle(); hideHint(); tipOff(); trip++; if (!tale()) { holdFrame(); store.set({ note: false, detuned: false, spread: false, place: 'front', travelling: false }); play(); services.story().attach(world); releaseFrame(); } else play(); return true; },
+      sleep() { tale()?.finish('leave'); active = false; busy = false; pointers.clear(); clearTimeout(holdTimer); hideHint(); tipOff(); world?.stop(true); }, hide() { root.hidden = true; },
       /* Behind a held iPad the world stays in sight as one still, softened frame and costs nothing. */
-      dim(v) { dimmed = Boolean(v); if (!world || !active) return; tipOff(); hideHint(); if (v) world.stop(false); else world.start(); },
+      dim(v) { dimmed = Boolean(v); if (v) tale()?.finish('leave'); if (!world || !active) return; tipOff(); hideHint(); if (v) world.stop(false); else world.start(); },
       setShift(x, y) { world?.setShift(x, y, still()); },
 
       /* ── The window. `room` is the classroom's side of the opening: begin / frame / end. ── */
@@ -173,7 +189,6 @@
         } finally { w.onFrame = null; w.skipRender(false); busy = false; store.set({ travelling: false }); }
       }
     };
-    function applyAllExceptFilm(film) { if (film) { const s = store.snapshot(); apply(s, { night: 0, zero: 0, digits: 0, spread: 0, era: 0, lucky: 0 }); } else applyAll(); }
     return api;
   };
 })();

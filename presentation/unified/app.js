@@ -770,16 +770,17 @@
     { name: 'LFunction_eq_zero_re_of_isPrimitive', plain: '针对本原特征（primitive character）版本的 L 函数临界线零点陈述。' }
   ];
 
+  /* 先说人话，再给名字：不懂数学也能读。同一样东西沿用故事里的叫法。 */
   const GLOSSARY_TERMS = {
-    '素数阶梯': '把自然数排成一排，每遇到只能被 1 和自己整除的素数（2、3、5、7、11…）就往上一级台阶，形成的阶梯折线。',
-    'ζ 函数': '黎曼研究的核心数学函数（读作 zeta）。在复平面上把它画成海拔地形图，海拔归零的“深井”位置就藏着素数的节奏。',
-    '非平凡零点': 'ζ 函数地形图里落在 0 到 1 这条窄带中的“深井”。像 -2、-4、-6 那些已知零点叫平凡零点，不算谜题主角。',
-    '临界带': '复平面上横向（实部）从 0 到 1 的那条竖直带子。所有神秘的非平凡零点都被关在这条带子里。',
-    '实部': '复平面上的“横向坐标”（Re(s)）。黎曼猜想说所有非平凡零点的横向坐标都在正中 1/2。',
-    '解析延拓': '把一个原本只在右侧区域有意义的公式，顺滑地“延伸”到整张平面上——就像拼完一块拼图后推演出整幅画。',
-    '残差': '把算出来的零点“代回”函数里看还剩多少：如果是绝对精确的零点，应该剩下 0；残差越小说明算得越准（但仍不是证明）。',
-    'Lean': '一种像“数学裁判编译器”的语言。如果一份证明能通过 Lean 检查器，计算机就能逐行确认逻辑没有漏洞。',
-    'Fork': '在 Open-Science 里复制一份属于你自己的可写研究副本。你可以放心改参数、跑代码、问 AI，不会弄坏原始档案。'
+    '素数阶梯': '从左往右走，每遇到一个素数（2、3、5、7、11……，只能被 1 和自己整除的数）就上一级台阶。走出来的就是故事里的石阶。',
+    'ζ 函数': '黎曼用来装下所有素数的公式，读作 zeta。把它画成地形，就是故事里的那片海。',
+    '非平凡零点': '海面恰好沉到底的地方，也就是故事里的“灯”。黎曼猜的是：这些灯全都在同一条直线上。还有一批位置早就知道的（−2、−4、−6……），不算在内。',
+    '临界带': '海里的一条窄长水道。所有的灯都在这条水道里，问题是它们是不是正好排在正中间。',
+    '实部': '一盏灯离左边有多远，也就是它的横向位置。黎曼猜想说：每一盏灯的横向位置都是 1/2，正中间。',
+    '解析延拓': '黎曼的公式原本只在右边一块地方算得出来。这个办法能把它唯一地、平滑地接到其他地方，海才铺得开。',
+    '残差': '把算出来的灯的位置代回公式，看离“沉到底”还差多少。差得越小，算得越准。但算得再准，也不是证明。',
+    'Lean': '一种让计算机逐行检查证明的语言。哪一步没有依据，它就不让通过。它查的是推理，题目有没有写对还要人来看。',
+    'Fork': '复制一份属于你自己的研究副本。随便改、随便试，原来的那份不会动。'
   };
 
   function closeGlossary() {
@@ -1465,7 +1466,7 @@
     const expBtn = $('exploreModeBtn');
     if (expBtn) {
       expBtn.hidden = !inRoom();
-      expBtn.title = (showCalm || showGuided) ? '展开底部控制台自由探索' : '开启 3 分钟 5 站星象剧场导游';
+      expBtn.title = (showCalm || showGuided) ? '展开底部控制台自由探索' : '从头听黎曼的故事';
     }
     updateSpatialPins();
     renderDeskIpadPreview();
@@ -2288,7 +2289,7 @@
     if ('zero' in changed) { zeroIndices.set(legacyStudyKey, st.zero); if (inRoom()) classroomDriver?.selectZero?.(legacyStudyKey, st.zero, false); }
     if ('detuned' in changed && !guidedActive) classroomDriver?.triggerSurfaceHeartbeat?.({ active: st.detuned, detuned: st.detuned });
     if ('era' in changed) classroomDriver?.setSurfaceHistoryYear?.(st.era);
-    if ('settled' in changed || 'place' in changed || 'host' in changed || 'guide' in changed || 'travelling' in changed) syncPlaceChrome();
+    if ('settled' in changed || 'place' in changed || 'host' in changed || 'story' in changed || 'travelling' in changed) syncPlaceChrome();
   });
   const pickZero = (studyId, n) => { if (studyId === legacyStudyKey) store.set({ zero: n }); else zeroIndices.set(studyId, n); };
   /* The same wave lab sits on the blackboard, in the drawers and in the field note; all of them hold one shared pair of values. */
@@ -2351,7 +2352,7 @@
     add('span', '04 · 素数银河星云', tg, 'gsc-badge');
     add('h3', '2,500 颗星里的神秘斜纹 · 找到你的专属素数', tg, 'gsc-title');
     const hActs = add('div', null, head, 'gsc-head-acts');
-    button('✦ 开启 5 站星象之旅', hActs, () => startGuidedWalkthrough(0), 'gsc-deep-link is-tour-cta');
+    button('从头听黎曼的故事', hActs, () => startStory(0), 'gsc-deep-link is-tour-cta');
     button('素数声波 ↗', hActs, () => {
       exitPrimeGalaxyStation({ restoreAtmosphere: true });
       openStoryBoard('story:strip');
@@ -2693,7 +2694,7 @@
   });
   $('guidedExitBtn')?.addEventListener('click', () => { unlockExploreMode(); goToStation('overview'); });
   $('exploreModeBtn')?.addEventListener('click', () => {
-    if (worldReady()) { startGuide(0); return; }
+    if (canTell()) { startStory(0); return; }
     if (guidedActive || (!exploreUnlocked && !focusOpen && !catalogOpen)) unlockExploreMode();
     else startGuidedWalkthrough(0);
   });
@@ -3358,7 +3359,7 @@
       const mapCard = add('div', null, body, 'cc-gap-card');
       add('div', '0 到 1 排雷地图（不含 7/8 线本身）', mapCard, 'cc-curated-title');
       const bar = add('div', null, mapCard, 'cc-gap-bar');
-      add('div', '仍未排清', bar, 'cc-gap-mid');
+      add('div', '不在这项结论里', bar, 'cc-gap-mid');
       add('div', '', bar, 'cc-gap-free');
       add('div', '', bar, 'cc-gap-half');
       add('div', '', bar, 'cc-gap-78');
@@ -3390,7 +3391,7 @@
         build: ev => {
           for (const [head, text] of [
             ['那颗星', '100 盏灯的纵深与零点高度 γ 成线性（14.13 到 236.52）。零点取自 mpmath.zetazero，这个算法本来就在 1/2 线上找零点，所以画面里的对齐是对命题的展示，不是验证，更不是证明。'],
-            ['那座石阶', '横轴是 x（2 到 60），高度是加权素数阶梯 ψ(x)，共 25 级。岛城的远近、样式和装饰是艺术处理；每座岛以主镜头为中心等比缩放，所以正面轮廓不变。'],
+            ['那座石阶', '横轴是 x（2 到 60），高度是加权素数阶梯 ψ(x)，共 25 级：除了素数，4、8、9 这样的素数的幂也算一级，每级升高 ln p，所以高矮不同。黎曼 1859 年原文用的台阶与它相近，但不完全相同。岛城的远近、样式和装饰是艺术处理；每座岛以主镜头为中心等比缩放，所以正面轮廓不变。'],
             ['100 道长桥', '每道桥是显式公式里一个零点贡献的波。为了看得见，展开时所有桥用同一倍率放大：横屏约为石阶高度比例的 11 倍，竖屏约 8 倍；合成石阶时回到与石阶相同的比例。100 道波只能逼近阶梯，留下的波纹就是真实误差，黄铜描边才是准确的 ψ(x)。飞回正面主视角时，石阶会换回准确的 ψ(x)。'],
             ['云海下的地形', '高度取 log(1+|ζ(σ+it)|)，横轴是实部 σ，与石阶的横轴 x 不是同一把尺。日食对应 ζ 在 s=1 的极点，它贡献平滑的主坡道。'],
             ['素数极光与日冕', '石阶上方的光取自 −Σcos(γ·ln x)：100 个零点叠加后，亮处落在素数与素数幂上。日冕光束的方位按 100 个零点的间距排列。'],
@@ -3400,7 +3401,9 @@
             ['间距分布', '展开时的 99 段间距按当地平均间距归一。两条参照线是随机矩阵规律与纯随机的理论曲线；99 个样本只能看出趋势，不是检验。'],
             ['岛城与灯塔', '17 座主岛是素数，8 处遗迹是素数幂；建筑样式、街道与岛的远近是艺术处理。大于 59 的守护素数在画面范围之外，灯塔的位置只随数字大小示意，不在石阶的真实延长线上。'],
             ['对数之钟', '一道光以 ln x 的匀速扫过石阶，经过每个素数幂时敲响。钟声强弱取 Λ(n)/√n，正是显式公式里每个素数幂的权重。声音本身是设计。'],
-            ['天文台与教室', '43 号岛的大殿是虚构建筑。窗外的画面是从高窗位置实拍的同一个世界：离开正面，孤星就散成一列灯。']
+            ['天文台与教室', '43 号岛的大殿是虚构建筑。窗外的画面是从高窗位置实拍的同一个世界：离开正面，孤星就散成一列灯。'],
+            ['高斯的坡', '高斯看的是素数有多密，大约每 ln x 个数里有一个；平滑坡道画的是 ψ(x) 的主项。两者是同一规律的不同写法，坡度的数值不能直接对照。'],
+            ['故事里的人和灯', '人物只用剪影，姿势、房间、湖边的树都是想象，没有替他编过话。灯列在第六幕逐渐点亮，节奏是艺术处理，不对应谁算了哪一盏。第七幕两位提灯人各走各的路，因为那是两项独立的成果。']
           ]) {
             const p = add('p', null, ev);
             add('strong', head + '：', p);
@@ -3560,7 +3563,7 @@
       const card = add('div', null, body, 'cc-gap-card');
       add('div', '0 到 1 的“排雷地图”对比', card, 'cc-curated-title');
       const bar = add('div', null, card, 'cc-gap-bar');
-      add('div', '仍未排清', bar, 'cc-gap-mid');
+      add('div', '不在这项结论里', bar, 'cc-gap-mid');
       add('div', '', bar, 'cc-gap-free');
       add('div', '', bar, 'cc-gap-half');
       add('div', '', bar, 'cc-gap-78');
@@ -5818,9 +5821,7 @@
               if (worldReady()) { goToPlace('isles', { guardian: true }); return; }
               userNavigatedAway = false;
               activeStation = 'overview';
-              activatePresentation('classroom', { transition: 'putdown' }).then(() => {
-                startGuidedWalkthrough(0);
-              });
+              activatePresentation('classroom', { transition: 'putdown' }).then(() => goToStation('planetarium'));
             },
             toggleAtmosphere: () => {
               if (primeGalaxyActive) galaxyMoodManualOverride = true;
@@ -5869,7 +5870,54 @@
     }
     return out;
   }
-  const arrivedBefore = () => { try { return sessionStorage.getItem('cl-arrived') === '1'; } catch { return false; } };
+  // ── 跟着黎曼：序幕加七幕 (world-story.js). One player, on the world where there is one and on eight drawings where there is none. ──
+  const HEARD = 'cl-story-heard';
+  const heardBefore = () => { try { return localStorage.getItem(HEARD) === '1'; } catch { return false; } };
+  const markHeard = () => { try { localStorage.setItem(HEARD, '1'); } catch { /* private windows simply hear it again */ } };
+  let storyTeller = null;
+  const canTell = () => Boolean(window.RiemannStory?.mount && $('presentation-critical') && legacyZeros().length);
+  const lowMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  function teller() {
+    return storyTeller ||= window.RiemannStory.player = window.RiemannStory.mount({
+      root: $('presentation-critical'), store, gammas: legacyZeros().map(z => z.gamma),
+      services: {
+        still: lowMotion,
+        dissolve: () => { if (criticalStage) { criticalStage.holdFrame(); criticalStage.releaseFrame(); } },
+        onScene: (n, soft) => { if (n > 0 || soft) markHeard(); recordStory(n); },
+        onFinished: markHeard,
+        onEnd: how => {
+          markHeard();
+          if (!worldReady()) { $('presentation-critical').hidden = true; document.body.classList.remove('story-drawn'); document.documentElement.classList.remove('cl-boot'); recordPlace(true); return; }
+          if (how === 'leave') return;
+          store.set({ settled: true, place: 'front' });
+          criticalStage?.toFront();
+          recordPlace(true);
+          if (how === 'end') store.set({ note: true });
+        }
+      }
+    });
+  }
+  /* Every way in — first visit, ?story=, the button, Riemann himself, the older guide entrances — comes through here. */
+  async function startStory(n = 0, opts = {}) {
+    const i = Math.min(7, Math.max(0, Math.round(Number(n) || 0)));
+    if (!canTell()) return startGuidedWalkthrough(Math.min(4, i));
+    closeDrawers(false);
+    if (!worldReady()) { // no hardware WebGL2: the same words over eight drawings, above whatever this machine shows otherwise
+      const t = teller();
+      $('presentation-critical').hidden = false;
+      $('presentation-critical').querySelector('.cl-cover').classList.add('is-gone');
+      document.body.classList.add('story-drawn');
+      t.drawings();
+      return t.play(i, opts);
+    }
+    if (onIpad() || onPaper() || !store.get('host')) await activatePresentation('critical', { story: i });
+    else {
+      if (inRoom()) await goToPlace('room', { inside: false, record: false });
+      if (!criticalStage.tell(() => teller().play(i, opts))) return false;
+    }
+    emitEvent('statechange', getPublicState());
+    return true;
+  }
   /* A zero's own note: its height read as a pitch. Same offline synthesiser as the classroom, silent until asked for. */
   function playZeroTone(n, gain = 0.05) {
     if (!store.get('sound')) return;
@@ -5922,7 +5970,9 @@
               say: text => showToast(text),
               toggleNight: () => setAtmosphere(mood() === 'night' ? 'day' : 'night', { silent: true }),
               blocked: () => !inWorld() || focusOpen || catalogOpen || !$('imageLightbox').hidden || !$('glossaryPopover').hidden,
-              endGuide: () => store.set({ guide: -1, note: false })
+              what: (kind, o) => worldNotes?.what(kind, o),
+              tell: n => startStory(n),
+              story: () => storyTeller
             },
             onState: info => { diagnostics.criticalLine = info; },
             onError: err => diagnostics.errors.push(String(err?.message ?? err))
@@ -5938,7 +5988,7 @@
               shift: (x, y) => { if (!focusOpen && !catalogOpen) criticalStage?.setShift(x, y); },
               go: (id, o) => goToPlace(id, o),
               guardian: raw => goToGuardian(raw),
-              endGuide: () => store.set({ guide: -1, note: false }),
+              tell: n => startStory(n),
               openItem: id => openItem(id, { focusScene: false }),
               openTruth: () => openTruthHub({ mode: 'companion' }),
               openStory: id => openStoryBoard(id, { mode: 'companion' }),
@@ -5947,9 +5997,9 @@
           });
         }
         if (opts.resume) return;
-        await criticalStage.activate({ place: opts.place || store.get('place'), film: Boolean(opts.film) });
+        if (Number.isInteger(opts.story) && opts.story >= 0) { store.set({ note: false, detuned: false, spread: false }); teller().play(opts.story); } // the first sentence is already on the poster while the world is built
+        await criticalStage.activate({ place: opts.place || store.get('place') });
         document.documentElement.classList.remove('cl-boot');
-        try { sessionStorage.setItem('cl-arrived', '1'); } catch {}
         $('presentation-classroom').hidden = true;
         syncSurfaceLayout();
         syncSectionChrome();
@@ -5969,7 +6019,8 @@
     if (!PlaceState.byId(id)) return false;
     if (!worldReady()) return goToStation(PlaceState.byId(id).station || 'overview');
     if (placeBusy) { placeNext = [id, opts]; return false; } // while passing through the window only the latest wish is kept
-    if (!opts.keepNote) store.set({ guide: -1, note: false });
+    if (storyTeller?.active) storyTeller.finish('leave');
+    if (!opts.keepNote) store.set({ note: false });
     if (focusOpen || catalogOpen) closeDrawers(false);
     if (opts.zero) store.set({ zero: opts.zero });
     if (typeof opts.isle === 'number') store.set({ isle: opts.isle });
@@ -5992,11 +6043,6 @@
   function goToGuardian(raw) {
     const r = setLucky(raw);
     return goToPlace('isles', { isle: r.nearestPrime <= 59 ? r.nearestPrime : 'far', keepNote: true });
-  }
-  function startGuide(i = 0) {
-    if (!worldReady()) return startGuidedWalkthrough(i);
-    closeDrawers(false);
-    return (async () => { if (!inWorld()) await goToPlace('front'); return worldNotes?.startGuide(i); })();
   }
 
   // ── Through the open sash of the tall window. The room is clipped to the opening it is seen through, then the opening fills the view. ──
@@ -6089,7 +6135,7 @@
     for (const t of ['pointerdown', 'pointermove', 'wheel', 'keydown']) window.addEventListener(t, touch, { passive: true });
     roomTimer = setInterval(() => {
       if (classroomPromise) { clearInterval(roomTimer); return; }
-      if (document.hidden || !inWorld() || !store.get('settled') || store.get('travelling') || store.get('guide') >= 0 || performance.now() - last < 3500) return;
+      if (document.hidden || !inWorld() || !store.get('settled') || store.get('travelling') || store.get('story') >= 0 || performance.now() - last < 3500) return;
       clearInterval(roomTimer);
       const el = portalEl();
       el.classList.add('is-preparing');
@@ -6102,17 +6148,27 @@
 
   // ── the address follows the viewer; back and forward bring them back ──
   let historyReady = false;
-  function recordPlace() {
+  function recordPlace(replace = false) {
     if (!historyReady) return;
     const next = `${location.pathname}${PlaceState.searchForPlace(store.get('place'), store.snapshot())}`;
     if (next === `${location.pathname}${location.search}`) return;
-    try { history.pushState({ place: store.get('place') }, '', next); } catch { /* some hosts forbid it; the page still works */ }
+    try { history[replace ? 'replaceState' : 'pushState']({ place: store.get('place') }, '', next); } catch { /* some hosts forbid it; the page still works */ }
+  }
+  /* Entering the story is one step in the history; the scenes that follow only rename it, so „back“ leaves the story and a reload resumes the scene. */
+  function recordStory(n) {
+    const next = `${location.pathname}${PlaceState.searchForStory(n)}`, inside = PlaceState.storyFromSearch(location.search) !== null;
+    if (!historyReady && n === 0) return; // a first visit keeps its bare address through the prologue
+    if (next === `${location.pathname}${location.search}`) return;
+    try { history[inside ? 'replaceState' : 'pushState']({ story: n }, '', next); } catch { /* some hosts forbid it */ }
   }
   function watchHistory() {
-    if (!worldReady()) return;
+    if (!worldReady() && !canTell()) return;
     historyReady = true;
     window.addEventListener('popstate', () => {
       const link = parseDeepLink(location.search);
+      if (link.story !== null) { startStory(link.story); return; }
+      if (storyTeller?.active) storyTeller.finish('leave');
+      if (!worldReady()) return;
       if (link.isle) store.set({ isle: link.isle });
       if (link.zero) store.set({ zero: link.zero });
       if (link.place) { goToPlace(link.place, { inside: link.place === 'room', record: false }); return; }
@@ -6125,8 +6181,8 @@
   // ── the one navigation, the same in the world and in the room ──
   function syncPlaceChrome() {
     const st = store.snapshot(), at = PlaceState.byId(st.place), world = inWorld();
-    document.body.classList.toggle('world-calm', world && !st.settled);
-    document.body.classList.toggle('world-guide', st.guide >= 0);
+    document.body.classList.toggle('world-calm', (world && !st.settled) || st.story >= 0);
+    if (st.story >= 0) document.documentElement.classList.remove('cl-tale'); // the story holds the menu back itself from here
     document.body.dataset.place = worldReady() && onSite() ? st.place : '';
     document.querySelectorAll('[data-station]').forEach(b => {
       if (worldReady() && onSite()) { const on = PlaceState.byStation(b.dataset.station)?.id === st.place; b.setAttribute('aria-pressed', String(on)); if (on) b.setAttribute('aria-current', 'location'); else b.removeAttribute('aria-current'); }
@@ -6134,12 +6190,12 @@
     const home = $('dockHomeBtn');
     if (home && worldReady()) { home.title = '回到正面主视角'; home.setAttribute('aria-label', '回到正面主视角'); home.setAttribute('aria-pressed', String(world && at?.id === 'front')); }
     const guide = $('guideToggle');
-    if (guide) { guide.hidden = !worldReady() || !onSite(); guide.setAttribute('aria-pressed', String(st.guide >= 0)); }
+    if (guide) guide.hidden = !canTell() || !onSite();
     const back = $('backToOverviewBtn');
     if (back && world) { back.hidden = st.place === 'front' || !st.settled; back.innerHTML = '⌂<span> 正面</span>'; back.title = '回到正面主视角'; back.setAttribute('aria-label', '回到正面主视角'); }
     else if (back) { back.innerHTML = '⌂<span> 全景</span>'; back.title = '回到教室全景'; back.setAttribute('aria-label', '回到教室全景'); }
   }
-  $('guideToggle')?.addEventListener('click', () => { if (store.get('guide') >= 0) store.set({ guide: -1, note: false }); else startGuide(0); });
+  $('guideToggle')?.addEventListener('click', () => startStory(0));
   /* A drawer or a field note takes one side of the screen; the picture moves over and keeps its subject in sight. */
   function syncWorldShift() {
     const open = (catalogOpen || focusOpen) && !(focusOpen && theaterMode);
@@ -6401,7 +6457,7 @@
     if (focusOpen || catalogOpen) closeDrawers(false, { keepPrimeGalaxy: true });
     activatePresentation('story', { transition: 'pickup' });
   });
-  $('welcomeStartBtn')?.addEventListener('click', () => (worldReady() ? startGuide(0) : startGuidedWalkthrough(0)));
+  $('welcomeStartBtn')?.addEventListener('click', () => startStory(0));
   $('welcomeFilmBtn')?.addEventListener('click', () => { unlockExploreMode(); goToStation('media'); });
   $('welcomeDismissBtn')?.addEventListener('click', () => unlockExploreMode());
   $('switchToClassroom').addEventListener('click', () => { closeDrawers(false); activatePresentation('classroom'); });
@@ -6461,7 +6517,7 @@
       capabilities: { ...host.capabilities },
       activePresentation: store.get('host'),
       place: store.get('place'),
-      shared: (({ zero, waves, detuned, night, lucky, isle, era, digits, spread, sound, note, guide, travelling, settled, beneath }) => ({ zero, waves, detuned, night, lucky, isle, era, digits, spread, sound, note, guide, travelling, settled, beneath }))(store.snapshot()),
+      shared: (({ zero, waves, detuned, night, lucky, isle, era, digits, spread, sound, note, story, travelling, settled, beneath }) => ({ zero, waves, detuned, night, lucky, isle, era, digits, spread, sound, note, story, travelling, settled, beneath }))(store.snapshot()),
       storyAct,
       activeStation,
       activeSection,
@@ -6585,7 +6641,8 @@
     focusVista,
     goToStation: name => goToStation(name),
     goToPlace: (id, opts = {}) => goToPlace(id, opts),
-    startWorldGuide: (i = 0) => startGuide(i),
+    startWorldGuide: (i = 0) => startStory(i),
+    startStory: (i = 0) => startStory(i),
     openStoryBoard: chapterId => openStoryBoard(chapterId),
     openTruthHub: (opts = {}) => openTruthHub(opts),
     openPrimeGalaxyStation: () => openPrimeGalaxyStation(),
@@ -6594,7 +6651,7 @@
     setSurface78Zone: visible => { surface78Visible = Boolean(visible); classroomDriver?.setSurface78Zone?.(surface78Visible); },
     highlightSurfaceZero: idx => { surfaceHighlightZero = Number(idx) || null; classroomDriver?.highlightSurfaceZero?.(idx); },
     setAtmosphere: mode => setAtmosphere(mode),
-    startGuidedWalkthrough: (idx = 0) => (worldReady() ? startGuide(idx) : startGuidedWalkthrough(idx)),
+    startGuidedWalkthrough: (idx = 0) => startStory(idx),
     analyzeUserNumber,
     unlockExploreMode: () => unlockExploreMode(),
     setSection: (sec, opts = {}) => setSection(sec, opts),
@@ -6680,6 +6737,7 @@
     // ?place= names one of the places; older parameters keep opening exactly what they used to
     const place = bare ? PlaceState.placeFromSearch(search) : null;
     if (place === 'room') presentation = 'classroom';
+    const story = bare ? PlaceState.storyFromSearch(search) : null;
     const isle = Number(params.get('isle')) || null, zero = Number(params.get('zero')) || null;
     const actParam = Number(params.get('act') || 0);
     const act = Number.isInteger(actParam) && actParam >= 1 && actParam <= 4 ? actParam : null;
@@ -6697,7 +6755,7 @@
     const mode = modeParam === 'companion' || modeParam === 'theater' ? modeParam : undefined;
     const chapter = params.get('chapter') || undefined;
     const directory = params.get('directory') === '1' || params.get('directory') === 'true';
-    return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory, place, isle, zero };
+    return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory, place: story === null ? place : null, isle, zero, story };
   }
 
   async function boot() {
@@ -6743,8 +6801,11 @@
 
     if (link.isle) store.set({ isle: link.isle });
     if (link.zero) store.set({ zero: link.zero });
-    const arrival = link.presentation === 'critical' ? { place: link.place || 'front', film: first && !link.place && !arrivedBefore() } : {};
+    const opening = link.story ?? (first && !location.search && !heardBefore() ? 0 : -1);
+    const arrival = link.presentation === 'critical' ? { place: link.place || 'front', story: opening } : {};
+    if (opening >= 0 && !worldReady() && canTell()) startStory(opening); // the drawings cover whatever is being set up underneath
     await activatePresentation(link.presentation, { ...(link.notice ? { notice: link.notice } : {}), ...(link.act ? { act: link.act } : {}), ...arrival });
+    document.documentElement.classList.remove('cl-tale');
     if (link.place && !worldReady() && inRoom()) goToStation(PlaceState.byId(link.place)?.station || 'overview');
 
     if (link.presentation === 'classroom' && link.vista && inRoom()) {

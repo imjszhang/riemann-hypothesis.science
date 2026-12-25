@@ -65,6 +65,8 @@
         for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) B.at(mix(X0 + 1.6, X1 - 1.4, i / 5), 0, sd < 0 ? Z0 : Z1, sd < 0 ? Math.PI : 0, 1, () => { st(R(), () => B.arch(2.5, 5.4, 0.35, 1.5, 4.4, 9, false)); B.part(M.DARK, 0.3, () => B.quad([-0.75, 0, -0.3], [0.75, 0, -0.3], [0.75, 4.4, -0.3], [-0.75, 4.4, -0.3], 0, 0, 1)); });
         st(0.62, () => B.box(X0 - 0.75, Y - 0.24, Z0 - 0.75, X1 + 0.5, Y + 0.22, Z1 + 0.75, 0.7, 1, true)); B.part(M.BRASS, 0.5, () => B.box(X0 - 0.8, Y + 0.22, Z0 - 0.8, X1 + 0.55, Y + 0.32, Z1 + 0.8, 1, 1, true));
         // the drum, the slit dome and the great transit instrument
+        // the same desk as in the prologue, set out in front of the great window: this is where others went on with the page
+        if (CL.cast) B.at(-14.2, 0.765 * 1.5, 7.2, -Math.PI / 2 + 0.25, 1.5, () => CL.cast.buildDesk(B, { sheet: true }));
         const cz = 5.8, cx = 0.6, r = 5.0, y = Y + 0.32; st(0.4, () => B.lathe(cx, y, cz, [[r + 0.7, 0], [r + 0.7, 0.35], [r, 0.35, 0.7], [r, 1.2], [r + 0.3, 1.25], [r + 0.3, 1.45]], 40));
         B.part(M.LIGHT, 0.55, () => { for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU; B.at(cx + Math.cos(a) * (r + 0.02), y + 0.45, cz + Math.sin(a) * (r + 0.02), Math.PI / 2 - a, 1, () => B.quad([-0.22, 0, 0], [0.22, 0, 0], [0.22, 0.6, 0], [-0.22, 0.6, 0], 0, 0, 1)); } });
         const prof = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI / 2; prof.push([r * Math.cos(a) + 0.02, 1.45 + r * 0.82 * Math.sin(a)]); }
@@ -124,7 +126,7 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
   float ao=mix(.42,1.,smoothstep(34.,2.,vQ.x))*mix(.72,1.,vI.y>.01?1.:.9); vec3 emi=alb*vec3(.10,.055,.026);
   float ds=abs(log(max(vQ.y,1.))-log(max(uSweep,1.))); emi+=vec3(1.,.62,.26)*exp(-ds*ds*900.)*step(1.5,uSweep)*(.35+top)*exp(-vQ.x*.10)*1.1;
   float dv=vQ.w-texelFetch(tCwE,ivec2(clamp(int((vQ.y-2.)*${CW.per.toFixed(1)}+.5),0,${NCW - 1}),0),0).r; emi+=mix(vec3(1.,.50,.18),vec3(.25,.62,.72),step(0.,dv))*min(abs(dv)*.10,.42)*exp(-vQ.x*.35)*uKhot; emi+=vec3(1.1,.20,.06)*uDet*.10*exp(-vQ.x*.05);
-  vec3 c=shade(alb,ro,me,N,V,1.,ao,emi); o=vec4(applyFog(c,vW,cameraPosition,1.),1.); }`;
+  vec3 c=shade(alb,ro,me,N,V,1.,ao,emi)+lan(vW,N,alb); o=vec4(applyFog(c,vW,cameraPosition,1.),1.); }`;
       c.causeway = add(inst(src, [['iA', A, 4], ['iB', B, 2]], n2), material(vs, fs)); c.report.triangles += (I.length / 3) * n2; }
     // numerals set into the front of the causeway, one per step
     { const s = CW.d / 1000, dl = isles.map((j, k) => { const width = clamp((j.x1 - j.x) * L.a * s * 0.8, 3.2, 8.5), x = ((j.x + j.x1) / 2 - L.xc) * L.a * s, y = 90 + (8 + j.psi * L.b) * s - width * 0.95; const zb = -CW.d - (CW.rows - 1) * L.a * s / CW.per * 0.87 - L.a * s / CW.per * 0.62 - 0.3; return [{ idx: k, w: width, n: [0, 0, 1], pt: (a, b) => [x + a, y + b, -CW.d + 0.62] }, { idx: k, w: width * 1.15, n: [0, 0, -1], pt: (a, b) => [x - a, y + b - 1, zb] }]; }).flat(); c.cwDecal = new THREE.Mesh(decalGeo(dl), material(lib.decalVS, lib.decalFS, { uFogS: flat.uFogS, uDissolve: (U.uCwNum = val(1)), uDet: val(0) }, decalOpts)); c.cwDecal.frustumCulled = false; c.cwDecal.renderOrder = 6; scene.add(c.cwDecal); }
@@ -289,10 +291,10 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
     const ERA = { 1859: [0.5, 0, 0.55, 1], 1896: [1, 0, 0.75, 0], 1958: [1, 0.115, 0.95, 0], 2026: [0.875, 0, 1, 0] }, era = { v: ERA[2026].slice(), to: ERA[2026] }; const bells = new Float32Array(isles.length), bell = { x: 0, t: 0, period: 24, rest: 5, on: true };
     const wt = {}; let detunedBridge = 0, digTo = 1, spreadTo = 0, galTo = 0, khot = 0, lastShown = -1;
     function tick(dt) {
-      const here = st.mode === 'place' || st.mode === 'fly' || st.mode === 'track' ? rig.id : 'front', still = reducedMotion ? 1 : 0, toward = (v, to, rate) => (still ? to : v + clamp(to - v, -dt * rate, dt * rate));
+      const here = st.mode === 'place' || st.mode === 'fly' || st.mode === 'track' ? rig.id : 'front', own = st.mode === 'story', still = reducedMotion ? 1 : 0, toward = (v, to, rate) => (still ? to : v + clamp(to - v, -dt * rate, dt * rate));
       for (const k of Object.keys(w)) w[k] = toward(w[k], here === k ? 1 : 0, 0.75);
       // 百桥: only as many bridges as belong to the current scene; elsewhere the old reveal rules decide
-      U.uCause.value = ease(w.waves); c.causeway.visible = w.waves > 0.002; c.cwDecal.visible = w.waves > 0.9; const k = c.waveCount(); if (w.waves > 0) setCauseway(k); U.uCwNum.value = 1 - sstep(0.92, 1, w.waves) * sstep(55, 95, k); khot = toward(khot, k !== lastShown ? 1 : 0.35, 1.4); lastShown = k; U.uKhot.value = khot * w.waves;
+      U.uCause.value = ease(w.waves); c.causeway.visible = w.waves > 0.002; c.cwDecal.visible = w.waves > 0.9; const k = c.waveCount(); if (w.waves > 0 && !own) setCauseway(k); U.uCwNum.value = 1 - sstep(0.92, 1, w.waves) * sstep(55, 95, k); khot = toward(khot, k !== lastShown ? 1 : 0.35, 1.4); lastShown = k; U.uKhot.value = khot * w.waves;
       c.pier.visible = w.waves > 0.002; c.pier.matrix.makeTranslation(0, -120 * (1 - ease(w.waves)), 0); c.pier.matrixWorld.copy(c.pier.matrix);
       wt.reveal = here === 'waves' ? 1 : here === 'sea' ? 1 : here === 'lamps' ? 0.55 : here === 'isles' ? 0.55 : here === 'room' ? 1 : null; wt.grow = here === 'waves' ? 1 : here === 'room' ? 1 : here === 'isles' ? 0 : 0;
       U.uPluckT.value = Math.max(0, U.uPluckT.value - dt * 0.42);
@@ -309,7 +311,7 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
       LH.on = toward(LH.on, here === 'isles' ? LH.to : 0, 0.8); c.tower.visible = LH.on > 0.003; c.towerNum.visible = LH.on > 0.4; if (c.tower.visible) { const e = ease(LH.on); c.tower.matrix.makeTranslation(LH.pos.x, LH.pos.y - (1 - e) * 260, LH.pos.z); c.tower.matrixWorld.copy(c.tower.matrix); LH.a.value = sstep(0.5, 1, LH.on); const q = LH.pos.clone().add(new V3(0, 176, 0)); c.towerNum.matrix.lookAt(camera.position, q, UP).setPosition(q); c.towerNum.matrix.scale(new V3(portrait ? 1.5 : 1.25, portrait ? 1.5 : 1.25, 1)); c.towerNum.matrixWorld.copy(c.towerNum.matrix); }
       // 对数之钟
       if (bell.on && !reducedMotion) { bell.t += dt; const span = Math.log(30), T = bell.period; if (bell.t > T + bell.rest) bell.t = 0; const x0 = bell.x; bell.x = bell.t < T ? 2 * Math.exp((span * bell.t) / T) * 0.985 : 0; if (bell.x > 0) isles.forEach((j, i) => { if (x0 < j.x && bell.x >= j.x) { bells[i] = 1; onEvent('bell', { x: j.x, prime: j.prime, power: j.power, strength: Math.log(j.prime) / Math.sqrt(j.x) }); } }); }
-      const quiet = here === 'front' ? 0.35 : 1; U.uSweep.value = bell.x * (here === 'front' || st.mode === 'film' ? 0 : 1); isles.forEach((j, i) => { bells[i] *= Math.exp(-dt * 1.5); j.uni.uBell.value = bells[i] * quiet * clamp(0.5 + 2 * Math.log(j.prime) / Math.sqrt(j.x), 0.6, 1.8); });
+      const quiet = here === 'front' ? 0.35 : 1; U.uSweep.value = bell.x * (here === 'front' ? 0 : 1); isles.forEach((j, i) => { bells[i] *= Math.exp(-dt * 1.5); j.uni.uBell.value = bells[i] * quiet * clamp(0.5 + 2 * Math.log(j.prime) / Math.sqrt(j.x), 0.6, 1.8); });
     }
 
     // ───────────────────────────── 7. Things that can be touched ─────────────────────────────
@@ -327,7 +329,10 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
       { let best = null, bd = 1e9; for (const j of isles) { const s = screenOf(j.world), d = j.world.distanceTo(camera.position); if (s[2] > 1 || (here === 'isles' && j.x === rig.isle)) continue; const r = clamp((j.radius / d) * chh * 0.5 / Math.tan((camera.fov * Math.PI) / 360) * 0.72, 10, 170), e = Math.hypot(s[0] - x, s[1] - y); if (front) { // the exact step under the pointer, read off the staircase itself
             const a = screenOf(v3(L.stepRef(j.x, j.psi))), b = screenOf(v3(L.stepRef(j.x1, j.psi))); if (x >= a[0] && x < b[0] && y > a[1] - 4 && y < chh * 0.62 + 40) return { kind: 'isle', isle: j.x, label: name(j) }; continue; } if (e < r && d + e * 4 < bd) { bd = d + e * 4; best = j; } } if (best) return { kind: 'isle', isle: best.x, label: name(best) }; }
       if (here === 'isles') { const n = GAL.n; let best = 0, bd = 9; if (U.uGal.value > 0.6) for (let i = 2; i <= n; i++) if (GAL.sieve[i]) { const s = screenOf(galAt(i)); if (s[2] > 1) continue; const e = Math.hypot(s[0] - x, s[1] - y); if (e < bd) { bd = e; best = i; } } if (best) return { kind: 'star', number: best, label: `${best} · 素数星` }; }
-      if (front && y > chh * 0.66) return { kind: 'place', place: 'sea', label: '临界海' };
+      if (here === 'isles' && LH.on > 0.5) { const q = LH.pos, a = screenOf(new V3(q.x, q.y, q.z)), b = screenOf(new V3(q.x, q.y + 190, q.z)); if (a[2] < 1 && y > b[1] - 12 && y < a[1] + 12 && Math.abs(x - a[0]) < Math.max(26, (a[1] - b[1]) * 0.22)) return { kind: 'star', number: LH.n, label: `${LH.n} · 灯塔` }; }
+      if (front && y > chh * 0.66) return { kind: 'place', place: 'sea', label: '海' };
+      if (here === 'sea' || here === 'waves' || here === 'lamps') { // the water itself, and the red line drawn along its middle
+        const dir = T1.set((x / cw) * 2 - 1, 1 - (y / chh) * 2, 0.5).unproject(camera).sub(camera.position).normalize(); if (dir.y < -0.004) { const t = -camera.position.y / dir.y, wx = camera.position.x + dir.x * t, wz = camera.position.z + dir.z * t; if (wz < -240 && wz > -2900 && Math.abs(wx) < L.WS * 0.75) return Math.abs(wx) < Math.max(4, t * 0.024) ? { kind: 'line', label: '红线' } : { kind: 'sea', label: '海' }; } }
       return null;
     }
 
@@ -357,7 +362,7 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
 
     c.boatAt = new V3(); c.eraId = '2026';
     return {
-      w, wt, rig, tick, flyStep, placeStep, trackStep, portalFrame, poseOf, go, pick, enterRoom, leaveRoom, observatory: OB, galaxy: GAL, lighthouse: LH, bells, bell, setCauseway, cwX, cwProf, cwPart, histAt: c.histAt,
+      w, wt, rig, tick, flyStep, placeStep, trackStep, portalFrame, poseOf, go, pick, enterRoom, leaveRoom, observatory: OB, galaxy: GAL, lighthouse: LH, bells, bell, setCauseway, cwX, cwProf, cwPart, cwBase, cwTex, cwSpan: [CW.d, CW.d + ((CW.rows - 1) * L.a * CW.d / 1000 / CW.per * 0.87) / 2], cwAgain() { shownK = -1; }, scenery: c, histAt: c.histAt,
       seaHeight: seaH, route,
       drag(dx, dy, dt) { const k = 2.6 / Math.max(520, Math.min(c.css()[0], 1500)), a = -dx * k, b = dy * k * 0.7; rig.yaw += a; rig.pitch += b; const h = Math.max(dt, 0.008); rig.vy = mix(rig.vy, a / h, 0.35); rig.vp = mix(rig.vp, b / h, 0.35); rig.dragging = true; },
       zoomBy(d) { rig.zoomTo = clamp(rig.zoomTo + d * (rig.id === 'sea' ? 0.22 : 0.45), rig.id === 'sea' ? 0 : -0.6, 1); },

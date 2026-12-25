@@ -35,7 +35,7 @@
     spread: [ false, Boolean ],
     sound: [ false, Boolean ],
     note: [ false, Boolean ],
-    guide: [ -1, v => int(v, -1, 4, -1) ]
+    story: [ -1, v => int(v, -1, 7, -1) ] // which of the eight scenes is playing; −1 = the viewer walks alone
   };
 
   function createPlaceState(initial = {}) {
@@ -80,10 +80,13 @@
     if (id === 'lamps' && extra.zero && extra.zero !== 1) q.set('zero', String(extra.zero));
     const s = q.toString(); return s ? `?${s}` : '';
   }
+  /* `?story=0` … `?story=7` opens one scene directly. */
+  const storyFromSearch = search => { const v = new URLSearchParams(search).get('story'); return /^[0-7]$/.test(v || '') ? Number(v) : null; };
+  const searchForStory = n => (Number.isInteger(n) && n >= 0 && n <= 7 ? `?story=${n}` : '');
   /* Neighbours for ← → style travel; the front view is the hub between 05 and 01. */
   const step = (id, d) => PLACES[(PLACES.findIndex(p => p.id === id) + d + PLACES.length) % PLACES.length].id;
 
-  const api = Object.freeze({ PLACES, ERAS, byId: id => byId.get(id) || null, byStation: s => byStation.get(s) || null, createPlaceState, placeFromSearch, searchForPlace, step });
+  const api = Object.freeze({ PLACES, ERAS, byId: id => byId.get(id) || null, byStation: s => byStation.get(s) || null, createPlaceState, placeFromSearch, searchForPlace, storyFromSearch, searchForStory, step });
   if (typeof window !== 'undefined') window.PlaceState = api;
   if (typeof globalThis !== 'undefined') globalThis.PlaceState = api;
 })();

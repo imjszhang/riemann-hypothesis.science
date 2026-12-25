@@ -8,7 +8,7 @@ import { getUnifiedSourcePaths } from '../scripts/build-unified-presentation.mjs
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => readFile(join(root, p), 'utf8');
-const FILES = ['place-state', 'world-places', 'world-stage', 'world-notes', 'room-window'].map(f => `presentation/unified/${f}.js`);
+const FILES = ['place-state', 'world-places', 'world-cast', 'world-story', 'world-stage', 'world-notes', 'room-window'].map(f => `presentation/unified/${f}.js`);
 
 async function load(...files) {
   const sandbox = { console, URLSearchParams }; sandbox.window = sandbox; sandbox.globalThis = sandbox;

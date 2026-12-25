@@ -612,16 +612,16 @@ float bridgeY(float x,float g,float d,float first){
   return C0Y+d/D0*(KAPPA*BY*(x-2.)+RISE*.4)-GAIN*2.*sqrt(x)/sqrt(.25+g*g)+GAIN*w; }
 `;
     const SKY = `
-uniform vec3 uSunDir,uKey; uniform float uNight,uTime,uFogD,uAlign,uFlash;
+uniform vec3 uSunDir,uKey; uniform float uNight,uTime,uFogD,uAlign,uFlash,uEclA;
 vec3 skyBase(vec3 rd){
   float h=max(rd.y,0.),s=max(dot(rd,uSunDir),0.),az=.5+.5*dot(normalize(rd.xz+1e-5),normalize(uSunDir.xz));
   float e1=exp(-h*2.7),e2=exp(-h*9.5);
   vec3 d=mix(vec3(.0035,.0135,.0215),vec3(.030,.075,.082),e1);
   d=mix(d,mix(vec3(.082,.080,.108),vec3(.92,.335,.080),az*az*az),e2*.92);
-  d+=vec3(.95,.50,.18)*(.024*pow(s,7.)+.10*pow(s,46.));
+  d+=vec3(.95,.50,.18)*(.024*pow(s,7.)+.10*pow(s,46.))*uEclA;
   vec3 n=mix(vec3(.0022,.0052,.0145),vec3(.011,.028,.055),e1);
   n=mix(n,mix(vec3(.022,.045,.078),vec3(.085,.135,.185),az*az),e2*.85);
-  n+=vec3(.34,.50,.72)*(.055*pow(s,7.)+.12*pow(s,46.));
+  n+=vec3(.34,.50,.72)*(.055*pow(s,7.)+.12*pow(s,46.))*uEclA;
   return mix(d,n,uNight)*(1.+uFlash*.35);
 }
 vec3 irr(vec3 n){
@@ -636,6 +636,8 @@ vec3 applyFog(vec3 c,vec3 P,vec3 cam,float ds){
 }
 `;
     const PBR = `
+uniform vec4 uLan;
+vec3 lan(vec3 P,vec3 N,vec3 alb){ if(uLan.w<=0.) return vec3(0.); vec3 q=uLan.xyz-P; float r2=dot(q,q); return alb*vec3(1.,.56,.22)*uLan.w*(.22+.78*max(dot(N,q)/sqrt(r2+.01),0.))/(1.+r2*.022); }
 float ggx(float nh,float a){ float d=nh*nh*(a*a-1.)+1.; return a*a/(PI*d*d); }
 vec3 shade(vec3 alb,float ro,float me,vec3 N,vec3 V,float sh,float ao,vec3 emi){
   vec3 H=normalize(V+uSunDir); float nl=max(dot(N,uSunDir),0.),nv=max(dot(N,V),.02),nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),a=max(ro*ro,.012);
@@ -733,7 +735,7 @@ void main(){
   emi+=alb*vec3(.155,.080,.034)*(1.-smoothstep(300.,1500.,dist))*ao*(1.-me)*mix(1.,1.3,uNight);
   if(uBell>.002){ float rise=exp(-max(vL.y-90.,0.)*.0)*uBell; if(id==3||id==2) emi+=alb*vec3(1.,.66,.30)*rise*1.1; else if(id==0||id==8) emi+=alb*vec3(1.,.58,.25)*rise*.20*(.4+.6*max(up,0.)+.3*n1.r); }
   vec3 c=shade(alb,ro,me,N,V,sh,ao,emi);
-  if(id==9) c=emi*(1.+uBell);
+  if(id==9) c=emi*(1.+uBell); c+=lan(vW,N,alb);
   o=vec4(applyFog(c,vW,cameraPosition,uFogS),1.);
 }`;
     const depthFS = `${HEAD} in vec3 vW,vN,vL; flat in vec4 vM; in float vCr; out vec4 o; void main(){ float h=clamp((vW.y+500.)/6500.,0.,1.)*255.; o=vec4(1.,floor(h)/255.,fract(h),1.); }`; // depth passes only ask "is there stone?"; the height maps also read how high
@@ -741,11 +743,11 @@ void main(){
     // 6,3xx crown prisms: pave the true tread, or ride the 100 wave bridges.
     const blockVS = depth => `${HEAD}${HASH}${WAVE}
 in vec3 position; in vec3 aNn; in vec4 iA,iB,iC;
-uniform mat4 viewMatrix,projectionMatrix,uShVP; uniform sampler2D tProf; uniform float uFly,uFlyDir,uTime,uK;
+uniform mat4 viewMatrix,projectionMatrix,uShVP; uniform sampler2D tProf; uniform float uFly,uFlyDir,uTime,uK,uRise;
 out vec3 vW,vN,vL; flat out vec4 vM; out float vHot,vTick,vFog;
 void main(){
   // iA: column, row 0-1, island scale, x centre | iB: bridge γ, d, x on bridge, first? | iC: dx, row depth, w, rnd
-  float s=iA.z; float P=texelFetch(tProf,ivec2(int(iA.x+.5),0),0).r;
+  float up=clamp(uRise*1.6-(iA.w-2.)/58.*.6,0.,1.); up=up*up*(3.-2.*up); float s=iA.z; float P=texelFetch(tProf,ivec2(int(iA.x+.5),0),0).r;
   float f=1.+iC.z/D0; vec3 home=vec3((iA.w-XC)*AX*f,(RISE+(P+detune(iA.w))*BY)*f,-(D0+iC.z)); home=vec3(home.x*s,C0Y+home.y*s,home.z*s);
   vec3 sh=vec3(iC.x*AX*f*.485,3.2*BY*.5,iC.y*.485)*s;
   float hh=iC.w,h2=fract(hh*57.31);
@@ -760,9 +762,9 @@ void main(){
   float slope=0.; if(es>.4) slope=(bridgeY(bx*1.004,iB.x,iB.y,iB.w)-bridgeY(bx*.996,iB.x,iB.y,iB.w))/(bx*.008*AX*iB.y/D0);
   float az=atan(slope)*smoothstep(.6,1.,es)+sin(es*PI)*(hh-.5)*9.,ax=sin(es*PI)*(h2-.5)*9.;
   vec3 q=position*sz,n=aNn; mat2 ra=mat2(cos(az),sin(az),-sin(az),cos(az)),rb=mat2(cos(ax),sin(ax),-sin(ax),cos(ax)); q.xy=ra*q.xy; n.xy=ra*n.xy; q.yz=rb*q.yz; n.yz=rb*n.yz;
-  vec3 w=c+q; vW=w; vN=n; vL=position*sz+vec3(iA.w*3.,0.,iA.y*50.); float ao=position.y>0.?1.:.35; vM=vec4(0.,hh,ao,es); vHot=4.*es*(1.-es); vFog=mix(s,iB.y/1000.,es);
+  vec3 w=c+q; w.y-=(1.-up)*${f1(L.rise + 60 * L.b + 80)}*s; vW=w; vN=n; vL=position*sz+vec3(iA.w*3.,0.,iA.y*50.); float ao=position.y>0.?1.:.35; vM=vec4(0.,hh,ao,es); vHot=4.*es*(1.-es); vFog=mix(s,iB.y/1000.,es);
   float ip=abs(iA.w-floor(iA.w+.5)); vTick=(iA.y<.02&&ip<iC.x*.51)?1.:0.;
-  gl_Position=${depth ? 'uShVP*vec4(w,1.)' : 'projectionMatrix*viewMatrix*vec4(w,1.)'};
+  gl_Position=${depth ? 'uShVP*vec4(w,1.)' : 'projectionMatrix*viewMatrix*vec4(w,1.)'}; if(up<.002) gl_Position=vec4(2.,2.,2.,1.);
 }`;
     const blockFS = `${HEAD}${HASH}${SKY}${PBR}
 in vec3 vW,vN,vL; flat in vec4 vM; in float vHot,vTick,vFog; out vec4 o;
@@ -811,13 +813,13 @@ void main(){
   if(vI.x<.001&&uDet>0.) emi+=vec3(1.25,.21,.06)*uDet*(.35+.35*sin(vW.x*.06-uTime*4.));
   if(uPluckT>0.&&abs(idx-1.-uPluck)<.5) emi+=vec3(1.,.66,.30)*uPluckT*(.30+.70*pow(.5+.5*sin(vW.x*.16-uTime*9.),3.))*(ty<.5?.55:1.1);
   float rimE=1.-smoothstep(0.,.35,1.-vI.z); vec3 c=shade(alb,ro,me,N,V,1.,ty>1.5&&ty<2.5?.35:.85,emi);
-  c+=vec3(1.,.62,.26)*(1.-vI.z)*vI.z*3.;
+  c+=vec3(1.,.62,.26)*(1.-vI.z)*vI.z*3.+lan(vW,N,alb);
   o=vec4(applyFog(c,vW,cameraPosition,mix(1.,1.9/(vI.y*vI.y+.2),uAlign)),1.);
 }`;
 
     const seaVS = `${HEAD} in vec3 position; in vec3 aS; uniform mat4 viewMatrix,projectionMatrix; uniform float uTime; out vec3 vW,vS; // aS: σ, t, log(1+|ζ|)
 void main(){ vec3 p=position; p.y+=.5*sin(p.x*.05+uTime*.6)*sin(p.z*.04-uTime*.5)*smoothstep(.02,.3,aS.z); vW=p; vS=aS; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
-    const seaFS = `${HEAD}${HASH}${SKY}${PBR} in vec3 vW,vS; out vec4 o; uniform vec3 cameraPosition; uniform sampler2D tNoise; uniform float uReveal; uniform vec4 uEra;
+    const seaFS = `${HEAD}${HASH}${SKY}${PBR} in vec3 vW,vS; out vec4 o; uniform vec3 cameraPosition; uniform sampler2D tNoise; uniform float uReveal,uMerA; uniform vec4 uEra;
 float ln(float v,float w){ float a=abs(v),f=fwidth(v); return (1.-smoothstep(w*.5,w*.5+f*1.3,a))*min(1.,w/f+.35); }
 void main(){
   vec3 V=cameraPosition-vW; float d=length(V); V/=d; vec3 N=normalize(cross(dFdx(vW),dFdy(vW))); if(N.y<0.) N=-N;
@@ -830,7 +832,7 @@ void main(){
   float inz=step(-.2,vS.x)*step(vS.x,1.4)*step(9.,vS.y);
   vec3 c=shade(alb,.10+.12*(1.-calm),0.,N,V,1.,1.,emi)+vec3(.75,.52,.22)*cl*.055*inz;
   float gx=1.+cl; float s1=ln(vS.x-.5,.012)*inz,s0=(ln(vS.x,.006)+ln(vS.x-1.,.006))*inz,s7=ln(vS.x-eb,.007)*inz*step(.35,fract(vS.y*.5))*uEra.z*(1.-.7*uEra.w);
-  c=mix(c,vec3(1.35,.24,.09)*(1.+uNight*.5),s1*.92); c+=vec3(.9,.8,.6)*s0*.5+vec3(1.,.70,.28)*s7*.9;
+  c+=lan(vW,N,vec3(.10,.16,.15)); c=mix(c,vec3(1.35,.24,.09)*(1.+uNight*.5),s1*.92*uMerA); c+=(vec3(.9,.8,.6)*s0*.5+vec3(1.,.70,.28)*s7*.9)*uMerA;
   // the surface never ends in a hard edge: it lifts into the cloud's own light before the sampled strip stops
   float rim=max(smoothstep(.55,.0,min(vS.x-(${f1(L.sigmaMin)}),${f1(L.sigmaMax)}-vS.x)),smoothstep(12.,9.,vS.y)); vec3 mist=irr(vec3(0.,1.,0.))*.34+uKey*.055; c=mix(c,mist,step(-8.,vS.x)*rim*.92); if(vS.x<-8.) c=mist;
   o=vec4(applyFog(c,vW,cameraPosition,1.),1.);
@@ -849,7 +851,8 @@ void main(){
   float st=(stars(rd,95.)*.8+stars(rd.yzx,46.)*1.6)*smoothstep(-.02,.22,rd.y); float mw=texture(tNoise,rd.xy*.55+rd.z*.31).r*texture(tNoise,rd.zy*1.7+.3).r,bd=exp(-pow(dot(rd,normalize(vec3(.62,.35,.70)))*3.2,2.));
   c+=vec3(.80,.90,1.)*st*mix(.30*smoothstep(.1,.6,rd.y),2.2,uNight)+vec3(.055,.072,.115)*bd*mw*2.4*uNight*smoothstep(0.,.3,rd.y);
   if(rd.y>.004){ vec2 cp=rd.xz/(rd.y+.10); float ci=texture(tNoise,cp*vec2(.055,.16)+uTime*.0006).r*texture(tNoise,cp*vec2(.13,.42)+.37).r; ci=smoothstep(.22,.62,ci)*exp(-rd.y*3.4)*smoothstep(.02,.12,rd.y); c+=skyBase(normalize(vec3(rd.x,.05,rd.z)))*ci*.62; }
-  if(vis>.5&&r<14.){
+  vec3 dark=c;
+  if(vis>.5&&r<14.&&uEclA>0.){
     float w=texture(tNoise,vec2(an*.95,r*.045-uTime*.0010)).r,w2=texture(tNoise,vec2(an*2.86+.5,r*.11)).r;
     float ray=texture(tRays,vec2(an/6.2831853+.5,.5)).r;
     float q=max(r-1.,0.),in_=exp(-q*5.2)*2.6+exp(-q*1.55)*.46;
@@ -859,14 +862,14 @@ void main(){
     vec3 cor=cc*(in_*(.8+.5*w2)+str*.92)+mix(vec3(1.,.47,.15),vec3(.34,.52,.92),uNight)*halo; cor*=1.+uFlash*.45;
     float edge=smoothstep(1.-.012,1.+.012,r);
     c=c*mix(.05,1.,edge)+cor*edge+(1.-edge)*vec3(.0025,.0035,.0045)*(1.+2.*texture(tNoise,p*.33+.2).r);
-    c+=cc*exp(-pow((r-1.004)*60.,2.))*2.0;
+    c+=cc*exp(-pow((r-1.004)*60.,2.))*2.0; c=mix(dark,c,uEclA);
   }
   o=vec4(c,1.);
 }`;
 
     const terr = `uniform sampler2D tTer;
 float terr(vec2 xz){ vec2 u=vec2((.5+xz.x/WS-(${f1(L.sigmaMin)}))/${f1(L.sigmaMax - L.sigmaMin)},(-xz.y/G1-${f1(L.tMin)})/${f1(L.tMax - L.tMin)}); vec2 e=smoothstep(vec2(0.),vec2(.12,.004),u)*smoothstep(vec2(0.),vec2(.12,.004),1.-u); return mix(.69,texture(tTer,clamp(u,0.,1.)).r,e.x*e.y); }\n`;
-    const cloudFS = `${HEAD}${HASH}${SKY}${RAY}${terr} in vec2 vUv; out vec4 o; uniform sampler2D tDepth,tCS; uniform sampler3D tVol; float cloudShade(vec3 p){ p-=uSunDir*((p.y-60.)/max(uSunDir.y,.05)); vec2 u=vec2(p.x/11000.+.5,(p.z+8200.)/10000.); return mix(1.,texture(tCS,clamp(u,0.,1.)).r,step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5)); } uniform vec2 uNF; uniform vec3 uFwN; uniform float uSwellR,uSwellA,uCover,uReveal,uFrame,uSteps,uLift;
+    const cloudFS = `${HEAD}${HASH}${SKY}${RAY}${terr} in vec2 vUv; out vec4 o; uniform sampler2D tDepth,tCS; uniform sampler3D tVol; uniform float uRise; float cloudShade(vec3 p){ p-=uSunDir*((p.y-60.)/max(uSunDir.y,.05)); vec2 u=vec2(p.x/11000.+.5,(p.z+8200.)/10000.); return mix(1.,texture(tCS,clamp(u,0.,1.)).r,uRise*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5)); } uniform vec2 uNF; uniform vec3 uFwN; uniform float uSwellR,uSwellA,uCover,uReveal,uFrame,uSteps,uLift;
 const mat2 RA=mat2(.80,.60,-.60,.80),RB=mat2(-.28,.96,-.96,-.28);
 float strip(vec2 q){ return exp(-pow(q.x/165.,4.))*step(q.y,-190.)*step(-5900.,q.y); }
 float top_(vec2 q,out float tr){
@@ -923,19 +926,19 @@ void main(){ vec3 c=texture(tCol,vUv).rgb; float z=lz(vUv),w=0.,a=0.; vec4 k=vec
   k/=w; o=vec4(c*k.a+k.rgb,1.); }`;
 
     const HUD = `uniform mat4 viewMatrix,projectionMatrix; uniform vec3 cameraPosition; uniform float uPxA;\n`;
-    const lampPos = `vec3 lampAt(vec3 g){ float d=g.y; float s=.5; if(g.z<.001) s=uSig; else if(g.z>1.5) s=1.-uSig; return vec3((s-.5)*WS,C0Y+${f1(L.starElev)}*d,-d); }\n`;
-    const glowVS = `${HEAD}${WAVE}${HUD}${lampPos} in vec2 aQ; in vec3 iG; out vec2 vQ; out float vA; flat out float vR; uniform float uIgnite;
-void main(){ vec3 c=lampAt(iG); vec4 v=viewMatrix*vec4(c,1.); float first=(iG.z<.001||iG.z>1.5)?1.:0.; float z=max(-v.z,.1),wr=mix(19.,46.*mix(.55,1.,uIgnite),first),mn=mix(7.5,15.,first)*z/uPxA,r=max(wr,mn); vA=(wr>=mn?1.:mix(.55,1.,wr/mn)); vA*=mix(.13,1.,smoothstep(18.,190.,z)); if(iG.z>1.5) vA*=uDet; v.xy+=aQ*r; v.z+=mix(2.6,6.,first); vQ=aQ; vR=first*uDet; gl_Position=projectionMatrix*v; if(iG.z>1.5&&uDet<=0.) gl_Position=vec4(2.,2.,2.,1.); }`;
-    const glowFS = `${HEAD} in vec2 vQ; in float vA; flat in float vR; out vec4 o; uniform float uNight,uLampA; void main(){ float r=length(vQ); if(r>1.) discard; float g=pow(1.-r,3.2)*.85+exp(-r*r*70.)*2.8; o=vec4(mix(mix(vec3(1.,.64,.27),vec3(1.,.72,.40),uNight),vec3(1.4,.30,.10),vR*.75)*g*vA*uLampA,0.); }`;
+    const lampPos = `vec3 lampAt(vec3 g){ float d=g.y; float s=.5; if(g.z<.001) s=uSig; else if(g.z>1.5) s=1.-uSig; return vec3((s-.5)*WS,C0Y+${f1(L.starElev)}*d,-d); }\nuniform float uLitN,uGhost; float litOf(float z){ return z>1.5?1.:clamp(uLitN-z*99.,0.,1.); }\n`;
+    const glowVS = `${HEAD}${WAVE}${HUD}${lampPos} in vec2 aQ; in vec3 iG; out vec2 vQ; out float vA; flat out float vR,vG; uniform float uIgnite;
+void main(){ vG=litOf(iG.z); vec3 c=lampAt(iG); vec4 v=viewMatrix*vec4(c,1.); float first=(iG.z<.001||iG.z>1.5)?1.:0.; float z=max(-v.z,.1),wr=mix(19.,46.*mix(.55,1.,uIgnite),first),mn=mix(7.5,15.,first)*z/uPxA,r=max(wr,mn); vA=(wr>=mn?1.:mix(.55,1.,wr/mn)); vA*=mix(.13,1.,smoothstep(18.,190.,z)); if(iG.z>1.5) vA*=uDet; v.xy+=aQ*r; v.z+=mix(2.6,6.,first); vQ=aQ; vR=first*uDet; gl_Position=projectionMatrix*v; if((iG.z>1.5&&uDet<=0.)||(vG<=0.&&uGhost<=0.)) gl_Position=vec4(2.,2.,2.,1.); }`;
+    const glowFS = `${HEAD} in vec2 vQ; in float vA; flat in float vR,vG; out vec4 o; uniform float uNight,uLampA,uGhost; void main(){ float r=length(vQ); if(r>1.) discard; float g=(pow(1.-r,3.2)*.85+exp(-r*r*70.)*2.8)*vG; float hol=(exp(-pow((r-.34)*15.,2.))*.17+exp(-r*r*9.)*.035)*uGhost*(1.-vG); o=vec4(vec3(.50,.66,.90)*hol*vA+mix(mix(vec3(1.,.64,.27),vec3(1.,.72,.40),uNight),vec3(1.4,.30,.10),vR*.75)*g*vA*uLampA,0.); }`;
     const pillarVS = `${HEAD}${WAVE}${HUD}${lampPos} in vec2 aQ; in vec3 iG; out vec2 vQ; out float vA; out float vY;
-void main(){ vec3 c=lampAt(iG); float y=mix(2.,c.y,aQ.y*.5+.5); vec3 p=vec3(c.x,y,c.z); vec3 f=normalize(vec3(p.x-cameraPosition.x,0.,p.z-cameraPosition.z)); vec3 r=vec3(-f.z,0.,f.x); float z=distance(p,cameraPosition),w=1.5*pow(iG.y/1000.,.35)+1.,m=1.25*z/uPxA; vA=min(1.,w/m); p+=r*aQ.x*max(w,m)*1.6; vQ=aQ; vY=y; if(iG.z>1.5) vA*=uDet; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); if(iG.z>1.5&&uDet<=0.) gl_Position=vec4(2.,2.,2.,1.); }`;
+void main(){ vec3 c=lampAt(iG); float y=mix(2.,c.y,aQ.y*.5+.5); vec3 p=vec3(c.x,y,c.z); vec3 f=normalize(vec3(p.x-cameraPosition.x,0.,p.z-cameraPosition.z)); vec3 r=vec3(-f.z,0.,f.x); float z=distance(p,cameraPosition),w=1.5*pow(iG.y/1000.,.35)+1.,m=1.25*z/uPxA; vA=min(1.,w/m); p+=r*aQ.x*max(w,m)*1.6; vQ=aQ; vY=y; vA*=litOf(iG.z); if(iG.z>1.5) vA*=uDet; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); if(iG.z>1.5&&uDet<=0.) gl_Position=vec4(2.,2.,2.,1.); }`;
     const pillarFS = `${HEAD} in vec2 vQ; in float vA,vY; out vec4 o; uniform float uReveal,uTime,uNight; void main(){ float e=exp(-vQ.x*vQ.x*5.)*(.30+.7*pow(abs(vQ.y),3.)); e*=smoothstep(10.,95.,vY)*.85+.15; o=vec4(vec3(1.,.64,.28)*e*vA*uReveal*mix(.42,.60,uNight),0.); }`;
-    const lineVS = `${HEAD}${WAVE}${HUD}${lampPos} in vec3 iG; in vec2 aT; out float vT; uniform float uGrow;
-void main(){ float g=clamp(uGrow*2.4-iG.z*1.4,0.,1.),f=iG.y/D0,first=iG.z<.001?1.:0.; vec3 l=lampAt(iG); float x=clamp(XC+aT.y*g/(AX*f),2.,60.); vec3 b=vec3((x-XC)*AX*f,bridgeY(x,iG.x,iG.y,first)+2.,-iG.y); vT=aT.x; vec3 p=mix(l,b,aT.x); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
-    const lineFS = `${HEAD} in float vT; out vec4 o; uniform float uReveal,uGrow; void main(){ o=vec4(vec3(1.,.70,.36)*(.10+.30*(1.-vT)*(1.-vT))*uReveal*smoothstep(0.,.3,uGrow),0.); }`;
+    const lineVS = `${HEAD}${WAVE}${HUD}${lampPos} in vec3 iG; in vec2 aT; out float vT; uniform float uGrow; out float vL;
+void main(){ vL=litOf(iG.z); float g=clamp(uGrow*2.4-iG.z*1.4,0.,1.),f=iG.y/D0,first=iG.z<.001?1.:0.; vec3 l=lampAt(iG); float x=clamp(XC+aT.y*g/(AX*f),2.,60.); vec3 b=vec3((x-XC)*AX*f,bridgeY(x,iG.x,iG.y,first)+2.,-iG.y); vT=aT.x; vec3 p=mix(l,b,aT.x); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+    const lineFS = `${HEAD} in float vT,vL; out vec4 o; uniform float uReveal,uGrow; void main(){ o=vec4(vL*vec3(1.,.70,.36)*(.10+.30*(1.-vT)*(1.-vT))*uReveal*smoothstep(0.,.3,uGrow),0.); }`;
     /* The meridian itself: a straight ribbon along the lamp axis. Seen from C0 it is edge-on and vanishes into the star. */
     const merVS = `${HEAD}${HUD} in vec2 aQ; uniform vec3 uA,uB; out float vX,vE; void main(){ vec3 p=mix(uA,uB,aQ.y),t=normalize(uB-uA),v=p-cameraPosition; float z=length(v); v/=z; vec3 c=cross(t,v); float l=length(c); vE=smoothstep(.002,.02,l); c/=max(l,1e-4); float w=max(.8,1.15*z/uPxA); p+=c*aQ.x*w; vX=aQ.x; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
-    const merFS = `${HEAD} in float vX,vE; out vec4 o; uniform float uReveal; void main(){ float a=exp(-vX*vX*2.6)*vE*uReveal; o=vec4(vec3(1.45,.235,.085)*a,a*.55); }`;
+    const merFS = `${HEAD} in float vX,vE; out vec4 o; uniform float uReveal,uMerA; void main(){ float a=exp(-vX*vX*2.6)*vE*uReveal*uMerA; o=vec4(vec3(1.45,.235,.085)*a,a*.55); }`;
     const auroraVS = `${HEAD}${HUD} in vec4 aA; out vec3 vA_; // x, height 0-1, ψ, scale
 void main(){ float s=aA.w; vec3 p=vec3((aA.x-XC)*AX*s,C0Y+(RISE+(aA.z+aA.y*${L.portrait ? '15.' : '23.'})*BY)*s,-(D0+7.)*s); vA_=vec3(aA.x,aA.y,s); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
     /* Prime aurora (Landau): 100 lamps interfering as −Σcos(γ ln x) leave light only above prime powers. */
@@ -947,8 +950,8 @@ void main(){ vec3 V=normalize(vW-cameraPosition); float nv=abs(V.x),F=.05+.95*po
   vec3 R=skyBase(normalize(vec3(-V.x,abs(V.y)+.02,V.z))); vec3 c=vec3(1.,.70,.30)*(.045+.10*n*F+mu*.40+ed*.75)+R*vec3(1.,.80,.5)*F*.38; float lo=smoothstep(0.,.22,hy); float a=(.035+.15*F)*lo+mu*.22+ed*.5; float dash=mix(1.,step(.5,fract(vQ.x/22.))*(mu*2.5+ed+.10),uEra.w); if(uEra.w>.01){ c=mix(c,vec3(1.35,.30,.12)*(.05+mu*.35+ed*.7),uEra.w); } float k=dash*uEra.z*uReveal*exp(-length(vW-cameraPosition)*uFogD*.7); o=vec4(c*k*(.35+.65*lo),a*k); }`;
     const fallVS = `${HEAD}${HUD} in vec3 position; in vec2 aQ; uniform mat4 modelMatrix; uniform float uDissolve; out vec2 vQ; out vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vQ=aQ; gl_Position=projectionMatrix*viewMatrix*w; }`;
     const fallFS = `${HEAD}${SKY} in vec2 vQ; in vec3 vW; out vec4 o; uniform vec3 cameraPosition; uniform sampler2D tNoise; uniform float uDissolve,uFogS; void main(){ float x=abs(vQ.x)*2.-0.; float n=texture(tNoise,vec2(vQ.x*.35+.2,vQ.y*.5-uTime*.055)).r,n2=texture(tNoise,vec2(vQ.x*.9,vQ.y*1.3-uTime*.12)).r; float a=smoothstep(1.,.25,x+(.5-n)*.8)*smoothstep(.30,.72,n*.65+n2*.5)*smoothstep(0.,.03,vQ.y)*(1.-smoothstep(.6,1.,vQ.y)*.8)*(1.-uDissolve); vec3 rd=normalize(vW-cameraPosition); vec3 c=irr(vec3(0.,.8,.2))*.9+uKey*(.05+.22*pow(max(dot(rd,uSunDir),0.),6.)); a*=mix(.8,.42,uAlign); o=vec4(applyFog(c,vW,cameraPosition,uFogS)*a,a); }`;
-    const funnelVS = `${HEAD}${WAVE}${HUD} in vec2 aQ; in vec3 iG; out vec2 vQ; out vec3 vW; void main(){ float a=aQ.x*6.2831853,v=aQ.y,r=mix(1.,.16,pow(v,.55)); vec3 p=vec3(cos(a)*r*92.,mix(40.,1.,v*v*.5+v*.5),-iG.y+sin(a)*r*11.5); vW=p; vQ=aQ; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
-    const funnelFS = `${HEAD}${SKY} in vec2 vQ; in vec3 vW; out vec4 o; uniform vec3 cameraPosition; uniform sampler2D tNoise; uniform float uReveal; void main(){ float n=texture(tNoise,vec2(vQ.x*3.,vQ.y*.35-uTime*.07)).r,m=texture(tNoise,vec2(vQ.x*7.,vQ.y*.9-uTime*.13)).r; float a=smoothstep(.34,.72,n*.6+m*.5)*smoothstep(0.,.18,vQ.y)*(1.-vQ.y*.55)*.62; vec3 c=irr(vec3(0.,1.,0.))*.9+uKey*.12+vec3(1.,.55,.2)*vQ.y*vQ.y*.9*uReveal; o=vec4(applyFog(c,vW,cameraPosition,1.)*a,a); }`;
+    const funnelVS = `${HEAD}${WAVE}${HUD}${lampPos} in vec2 aQ; in vec3 iG; out vec2 vQ; out vec3 vW; out float vL; void main(){ vL=litOf(iG.z); float a=aQ.x*6.2831853,v=aQ.y,r=mix(1.,.16,pow(v,.55)); vec3 p=vec3(cos(a)*r*92.,mix(40.,1.,v*v*.5+v*.5),-iG.y+sin(a)*r*11.5); vW=p; vQ=aQ; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+    const funnelFS = `${HEAD}${SKY} in vec2 vQ; in vec3 vW; in float vL; out vec4 o; uniform vec3 cameraPosition; uniform sampler2D tNoise; uniform float uReveal; void main(){ float n=texture(tNoise,vec2(vQ.x*3.,vQ.y*.35-uTime*.07)).r,m=texture(tNoise,vec2(vQ.x*7.,vQ.y*.9-uTime*.13)).r; float a=smoothstep(.34,.72,n*.6+m*.5)*smoothstep(0.,.18,vQ.y)*(1.-vQ.y*.55)*.62*vL; vec3 c=irr(vec3(0.,1.,0.))*.9+uKey*.12+vec3(1.,.55,.2)*vQ.y*vQ.y*.9*uReveal; o=vec4(applyFog(c,vW,cameraPosition,1.)*a,a); }`;
     const birdVS = `${HEAD}${HASH}${HUD} in vec3 aW; in vec4 iF; uniform float uTime; out vec3 vW; void main(){ float t=uTime*.035*(1.+iF.w*.2)+iF.w*6.283; vec3 fl=vec3(cos(t*1.3+iF.x*9.)*420.+(iF.x-.5)*1500.,205.+iF.y*330.+40.*sin(t*2.),-620.-iF.z*2600.+sin(t)*360.); float t2=t+.01; vec3 f2=vec3(cos(t2*1.3+iF.x*9.)*420.+(iF.x-.5)*1500.,205.+iF.y*330.+40.*sin(t2*2.),-620.-iF.z*2600.+sin(t2)*360.); vec3 d=normalize(f2-fl),r=normalize(cross(d,vec3(0.,1.,0.))); float id=float(gl_InstanceID); fl+=r*(h11(id)-.5)*62.+d*(h11(id+.5)-.5)*70.+vec3(0.,(h11(id+.7)-.5)*18.,0.); float fp=sin(uTime*(5.+h11(id)*2.)+id)*.75; vec3 p=fl+(r*aW.x*cos(fp*abs(aW.x))+vec3(0.,1.,0.)*abs(aW.x)*fp*.8+d*aW.z)*2.5; vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
     const birdFS = `${HEAD}${SKY} in vec3 vW; out vec4 o; uniform vec3 cameraPosition; void main(){ o=vec4(applyFog(mix(vec3(.11,.105,.095),vec3(.05,.06,.075),uNight),vW,cameraPosition,1.),1.); }`;
     const decalVS = `${HEAD}${WAVE}${HUD} in vec3 position; in vec3 aN3; in vec2 aQ; uniform mat4 modelMatrix; out vec2 vQ; out vec3 vN,vW; void main(){ vec3 p=position; if(uDet>0.){ float f=-p.z/D0,xv=(p.x/f)/AX+XC; p.y+=detune(clamp(xv,2.,60.))*BY; } vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=aN3; vQ=aQ; gl_Position=projectionMatrix*viewMatrix*w; }`;
@@ -976,7 +979,6 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
 
   // ───────────────────────────── 4. World ─────────────────────────────
   const nextFrame = () => new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
-  const FILM_LEN = 30, LIFT0 = 13;
 
   async function createWorld({ THREE, canvas, zeros, computeExactPsi, residuals = null, spacings = null, reducedMotion = false, portrait = false, quality = 1, onReady = () => {}, onEvent = () => {}, isCancelled = () => false }) {
     const L = makeLayout(portrait), V3 = THREE.Vector3, gammas = zeros.map(z => z.gamma), NZ = gammas.length;
@@ -1000,6 +1002,8 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       uSig: val(0.5), uDet: val(0), uG0: val(gammas[0]), uDissolve: val(0), uFly: val(0), uFlyDir: val(1), uK: val(-1), uRamp: val(0), uPulse: val(0), uGrow: val(0), uShow: val(1),
       uReveal: val(0), uIgnite: val(1), uLampA: val(1), uAur: val(0), uOutline: val(0), uGild: val(0), uLit: val(1), uGlow: val(0), uSpin: val(0), uPxA: val(1000),
       uSwellR: val(0), uSwellA: val(0), uCover: val(1), uFrame: val(0), uSteps: val(112), uLift: val(0),
+      /* What the story may hold back: lamps lit so far, faint outlines of the rest, the eclipse, the city, the red line, one warm lantern. Defaults show everything. */
+      uLitN: val(200), uGhost: val(0), uEclA: val(1), uRise: val(1), uMerA: val(1), uLan: val(new THREE.Vector4(0, 0, 0, 0)),
       uWaveN: val(200), uPluck: val(-1), uPluckT: val(0), uEra: val(new THREE.Vector4(0.875, 0, 1, 0)), uBell: val(0), uShift: val(new THREE.Vector2()), uFwN: val(new V3(0, 0, -1)), tNoise: val(null), tVol: val(null), tTer: val(null), tProf: val(null), tSpec: val(null), tRays: val(null), tText: val(null), tShadow: val(null), tCS: val(null), uShVP: val(new THREE.Matrix4()),
       uCam: val(new V3()), uFw: val(new V3()), uRt: val(new V3()), uUp: val(new V3()), uNF: val(new THREE.Vector2(1, 1e4)), uTan: val(new THREE.Vector2(1, 1))
     };
@@ -1089,7 +1093,7 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       for (const [type, list] of Object.entries(b.inst)) { if (!list.length) continue; const [hi, lo] = templates[type], gh = instGeo(hi, list), m = mesh(gh, true, type === 'ring' ? { uSpin: val(0.10) } : {}); const gl_ = hi === lo ? gh : instGeo(lo, list); report.triangles += (hi.index.count / 3) * list.length; j.lod.push({ m, gh, gl: gl_, n: list.length, small: type === 'figure' || type === 'lantern' }); }
       const dl = b.decals.map(d => ({ ...d, pt: (a, c) => b.wp([d.p[0] + d.u[0] * a + d.v[0] * c, d.p[1] + d.u[1] * a + d.v[1] * c, d.p[2] + d.u[2] * a + d.v[2] * c]) }));
       const dm = new THREE.Mesh(decalGeo(dl), material(lib.decalVS, lib.decalFS, { uFogS: j.uni.uFogS }, { ...decalOpts, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); dm.renderOrder = 5; grp.add(dm); j.decal = dm;
-      { const P = [], Q = [], I = []; for (const f of b.falls) { const n = 18, o = P.length / 3, h = f.y0 - f.y1; for (let i = 0; i <= n; i++) { const v = i / n, out = Math.sqrt(v) * Math.min(12, h * 0.12), w = f.w * (1 + v * 0.9); for (const e of [-1, 1]) { P.push(...b.wp([f.x + f.dir[0] * out + (f.dir[1] ? (e * w) / 2 : 0), f.y0 - h * v, f.z + f.dir[1] * out + (f.dir[0] ? (e * w) / 2 : 0)])); Q.push(e / 2, v); } if (i) { const a = o + i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } } } const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(I); const fm = new THREE.Mesh(g, material(lib.fallVS, lib.fallFS, { uFogS: j.uni.uFogS }, glow)); fm.matrixAutoUpdate = false; fm.matrixWorld.copy(grp.matrixWorld); fm.matrixWorldAutoUpdate = false; fxScene.add(fm); }
+      { const P = [], Q = [], I = []; for (const f of b.falls) { const n = 18, o = P.length / 3, h = f.y0 - f.y1; for (let i = 0; i <= n; i++) { const v = i / n, out = Math.sqrt(v) * Math.min(12, h * 0.12), w = f.w * (1 + v * 0.9); for (const e of [-1, 1]) { P.push(...b.wp([f.x + f.dir[0] * out + (f.dir[1] ? (e * w) / 2 : 0), f.y0 - h * v, f.z + f.dir[1] * out + (f.dir[0] ? (e * w) / 2 : 0)])); Q.push(e / 2, v); } if (i) { const a = o + i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } } } const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(I); const fm = new THREE.Mesh(g, material(lib.fallVS, lib.fallFS, { uFogS: j.uni.uFogS }, glow)); fm.matrixAutoUpdate = false; fm.matrixWorld.copy(grp.matrixWorld); fm.matrixWorldAutoUpdate = false; fxScene.add(fm); j.fall = fm; }
       j.world = toW(b.center); j.plazaW = toW(b.plaza); j.standP = toW(b.stand.p); j.standL = toW(b.stand.l); j.hub = toW(b.gate ? b.gate.mid : b.wp([b.cx, b.Yd + b.H * 0.3, -b.Lc - (b.Ld - b.Lc) * 0.45])); j.orbitR = 1.15 * Math.max(b.W, b.Ld, b.H * 1.05) * j.s; j.radius = 0.62 * Math.hypot(b.W, b.Ld, b.H * 1.5) * s; j.boxTop = toW(b.wp([b.cx, b.T, -b.Ld / 2])).y;
       if (b.gate) j.gateW = Object.fromEntries(Object.entries(b.gate).map(([n, p]) => [n, toW(p)]));
       grp.traverse(o => { o.updateMatrix(); }); grp.updateMatrixWorld(true); scene.add(grp); await breathe();
@@ -1100,6 +1104,10 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
     { const c = document.createElement('canvas'); c.width = 1100; c.height = 1000; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1100, 1000); const px = (x, z) => [(x / 11000 + 0.5) * 1100, ((z + 8200) / 10000) * 1000]; g.filter = 'blur(2.2px)'; g.fillStyle = 'rgba(8,8,8,.93)';
       for (const j of isles) { const s = j.s, b = j.info, x0 = b.X0 * s, x1 = b.X1 * s, z0 = -L.D0 * s, f = 1 + b.Ld * 0.3 / L.D0, len = Math.max(0, j.boxTop - 60) / Math.tan(Math.asin(sunDir.y)), ox = -sunDir.x / Math.hypot(sunDir.x, sunDir.z) * len, oz = -sunDir.z / Math.hypot(sunDir.x, sunDir.z) * len; g.beginPath(); [[x0 * f, z0 * f], [x0 * f + ox, z0 * f + oz], [x1 * f + ox, z0 * f + oz], [x1 * f, z0 * f]].forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...px(...p))); g.fill(); }
       const t = keep(new THREE.CanvasTexture(c)); t.flipY = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; U.tCS.value = t; }
+
+    /* The city can wait below the clouds and come up island by island, left to right (the same curve as in blockVS). */
+    let riseNow = 1; const DROP = L.rise + 60 * L.b + 80;
+    function setRise(v) { v = clamp(v, 0, 1); U.uRise.value = v; if (v === riseNow) return; riseNow = v; for (const j of isles) { const u = sstep(0, 1, clamp(v * 1.6 - ((j.x - 2) / 58) * 0.6, 0, 1)), on = u > 0.002; j.group.visible = j.fall.visible = on; if (!on) continue; j.group.position.y = L.C0[1] * (1 - j.s) - (1 - u) * DROP * j.s; j.group.updateMatrix(); j.group.updateMatrixWorld(true); j.fall.matrixWorld.copy(j.group.matrixWorld); } }
 
     // rolling shadow atlas: one tile per island, light direction shared by all (homotheties keep angles)
     const lightDir = new V3(), shCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); let shCursor = 0, shDirty = isles.length;
@@ -1152,8 +1160,8 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
     // ── lamps, armillary sphere, light shafts, cables, meridian ──
     const all = [...Array(NZ).keys()];
     const lampG = keep(new THREE.InstancedBufferGeometry()); { const s = new THREE.IcosahedronGeometry(1, 3); lampG.setAttribute('position', s.getAttribute('position')); lampG.setAttribute('iG', new THREE.InstancedBufferAttribute(ig(all, partner), 3)); lampG.instanceCount = NZ + 1; }
-    const lampVS = lib.glowVS.replace(/in vec2 aQ;[\s\S]*$/, '') + `in vec3 position; in vec3 iG; out vec3 vP,vN; flat out float vF; void main(){ vec3 c=lampAt(iG); float first=(iG.z<.001||iG.z>1.5)?1.:0.; float r=mix(2.5,3.3,first); if(iG.z>1.5) r*=uDet; vP=c+position*r; vN=position; vF=first; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-    const lampFS = `precision highp float; precision highp sampler2D; in vec3 vP,vN; flat in float vF; out vec4 o; uniform vec3 cameraPosition; uniform float uDet,uTime,uIgnite; uniform sampler2D tNoise; void main(){ vec3 V=normalize(cameraPosition-vP); float f=max(dot(normalize(vN),V),0.); float n=texture(tNoise,vN.xy*.6+vN.z*.4+uTime*.01).r*texture(tNoise,vN.zy*1.3-uTime*.013).r; vec3 c=mix(vec3(3.6,1.7,.52),vec3(7.4,5.1,2.5),pow(f,.7))*(.72+1.1*n); c=mix(c,c*vec3(1.05,.34,.18),uDet*vF*.8); c*=mix(.30,1.,smoothstep(20.,190.,length(cameraPosition-vP))); o=vec4(c*mix(1.,.65+.7*uIgnite,vF),1.); }`;
+    const lampVS = lib.glowVS.replace(/in vec2 aQ;[\s\S]*$/, '') + `in vec3 position; in vec3 iG; out vec3 vP,vN; flat out float vF,vG; void main(){ vG=litOf(iG.z); vec3 c=lampAt(iG); float first=(iG.z<.001||iG.z>1.5)?1.:0.; float r=mix(2.5,3.3,first); if(iG.z>1.5) r*=uDet; vP=c+position*r; vN=position; vF=first; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); if(vG<=0.&&uGhost<=0.) gl_Position=vec4(2.,2.,2.,1.); }`;
+    const lampFS = `precision highp float; precision highp sampler2D; in vec3 vP,vN; flat in float vF,vG; out vec4 o; uniform vec3 cameraPosition; uniform float uDet,uTime,uIgnite,uGhost; uniform sampler2D tNoise; void main(){ vec3 V=normalize(cameraPosition-vP); float f=max(dot(normalize(vN),V),0.); float n=texture(tNoise,vN.xy*.6+vN.z*.4+uTime*.01).r*texture(tNoise,vN.zy*1.3-uTime*.013).r; vec3 c=mix(vec3(3.6,1.7,.52),vec3(7.4,5.1,2.5),pow(f,.7))*(.72+1.1*n); c=mix(c,c*vec3(1.05,.34,.18),uDet*vF*.8); c*=mix(.30,1.,smoothstep(20.,190.,length(cameraPosition-vP))); c*=mix(1.,.65+.7*uIgnite,vF); c=mix(vec3(.010,.016,.028)+vec3(.13,.18,.26)*pow(1.-f,2.)*uGhost,c,vG); o=vec4(c,1.); }`;
     const lamps = new THREE.Mesh(lampG, material(lampVS, lampFS)); lamps.frustumCulled = false; scene.add(lamps);
     const armGeo = keep((() => { const b = makeBuilder(); b.part(M.BRASS, 0.5, () => { b.torus(0, 0, 0, 1, 0.017, 84, 6); }); b.part(M.BRASS, 0.9, () => { for (let i = 0; i < 72; i++) b.at(0, 0, 0, 0, 1, () => { const a = (i / 72) * TAU, q = i % 6 ? 0.03 : 0.075, c = Math.cos(a), s = Math.sin(a); b.quad([c * (1 - q), s * (1 - q), 0.004], [c, s, 0.004], [c * 1 - s * 0.012, s * 1 + c * 0.012, 0.004], [c * (1 - q) - s * 0.012, s * (1 - q) + c * 0.012, 0.004], 0, 0, 1); }); }); b.part(M.BRONZE, 0.4, () => { for (const a of [0, Math.PI]) b.lathe(Math.cos(a) * 1.0, Math.sin(a), 0, [[0.03, -0.06], [0.045, 0], [0.03, 0.06]], 8); }); return b.finish(THREE); })());
     const arm = []; { const m = uber(false, { uIsleS: val(0), uFogS: val(1), uHasSh: val(0), uShM: val(new THREE.Matrix4()), uTile: val(new THREE.Vector4()), uGlow: val(0.12), uSpin: val(0) }); for (let q = 0; q < 2; q++) for (let i = 0; i < 5; i++) { const ms = new THREE.Mesh(armGeo, m); ms.userData = { q, i, r: 4.5 + i * 1.28 }; arm.push(ms); scene.add(ms); } }
@@ -1177,14 +1185,15 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
 
     // ── sea-borne σ gauge, lantern boats, birds, the lit window ──
     const flat = { uIsleS: val(-1), uFogS: val(1), uHasSh: val(0), uShM: val(new THREE.Matrix4()), uTile: val(new THREE.Vector4()), uSpin: val(0) };
+    const extras = []; // gauges, boats and birds: scenery a story may ask to leave the stage
     { const b = makeBuilder(), dl = []; for (const t of [16.6, 27.7, 45.6, 81, 141, 214]) { const d = t * L.G1, k = Math.pow(d / 400, 0.6), y = 62; b.part(M.BRASS, 0.5, () => b.box(-0.5 * L.WS, y - 0.5 * k, -d - 0.5 * k, 0.5 * L.WS, y + 0.5 * k, -d + 0.5 * k, 1, 1, true)); for (let i = 0; i <= 32; i++) b.part(M.BRASS, 0.6, () => { const x = (i / 32 - 0.5) * L.WS, h = (i % 4 ? 1.3 : 2.6) * k; b.box(x - 0.14 * k, y, -d - 0.2 * k, x + 0.14 * k, y + h, -d + 0.2 * k); });
       [[0, 26], [0.5, 27], [0.875, 28], [1, 29]].forEach(([sg, id]) => { const x = (sg - 0.5) * L.WS, w = 5.4 * k; b.part(sg === 0.5 ? M.RED : M.BRONZE, 0.5, () => b.box(x - w, y - w * 1.5, -d - 0.6 * k, x + w, y - w * 0.1, -d + 0.6 * k, 0.9, 1, true)); b.part(M.WALNUT, 0.5, () => b.lathe(x, y - w * 1.5, -d, [[0.8 * k, 0], [0.5 * k, -60]], 8)); for (const n of [1, -1]) dl.push({ idx: id, w: w * 1.9, n: [0, 0, n], pt: (a, c) => [x + a * n, y - w * 0.8 + c, -d + n * 0.72 * k] }); }); }
-      const ms = new THREE.Mesh(keep(b.finish(THREE)), uber(false, flat)); ms.frustumCulled = false; scene.add(ms); const dm = new THREE.Mesh(decalGeo(dl), material(lib.decalVS, lib.decalFS, { uFogS: flat.uFogS, uDissolve: val(0), uDet: val(0) }, decalOpts)); dm.frustumCulled = false; dm.renderOrder = 6; scene.add(dm); }
+      const ms = new THREE.Mesh(keep(b.finish(THREE)), uber(false, flat)); ms.frustumCulled = false; scene.add(ms); extras.push(ms); const dm = new THREE.Mesh(decalGeo(dl), material(lib.decalVS, lib.decalFS, { uFogS: flat.uFogS, uDissolve: val(0), uDet: val(0) }, decalOpts)); dm.frustumCulled = false; dm.renderOrder = 6; scene.add(dm); extras.push(dm); }
     let boatP, boatGeo; const NB = 46, boatSeed = [];
     { const b = makeBuilder(); b.part(M.WALNUT, 0.5, () => { const pr = [[-1, 0.42, 0.0], [-0.7, 0.18, 0.3], [0, 0.05, 0.4], [0.7, 0.18, 0.3], [1, 0.5, 0.0]]; for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { const [x0, y0, w0] = pr[i], [x1, y1, w1] = pr[i + 1]; b.quad([x0, y0 - 0.22, 0], [x1, y1 - 0.22, 0], [x1, y1 + 0.12, sd * w1], [x0, y0 + 0.12, sd * w0], 0, -0.3, sd, 0.6, 1); } }); b.part(M.WALNUT, 0.4, () => b.lathe(0, 0, 0, [[0.03, 0], [0.018, 2.1]], 5)); b.part(M.STONE, 0.95, () => { const q = [[0, 2.0, 0], [0.1, 0.55, 0.5], [0.1, 0.55, -0.5]]; const i = b.vert(...q[0], 1, 0, 0), k = b.vert(...q[1], 1, 0, 0), l = b.vert(...q[2], 1, 0, 0); b.tri(i, k, l); }); b.part(M.LIGHT, 1, () => b.lathe(0.86, 0.95, 0, [[0.02, -0.13], [0.11, -0.05], [0.11, 0.05], [0.02, 0.13]], 7));
-      const R = rng(404), list = []; for (let i = 0; i < NB; i++) { boatSeed.push([R(), R(), R(), R()]); const k = 3.4 + 2.2 * R(); list.push([0, 0, 0, 0, k, k, k, R()]); } const tpl = keep(b.finish(THREE)); boatGeo = instGeo(tpl, list); boatP = boatGeo.getAttribute('iP'); boatP.setUsage(THREE.DynamicDrawUsage); const m = new THREE.Mesh(boatGeo, uber(true, flat)); m.frustumCulled = false; scene.add(m); }
+      const R = rng(404), list = []; for (let i = 0; i < NB; i++) { boatSeed.push([R(), R(), R(), R()]); const k = 3.4 + 2.2 * R(); list.push([0, 0, 0, 0, k, k, k, R()]); } const tpl = keep(b.finish(THREE)); boatGeo = instGeo(tpl, list); boatP = boatGeo.getAttribute('iP'); boatP.setUsage(THREE.DynamicDrawUsage); const m = new THREE.Mesh(boatGeo, uber(true, flat)); m.frustumCulled = false; scene.add(m); extras.push(m); }
     function moveBoats(t) { for (let i = 0; i < NB; i++) { const [a, b, c, d] = boatSeed[i], w = t * (0.0035 + 0.003 * d) + a * TAU, sd = b < 0.5 ? -1 : 1, rx = 190 + 900 * b * (0.4 + c), z = -230 - 3300 * Math.pow(c, 1.4) + Math.sin(w) * 260, x = sd * rx * (0.55 + c * 0.9) + Math.cos(w * 1.3) * 150, y = 60 + 5 * Math.sin(t * 0.35 + a * 9) + 8 * c; boatP.setXYZW(i, x, y, z, Math.atan2(Math.cos(w) * 260, -Math.sin(w * 1.3) * 195)); } boatP.needsUpdate = true; }
-    { const R = rng(52), n = 132, F = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const k = Math.floor(i / 12), r = rng(900 + k); F.set([r(), r(), r(), r()], i * 4); } const g = keep(new THREE.InstancedBufferGeometry()); g.setAttribute('aW', new THREE.Float32BufferAttribute([0, 0, 0.35, 1, 0, 0.02, 0, 0, -0.3, 0, 0, 0.35, 0, 0, -0.3, -1, 0, 0.02], 3)); g.setAttribute('iF', new THREE.InstancedBufferAttribute(F, 4)); g.instanceCount = n; const m = new THREE.Mesh(g, material(lib.birdVS, lib.birdFS, {}, { side: THREE.DoubleSide })); m.frustumCulled = false; scene.add(m); }
+    { const R = rng(52), n = 132, F = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const k = Math.floor(i / 12), r = rng(900 + k); F.set([r(), r(), r(), r()], i * 4); } const g = keep(new THREE.InstancedBufferGeometry()); g.setAttribute('aW', new THREE.Float32BufferAttribute([0, 0, 0.35, 1, 0, 0.02, 0, 0, -0.3, 0, 0, 0.35, 0, 0, -0.3, -1, 0, 0.02], 3)); g.setAttribute('iF', new THREE.InstancedBufferAttribute(F, 4)); g.instanceCount = n; const m = new THREE.Mesh(g, material(lib.birdVS, lib.birdFS, {}, { side: THREE.DoubleSide })); m.frustumCulled = false; scene.add(m); extras.push(m); }
     scene.updateMatrixWorld(true); fxScene.updateMatrixWorld(true);
 
     // ───────────────────────────── 5. Frame graph ─────────────────────────────
@@ -1199,11 +1208,11 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       fin: pass(lib.finalFS, { tCol: val(null), tBloom: val(null), tRay: val(null), uRes: val(new THREE.Vector2()), uStar: val(new THREE.Vector2()), uMoon: val(new THREE.Vector4()), uTone: val(new THREE.Vector4(0.10, 1, 1, 1)), uStarA: val(0), uVeil: val(0), uVeilC: val(new V3(0, 0, 0)), uGlare: val(0), uRayA: val(0.5) })
     };
     const skyMesh = new THREE.Mesh(fsTri, P.sky); skyMesh.frustumCulled = false; skyMesh.renderOrder = 1; scene.add(skyMesh);
-    let RT = null, W = 2, H = 2, cssW = 1, cssH = 1, dprCap = quality >= 1 ? 1.5 : 1.2, resScale = 1;
+    let castRef = null, RT = null, W = 2, H = 2, cssW = 1, cssH = 1, dprCap = quality >= 1 ? 1.5 : 1.2, resScale = 1;
     /* Quality tiers. Clouds give way first, then antialiasing, and only then pixels: the star, the lamps and the stair keep their edges longest. Geometry and projection never change. */
     const TIERS = [{ scale: 1, cloud: 0.5, steps: 112, aa: 4 }, { scale: 1, cloud: 0.4, steps: 80, aa: 4 }, { scale: 0.86, cloud: 0.4, steps: 72, aa: 4 }, { scale: 0.72, cloud: 0.38, steps: 60, aa: 2 }, { scale: 0.58, cloud: 0.36, steps: 48, aa: 2 }];
     let tier = quality >= 1 ? 0 : quality >= 0.6 ? 1 : 3; resScale = TIERS[tier].scale; U.uSteps.value = TIERS[tier].steps;
-    const freeTargets = () => { if (RT) { for (const t of RT.all) { t.depthTexture?.dispose?.(); t.dispose(); } RT = null; } };
+    const freeTargets = () => { castRef?.free(); if (RT) { for (const t of RT.all) { t.depthTexture?.dispose?.(); t.dispose(); } RT = null; } };
     function makeTargets() {
       freeTargets(); const list = [], mk = (w, h, o = {}) => { const t = new THREE.WebGLRenderTarget(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, ...o }); list.push(t); return t; };
       const depth = () => { const d = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter; return d; };
@@ -1218,32 +1227,10 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
     // ───────────────────────────── 6. State, camera, choreography ─────────────────────────────
     const C0 = new V3(...L.C0), dirMain = new V3(Math.sin(L.lookAz), 0, -Math.cos(L.lookAz)).setY(L.lookElev).normalize(), E0 = Math.asin(dirMain.y);
     const mainFov = a => 2 * Math.atan(Math.min(L.tanHalfW / a, 0.95));
-    const st = { mode: reducedMotion ? 'free' : 'film', filmT: 0, time: 0, night: 0, nightTo: 0, det: 0, detTo: 0, seq: 'stone', seqT: 0, grow: 0, reveal: 0, yaw: 0, pitch: 0, zoom: 0, yawV: 0, pitchV: 0, yawSel: 0, yawTo: null, zoomTo: 0, target: null, blend: null, focus: 0, ap: 0, veil: 1, veilTo: 0, veilC: [0, 0, 0], travel: null, assist: false, swell: null, paused: false, frames: 0, exactShown: true, k: NZ, kTo: NZ, kPlay: false, shift: [0, 0], shiftTo: [0, 0], fly: null, track: null };
+    const st = { mode: 'free', time: 0, night: 0, nightTo: 0, det: 0, detTo: 0, seq: 'stone', seqT: 0, grow: 0, reveal: 0, yaw: 0, pitch: 0, zoom: 0, yawV: 0, pitchV: 0, yawSel: 0, yawTo: null, zoomTo: 0, target: null, blend: null, focus: 0, ap: 0, veil: 1, veilTo: 0, veilC: [0, 0, 0], travel: null, assist: false, swell: null, paused: false, frames: 0, exactShown: true, k: NZ, kTo: NZ, kPlay: false, shift: [0, 0], shiftTo: [0, 0], fly: null, track: null };
     const pose = { pos: new V3(), look: new V3(), fov: 0.7, focus: 0, ap: 0 };
     const gateI = isles.find(j => j.gate), R0 = 2650, PIV = C0.clone().addScaledVector(dirMain, R0);
     const isleByX = x => isles.find(j => j.x === x);
-
-    // Film: arc-length free Hermite track with explicit times so every beat lands where the script wants it.
-    const film = (() => {
-      const g = gateI.gateW, look = (d = 2000) => C0.clone().addScaledVector(dirMain, d), v = (x, y, z) => new V3(x, y, z), fM = 'main';
-      const side = portrait ? { p: v(-2300, 1700, 2300), l: v(-70, 480, -1900), f: 0.90 } : { p: v(-2350, 1020, 420), l: v(150, 330, -2150), f: 0.96 };
-      const n = isleByX(11), nn = n.world, BACK = 12;
-      // Opening and closing dollies run along the lamps' own line, so the hundred stay one star throughout.
-      const ax = v(...L.lampPos(gammas[0], 0.5)).sub(C0).normalize(), back = d => C0.clone().addScaledVector(ax, -d);
-      const K = [
-        [0, back(BACK), look(), fM], [2.6, back(BACK * 0.16), look(), fM], [4.4, C0.clone(), look(), fM], [6.0, C0.clone(), look(), fM],
-        [7.7, g.front.clone().add(v(40, 6, 210)), g.mid.clone().add(v(0, 4, 0)), 0.86], [8.9, g.front.clone().add(v(0, 0, 0)), g.mid, 1.02], [9.75, g.mid.clone().add(v(0, -3, 0)), g.exit, 1.10], [10.7, g.avenue.clone(), g.exit.clone().add(v(-4, 2, -60)), 1.05],
-        [11.7, g.exit.clone().add(v(-34, 12, -30)), nn.clone().add(v(0, 10, 0)), 0.98], [13.2, v(-560, 300, -760), v(-420, 210, -1500), 0.92], [15.2, v(-1750, 860, -620), v(-60, 380, -1900), 0.90],
-        [17.4, side.p.clone().add(v(90, -40, 60)), side.l, side.f], [21.0, side.p.clone().add(v(-120, 60, -90)), side.l.clone().add(v(20, 10, -60)), side.f],
-        [23.6, v(-1500, 1050, 330), v(-30, 420, -1900), 0.84], [25.6, C0.clone().add(v(-210, 190, 210)), look(1700), 0.76], [27.0, C0.clone(), look(), fM], [28.5, C0.clone(), look(), fM], [30, C0.clone(), look(), fM]
-      ];
-      const tan = (i, c) => { const a = K[Math.max(0, i - 1)], b = K[Math.min(K.length - 1, i + 1)], d = Math.max(0.01, b[0] - a[0]); return b[c].clone().sub(a[c]).divideScalar(d); };
-      const hold = i => i === 0 || i === K.length - 1 || K[i][1].distanceTo(K[i - 1][1]) < 1e-3 || (i + 1 < K.length && K[i][1].distanceTo(K[i + 1][1]) < 1e-3);
-      const T1 = K.map((_, i) => (hold(i) ? new V3() : tan(i, 1))), T2 = K.map((_, i) => (hold(i) ? new V3() : tan(i, 2)));
-      for (const i of [11, 12]) { T1[i].multiplyScalar(0.55); }
-      const her = (a, ta, b, tb, u, d, out) => { const u2 = u * u, u3 = u2 * u; return out.set(0, 0, 0).addScaledVector(a, 2 * u3 - 3 * u2 + 1).addScaledVector(ta, (u3 - 2 * u2 + u) * d).addScaledVector(b, -2 * u3 + 3 * u2).addScaledVector(tb, (u3 - u2) * d); };
-      return (t, aspect, out) => { let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++; const d = K[i + 1][0] - K[i][0], u = clamp((t - K[i][0]) / d, 0, 1); her(K[i][1], T1[i], K[i + 1][1], T1[i + 1], u, d, out.pos); her(K[i][2], T2[i], K[i + 1][2], T2[i + 1], u, d, out.look); const fv = q => (q === fM ? mainFov(aspect) : portrait ? Math.min(1.25, q * 1.22) : q * clamp(1.6 / aspect, 0.8, 1.15)); out.fov = mix(fv(K[i][3]), fv(K[i + 1][3]), sstep(0, 1, u)); return out; };
-    })();
 
     // Free camera: a single orbit whose rest state *is* C0, sinking logarithmically into a plaza as you zoom.
     const tmpL = new V3(), lift = y => 0.46 * (1 - Math.cos(y)) * 0.75;
@@ -1267,9 +1254,8 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
     const D = { SPLIT: reducedMotion ? 0.6 : 5.4, RAMP: reducedMotion ? 0.6 : 3.4, SUM: reducedMotion ? 1.2 : 10.5 };
     const blend01 = (a, b, k) => a + (b - a) * k;
     function toggleWaves() {
-      if (st.mode === 'fly' || st.mode === 'track') return st.seq;
-      const near = st.mode === 'film' || (Math.abs(st.yaw) < 0.2 && st.zoom < 0.3);
-      if (st.mode === 'film') toFree();
+      if (st.mode === 'fly' || st.mode === 'track' || st.mode === 'story') return st.seq;
+      const near = Math.abs(st.yaw) < 0.2 && st.zoom < 0.3;
       if (st.seq === 'stone' || st.seq === 'stair' || st.seq === 'hold') { st.seq = 'toWaves'; st.seqT = 0; U.uFlyDir.value = 1; if (near) { st.assist = true; st.yawTo = portrait ? 1.02 : 0.98; st.zoomTo = 0; } }
       else if (st.seq === 'waves') { st.seq = 'toStair'; st.seqT = 0; U.uFlyDir.value = -1; if (st.assist) st.yawTo = 0.62; }
       onEvent('sequence', st.seq); return st.seq;
@@ -1278,10 +1264,9 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
     function setWaves(k, { play = false } = {}) { if (st.seq !== 'hold') { st.k = st.seq === 'waves' || st.seq === 'toWaves' ? 0 : st.seq === 'toStair' ? Math.max(0, U.uK.value) : NZ; if (k >= NZ && st.k >= NZ && st.seq === 'stone' && !play) return; st.seq = 'hold'; st.assist = false; U.uFly.value = 0; U.uRamp.value = 0; } st.kTo = clamp(k, 0, NZ); st.kPlay = play; }
     function playWaves() { if (st.seq === 'hold' && st.kPlay && st.kTo > st.k) { st.kTo = Math.round(st.k); st.kPlay = false; return; } const now = waveCount(); if (now >= NZ - 0.01) { setWaves(0); st.kNext = NZ; } else setWaves(NZ, { play: true }); }
     const waveCount = () => (st.seq === 'hold' ? st.k : st.seq === 'waves' || st.seq === 'toWaves' ? 0 : st.seq === 'toStair' ? Math.max(0, U.uK.value) : NZ);
-    function toFree() { if (st.mode === 'free') return; const y = pivotSpread(), far = camera.position.distanceTo(C0) > 260; startBlend(far ? 2.2 : 1.1); st.mode = 'free'; st.zoom = st.zoomTo = 0; st.yaw = far ? clamp(y, -2.6, 2.6) : 0; st.pitch = 0; st.yawV = st.pitchV = 0; st.yawTo = null; onEvent('mode', 'free'); }
     function resetStone() { st.seq = 'stone'; st.seqT = 0; st.assist = false; U.uFly.value = 0; U.uDissolve.value = 0; U.uK.value = -1; setExact(); setSpectrum(NZ); shDirty = isles.length; }
-    function replay() { if (st.fly) { const r = st.fly.resolve; st.fly = null; r(false); } if (st.track) return; resetStone(); places.rig.id = 'front'; st.detTo = 0; st.filmT = 0; if (reducedMotion) { st.mode = 'free'; st.yaw = st.pitch = st.zoom = st.zoomTo = 0; st.yawTo = null; startBlend(0.01); } else { st.mode = 'film'; st.blend = null; st.veil = 1; st.veilTo = 0; } onEvent('mode', st.mode); }
-    const toggleDetune = () => { if (st.mode === 'film') { toFree(); st.yawTo = 0; } st.detTo = st.detTo ? 0 : 1; onEvent('detune', st.detTo); return st.detTo; };
+    function replay() { if (st.fly) { const r = st.fly.resolve; st.fly = null; r(false); } if (st.track) return; resetStone(); places.rig.id = 'front'; st.detTo = 0; st.mode = 'free'; st.yaw = st.pitch = st.zoom = st.zoomTo = st.yawV = st.pitchV = 0; st.yawTo = null; st.target = null; st.blend = null; onEvent('mode', st.mode); }
+    const toggleDetune = () => { st.detTo = st.detTo ? 0 : 1; onEvent('detune', st.detTo); return st.detTo; };
 
     function stepSequence(dt) {
       if (st.seq === 'stone') return;
@@ -1302,6 +1287,11 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
     const places = await CriticalLine.installPlaces({ THREE, L, U, lib, glsl: lib.glsl, material, uber, glow, scene, fxScene, keep, tex2, gammas, NZ, isles, st, pose, camera, C0, dirMain, mainFov, flat, val, addFx, decalGeo, decalOpts, screenOf: p => screenOf(p), breathe, onEvent, reducedMotion, sunDir, quatOf, report, computeExactPsi, residuals, spacings, waveCount, heightAt, /* the front view always rests on the exact staircase */ restStone: () => { if (st.seq === 'stair' || (st.seq === 'hold' && st.k >= NZ && st.kTo >= NZ)) resetStone(); }, aspect: () => cssW / cssH, css: () => [cssW, cssH], bridgeY: (x, g, d) => L.C0[1] + (d / L.D0) * (L.kappa * L.b * (x - 2) + L.rise * 0.4) - (L.waveGain * 2 * Math.sqrt(x)) / Math.sqrt(0.25 + g * g) + L.waveGain * waveTerm(x, g) });
     scene.updateMatrixWorld(true); fxScene.updateMatrixWorld(true);
 
+    const cast = CriticalLine.installCast({ THREE, L, U, lib, glsl: lib.glsl, material, uber, glow, scene, fxScene, keep, tex2, gammas, NZ, isles, st, pose, camera, C0, dirMain, mainFov, flat, val, addFx, quadStrip, places, reducedMotion, quatOf, computeExactPsi, renderer, blit, pass, extras, arm, setRise, screenOf: p => screenOf(p), size: () => [W, H], samples: () => TIERS[tier].aa, aspect: () => cssW / cssH });
+    scene.updateMatrixWorld(true); fxScene.updateMatrixWorld(true);
+
+    castRef = cast;
+
     function update(dt) {
       const aspect = cssW / cssH; st.time += reducedMotion ? 0 : dt; st.frames++; const motion = reducedMotion ? 1 : 1 - Math.exp(-dt * 2.2);
       st.night = reducedMotion ? st.nightTo : blend01(st.night, st.nightTo, 1 - Math.exp(-dt * 1.5)); if (Math.abs(st.night - st.nightTo) < 0.001) st.night = st.nightTo;
@@ -1310,15 +1300,8 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       stepSequence(dt);
 
       let revealTo = 0, growTo = 0, ignite = 1, flash = 0, swA = 0, swR = 0, dof = 0, focus = 0, liftY = 0;
-      if (st.mode === 'film') {
-        st.filmT += dt; const over = st.filmT >= FILM_LEN; if (over) st.filmT = FILM_LEN;
-        const t = st.filmT; film(t, aspect, pose);
-        revealTo = sstep(12.5, 17.5, t) * (1 - sstep(23.6, 26.6, t)); st.reveal = revealTo; st.grow = Math.max(sstep(14.6, 19.4, t) * (1 - sstep(23.4, 26.2, t)), 0);
-        ignite = 0.55 + 0.45 * sstep(26.6, 27.6, t); flash = Math.exp(-((t - 27.7) ** 2) * 2.2) + 0.55 * Math.exp(-((t - 3.4) ** 2) * 1.4);
-        const w = clamp((t - 27.3) / 2.7, 0, 1); swA = 120 * sstep(0, 0.22, w) * (1 - 0.35 * w); swR = mix(5200, -350, Math.pow(w, 0.8)); swA *= 1 - sstep(0.84, 0.99, w);
-        liftY = LIFT0 * (1 - sstep(0.2, 3.6, t));
-        dof = 0.55 * sstep(8.9, 9.9, t) * (1 - sstep(10.7, 11.4, t)); focus = 42;
-        st.veil = Math.max(st.veil - dt * 0.9, 0); if (over) { st.mode = 'free'; st.yaw = st.pitch = st.zoom = st.zoomTo = st.yawV = st.pitchV = 0; st.yawTo = null; st.target = null; onEvent('settled', 'film'); }
+      if (st.mode === 'story') { // the script owns the camera and says what may be seen; everything it does not mention keeps still
+        const S = cast.step(dt, aspect, pose); st.reveal = S.reveal; st.grow = S.grow; dof = pose.ap; focus = pose.focus; liftY = S.lift; flash = S.flash; st.veil = S.veil;
       } else if (st.mode === 'free') {
         if (st.yawTo !== null) { const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 1.55); st.yaw += (st.yawTo - st.yaw) * k; st.pitch += -st.pitch * k; if (Math.abs(st.yawTo - st.yaw) < 4e-4 && Math.abs(st.pitch) < 4e-4) { st.yaw = st.yawTo; st.pitch = 0; st.yawTo = null; } }
         else if (!st.dragging) { st.yaw += st.yawV * dt; st.pitch += st.pitchV * dt; const f = Math.exp(-dt * 3.4); st.yawV *= f; st.pitchV *= f; st.pitch = clamp(st.pitch, -0.5, 1.0); if (st.zoom < 0.12 && st.zoomTo < 0.12 && Math.abs(st.yaw) < 0.16 && Math.abs(st.pitch) < 0.14 && Math.abs(st.yawV) < 0.12) st.yawTo = 0; }
@@ -1336,7 +1319,7 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       }
       camera.fov = (pose.fov * 180) / Math.PI; camera.updateMatrixWorld(true);
       // near plane follows the closest masonry so 24-bit depth survives a 6 km scene
-      let dn = 1e9; for (const j of isles) dn = Math.min(dn, j.world.distanceTo(camera.position) - j.radius * 1.25); camera.near = clamp(dn * 0.12, 0.35, 5); camera.far = 26000; camera.updateProjectionMatrix();
+      let dn = 1e9; for (const j of isles) dn = Math.min(dn, j.world.distanceTo(camera.position) - j.radius * 1.25); camera.near = Math.min(clamp(dn * 0.12, 0.35, 5), cast.near()); camera.far = 26000; camera.updateProjectionMatrix();
       { const front = isAligned() && st.mode === 'free' ? 0 : 1, q = reducedMotion ? 1 : 1 - Math.exp(-dt * 3.4); for (let i = 0; i < 2; i++) { st.shift[i] += (st.shiftTo[i] - st.shift[i]) * q; if (Math.abs(st.shiftTo[i] - st.shift[i]) < 1e-4) st.shift[i] = st.shiftTo[i]; } applyShift(); void front; }
 
       const n = st.night, cd = camera.position.distanceTo(C0), al = 1 - sstep(40, 620, cd);
@@ -1351,15 +1334,15 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       for (const m of arm) { const { q, i, r } = m.userData, sg = q ? 1 - U.uSig.value : U.uSig.value, p = L.lampPos(gammas[0], sg), k = q ? de : 1; m.visible = k > 0.01; if (!m.visible) continue; m.position.set(p[0], p[1], p[2]); m.scale.setScalar(r * Math.max(k, 0.001)); const w = st.time * (0.22 - i * 0.055) * (i % 2 ? 1 : -1); m.rotation.set(i * 0.62 + w * 0.6, i * 1.05 + w, i * 0.4); m.updateMatrix(); m.updateMatrixWorld(true); }
       moveBoats(st.time);
       lightDir.set(sunDir.x - 0.32 + 0.05 * Math.sin(st.time * 0.05), sunDir.y + 0.16, sunDir.z).normalize();
-      st.focus = focus; st.ap = dof;
+      st.focus = focus; st.ap = dof; cast.tick(dt);
       return liftY;
     }
 
     // the disc mask only applies while no masonry stands in front of the eclipse
-    const moonClear = () => (st.mode === 'place' && ['waves', 'sea'].includes(places.rig.id) && st.shift[0] === st.shiftTo[0] ? true : camera.position.distanceTo(C0) < 700) && !(st.mode === 'film' && st.filmT > 7.2 && st.filmT < 12.5);
+    const moonClear = () => (st.mode === 'place' && ['waves', 'sea'].includes(places.rig.id) && st.shift[0] === st.shiftTo[0] ? true : camera.position.distanceTo(C0) < 700) && U.uEclA.value > 0.5;
     const tmp = new V3(), project = p => { tmp.copy(p).project(camera); return tmp; };
     function render() {
-      if (!RT) return; renderer.info.reset(); const tanY = Math.tan((camera.fov * Math.PI) / 360), tanX = tanY * camera.aspect;
+      if (!RT) return; renderer.info.reset(); if (cast.solid()) { cast.overlay(); return; } const tanY = Math.tan((camera.fov * Math.PI) / 360), tanX = tanY * camera.aspect;
       const n = Math.min(shDirty, 2); for (let i = 0; i < n; i++) { bakeShadow(shCursor); shCursor = (shCursor + 1) % isles.length; shDirty--; } if (st.flush || n) { gl.flush(); st.flush = false; } if (shDirty <= 0 && st.frames % 9 === 0 && !reducedMotion) shDirty = 1;
       const e = camera.matrixWorld.elements; U.uCam.value.copy(camera.position); U.uRt.value.set(e[0], e[1], e[2]).multiplyScalar(tanX); U.uUp.value.set(e[4], e[5], e[6]).multiplyScalar(tanY); U.uFwN.value.set(-e[8], -e[9], -e[10]); U.uFw.value.copy(U.uFwN.value).addScaledVector(U.uRt.value, st.shift[0]).addScaledVector(U.uUp.value, st.shift[1]); U.uNF.value.set(camera.near, camera.far); U.uTan.value.set(tanX, tanY); U.uPxA.value = H / (2 * tanY);
       renderer.setRenderTarget(RT.main); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, false); renderer.render(scene, camera);
@@ -1377,8 +1360,8 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       const sp = project(tmp.copy(camera.position).addScaledVector(sunDir, 1000)), front = camera.getWorldDirection(new V3()).dot(sunDir); P.ray.uniforms.uSun.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5); P.ray.uniforms.tA.value = RT.down[1].texture; P.ray.uniforms.uAsp.value = 0; blit(P.ray, RT.ray2); P.ray.uniforms.tA.value = RT.ray2.texture; P.ray.uniforms.uAsp.value = 1; blit(P.ray, RT.ray);
       P.fin.uniforms.uMoon.value.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5, L.eclR / (2 * tanY), front > 0.3 && moonClear() ? 1 : 0); const u = P.fin.uniforms, lp = L.lampPos(gammas[0], U.uSig.value), star = project(new V3(...lp)), onS = star.z < 1 && Math.abs(star.x) < 1.2 && Math.abs(star.y) < 1.2;
       u.tCol.value = src.texture; u.tBloom.value = RT.up[0].texture; u.tRay.value = RT.ray.texture; u.uRes.value.set(W, H); u.uStar.value.set(star.x * 0.5 + 0.5, star.y * 0.5 + 0.5); const al = U.uAlign.value, sA = al * (1 - U.uDet.value * 0.8);
-      u.uStarA.value = onS ? sA * (0.62 + 0.38 * U.uIgnite.value + U.uFlash.value * 1.5) * mix(1, 0.86, st.night) * clamp(1 - U.uLift.value / 90, 0, 1) * 2.1 : 0; u.uGlare.value = U.uFlash.value; u.uRayA.value = Math.max(0, front) ** 2 * mix(0.17, 0.20, st.night) * (1 + U.uFlash.value * 0.6);
-      u.uTone.value.set(mix(0.078, 0.095, st.night), mix(1.55, 1.8, st.night), 1.30, 1.26); u.uVeil.value = clamp(st.veil, 0, 1); u.uVeilC.value.fromArray(st.veilC); u.uTime = U.uTime; u.uNight = U.uNight; blit(P.fin, null);
+      u.uStarA.value = onS ? sA * (0.62 + 0.38 * U.uIgnite.value + U.uFlash.value * 1.5) * mix(1, 0.86, st.night) * clamp(1 - U.uLift.value / 90, 0, 1) * cast.starGain() * 2.1 : 0; u.uGlare.value = U.uFlash.value; u.uRayA.value = Math.max(0, front) ** 2 * mix(0.17, 0.20, st.night) * (1 + U.uFlash.value * 0.6);
+      u.uTone.value.set(mix(0.078, 0.095, st.night), mix(1.55, 1.8, st.night), 1.30, 1.26); u.uVeil.value = clamp(st.veil, 0, 1); u.uVeilC.value.fromArray(st.veilC); u.uTime = U.uTime; u.uNight = U.uNight; blit(P.fin, null); cast.overlay();
     }
 
     // ───────────────────────────── 7. Lifecycle, input-facing API, measurements ─────────────────────────────
@@ -1400,15 +1383,15 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
     function pickIsle(x, y) { let best = null, bd = 1e9; for (const j of isles) { if (j.power > 1 || j.info.W * j.s < 60) continue; const s = screenOf(j.world); if (s[2] > 1) continue; const d = Math.hypot(s[0] - x, s[1] - y) + j.world.distanceTo(camera.position) * 0.02; if (d < bd) { bd = d; best = j; } } return best || gateI; }
     api = {
       onFrame: null, screenOf, skipRender(v) { st.skipRender = Boolean(v); }, report, layout: L, isles, camera, renderer, canvas,
-      get state() { return { mode: st.mode, filmT: st.filmT, seq: st.seq, place: places.rig.id, waves: waveCount(), detuned: st.detTo > 0, det: st.det, night: st.nightTo, yaw: st.yaw, pitch: st.pitch, zoom: st.zoom, aligned: isAligned(), running, resScale, targetIsle: st.target?.x ?? null, settled: !st.blend && st.yawTo === null }; },
+      get state() { return { mode: st.mode, seq: st.seq, place: places.rig.id, waves: waveCount(), detuned: st.detTo > 0, det: st.det, night: st.nightTo, yaw: st.yaw, pitch: st.pitch, zoom: st.zoom, aligned: isAligned(), running, resScale, targetIsle: st.target?.x ?? null, settled: !st.blend && st.yawTo === null }; },
       resize, start, stop, isRunning: () => running,
-      drag(dx, dy, dt) { if (st.mode === 'fly' || st.mode === 'track') return; if (st.mode === 'place') { places.drag(dx, dy, dt); return; } if (st.mode === 'film') toFree(); st.dragging = true; st.assist = false; st.yawTo = null; const k = 3.4 / Math.max(520, Math.min(cssW, 1500)), z = sstep(1.5, 4, st.zoom); const a = -dx * k * mix(1, 1.2, z), b = dy * k * 0.62; st.yaw += a; st.pitch = clamp(st.pitch + b, -0.5, 1.0); const h = Math.max(dt, 0.008); st.yawV = mix(st.yawV, a / h, 0.35); st.pitchV = mix(st.pitchV, b / h, 0.35); },
-      release() { st.dragging = false; places.rig.dragging = false; },
-      zoomBy(d, x = cssW / 2, y = cssH / 2) { if (st.mode === 'fly' || st.mode === 'track') return; if (st.mode === 'place') { places.zoomBy(d); return; } if (st.mode === 'film') toFree(); if (st.zoomTo < 0.15 && d > 0) { st.target = pickIsle(x, y); st.yawSel = st.yaw; onEvent('target', st.target.x); } st.yawTo = null; st.zoomTo = clamp(st.zoomTo + d, -0.18, zMax()); },
-      toggleWaves() { if (places.rig.id !== 'front' && st.mode !== 'film' && st.mode !== 'free') { playWaves(); return st.seq; } return toggleWaves(); },
-      toggleDetune, replay, setWaves, playWaves, waveCount, setDetuned(v) { if (Boolean(st.detTo) !== Boolean(v)) toggleDetune(); }, places,
-      faceFront() { if (st.mode === 'film' || st.mode === 'free') { if (st.mode === 'film') toFree(); st.zoomTo = 0; st.yawTo = 0; return Promise.resolve(true); } return places.go('front'); },
-      go(id, o) { if (st.mode === 'film') { st.veil = 0; } return id === 'front' ? this.faceFront() : places.go(id, o); }, pick: (x, y) => places.pick(x, y),
+      drag(dx, dy, dt) { if (st.mode === 'fly' || st.mode === 'track') return; if (st.mode === 'story') { cast.turn(dx, dy); return; } if (st.mode === 'place') { places.drag(dx, dy, dt); return; } st.dragging = true; st.assist = false; st.yawTo = null; const k = 3.4 / Math.max(520, Math.min(cssW, 1500)), z = sstep(1.5, 4, st.zoom); const a = -dx * k * mix(1, 1.2, z), b = dy * k * 0.62; st.yaw += a; st.pitch = clamp(st.pitch + b, -0.5, 1.0); const h = Math.max(dt, 0.008); st.yawV = mix(st.yawV, a / h, 0.35); st.pitchV = mix(st.pitchV, b / h, 0.35); },
+      release() { cast.turn(null); st.dragging = false; places.rig.dragging = false; },
+      zoomBy(d, x = cssW / 2, y = cssH / 2) { if (st.mode === 'fly' || st.mode === 'track' || st.mode === 'story') return; if (st.mode === 'place') { places.zoomBy(d); return; } if (st.zoomTo < 0.15 && d > 0) { st.target = pickIsle(x, y); st.yawSel = st.yaw; onEvent('target', st.target.x); } st.yawTo = null; st.zoomTo = clamp(st.zoomTo + d, -0.18, zMax()); },
+      toggleWaves() { if (places.rig.id !== 'front' && st.mode !== 'free') { playWaves(); return st.seq; } return toggleWaves(); },
+      toggleDetune, replay, setWaves, playWaves, waveCount, setDetuned(v) { if (Boolean(st.detTo) !== Boolean(v)) toggleDetune(); }, places, cast,
+      faceFront() { if (st.mode === 'free') { st.zoomTo = 0; st.yawTo = 0; return Promise.resolve(true); } return places.go('front'); },
+      go(id, o) { return id === 'front' ? this.faceFront() : places.go(id, o); }, pick: (x, y) => places.pick(x, y),
       setShift(x, y, instant = false) { st.shiftTo = [x, y]; if (instant) st.shift = [x, y]; },
       stepOnce(dt = 1 / 60) { update(dt); render(); },
       /* Two views from the glass of the observatory, ±45° about its normal, side by side in one picture. The visible frame is restored in the same task. */
@@ -1423,7 +1406,7 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       setNight(v, instant = false) { st.nightTo = v ? 1 : 0; if (instant) st.night = st.nightTo; },
       // deterministic hooks for acceptance runs
       debug: {
-        st, U, P, rt: () => RT, seekFilm(t) { st.mode = 'film'; st.blend = null; st.filmT = t; st.time = 40 + t; st.veil = 0; update(1e-6); shDirty = 0; for (let k = 0; k < isles.length; k++) bakeShadow(k); st.flush = true; render(); },
+        st, U, P, rt: () => RT, 
         orbit(yaw, pitch = 0, zoom = 0, x = null) { st.mode = 'free'; st.blend = null; st.yawTo = null; st.yawV = st.pitchV = 0; st.yaw = yaw; st.pitch = pitch; if (x) st.target = isleByX(x); st.yawSel = yaw; st.zoom = st.zoomTo = zoom; st.veil = 0; st.dragging = true; const r = yaw || zoom ? 1 : 0; st.reveal = r; st.grow = r; update(1e-6); render(); }, unhold() { st.dragging = false; },
         frame(dt = 0.016) { update(dt); render(); }, pause(v) { st.paused = v; }, lockRes(v = true) { st.lockRes = v; }, setTier,
         eye(p, l, fov) { camera.position.set(...p); quatOf(camera.position, new V3(...l), camera.quaternion); camera.fov = fov; camera.updateMatrixWorld(true); camera.updateProjectionMatrix(); applyShift(); render(); },

@@ -391,7 +391,7 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
     'function renderPrimeGalaxyCard()',
     "document.body.classList.toggle('galaxy-station-active', showGalaxyStation);",
     '04 · 素数银河星云',
-    '✦ 开启 5 站星象之旅'
+    "button('从头听黎曼的故事', hActs, () => startStory(0)"
   ]) {
     assert.ok(appSource.includes(needle), `app.js must include standalone galaxy contract: ${needle}`);
   }

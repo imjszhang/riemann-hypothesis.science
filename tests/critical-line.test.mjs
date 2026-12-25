@@ -76,7 +76,8 @@ test('partial sums converge toward psi yet keep a residue; every bridge shares o
 test('opening screen states one boundary sentence and keeps older deep links and fallbacks', async () => {
   const [page, app, js] = await Promise.all(['page.html', 'app.js', 'critical-line.js'].map(f => read('presentation/unified/' + f)));
   const section = page.slice(page.indexOf('id="presentation-critical"'), page.indexOf('</section>', page.indexOf('id="presentation-critical"')));
-  assert(section.includes('100 个已知零点的艺术呈现，不是证明。'));
+  assert(section.includes('根据史实改编的艺术呈现，不是证明。'), 'the story is the first screen, so its own boundary stands there');
+  assert((await read('presentation/unified/world-story.js')).includes("AFTER = '100 个已知零点的艺术呈现，不是证明。'"), 'the open world keeps the older sentence');
   for (const banned of ['已证明', '87.5', 'Alpöge', 'Alpoge']) assert(!section.includes(banned) && !js.includes(banned), banned);
   assert(app.includes("registry.has('critical')) presentation = 'critical'"));
   for (const key of ['view', 'act', 'item', 'chapter', 'directory']) assert(new RegExp(`const bare = [^;]*'${key}'`).test(app), key);
@@ -87,6 +88,21 @@ test('opening screen states one boundary sentence and keeps older deep links and
 test('pre-boot poster draws the same staircase through the same camera constants', async () => {
   const { math } = await load(), page = await read('presentation/unified/page.html'), sets = [...page.matchAll(/\{a:([\d.]+),b:([\d.]+),tanHalfW:([\d.]+),lookElev:([\d.]+),starElev:([\d.]+),eclR:([\d.]+),eclDX:(-[\d.]+),eclDY:([\d.]+)\}/g)];
   assert.equal(sets.length, 2);
-  assert.equal((await read('presentation/unified/critical-line.js')).match(/BACK = (\d+);/)[1], page.match(/matches\?0:(\d+)/)[1]);
+  // poster, sheet on the desk and stone all start from the front eye itself: one drawing, one lens, no step back
+  assert.equal(page.match(/function lens\(/g).length, 1); assert(!/BACK = \d+;/.test(await read('presentation/unified/critical-line.js')));
+  assert((await read('presentation/unified/world-cast.js')).includes('RiemannPage'), 'the sheet in the study reuses the poster drawing');
   [true, false].forEach((portrait, i) => { const L = math.makeLayout(portrait); assert.deepEqual(sets[i].slice(1).map(Number), ['a', 'b', 'tanHalfW', 'lookElev', 'starElev', 'eclR', 'eclDX', 'eclDY'].map(k => L[k])); });
+});
+
+test('ink on the page and stone in the world share one projection to a fraction of a pixel', async () => {
+  const { math, computeExactPsi } = await load(), page = await read('presentation/unified/page.html'), at = page.indexOf('// The page Riemann is writing.'), script = page.slice(page.lastIndexOf('<script>', at) + 8, page.indexOf('</script>', at));
+  const sandbox = { URLSearchParams, location: { search: '?view=2d' }, innerWidth: 1440, innerHeight: 900, document: { createElement: () => ({ getContext: () => null }) } }; sandbox.window = sandbox; runInNewContext(script, sandbox);
+  for (const [W, H, portrait] of [[1440, 900, false], [1920, 1080, false], [390, 844, true]]) {
+    const L = math.makeLayout(portrait), e = Math.atan(L.lookElev), u = W / 2 / L.tanHalfW, runs = []; let run;
+    const ctx = new Proxy({ beginPath() { run = []; }, moveTo(x, y) { run.push([x, y]); }, lineTo(x, y) { run.push([x, y]); }, stroke() { runs.push(run); } }, { get: (t, k) => t[k] ?? (() => {}), set: () => true });
+    sandbox.RiemannPage.draw(ctx, W, H, u, W / 2, H / 2, portrait);
+    const ink = runs.reduce((a, b) => (b.length > a.length ? b : a)), stairs = runs.filter(r => r.length > 60).at(-1) || ink;
+    const world = (x, y) => { const p = L.stepRef(x, y), X = p[0] - L.C0[0], Y = p[1] - L.C0[1], Z = -(p[2] - L.C0[2]), d = Y * Math.sin(e) + Z * Math.cos(e); return [W / 2 + (u * X) / d, H / 2 - (u * (Y * Math.cos(e) - Z * Math.sin(e))) / d]; };
+    for (const j of math.jumpsFromPsi(computeExactPsi)) { const q = world(j.x, j.psi), near = Math.min(...stairs.map(p => Math.hypot(p[0] - q[0], p[1] - q[1]))); assert(near < 0.05, `${W}: step ${j.x} is ${near} px off`); }
+  }
 });
