@@ -2640,95 +2640,275 @@ body.has-companion .room-back-world,body.has-theater .room-back-world,body.has-s
 .dir-item .badge{font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(30,42,36,.07);color:#44524b;white-space:nowrap}
 .dir-item .badge.is-network{background:rgba(176,122,30,.14);color:#7a5510}
 
-/* 半屏与窄屏：541–1039px 单行薄顶栏 + 上下硬分屏；≤540px 手机紧凑两行顶栏 + 上下硬分屏 */
-:root{--split-note-h:clamp(270px,41vh,355px)}
-@media(max-width:1039px){
-  body.world-split:not(.world-story):not(.mode-classroom):not(.has-ipad-overlay) #presentation-critical{bottom:var(--split-note-h)}
-  body.world-split #presentation-critical .cl-note{bottom:8px;font-size:11px;letter-spacing:.04em;width:calc(100vw - 24px)}
-  body.world-split #presentation-critical .cl-hint{bottom:28px;font-size:11.5px;padding:4px 12px;max-width:calc(100vw - 20px)}
-  .world-note{
-    top:auto;left:0;right:0;bottom:0;width:100%;height:var(--split-note-h);max-height:var(--split-note-h);
-    border-radius:0;border:0;border-top:1px solid var(--fn-line-2);
-    box-shadow:0 -10px 28px -18px rgba(0,0,0,.42);
-    padding:10px 18px calc(10px + env(safe-area-inset-bottom));
-    transform:translateY(100%);
-  }
-  .world-note.is-open{transform:translateY(0)}
-  .world-note .wn-head{margin-bottom:2px;align-items:center}
-  .world-note .wn-head>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-  .world-note .wn-no{margin:0;font-size:11px}
-  .world-note .wn-head h2{font-size:18px;line-height:1.25}
-  .world-note .wn-q{margin:2px 0 6px;font-size:12.5px}
-  .world-note .wn-find{font-size:13px;line-height:1.38;margin-bottom:5px}
-  .world-note .wn-big{font-size:15.5px;line-height:1.28}
-  .world-note .wn-say{margin:3px 0 0;font-size:12.5px;line-height:1.4}
-  .world-note .wn-fine{margin:4px 0 0;font-size:11.5px;line-height:1.35}
-  .world-note .wn-row{margin:5px 0}
-  .world-note .wn-deep{margin:6px 0 0}
-  .world-note .wn-deep>summary{padding:6px 0 2px;font-size:12.5px}
-  .world-note .wn-foot{gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--fn-line)}
-  .world-note button.wn-main,.world-note button.wn-quiet{min-height:30px;padding:4px 12px;font-size:12px}
-  .world-note-tab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-height:36px;padding:7px 14px;font-size:12.5px;white-space:nowrap}
-  #focusDrawer:not(.is-theater){
-    top:auto;left:0;right:0;bottom:0;
-    width:100%;max-height:58vh;height:auto;
-    border-radius:18px 18px 0 0;border-bottom:0;
-    transform:translateY(102%);
-  }
-  #focusDrawer:not(.is-theater).is-open{transform:translateY(0)}
-  body #catalogDrawer{top:62px;left:10px;right:10px;bottom:10px;width:auto}
+/* 分屏：断点只有一个来源——PlaceState.splitFor 写入 body.is-split；CSS 只负责呈现。 */
+:root{--desk-h:220px;--stage-top:0px;--split-dur:.42s}
+html.is-split,body.is-split{background:#170f0a;min-height:100vh}
+body.is-split .world-note{
+  top:auto;left:0;right:0;bottom:0;width:100%;height:var(--desk-h);max-height:none;
+  border-radius:0;border:0;padding:0;overflow:visible;
+  color:#f3ead4;opacity:1;
+  background:
+    linear-gradient(180deg,rgba(255,222,160,.055),rgba(0,0,0,.24)),
+    repeating-linear-gradient(90deg,rgba(255,220,160,.028) 0 2px,transparent 2px 8px),
+    linear-gradient(180deg,#3b2717 0%,#2a1b11 44%,#1c120b 100%);
+  box-shadow:0 -12px 28px -18px rgba(0,0,0,.75);
+  transform:translateY(102%);
+  transition:transform var(--split-dur) cubic-bezier(.22,1,.36,1),opacity var(--split-dur) ease,visibility 0s var(--split-dur);
 }
-@media(max-width:1039px) and (min-width:541px){
-  /* 半屏宽卡片：按钮同行 + 双折叠并排，一屏零滚动完整呈现 */
-  .world-note .wn-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;align-items:start}
-  .world-note .wn-body>*{grid-column:1/-1}
-  .world-note .wn-body>.wn-deep{grid-column:auto;margin-top:6px}
-  .world-note .wn-body>.wn-deep[open]{grid-column:1/-1}
-  .world-note .wn-acts{display:inline-flex;flex-wrap:wrap;margin-right:8px!important}
-  .world-note .wn-body>.wn-acts.wn-foot{display:flex;margin-right:0!important}
-  body.mode-critical .hud-top,body.mode-classroom .hud-top,body.mode-story .hud-top{
+body.is-split .world-note.is-open{transform:translateY(0);visibility:visible;transition:transform var(--split-dur) cubic-bezier(.22,1,.36,1),opacity var(--split-dur) ease,visibility 0s}
+body.is-split.world-split:not(.world-story):not(.mode-classroom):not(.has-ipad-overlay) #presentation-critical{top:var(--stage-top);bottom:var(--desk-h);left:0;right:0;overflow:hidden}
+body.is-split.world-split.mode-classroom #presentation-classroom{top:var(--stage-top);bottom:var(--desk-h);left:0;right:0;overflow:hidden}
+body.is-split #presentation-classroom.is-desk-crop #sceneStage canvas{position:absolute;left:0;top:0;max-width:none}
+body.is-split #presentation-classroom .room-back-world{bottom:calc(var(--desk-h) + 12px)}
+body.is-split.world-split.mode-classroom button.desk-ipad-corner.hud-ipad-3d{right:12px;bottom:calc(var(--desk-h) + 8px);transform:scale(.56);transform-origin:bottom right}
+@media(max-width:540px){body.is-split.world-split.mode-classroom button.desk-ipad-corner.hud-ipad-3d{right:8px;bottom:calc(var(--desk-h) + 6px);transform:scale(.44)}}
+body.is-split.world-split #presentation-critical.is-desk-crop > canvas{position:absolute;left:0;top:0;max-width:none}
+body.is-split.world-split #presentation-critical .cl-note{bottom:8px;font-size:11px;letter-spacing:.04em;width:calc(100vw - 24px);opacity:.72}
+body.is-split.world-split #presentation-critical .cl-hint{bottom:26px;font-size:11.5px;padding:4px 12px;max-width:calc(100vw - 20px)}
+body.is-split.world-story .world-note,body.is-split.mode-interior #worldNote{display:block!important;pointer-events:none}
+body.is-split.mode-interior .world-note{visibility:hidden}
+/* 红线把手：分界线本身就是把手，不另加装饰 */
+.desk-handle{position:absolute;left:0;right:0;top:-11px;height:22px;z-index:8;cursor:ns-resize;touch-action:none;outline:none}
+.desk-handle::before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:linear-gradient(90deg,rgba(194,69,45,.5),#d4543a 20%,#e46c4d 50%,#d4543a 80%,rgba(194,69,45,.5));box-shadow:0 0 10px rgba(212,84,58,.55)}
+.desk-handle:focus-visible{outline:2px solid #f0c47c;outline-offset:-3px;border-radius:8px}
+.desk-main{position:absolute;inset:0;padding:16px 18px 12px;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+.desk-head{display:flex;align-items:baseline;gap:8px;flex:none;min-width:0}
+.desk-id{display:flex;align-items:baseline;gap:8px;min-width:0}
+.desk-no{font-size:11px;letter-spacing:.16em;color:#e0b46a;font-family:var(--fn-num);font-variant-numeric:tabular-nums}
+.desk-title{margin:0;font:600 17px/1.2 "Songti SC","Noto Serif SC",Georgia,serif;color:#fff3d8;white-space:nowrap}
+.desk-sentence{margin:0;padding:3px 12px;border-radius:4px;background:#f2e7cf;color:#241a11;font-size:13px;line-height:1.45;display:flex;align-items:baseline;gap:10px;min-height:27px;max-width:100%;width:fit-content;box-shadow:inset 0 0 0 1px rgba(90,60,25,.18);flex:none}
+.desk-sentence-txt{min-width:0}
+.desk-live{margin-left:auto;font:600 12.5px/1.25 var(--fn-num);color:#7a2d1a;white-space:nowrap;font-variant-numeric:tabular-nums}
+.desk-live:empty{display:none}
+.desk-sentence{flex-wrap:wrap}
+.desk-quiet{position:absolute;right:14px;top:11px;display:flex;gap:6px;z-index:6}
+.desk-ico{width:28px;height:28px;border-radius:50%;border:1px solid rgba(224,180,103,.38);background:rgba(20,12,8,.48);color:#e6c68c;font-size:12px;line-height:1;padding:0;display:grid;place-items:center;cursor:pointer}
+.desk-ico:hover,.desk-ico:focus-visible{background:rgba(224,180,103,.2);color:#fff3d8;border-color:rgba(246,218,160,.85)}
+.desk-ico.is-on{color:#ffe9b8;border-color:#e0b46a}
+.desk-next{position:absolute;right:16px;bottom:11px;z-index:6;min-width:142px;text-align:center;min-height:36px;padding:7px 15px;border-radius:999px;border:1px solid rgba(224,180,103,.45);background:rgba(18,11,7,.6);color:#f5e6c4;font:500 13px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
+.desk-next:hover,.desk-next:focus-visible{background:rgba(224,180,103,.22);color:#fff6dc;border-color:rgba(246,218,160,.85)}
+.desk-controls{flex:1 0 auto;min-height:0;display:flex;align-items:center;gap:10px;min-width:0;transition:opacity .18s ease}
+.world-note.is-arriving .desk-controls{opacity:.55}
+.world-note.is-arriving .desk-sentence{opacity:.86}
+.desk-more-row{display:flex;align-items:center;flex:none;min-height:24px;padding-right:128px}
+.desk-more{border:0;background:transparent;color:#e6c68c;font:500 12px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:2px 0;cursor:pointer;letter-spacing:.03em}
+.desk-more:hover,.desk-more:focus-visible{color:#fff3d8;text-decoration:underline;text-underline-offset:3px}
+.desk-primary-inline{flex:none;min-height:36px;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,238,190,.68);background:linear-gradient(160deg,#ecc680 0%,#bd8a3f 58%,#9c6e2d 100%);color:#1c1408;font:600 12.5px/1.15 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:pointer;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,246,214,.55)}
+.desk-primary-inline:hover,.desk-primary-inline:focus-visible{background:linear-gradient(160deg,#f5d391 0%,#c99648 58%,#a97832 100%)}
+.desk-primary-inline[aria-pressed="true"]{background:rgba(224,180,103,.22);color:#fff3d8;border-color:rgba(246,218,160,.9)}
+.desk-primary-inline.desk-room-enter{margin-right:0;min-height:30px;padding:4px 11px;font-size:12px}
+.desk-collapsed-only{display:none}
+.desk-mock{flex:none;font:600 10.5px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:.08em;color:#ffd7c2;background:rgba(178,58,36,.35);border:1px solid rgba(224,120,90,.55);border-radius:999px;padding:4px 8px;white-space:nowrap}
+/* 阅读态：固定的标题与返回按钮，暖色纸上滚动正文 */
+.desk-read{display:none}
+.desk-read-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 74px 8px 0;border-bottom:1px solid rgba(224,180,103,.22)}
+.desk-read-title{margin:0;font:600 17px/1.25 "Songti SC","Noto Serif SC",Georgia,serif;color:#fff3d8}
+.desk-back{flex:none;min-height:32px;padding:5px 12px;border-radius:999px;border:1px solid rgba(224,180,103,.45);background:rgba(18,11,7,.55);color:#f5e6c4;font:500 12.5px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:pointer}
+.desk-back:hover,.desk-back:focus-visible{background:rgba(224,180,103,.22);color:#fff6dc}
+.desk-read-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:10px 0 0;padding:13px 16px 18px;border-radius:4px;background:#f2e7cf;color:#241a11;box-shadow:inset 0 0 0 1px rgba(90,60,25,.18);font-size:13.5px;line-height:1.7}
+.desk-read-body p{margin:0 0 10px;font-size:13.5px;line-height:1.7;color:#3a2a1c}
+.desk-read-body .wn-fine{color:#5a4632!important;font-size:12.5px}
+.desk-read-body .wn-big{color:#241a11}
+.desk-read-body .wn-say{color:#3a2a1c}
+.desk-read-body .wn-link{color:#7a2d1a}
+.desk-read-body .wn-quiet{border-color:rgba(90,60,25,.35);color:#2a1d12;background:transparent}
+.desk-read-body .wn-quiet:hover{border-color:#241a11;background:rgba(90,60,25,.08)}
+.desk-read-body .wn-main{background:#7a2d1a;color:#fff4e0}
+.desk-read-body .wn-main:hover{background:#8d3620}
+.desk-read-body .wn-seg{border-color:rgba(90,60,25,.32)}
+.desk-read-body .wn-seg button{color:#3a2a1c}
+.desk-read-body .wn-seg button[aria-pressed="true"]{background:#7a2d1a!important;color:#fff4e0!important}
+.desk-read-body .wn-num{background:#fffaf0;border-color:rgba(90,60,25,.35);color:#2a1d12}
+.desk-read-body .wn-deep{border-top-color:rgba(90,60,25,.2)}
+.desk-read-body .wn-deep>summary{color:#7a2d1a}
+.desk-read-body .wn-range{accent-color:#7a2d1a}
+.desk-read-body :focus-visible{outline:2px solid #7a2d1a;outline-offset:2px}
+/* 三档高度：状态写入 data-panel，样式只跟随 */
+.world-note[data-panel="collapsed"] .desk-main{flex-direction:row;align-items:center;padding:13px 162px 8px 16px;gap:10px}
+.world-note[data-panel="collapsed"] .desk-head{margin:0}
+.world-note[data-panel="collapsed"] .desk-sentence{padding:0;background:transparent;box-shadow:none;color:#f3ead4;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;display:block;min-height:0}
+.world-note[data-panel="collapsed"] .desk-sentence .desk-live{display:none}
+.world-note[data-panel="collapsed"] .desk-controls,
+.world-note[data-panel="collapsed"] .desk-more-row,
+.world-note[data-panel="collapsed"] .desk-read,
+.world-note[data-panel="collapsed"] .desk-quiet,
+.world-note[data-panel="collapsed"] .desk-next{display:none!important}
+.world-note[data-panel="collapsed"] .desk-collapsed-only{display:inline-flex;position:absolute;right:16px;bottom:11px;align-items:center;min-height:34px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,238,190,.65);background:linear-gradient(160deg,#ecc680,#bd8a3f 60%,#9c6e2d);color:#1c1408;font:600 12.5px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:pointer;z-index:6}
+.world-note[data-panel="read"] .desk-main{display:none}
+.world-note[data-panel="read"] .desk-read{display:flex;position:absolute;inset:0;flex-direction:column;padding:16px 18px 54px;min-height:0}
+/* 01 台阶：一把素数尺 */
+.desk-isles{gap:10px;padding-right:0}
+.desk-step{flex:none;min-height:34px;padding:6px 12px;border-radius:999px;border:1px solid rgba(224,180,103,.42);background:rgba(18,11,7,.5);color:#f3e3c0;font:500 12.5px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;white-space:nowrap;cursor:pointer}
+.desk-step:hover,.desk-step:focus-visible{background:rgba(224,180,103,.18);color:#fff6dc}
+.desk-step.is-primary{background:linear-gradient(160deg,#ecc680,#bd8a3f 60%,#9c6e2d);color:#1c1408;border-color:rgba(255,238,190,.7);font-weight:600}
+.isle-ruler{position:relative;flex:1;height:64px;min-width:0;border-radius:6px;background:rgba(12,8,5,.42);box-shadow:inset 0 0 0 1px rgba(224,180,103,.18);cursor:ew-resize;touch-action:none;outline:none}
+.isle-ruler::before{content:"";position:absolute;left:8px;right:8px;bottom:14px;height:2px;background:linear-gradient(90deg,rgba(224,180,103,.25),rgba(224,180,103,.6),rgba(224,180,103,.25));border-radius:2px}
+.isle-tick{position:absolute;bottom:14px;width:0;height:0}
+.isle-tick-mark{position:absolute;left:-1px;bottom:0;width:2px;height:14px;background:rgba(236,198,128,.55);border-radius:1px}
+.isle-tick.is-power .isle-tick-mark{height:9px;background:rgba(236,198,128,.36)}
+.isle-tick.is-current .isle-tick-mark{background:#ffdf9f;height:19px}
+.isle-tick-label{position:absolute;bottom:1px;transform:translateX(-50%);font:10px/1 var(--fn-num);color:#e6c68c}
+.isle-lamp{position:absolute;bottom:11px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6d6,#f0c47c 55%,#c68a3a);box-shadow:0 0 0 3px rgba(240,196,124,.22),0 0 14px rgba(255,214,130,.9);transition:left .18s ease}
+.isle-count{position:absolute;top:4px;transform:translateX(-50%);font:600 10.5px/1 var(--fn-num);color:#ffdf9f;white-space:nowrap;pointer-events:none}
+.desk-isles .desk-more-row{margin-top:2px}
+/* 02 波：一条会折成台阶的线 */
+.desk-waves{gap:12px;padding-right:0}
+.wave-strip{flex:1;min-width:0;height:88px;border-radius:6px;background:#f2e7cf;box-shadow:inset 0 0 0 1px rgba(90,60,25,.2);cursor:ew-resize;touch-action:none;overflow:hidden}
+.wave-strip svg{width:100%;height:100%;display:block}
+.wave-base{stroke:rgba(90,60,25,.28);stroke-width:1}
+.wave-stair{fill:none;stroke:#2b1d10;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.wave-curve{fill:none;stroke:#b23a24;stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.wave-dot{fill:#b23a24}
+/* 03 灯：一百盏灯 */
+.desk-lamps{gap:12px;padding-right:0}
+.lamp-rail{position:relative;flex:1;min-width:0;height:62px;border-radius:6px;background:rgba(12,8,5,.42);box-shadow:inset 0 0 0 1px rgba(224,180,103,.18);cursor:ew-resize;touch-action:none;outline:none}
+.lamp-redline{position:absolute;left:8px;right:8px;bottom:6px;height:2px;background:linear-gradient(90deg,rgba(194,69,45,.35),#d4543a,rgba(194,69,45,.35));border-radius:2px}
+.lamp-pip{position:absolute;width:4px;height:4px;margin-left:-2px;margin-bottom:-2px;border-radius:50%;background:rgba(236,198,128,.55)}
+.lamp-pip.is-current{background:transparent}
+.lamp-lit{position:absolute;width:12px;height:12px;margin-left:-6px;margin-bottom:-6px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6d6,#f0c47c 55%,#c68a3a);box-shadow:0 0 0 3px rgba(240,196,124,.22),0 0 14px rgba(255,214,130,.95);transition:left .16s ease,bottom .16s ease;pointer-events:none}
+/* 04 红线：一盏可以拉离红线的灯 */
+.desk-sea{gap:10px;padding-right:0}
+.sea-track{position:relative;flex:1;min-width:0;height:62px;border-radius:6px;background:rgba(12,8,5,.42);box-shadow:inset 0 0 0 1px rgba(224,180,103,.18);cursor:ew-resize;touch-action:none;outline:none}
+.sea-redline{position:absolute;left:12%;top:7px;bottom:7px;width:2px;margin-left:-1px;background:#d4543a;box-shadow:0 0 8px rgba(212,84,58,.7)}
+.sea-line-label{position:absolute;left:12%;top:5px;transform:translateX(calc(-100% - 5px));font:10px/1 var(--fn-num);color:#f0c47c;white-space:nowrap}
+.sea-lamp{position:absolute;top:50%;left:12%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6d6,#f0c47c 55%,#c68a3a);box-shadow:0 0 0 4px rgba(240,196,124,.22),0 0 16px rgba(255,214,130,.95);transition:left .09s linear}
+/* 全景：一条路线 */
+.desk-route{align-items:stretch;padding:2px 0 0}
+.route-line{position:relative;flex:1;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:12px 6px 0}
+.route-line::before{content:"";position:absolute;left:16px;right:16px;top:18px;height:2px;background:linear-gradient(90deg,rgba(212,84,58,.35),#d4543a,rgba(212,84,58,.35))}
+.route-stop{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:transparent;color:#f3ead4;cursor:pointer;padding:0 2px;text-align:center}
+.route-dot{width:12px;height:12px;border-radius:50%;background:#2a1b11;border:2px solid #e0b46a;box-shadow:0 0 0 3px rgba(224,180,103,.15);z-index:1}
+.route-stop:hover .route-dot,.route-stop:focus-visible .route-dot{background:#f0c47c;border-color:#fff3d8}
+.route-name{font:600 12px/1.2 "Songti SC","Noto Serif SC",Georgia,serif;color:#ffe9b8}
+.route-q{font-size:10.5px;line-height:1.25;color:rgba(243,234,212,.82);text-wrap:balance}
+/* 05 教室：六块黑板缩略条与清晰正文 */
+.desk-room{flex-wrap:nowrap;align-items:center;gap:8px;padding-right:0}
+.room-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(12,8,5,.5);border:1px solid rgba(224,180,103,.28);flex:none}
+.room-tab{border:0;background:transparent;color:rgba(243,234,212,.8);padding:4px 10px;border-radius:999px;font:500 12px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:pointer}
+.room-tab[aria-pressed="true"]{background:#e0b46a;color:#1c1408;font-weight:600}
+.board-thumbs{display:flex;gap:6px;flex:1 1 0;min-width:0;overflow-x:auto;padding:2px;scrollbar-width:thin}
+.board-thumb{flex:1 1 0;min-width:0;max-width:none;text-align:left;padding:4px 7px;border-radius:4px;border:1px solid rgba(224,180,103,.25);background:linear-gradient(180deg,#1f3a2e,#172a22);color:#f3ead4;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.board-thumb.is-current{border-color:#f0c47c;box-shadow:0 0 0 2px rgba(240,196,124,.25)}
+.board-thumb-no{font:600 9.5px/1 var(--fn-num);color:#e0b46a;letter-spacing:.04em}
+.board-thumb-t{font-size:10.5px;line-height:1.2;color:#f3ead4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.room-list{display:flex;gap:6px;flex:1 1 0;min-width:0;overflow-x:auto;padding:2px}
+.room-list[hidden],.board-thumbs[hidden]{display:none!important}
+.room-item{flex:none;text-align:left;padding:6px 10px;border-radius:4px;border:1px solid rgba(224,180,103,.25);background:rgba(12,8,5,.42);color:#f3ead4;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.room-item.is-current{border-color:#f0c47c;background:rgba(224,180,103,.14)}
+.room-item-t{font-size:12px;color:#ffe9b8}.room-item-q{font-size:10.5px;color:rgba(243,234,212,.78)}
+.room-paper{flex:none;display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:8px;row-gap:1px;padding:4px 10px;border-radius:4px;background:#f2e7cf;color:#241a11;box-shadow:inset 0 0 0 1px rgba(90,60,25,.18);min-height:40px}
+.room-paper-eye{font:600 10px/1 var(--fn-num);color:#7a2d1a;letter-spacing:.04em;white-space:nowrap}
+.room-paper-title{margin:0;font:600 13px/1.25 "Songti SC","Noto Serif SC",Georgia,serif;color:#241a11}
+.room-paper-body{margin:0;grid-column:1/-1;font-size:12px;line-height:1.35;color:#3a2a1c;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.room-paper-act{grid-column:3;grid-row:1;align-self:center;min-height:26px!important;padding:3px 9px!important;font-size:11.5px!important;white-space:nowrap}
+/* 05 桌面紧凑：不滚动，操作态高度给上屏留足 68% */
+body.is-split .world-note[data-kind="room"] .desk-main{gap:4px;padding-top:10px;padding-bottom:8px}
+body.is-split .world-note[data-kind="room"] .desk-sentence{padding:2px 10px;min-height:24px;font-size:12.5px}
+body.is-split .world-note[data-kind="room"] .room-paper{padding:3px 9px;min-height:38px}
+body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
+/* 顶栏安静一些：当前站清楚，其余弱化；窄屏保持单行薄顶栏 */
+@media(min-width:541px){
+  body.is-split.mode-critical .hud-top,body.is-split.mode-classroom .hud-top,body.is-split.mode-story .hud-top{
     grid-template-columns:auto minmax(0,1fr) auto;
     grid-template-areas:"brand dock actions";
     padding:6px 10px;gap:6px;align-items:center;
   }
-  #projectTitle>span{display:none!important}
-  #brandPill.cr-brand-btn{height:32px;padding:0 11px;font-size:12px}
-  #spatialRail.rail-lamps{height:44px;padding:0 2px;justify-content:center;max-width:100%}
-  #spatialRail.rail-lamps .rail-line{top:14px;left:8px;right:8px}
-  #spatialRail.rail-lamps button.rail-lamp{min-width:40px;height:42px;padding:8px 4px 1px;gap:2px}
-  #spatialRail.rail-lamps .rail-num{display:none}
-  #spatialRail.rail-lamps .rail-lbl{display:inline!important;font-size:11.5px}
-  #spatialRail.rail-lamps .rail-q{top:46px;font-size:11px}
-  .cr-head-btn{height:32px;padding:0 9px;font-size:12px}
-  .cr-head-btn .guide-l{display:inline!important}
-  body:not(.has-ipad-overlay) #roomZones{top:56px;max-width:calc(100vw - 20px)}
-  .room-zones button{padding:5px 12px;font-size:12px}
-  .room-back-world{left:12px;bottom:12px;padding:7px 12px;font-size:12px}
+  body.is-split.mode-critical #siteChrome .hud-top{background:linear-gradient(180deg,rgba(6,9,11,.66),rgba(6,9,11,0));box-shadow:none}
+  body.is-split.mode-classroom #siteChrome .hud-top,body.is-split.mode-story #siteChrome .hud-top{background:linear-gradient(180deg,rgba(8,16,13,.62),rgba(8,16,13,0))}
+  body.is-split #projectTitle>span{display:none!important}
+  body.is-split #brandPill.cr-brand-btn{height:32px;padding:0 11px;font-size:12px}
+  body.is-split #spatialRail.rail-lamps{height:44px;padding:0 2px;justify-content:center;max-width:100%}
+  body.is-split #spatialRail.rail-lamps .rail-line{top:14px;left:8px;right:8px}
+  body.is-split #spatialRail.rail-lamps button.rail-lamp{min-width:40px;height:42px;padding:8px 4px 1px;gap:2px}
+  body.is-split #spatialRail.rail-lamps .rail-num{display:none}
+  body.is-split #spatialRail.rail-lamps .rail-lbl{display:inline!important;font-size:11.5px}
+  body.is-split #spatialRail.rail-lamps .rail-q{top:46px;font-size:11px}
+  body.is-split #spatialRail.rail-lamps button.rail-lamp:not([aria-pressed="true"]){opacity:.5}
+  body.is-split #spatialRail.rail-lamps button.rail-lamp[aria-pressed="true"]{opacity:1}
+  body.is-split .cr-head-btn{height:32px;padding:0 9px;font-size:12px}
+  body.is-split .cr-head-btn .guide-l{display:inline!important}
+  body.is-split #guideToggle{display:none!important}
+  body.is-split #brandPill.cr-brand-btn,body.is-split .cr-head-btn{background:rgba(18,12,8,.58)!important;color:#f1e2c2!important;border-color:rgba(224,180,103,.34)!important;box-shadow:0 8px 20px -14px rgba(0,0,0,.65)}
+  body.is-split #brandPill.cr-brand-btn:hover,body.is-split .cr-head-btn:hover:not(:disabled){background:rgba(52,34,18,.86)!important;color:#fff3d8!important;border-color:rgba(246,218,160,.72)!important}
+  body.is-split:not(.has-ipad-overlay) #roomZones{top:56px;max-width:calc(100vw - 20px)}
+  body.is-split.mode-classroom #roomZones{display:none!important}
+  body.is-split .room-zones button{padding:5px 12px;font-size:12px}
+  body.is-split .room-back-world{left:12px;bottom:calc(var(--desk-h) + 12px);padding:7px 12px;font-size:12px}
+  body.is-split.world-split #backToWorld{bottom:calc(var(--desk-h) + 12px)}
+  body.is-split #focusDrawer:not(.is-theater){top:auto;left:0;right:0;bottom:0;width:100%;max-height:58vh;height:auto;border-radius:18px 18px 0 0;border-bottom:0;transform:translateY(102%)}
+  body.is-split #focusDrawer:not(.is-theater).is-open{transform:translateY(0)}
+  body.is-split #catalogDrawer{top:62px;left:10px;right:10px;bottom:10px;width:auto}
+  body.is-split .world-note-tab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-height:36px;padding:7px 14px;font-size:12.5px;white-space:nowrap}
 }
 @media(max-width:540px){
-  :root{--split-note-h:clamp(305px,46vh,395px)}
-  body.mode-critical .hud-top,body.mode-classroom .hud-top,body.mode-story .hud-top{
+  body.is-split.mode-critical .hud-top,body.is-split.mode-classroom .hud-top,body.is-split.mode-story .hud-top{
     grid-template-columns:minmax(0,1fr) auto;
     grid-template-areas:"brand actions" "dock dock";
-    padding:6px 8px;row-gap:4px;
+    padding:3px 8px;row-gap:2px;
   }
-  #projectTitle>span{display:none!important}
-  #brandPill.cr-brand-btn{height:30px;padding:0 10px;font-size:12px}
-  #spatialRail.rail-lamps{height:42px;justify-content:center;max-width:100%}
-  #spatialRail.rail-lamps .rail-line{top:13px;left:10px;right:10px}
-  #spatialRail.rail-lamps button.rail-lamp{min-width:42px;height:40px;padding:7px 4px 1px;gap:2px}
-  #spatialRail.rail-lamps .rail-num{display:none}
-  #spatialRail.rail-lamps .rail-lbl{display:inline!important;font-size:11.5px}
-  #spatialRail.rail-lamps .rail-q{top:44px;font-size:11px;white-space:normal;width:142px;text-align:center;left:50%}
-  .cr-head-btn{height:30px;padding:0 9px;font-size:11.5px}
-  .cr-head-btn .guide-l{display:inline!important}
-  body:not(.has-ipad-overlay) #roomZones{top:90px;max-width:calc(100vw - 16px)}
-  .room-zones button{padding:5px 11px;font-size:12px}
-  .room-back-world{left:10px;bottom:10px;padding:7px 12px;font-size:12px}
-  body #catalogDrawer{top:90px;left:8px;right:8px;bottom:8px;width:auto}
-  .world-note-tab{right:50%;transform:translateX(50%);bottom:calc(44px + env(safe-area-inset-bottom))}
-  .cl-hint{bottom:54px;font-size:12px;line-height:1.5;white-space:normal;max-width:calc(100vw - 24px)}
-  .cl-note{font-size:11px;letter-spacing:.04em;width:calc(100vw - 24px)}
+  body.is-split .desk-sentence{flex-wrap:wrap;row-gap:2px;font-size:11.5px}
+  body.is-split .desk-live{margin-left:0;white-space:normal;line-height:1.3;font-size:11.5px}
+  body.is-split #projectTitle>span{display:none!important}
+  body.is-split #brandPill.cr-brand-btn{height:30px;padding:0 10px;font-size:12px}
+  body.is-split #spatialRail.rail-lamps{height:42px;justify-content:center;max-width:100%}
+  body.is-split #spatialRail.rail-lamps .rail-line{top:13px;left:10px;right:10px}
+  body.is-split #spatialRail.rail-lamps button.rail-lamp{min-width:42px;height:40px;padding:7px 4px 1px;gap:2px}
+  body.is-split #spatialRail.rail-lamps .rail-num{display:none}
+  body.is-split #spatialRail.rail-lamps .rail-lbl{display:inline!important;font-size:11.5px}
+  body.is-split #spatialRail.rail-lamps .rail-q{top:44px;font-size:11px;white-space:normal;width:142px;text-align:center;left:50%}
+  body.is-split #spatialRail.rail-lamps button.rail-lamp:not([aria-pressed="true"]){opacity:.5}
+  body.is-split .cr-head-btn{height:30px;padding:0 9px;font-size:11.5px}
+  body.is-split .cr-head-btn .guide-l{display:inline!important}
+  body.is-split #guideToggle{display:none!important}
+  body.is-split #brandPill.cr-brand-btn,body.is-split .cr-head-btn{background:rgba(18,12,8,.58)!important;color:#f1e2c2!important;border-color:rgba(224,180,103,.34)!important;box-shadow:0 8px 20px -14px rgba(0,0,0,.65)}
+  body.is-split:not(.has-ipad-overlay) #roomZones{top:90px;max-width:calc(100vw - 16px)}
+  body.is-split.mode-classroom #roomZones{display:none!important}
+  body.is-split .room-zones button{padding:5px 11px;font-size:12px}
+  body.is-split .room-back-world{left:10px;bottom:calc(var(--desk-h) + 10px);padding:7px 12px;font-size:12px}
+  body.is-split.world-split #backToWorld{bottom:calc(var(--desk-h) + 10px)}
+  body.is-split #catalogDrawer{top:90px;left:8px;right:8px;bottom:8px;width:auto}
+  body.is-split #focusDrawer:not(.is-theater){top:auto;left:0;right:0;bottom:0;width:100%;max-height:58vh;height:auto;border-radius:18px 18px 0 0;border-bottom:0;transform:translateY(102%)}
+  body.is-split #focusDrawer:not(.is-theater).is-open{transform:translateY(0)}
+  body.is-split .world-note-tab{right:50%;transform:translateX(50%);bottom:calc(44px + env(safe-area-inset-bottom))}
+  body.is-split.world-split #presentation-critical .cl-hint{bottom:24px;font-size:11.5px;line-height:1.45;white-space:normal;max-width:calc(100vw - 24px)}
+  body.is-split.world-split #presentation-critical .cl-note{font-size:10.5px;letter-spacing:.03em;width:calc(100vw - 24px)}
+  body.is-split .desk-main{padding:14px 12px 10px}
+  body.is-split .desk-title{font-size:15px}
+  body.is-split .desk-sentence{font-size:12px;padding:2px 9px}
+  body.is-split .desk-primary-inline{margin-right:0;padding:6px 10px;font-size:11.5px}
+  body.is-split .desk-next{min-width:0;padding:6px 10px;font-size:11.5px}
+  body.is-split .desk-step{padding:5px 8px;font-size:11.5px}
+  body.is-split .wave-strip{height:78px}
+  body.is-split .world-note[data-panel="collapsed"] .desk-main{padding-right:136px}
+  body.is-split .route-q{font-size:9.5px}
+  body.is-split .room-paper-body{-webkit-line-clamp:2}
+  body.is-split .world-note[data-kind="room"] .desk-sentence{display:none}
+  body.is-split .world-note[data-kind="room"] .desk-main{padding-top:7px;padding-bottom:5px;gap:3px}
+  body.is-split .world-note[data-kind="room"] .room-paper{padding:2px 8px;min-height:34px}
+  body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:18px}
+  body.is-split .world-note[data-kind="room"] .desk-room-enter{min-height:26px;padding:3px 9px;font-size:11px}
+  body.is-split .world-note[data-kind="room"] .desk-room{flex-wrap:wrap;row-gap:4px}
+  body.is-split .world-note[data-kind="room"] .board-thumbs{flex:1 1 100%;overflow:visible}
+  body.is-split .world-note[data-kind="room"] .board-thumb{flex:1 1 0;min-width:0;max-width:none;padding:3px 4px}
+  body.is-split .world-note[data-kind="room"] .board-thumb-t{font-size:9px;line-height:1.15}
+  body.is-split .world-note[data-kind="room"] .board-thumb-no{font-size:8.5px}
+  body.is-split .world-note[data-kind="room"] .room-list{flex:1 1 100%}
+  body.is-split .world-note[data-kind="room"] .desk-head{display:flex}
+}
+@media(prefers-reduced-motion:reduce){
+  body.is-split .world-note,body.is-split .world-note.is-open{transition-duration:.15s}
+  body.is-split .isle-lamp,body.is-split .lamp-lit,body.is-split .sea-lamp{transition:none}
+}
+/* 天文台：同样的位置习惯，夜色与黄铜；完整画面，不硬切成两半 */
+body.is-split.mode-interior .interior-actions{left:auto;right:16px;bottom:16px;transform:none;justify-content:flex-end;max-width:calc(100vw - 150px)}
+body.is-split.mode-interior .interior-back{left:16px;bottom:16px}
+body.is-split.mode-interior .interior-fine{left:16px;right:auto;bottom:64px;transform:none;text-align:left;max-width:calc(100vw - 32px)}
+body.is-split.mode-interior .interior-deeper{top:auto;left:0;right:0;bottom:0;width:100%;max-height:62vh;border-radius:14px 14px 0 0;background:linear-gradient(180deg,#1a1610,#10100e);border-color:rgba(224,180,103,.42)}
+body.is-split.mode-interior .interior-btn{border-color:rgba(224,180,103,.42);background:rgba(16,14,10,.72);color:#f4ead6}
+@media(max-width:540px){
+  body.is-split.mode-interior .interior-actions{left:auto;right:10px;bottom:10px;max-width:calc(100vw - 120px)}
+  body.is-split.mode-interior .interior-back{left:10px;bottom:10px}
+  body.is-split.mode-interior .interior-fine{left:10px;right:auto;bottom:56px;text-align:left}
 }
 </style>
 

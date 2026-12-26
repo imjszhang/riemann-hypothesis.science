@@ -951,3 +951,28 @@
   - **`1440×900`（宽屏桌面，前一构建同构）**：`worldSplit: false`，仍为右侧 `340px` 浮卡布局，零回归。
 
 **未做**：尚未 `git commit` / `git push`；未在真机触控、Safari/Firefox 或 Open-Science 1.4.5 原生包环境中复测。两处细微外观待后续按需微调：半屏 `#brandPill` 内 `.science` 后缀与 `#catalogDrawer` `top: 106px` 被旧规则较高特异性覆盖，不影响使用与功能。
+
+
+## 2026-12-27 分屏「舞台 / 操作台」重构（本地工作树，待提交）
+
+记录时间 2026-12-27 01:34 +0800。只在本地修改，未提交、未推送。基线 `87133db`。
+
+**改了什么**
+
+- **状态与高度单一来源**（`presentation/unified/place-state.js`）：新增 `SPLIT_MAX = 1039`、`splitFor()`（8px 滞回，断点附近不闪烁）、`PANEL_MODES` / `resolvePanel()` / `panelHeight()` 三档高度（收起 64、操作 200–250 按内容收紧、阅读 62%），`panel` / `panelReturn` 状态与 `readPanelPref` / `writePanelPref`（存储不可用安全降级）；新增 `detune` 0–100 连续量与 `detuned` 双向同步、教室 `zone` / `board` 状态。
+- **下屏不消失 + 红线把手**（`presentation/unified/world-notes.js`、`page.html`）：分屏桌面改为 `body.is-split.world-split` 下的舞台前沿木/铜桌面，分界线本身是红色把手（`role=separator`、可拖、松手吸附三档、点击收起↔操作、键盘 ↑↓/Enter/Home/End）；分屏内移动时不再关闭面板，同站切换不重建控制件；换站先换站名/到达态，阅读态固定标题与返回并恢复原高度与操作位。五站操作件：01 25 级素数尺（真实间隔、可拖/点、上一级/下一级）；02 真实素数阶梯 + `computeExplicitPsi` 曲线（左右拖动 0–100、“从零叠一遍”）；03 百盏灯按真实高度排列（拖动选灯、“进去找一盏灯”）；04 连续拉离红线（`detune` 0–100，“假设演示”常驻，年代切换进“再深入一点”）；05 教室六块黑板缩略条 + 清晰正文、实验台/书架同结构（删除第二套分区导航与遮黑板侧卡）；全景默认收起，展开为红线串五站问题；“听这一段/声音”安静图标固定右上，“下一站”固定右下 142px 同位移；暖色纸承载阅读文字，对比度 ≥4.5:1。
+- **世界与教室联动**（`world-stage.js`、`critical-line.js`、`world-places.js`、`scene.js`、`app.js`）：连续 `setDetune()`、`setQuiet()` 隐藏抢眼门牌、`setIdle()` 12fps 空闲限帧、桌面拖动期间 `deskBusy` 暂停画布重建（裁切代替每帧换分辨率）、调整高度后 `startBlend(0.32)` 平滑重新取景；跨 540 世界重建串行化 + 280ms 合并 + `setWaves(immediate)` 防止状态漂移；指针提示去掉键盘字样，页面获得焦点才补键盘提示、首次操作消失；iframe 嵌入时鼠标操作不抢聊天框焦点；教室视口对齐顶栏与桌面、iPad 按钮移到桌面上方、06 站竖屏 03 机位修正（第一盏灯回到画面）。
+- **测试**（`tests/world-places.test.mjs`）：更新并新增单一断点/滞回、三档高度与降级、移动不收起、一站一件操作件同源、半屏提示/限帧/裁切重建等断言。
+
+**实际检查了什么**
+
+- `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4757380 字节**，SHA-256 `ec1635ddee4b42448cd09356af6c916acae5082573bf415704de46a73006dcc3`。
+- `npm test`：**159 / 159 通过**；`npm run validate`：**passed**（baseline v1.4.5）。
+- 验收证据保存于新的 `.local/acceptance/2026-12-27-split-desk/`（六站默认图、三档高度、展开/收起/换站连续帧与拼图、视口矩阵、真实拖动、`metrics-accept1/2.json`、`README.md`）：
+  - 三档高度 200/209/200/200/200 与 64/527，返回原高度；展开/收起/换站全部帧 `stage.bottom === note.top`、下屏打开；01 连点 10 次按钮位置 [624,750,78,34] 不变、停在 47；01→05 “下一站” X 恒为 562、下屏全程打开。
+  - 560×900、860×1000、420×900、720×560 全部 gap=0、操作态无溢出、上屏 ≥68%（720×560 默认收起）；1440×900 宽屏仍为右侧 340px 圆角浮卡。
+  - 四件操作件真实拖动：尺→25、波线→42、灯排→43、红线灯→detune 38 / det 0.38；高度不变。
+  - 实测帧率（页面帧计数，无头 Chromium）：正常 60–61 → 空闲 10–11 → 回来 60–61；iframe 焦点留在左侧输入框且文本/选区不变；提示初始无键盘字样、操作后消失。
+  - 回归：故事（含 `?story=4` 与跳过）、天文台（完整画面、位置统一、再深入一点）、教室六黑板/实验台/书架、iPad 拿起（真实点击进入 overlay、桌面收起）、资料库、旧链接、减少动态、断网、无 WebGL 回退故事展台均可用；控制台 0 报错（无 WebGL 路径的 THREE context 错误除外）。
+
+**未做**：尚未 `git commit` / `git push`；真机触控、Safari/Firefox、真实 Agent 产品宿主与 5 人真人理解测试仍未执行（`presentation/viewer-test.md` 为 `not-run`）；Open-Science 1.4.5 原生包验收不在本轮范围。

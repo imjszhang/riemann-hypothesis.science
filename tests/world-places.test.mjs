@@ -143,15 +143,114 @@ test('01 台阶 leads with stepping along the prime staircase and keeps the birt
   assert(block.indexOf('下一级 →') < block.indexOf('试试你的数字：找守护素数'));
 });
 
-test('half-screen viewports use a top/bottom hard split with ResizeObserver and no canvas shift', async () => {
-  const [notes, stage, page] = await Promise.all([
-    read('presentation/unified/world-notes.js'),
-    read('presentation/unified/world-stage.js'),
-    read('presentation/unified/page.html')
-  ]);
-  assert.match(notes, /isSplit = \(\) => innerWidth <= 1039/);
-  assert.match(notes, /classList\.toggle\('world-split', splitOn\)/);
-  assert.match(notes, /if \(!on \|\| isSplit\(\)\) return services\.shift\(0, 0\)/);
-  assert.match(page, /body\.world-split:not\(\.world-story\):not\(\.mode-classroom\):not\(\.has-ipad-overlay\) #presentation-critical\{bottom:var\(--split-note-h\)\}/);
-  assert.match(stage, /new ResizeObserver\(/);
+test('half-screen split is decided in one place, with hysteresis; CSS only presents the state', async () => {
+  const state = await read('presentation/unified/place-state.js');
+  assert.match(state, /const SPLIT_MAX = 1039, SPLIT_HYSTERESIS = 8/);
+  const others = ['world-notes', 'world-stage', 'world-places', 'critical-line', 'scene', 'app'].map(f => `presentation/unified/${f}.js`).concat('presentation/unified/page.html');
+  for (const file of others) {
+    const src = await read(file);
+    assert(!src.includes('1039'), `${file} must not repeat the split breakpoint`);
+    assert(!/max-width:\s*1039px/.test(src), `${file} must not keep a 1039px media query`);
+  }
+  const page = await read('presentation/unified/page.html');
+  assert(!page.includes('--split-note-h'), 'the old fixed split height is gone');
+  assert(page.includes('body.is-split.world-split:not(.world-story):not(.mode-classroom):not(.has-ipad-overlay) #presentation-critical{top:var(--stage-top);bottom:var(--desk-h)'));
+  assert(page.includes('.desk-handle{'));
+  assert(!/\.desk-handle::after/.test(page), 'the red line is the handle; no extra decoration');
+  const { PlaceState } = await load('place-state');
+  assert.equal(PlaceState.isSplit(1039), true);
+  assert.equal(PlaceState.isSplit(1040), false);
+  assert.equal(PlaceState.splitFor(1039, false), true);
+  assert.equal(PlaceState.splitFor(1042, true), true, 'inside the hysteresis band it does not flicker');
+  assert.equal(PlaceState.splitFor(1048, true), false);
+  assert.equal(PlaceState.splitFor(1046, false), false);
+});
+
+test('three desk heights are managed by place-state: default by height, read remembers how to return, storage degrades', async () => {
+  const { PlaceState } = await load('place-state');
+  assert.deepEqual(plain(PlaceState.PANEL_MODES), ['collapsed', 'operate', 'read']);
+  assert.equal(PlaceState.resolvePanel({ panel: 'auto', place: 'isles', height: 850 }), 'operate');
+  assert.equal(PlaceState.resolvePanel({ panel: 'auto', place: 'isles', height: 560 }), 'collapsed', 'below 620px it defaults to collapsed');
+  assert.equal(PlaceState.resolvePanel({ panel: 'auto', place: 'front', height: 850 }), 'collapsed', 'the panorama starts collapsed');
+  assert.equal(PlaceState.resolvePanel({ panel: 'auto', place: 'waves', height: 850, pref: 'collapsed' }), 'collapsed');
+  assert.equal(PlaceState.resolvePanel({ panel: 'read', place: 'waves', height: 850 }), 'read');
+  assert.equal(PlaceState.resolvePanel({ panel: 'operate', place: 'front', height: 850 }), 'operate', 'a reader can expand the panorama');
+  assert.equal(PlaceState.panelHeight({ mode: 'collapsed', height: 850 }), 64);
+  const op = PlaceState.panelHeight({ mode: 'operate', height: 850, content: 215 });
+  assert(op >= 200 && op <= 250, `operate height ${op} stays between 200 and 250`);
+  assert.equal(PlaceState.panelHeight({ mode: 'operate', height: 850, content: 400 }), Math.min(250, Math.floor(850 * 0.32)));
+  assert.equal(PlaceState.panelHeight({ mode: 'read', height: 850 }), Math.round(850 * 0.62));
+  assert.equal(PlaceState.readPanelPref(null), 'operate');
+  const fake = { v: 'collapsed', getItem() { return this.v; }, setItem(k, v) { this.v = v; } };
+  assert.equal(PlaceState.readPanelPref(fake), 'collapsed');
+  assert.equal(PlaceState.writePanelPref(fake, 'operate'), true);
+  assert.equal(PlaceState.readPanelPref(fake), 'operate');
+  const denied = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+  assert.equal(PlaceState.readPanelPref(denied), 'operate');
+  assert.equal(PlaceState.writePanelPref(denied, 'collapsed'), false);
+  const s = PlaceState.createPlaceState({ host: 'critical' });
+  assert.equal(s.get('panel'), 'auto');
+  s.set({ panel: 'bogus' }); assert.equal(s.get('panel'), 'auto');
+  s.set({ panel: 'read', panelReturn: 'collapsed' });
+  assert.equal(s.get('panel'), 'read'); assert.equal(s.get('panelReturn'), 'collapsed');
+  s.set({ detune: 75 }); assert.equal(s.get('detuned'), true); assert.equal(s.get('detune'), 75);
+  s.set({ detune: 0 }); assert.equal(s.get('detuned'), false);
+  s.set({ detuned: true }); assert.equal(s.get('detune'), 100);
+  const notes = await read('presentation/unified/world-notes.js');
+  for (const needle of ["store.set({ panel: 'read', panelReturn: restore })", 'PS.resolvePanel(', 'PS.panelHeight(', 'root.dataset.panel = mode']) assert(notes.includes(needle), needle);
+});
+
+test('moving between stations keeps the split desk in place; same-station clicks rebuild nothing', async () => {
+  const [notes, app] = await Promise.all([read('presentation/unified/world-notes.js'), read('presentation/unified/app.js')]);
+  assert.match(notes, /const open = split \? \(\(world \|\| roomHost\) && s\.story < 0\) : \(world && s\.note && s\.story < 0 && !s\.travelling\);/);
+  assert.match(notes, /const id = asked \? `\?\$\{asked\.kind\}` : roomHost \? `room:\$\{s\.zone\}` : s\.place;/);
+  assert.match(notes, /const key = `d:\$\{roomHost \? 'c' : 'w'\}:\$\{id\}`;/);
+  assert.match(app, /if \(!opts\.keepNote && !\(window\.PlaceState && document\.body\.classList\.contains\('is-split'\)\)\) store\.set\(\{ note: false \}\);/);
+  // only the handle is accessible and has the three stops
+  for (const needle of ["handle.tabIndex = 0", "handle.setAttribute('role', 'separator')", "handle.setAttribute('aria-orientation', 'horizontal')", "handle.setAttribute('aria-valuemin', '0')", "handle.setAttribute('aria-valuemax', '2')", "e.key === 'ArrowUp'", "e.key === 'Home'", "deskDrag"]) assert(notes.includes(needle), needle);
+  // reading restores the previous height and keeps the control DOM (operation position) untouched
+  assert(notes.includes('const restore = cur === \'read\' ? (store.get(\'panelReturn\') || \'operate\') : cur;'));
+  assert(notes.includes('root.querySelector(\'.desk-read\')?._ensure?.()'));
+});
+
+test('one control per station writes the same store the world reads', async () => {
+  const [notes, stage, critical, app, places] = await Promise.all(['world-notes', 'world-stage', 'critical-line', 'app', 'world-places'].map(f => read(`presentation/unified/${f}.js`)));
+  assert(notes.includes("services.go('isles', { isle: best, keepNote: true })"), '01 ruler moves the world');
+  assert(notes.includes('store.set({ waves: k })'), '02 drag writes waves');
+  assert(notes.includes('computeExplicitPsi(xs, gammas, k)'), '02 curve comes from the explicit formula');
+  assert(notes.includes("store.set({ zero: n })"), '03 lamp row writes zero');
+  assert(notes.includes('store.set({ detune: v })'), '04 drag writes continuous detune');
+  assert(notes.includes("store.set({ zone, board: id })"), '05 board strip writes zone and board');
+  assert(notes.includes("services.focusBoard?.(id)"), '05 moves the classroom camera to the board');
+  assert(!/openStoryBoard/.test(notes), 'the desk never pops a side card over the board');
+  assert.match(stage, /if \('detune' in changed && !sync\) world\.setDetune\?\.\(s\.detune \/ 100\)/);
+  assert.match(critical, /const setDetune = v =>/);
+  assert.match(critical, /clamp\(st\.detTo - st\.det, -dt \/ 0\.65, dt \/ 0\.65\)/);
+  assert.match(stage, /world\.setWaves\(s\.waves, \{ immediate: true \}\)/);
+  assert.match(places, /doorSign\.visible = \(w\.lamps > 0\.04 \|\| w\.isles > 0\.04\) && !st\.quiet/);
+  assert.match(app, /zoneNav\.hidden = !inRoom\(\) \|\| document\.body\.classList\.contains\('is-split'\)/);
+  assert(app.includes('setRoomZone') && app.includes('boards: () => classroomStoryDeck.chapters'));
+  // science wording stays in the shared file
+  assert(notes.includes('假设演示'));
+  assert(notes.includes('7/8 的帷幕是外部进展'));
+});
+
+test('half a screen: pointer hints first, keyboard only on focus, idle throttling, drag crops instead of resizing', async () => {
+  const [stage, notes, page, critical] = await Promise.all(['presentation/unified/world-stage.js', 'presentation/unified/world-notes.js', 'presentation/unified/page.html', 'presentation/unified/critical-line.js'].map(read));
+  const keysBlock = stage.slice(stage.indexOf('const KEYS = {'), stage.indexOf('const KEYBOARD = {'));
+  for (const k of ['空格', '← →', 'Enter', 'Esc', 'X 推']) assert(!keysBlock.includes(k), `pointer hint must not mention ${k}`);
+  assert(stage.includes('const KEYBOARD = {'));
+  assert(stage.includes('pageFocused && KEYBOARD[id]'));
+  assert(stage.includes('const usedHint = () =>'));
+  assert(stage.includes("hintDone: usedHint"));
+  assert(notes.includes("root.addEventListener('pointerdown', () => services.hintDone?.(), { passive: true })"));
+  assert(stage.includes("document.addEventListener('mousedown', e =>") || notes.includes("document.addEventListener('mousedown', e => {"));
+  assert(notes.includes("if (e.target?.closest?.('input,textarea,select,[contenteditable=\"\"],[contenteditable=\"true\"]')) return;"));
+  assert(critical.includes("if (st.idle && now - lastDraw < 1000 / 12)"));
+  assert(critical.includes("if (st.idle || st.lockRes || document.hidden || ms > 200)"));
+  assert(stage.includes('if (deskBusy) return;'));
+  assert(notes.includes('function lockStageCanvas') && notes.includes('is-desk-crop'));
+  assert(stage.includes('new ResizeObserver('));
+  assert(stage.includes('fitBusy') && stage.includes('fitAgain'));
+  assert(critical.includes('startBlend(0.32)'), 'camera reframes smoothly after the desk height changes');
 });

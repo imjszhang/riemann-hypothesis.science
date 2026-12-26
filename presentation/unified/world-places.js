@@ -129,7 +129,7 @@
         : { p: [-214, 178, -98], l: [18, 118, -372], f: 0.86, pivot: [0, 125, -320], yaw: [-0.7, 1.35], pitch: [-0.35, 0.6], near: { p: [-118, 112, -300], l: [40, 108, -372] } },
       sea: P ? { p: [-7, 69, -246], l: [10, 104, -520], f: 1.18, pivot: [0, 66, -300], yaw: [-0.9, 0.9], pitch: [-0.35, 0.3] }
         : { p: [-15, 66, -246], l: [18, 84, -520], f: 0.94, pivot: [0, 62, -300], yaw: [-1.0, 1.0], pitch: [-0.35, 0.3] },
-      lamps: P ? { home: [20, 6.7, -90.8], homeAim: [50, 46.7, -210.8], off: [-21, 24, 74], aim: [22, 118, -420], f: 1.12, yaw: [-1.4, 1.4], pitch: [-0.5, 0.6] } : { home: [-28, 4, 36], homeAim: [15, 17, -96], off: [-52, 20, 62], aim: [70, 96, -420], f: 0.92, yaw: [-1.6, 1.6], pitch: [-0.5, 0.7] },
+      lamps: P ? { home: [-30, 16, 76], homeAim: [135, -22, -205], off: [-21, 24, 74], aim: [22, 118, -420], f: 1.12, yaw: [-1.4, 1.4], pitch: [-0.5, 0.6] } : { home: [-28, 4, 36], homeAim: [15, 17, -96], off: [-52, 20, 62], aim: [70, 96, -420], f: 0.92, yaw: [-1.6, 1.6], pitch: [-0.5, 0.7] },
       room: { f: P ? 1.02 : 0.92 }, lamp
     };
   }
@@ -368,7 +368,7 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
       LH.on = toward(LH.on, here === 'isles' ? LH.to : 0, 0.8); c.tower.visible = LH.on > 0.003; c.towerNum.visible = LH.on > 0.4; if (c.tower.visible) { const e = ease(LH.on); c.tower.matrix.makeTranslation(LH.pos.x, LH.pos.y - (1 - e) * 260, LH.pos.z); c.tower.matrixWorld.copy(c.tower.matrix); LH.a.value = sstep(0.5, 1, LH.on); const q = LH.pos.clone().add(new V3(0, 176, 0)); c.towerNum.matrix.lookAt(camera.position, q, UP).setPosition(q); c.towerNum.matrix.scale(new V3(portrait ? 1.5 : 1.25, portrait ? 1.5 : 1.25, 1)); c.towerNum.matrixWorld.copy(c.towerNum.matrix); }
       // 对数之钟
       if (bell.on && !reducedMotion) { bell.t += dt; const span = Math.log(30), T = bell.period; if (bell.t > T + bell.rest) bell.t = 0; const x0 = bell.x; bell.x = bell.t < T ? 2 * Math.exp((span * bell.t) / T) * 0.985 : 0; if (bell.x > 0) isles.forEach((j, i) => { if (x0 < j.x && bell.x >= j.x) { bells[i] = 1; onEvent('bell', { x: j.x, prime: j.prime, power: j.power, strength: Math.log(j.prime) / Math.sqrt(j.x) }); } }); }
-      doorSign.visible = w.lamps > 0.04 || w.isles > 0.04; domeGlow.visible = doorGlowW.visible = doorSign.visible;
+      doorSign.visible = (w.lamps > 0.04 || w.isles > 0.04) && !st.quiet; domeGlow.visible = doorGlowW.visible = doorSign.visible;
       if (doorSign.visible) doorSign.quaternion.copy(camera.quaternion);
       const quiet = here === 'front' ? 0.35 : 1; U.uSweep.value = bell.x * (here === 'front' ? 0 : 1); isles.forEach((j, i) => { bells[i] *= Math.exp(-dt * 1.5); j.uni.uBell.value = bells[i] * quiet * clamp(0.5 + 2 * Math.log(j.prime) / Math.sqrt(j.x), 0.6, 1.8); });
     }

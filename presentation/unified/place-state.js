@@ -31,6 +31,31 @@
   const HOSTS = new Set(['critical', 'classroom', 'story', 'editorial']);
   const int = (v, a, b, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 
+  /* Half-screen split is decided in this one place. A small hysteresis band keeps dragging across 1039 from flickering. */
+  const SPLIT_MAX = 1039, SPLIT_HYSTERESIS = 8;
+  const isSplit = width => Number(width) <= SPLIT_MAX;
+  const splitFor = (width, wasSplit = false) => { const w = Number(width) || 0; return wasSplit ? w <= SPLIT_MAX + SPLIT_HYSTERESIS : w <= SPLIT_MAX; };
+
+  /* Three heights for the stage-front desk. CSS only presents the choice; the choice itself lives here. */
+  const PANEL_MODES = Object.freeze(['collapsed', 'operate', 'read']);
+  const PANEL_COLLAPSED = 64;
+  const PANEL_STORAGE_KEY = 'cl-split-panel';
+  const readPanelPref = storage => { try { const v = storage?.getItem?.(PANEL_STORAGE_KEY); return v === 'collapsed' || v === 'operate' ? v : 'operate'; } catch { return 'operate'; } };
+  const writePanelPref = (storage, value) => { try { if ((value === 'collapsed' || value === 'operate') && storage?.setItem) storage.setItem(PANEL_STORAGE_KEY, value); return true; } catch { return false; } };
+  const resolvePanel = ({ panel = 'auto', place = 'front', height = 900, pref = 'operate' } = {}) => {
+    if (panel === 'read' || panel === 'collapsed' || panel === 'operate') return panel;
+    if (Number(height) < 620) return 'collapsed';
+    if (place === 'front') return 'collapsed';
+    return pref === 'collapsed' ? 'collapsed' : 'operate';
+  };
+  const panelHeight = ({ mode = 'operate', height = 900, content = 220 } = {}) => {
+    const h = Math.max(200, Number(height) || 900);
+    if (mode === 'collapsed') return PANEL_COLLAPSED;
+    if (mode === 'read') return Math.round(Math.min(h * 0.62, h - 160));
+    const cap = Math.min(250, Math.floor(h * 0.32));
+    return Math.round(Math.min(cap, Math.max(200, Number(content) || 220)));
+  };
+
   /* One normaliser per field, so no caller can store an impossible value. */
   const FIELDS = {
     place: [ 'front', v => (byId.has(v) ? v : undefined) ],
@@ -42,6 +67,7 @@
     zero: [ 1, v => int(v, 1, 100, 1) ],
     waves: [ 100, v => int(v, 0, 100, 100) ],
     detuned: [ false, Boolean ],
+    detune: [ 0, v => int(v, 0, 100, 0) ], // how far the hypothetical lamp is pulled off the line, 0…100
     night: [ false, Boolean ],
     lucky: [ 2026, v => int(v, 2, 999999999999, 2026) ],
     isle: [ 19, v => int(v, 2, 59, 19) ],
@@ -50,6 +76,10 @@
     spread: [ false, Boolean ],
     sound: [ false, Boolean ],
     note: [ false, Boolean ],
+    panel: [ 'auto', v => (v === 'auto' || PANEL_MODES.includes(v) ? v : undefined) ],
+    panelReturn: [ 'operate', v => (v === 'collapsed' || v === 'operate' ? v : undefined) ],
+    zone: [ 'board', v => (zoneById.has(v) ? v : undefined) ],
+    board: [ 'board:1859', v => (typeof v === 'string' && /^(board:(1859|1896|1932|machine|2026|you)|story:(limits|legacy|precision|continue))$/.test(v) ? v : undefined) ],
     story: [ -1, v => int(v, -1, 7, -1) ] // which of the eight scenes is playing; −1 = the viewer walks alone
   };
 
@@ -67,6 +97,9 @@
           const v = FIELDS[k][1](raw);
           if (v !== undefined && v !== state[k]) { changed[k] = state[k]; state[k] = v; }
         }
+        /* `detuned` is the yes/no form of `detune`: writing either keeps the other in step. */
+        if ('detune' in patch && !('detuned' in patch)) { const b = state.detune > 0; if (b !== state.detuned) { changed.detuned = state.detuned; state.detuned = b; } }
+        if ('detuned' in patch && !('detune' in patch)) { const n = state.detuned ? 100 : 0; if (n !== state.detune) { changed.detune = state.detune; state.detune = n; } }
         if (!Object.keys(changed).length) return false;
         if (queue) { queue.push(changed); return true; }
         queue = [changed];
@@ -112,7 +145,7 @@
   const step = (id, d) => PLACES[(PLACES.findIndex(p => p.id === id) + d + PLACES.length) % PLACES.length].id;
   const nextPlace = id => { const i = STATIONS.findIndex(p => p.id === id); return i < 0 ? null : STATIONS[(i + 1) % STATIONS.length].id; };
 
-  const api = Object.freeze({ PLACES, STATIONS, ZONES, ERAS, INTERIORS, byId: id => byId.get(id) || null, byStation: s => byStation.get(s) || null, zone: id => zoneById.get(id) || null, interior: id => interiorById.get(id) || null, createPlaceState, placeFromSearch, zoneFromSearch, insideFromSearch, searchForPlace, storyFromSearch, searchForStory, placeForStory, storyOfPlace, step, nextPlace });
+  const api = Object.freeze({ PLACES, STATIONS, ZONES, ERAS, INTERIORS, SPLIT_MAX, PANEL_MODES, PANEL_COLLAPSED, PANEL_STORAGE_KEY, isSplit, splitFor, resolvePanel, panelHeight, readPanelPref, writePanelPref, byId: id => byId.get(id) || null, byStation: s => byStation.get(s) || null, zone: id => zoneById.get(id) || null, interior: id => interiorById.get(id) || null, createPlaceState, placeFromSearch, zoneFromSearch, insideFromSearch, searchForPlace, storyFromSearch, searchForStory, placeForStory, storyOfPlace, step, nextPlace });
   if (typeof window !== 'undefined') window.PlaceState = api;
   if (typeof globalThis !== 'undefined') globalThis.PlaceState = api;
 })();

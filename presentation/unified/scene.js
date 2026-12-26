@@ -445,6 +445,7 @@
 
     function resize() {
       if (disposed || !renderer || (!visible && diagnostics.loaded)) return;
+      if (element.closest('#presentation-classroom')?.classList.contains('is-desk-crop')) return;
       const { width, height } = element.getBoundingClientRect();
       if (width < 1 || height < 1) return;
       if (stageFx?.state?.active) {

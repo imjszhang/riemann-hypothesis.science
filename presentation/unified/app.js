@@ -1446,7 +1446,7 @@
     const zone = currentRoomZone();
     const zoneNav = $('roomZones');
     if (zoneNav) {
-      zoneNav.hidden = !inRoom();
+      zoneNav.hidden = !inRoom() || document.body.classList.contains('is-split');
       zoneNav.querySelectorAll('[data-zone]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.zone === zone)));
     }
     const backWorld = $('backToWorld');
@@ -2657,6 +2657,29 @@
     requestAnimationFrame(measure);
   })();
   /* The classroom's only secondary navigation: 黑板 / 实验台 / 书架, one-to-one with the real places. */
+  /* The classroom's split-view desk calls this: move the camera without opening any side card. */
+  function setRoomZone(zone) {
+    const z = PlaceState.zone(zone);
+    if (!z || !inRoom()) return false;
+    if (tourTransitioning) exitTour({ silent: true });
+    closeDrawers(false);
+    exitTour({ silent: true });
+    exploreUnlocked = true; welcomeDismissed = true; userNavigatedAway = true;
+    if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
+    if (zone === 'board') {
+      activeStation = 'overview'; activeVista = 'overview'; setActiveVistaButton('overview');
+      if (boardStudyId !== 'classroom-story') switchBoardDeck('classroom-story', 0, { silent: true });
+      classroomDriver?.focusBoard(store.get('board') || 'board:1859');
+    } else if (zone === 'bench') {
+      activeStation = 'labs'; activeVista = 'labs'; setActiveVistaButton('labs');
+      classroomDriver?.focusVista('labs');
+    } else {
+      activeStation = 'shelf'; activeVista = 'shelf'; setActiveVistaButton('shelf');
+      classroomDriver?.focusVista('shelf');
+    }
+    syncSectionChrome(); emitEvent('statechange', getPublicState());
+    return true;
+  }
   function goToClassroomZone(zone) {
     const z = PlaceState.zone(zone);
     if (!z) return false;
@@ -2667,6 +2690,7 @@
     welcomeDismissed = true;
     userNavigatedAway = true;
     if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
+    if (store.get('zone') !== zone) store.set({ zone });
     if (zone === 'board') {
       activeStation = 'overview'; activeVista = 'overview'; setActiveVistaButton('overview');
       if (boardStudyId !== 'classroom-story') switchBoardDeck('classroom-story', 0, { silent: true });
@@ -2686,6 +2710,11 @@
     return true;
   }
   document.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => goToClassroomZone(b.dataset.zone)));
+  store.subscribe((st, c) => {
+    if (!inRoom() || !document.body.classList.contains('is-split')) return;
+    if ('zone' in c) { setRoomZone(st.zone); return; }
+    if ('board' in c && st.zone === 'board') classroomDriver?.focusBoard(st.board);
+  });
   $('backToWorld')?.addEventListener('click', () => { closeDrawers(false); goToPlace('room', { inside: false }); });
 
   // ── Library: one searchable list in four plain groups ──
@@ -5571,6 +5600,7 @@
       if (!opts.keepStoryOverlay) document.body.classList.remove('mode-story');
       document.body.classList.add('mode-classroom');
       diagnostics.readingMode = false;
+      ensureWorldNotes();
       if (!classroomDriver) await prepareClassroom();
       classroomDriver?.setVisible(true);
       if (!placeBusy) classroomDriver?.portal?.end();
@@ -5871,6 +5901,36 @@
     if (!store.get('sound') || !inWorld() || store.get('place') !== 'isles') return;
     playExhibitTone({ freqs: [1320 / Math.pow(b.prime, 0.42)], duration: 0.9 / Math.sqrt(b.power || 1), wave: 'sine', gain: 0.018 + 0.05 * Math.min(1, b.strength || 0) });
   }
+  /* The desk is mounted once and reused by both the world and the classroom (split view). */
+  function ensureWorldNotes() {
+    if (worldNotes) return worldNotes;
+    worldNotes = window.WorldNotes.mount({
+      root: $('worldNote'), tab: $('worldNoteTab'), store, explorable, data, zeros: legacyZeros(), precision: precisionPairs(), waveLab: sharedWaveLab,
+      services: {
+        analyze: n => analyzeUserNumber(n),
+        sci: v => storyApi?.formatSci?.(v)?.text || Number(v).toExponential(1),
+        play: fresh => { if (fresh === true || store.get('waves') >= 100) criticalStage?.world?.setWaves(0); criticalStage?.world?.playWaves(); },
+        tone: playZeroTone,
+        shift: (x, y) => { if (!focusOpen && !catalogOpen) criticalStage?.setShift(x, y); },
+        onSplitChange: () => { syncSectionChrome(); requestAnimationFrame(() => criticalStage?.resize?.()); },
+        deskBusy: v => { criticalStage?.deskBusy?.(v); if (!v) classroomDriver?.resize?.(); },
+        hintDone: () => criticalStage?.hintDone?.(),
+        quiet: v => criticalStage?.quiet?.(v),
+        boards: () => classroomStoryDeck.chapters,
+        setRoomZone: zone => setRoomZone(zone),
+        focusBoard: id => classroomDriver?.focusBoard?.(id),
+        go: (id, o) => goToPlace(id, o),
+        guardian: raw => goToGuardian(raw),
+        tell: n => startStory(n),
+        openItem: id => openItem(id, { focusScene: false }),
+        openTruth: () => openTruthHub({ mode: 'companion' }),
+        openStory: id => openStoryBoard(id, { mode: 'companion' }),
+        enterInterior: () => { const e = interiorEntriesFor(store.get('place'))[0]; return e ? enterInterior(e.id) : false; },
+        openRuns: () => { const it = itemById.get('deliverable:experiment:openai-7-8'); if (it) openItem(it.id, { mode: 'companion', focusScene: false }); else openStoryBoard('story:zero-table', { mode: 'companion' }); }
+      }
+    });
+    return worldNotes;
+  }
   if (criticalSupported) {
     const spacings = explorable.computeNormalizedSpacings?.(legacyZeros()) || [];
     registry.set('critical', {
@@ -5912,26 +5972,8 @@
           });
           window.CriticalLine.stage = criticalStage;
           if (!interiorPinRaf) interiorPinRaf = requestAnimationFrame(updateInteriorDoorPin);
-          worldNotes = window.WorldNotes.mount({
-            root: $('worldNote'), tab: $('worldNoteTab'), store, explorable, data, zeros: legacyZeros(), precision: precisionPairs(), waveLab: sharedWaveLab,
-            services: {
-              analyze: n => analyzeUserNumber(n),
-              sci: v => storyApi?.formatSci?.(v)?.text || Number(v).toExponential(1),
-              play: fresh => { if (fresh === true || store.get('waves') >= 100) criticalStage.world?.setWaves(0); criticalStage.world?.playWaves(); },
-              tone: playZeroTone,
-              shift: (x, y) => { if (!focusOpen && !catalogOpen) criticalStage?.setShift(x, y); },
-              onSplitChange: () => { requestAnimationFrame(() => criticalStage?.resize?.()); },
-              go: (id, o) => goToPlace(id, o),
-              guardian: raw => goToGuardian(raw),
-              tell: n => startStory(n),
-              openItem: id => openItem(id, { focusScene: false }),
-              openTruth: () => openTruthHub({ mode: 'companion' }),
-              openStory: id => openStoryBoard(id, { mode: 'companion' }),
-              enterInterior: () => { const e = interiorEntriesFor(store.get('place'))[0]; return e ? enterInterior(e.id) : false; },
-              openRuns: () => { const it = itemById.get('deliverable:experiment:openai-7-8'); if (it) openItem(it.id, { mode: 'companion', focusScene: false }); else openStoryBoard('story:zero-table', { mode: 'companion' }); }
-            }
-          });
         }
+        ensureWorldNotes();
         if (opts.resume) return;
         if (Number.isInteger(opts.story) && opts.story >= 0) { store.set({ note: false, detuned: false, spread: false }); teller().play(opts.story); } // the first sentence is already on the poster while the world is built
         await criticalStage.activate({ place: opts.place || store.get('place') });
@@ -6231,7 +6273,7 @@
       if (!criticalStage.world) { showToast('外面的世界还在准备，请稍后再试。'); return false; }
     }
     if (storyTeller?.active) storyTeller.finish('leave');
-    if (!opts.keepNote) store.set({ note: false });
+    if (!opts.keepNote && !(window.PlaceState && document.body.classList.contains('is-split'))) store.set({ note: false });
     if (focusOpen || catalogOpen) closeDrawers(false);
     if (opts.zero) store.set({ zero: opts.zero });
     if (typeof opts.isle === 'number') store.set({ isle: opts.isle });
@@ -6297,6 +6339,9 @@
         if (!ok) return false;
         await activatePresentation('classroom');
         classroomDriver.portal.end();
+        const zone = store.get('zone') || 'board';
+        if (zone === 'board') classroomDriver?.focusBoard(store.get('board') || 'board:1859');
+        else setRoomZone(zone);
       } else {
         exitTour({ silent: true });
         updateCursorTooltip(null);
@@ -6426,7 +6471,7 @@
     const open = (catalogOpen || focusOpen) && !(focusOpen && theaterMode);
     $('worldNote').classList.toggle('is-covered', catalogOpen || focusOpen);
     if (!open) { worldNotes?.layout(); return; }
-    if (window.innerWidth <= 1039) { criticalStage?.setShift(0, 0); return; }
+    if (document.body.classList.contains('is-split') || (window.PlaceState && PlaceState.isSplit(window.innerWidth))) { criticalStage?.setShift(0, 0); return; }
     const w = (catalogOpen ? $('catalogDrawer') : $('focusDrawer')).getBoundingClientRect().width || 432;
     criticalStage?.setShift(Math.min(0.46, (w + 18) / window.innerWidth), 0);
   }

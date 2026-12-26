@@ -5,29 +5,42 @@
   'use strict';
   const CL = window.CriticalLine; if (!CL) return;
   const { clamp } = CL.math, nextFrame = () => new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
+  /* Pointer-only guidance is what a reader in a chat split pane needs first; keyboard keys are added only once the page has focus. */
   const KEYS = {
-    front: [['拖动环绕', '滚轮走近', '点一处，问它是什么'], ['空格 拆成波浪', 'X 推偏一个零点']],
-    waves: [['空格 逐道叠加', '← → 增减一道', '点桥听它的音']], sea: [['滚轮沿红线航行', 'X 推偏第一零点', '点帷幕换年代']],
-    lamps: [['← → 换一盏灯', '拖动环顾', 'Enter 进入天文台']], isles: [['← → 换一座岛', '滚轮走进街道', '点岛直接前往']], room: [['Enter 穿窗进入教室', 'Esc 回到正面']]
+    front: ['拖动环绕', '滚轮走近', '点一处，问它是什么'], waves: ['左右拖动下屏的线', '拖到 0 或 100', '点桥听它的音'],
+    sea: ['滚轮沿红线航行', '点帷幕换年代', '拖动下屏的灯'], lamps: ['拖动下屏的灯排', '拖动环顾', '点圆顶或门进去'],
+    isles: ['拖动下屏的素数尺', '滚轮走进街道', '点岛直接前往'], room: ['点高窗，进入教室', '点下屏的黑板']
+  };
+  const KEYBOARD = {
+    front: '空格 拆成波浪 · X 推偏一个零点', waves: '空格 逐道叠加 · ← → 增减一道', sea: 'X 推偏第一零点',
+    lamps: '← → 换一盏灯 · Enter 进入天文台', isles: '← → 换一座岛', room: 'Enter 穿窗进入教室 · Esc 回到正面'
   };
   const TOUCH = {
-    front: [['拖动环绕', '点一处，问它是什么'], ['双击 拆成波浪', '长按 推偏']], waves: [['双击 逐道叠加', '点桥听它的音']], sea: [['双指沿红线航行', '长按 推偏第一零点']],
-    lamps: [['点一盏灯，把它点亮', '点圆顶或门进去']], isles: [['点岛前往', '双指走进街道']], room: [['点高窗，进入教室']]
+    front: ['拖动环绕', '点一处，问它是什么'], waves: ['左右拖动下屏的线', '点桥听它的音'], sea: ['双指沿红线航行', '拖动下屏的灯'],
+    lamps: ['拖动下屏的灯排', '点圆顶或门进去'], isles: ['拖动下屏的素数尺', '点岛前往'], room: ['点高窗，进入教室', '点下屏的黑板']
   };
 
   CL.mount = function mount({ root, THREE, zeros, computeExactPsi, residuals = null, spacings = null, store, services = {}, onState = () => {}, onError = () => {} }) {
     const canvas = root.querySelector('canvas'), hint = root.querySelector('.cl-hint'), cover = root.querySelector('.cl-cover'), tip = root.querySelector('.cl-tip'), dissolve = document.querySelector('.cl-dissolve');
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)'), still = () => Boolean(mq?.matches), coarse = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches), tall = () => window.innerWidth <= 540;
-    let world = null, building = null, active = false, busy = false, isTall = null, hintTimer = 0, holdTimer = 0, tapTimer = 0, gen = 0, cv = canvas, hover = null, lastHover = 0, sync = false, dimmed = false;
+    let world = null, building = null, active = false, busy = false, isTall = null, hintTimer = 0, holdTimer = 0, tapTimer = 0, gen = 0, cv = canvas, hover = null, lastHover = 0, sync = false, dimmed = false, deskBusy = false, pageFocused = false, idleNow = false, idleTimer = 0;
     const pointers = new Map(); let gesture = null, lastTap = 0, moved = 0, lastMove = 0, multi = 0, multiAt = 0, downAt = null, keyFocus = null;
 
     // ── one line of guidance, once per place ──
     const seen = new Set();
     function showHint(id = store.get('place'), ms = 6800) {
-      const lines = (coarse ? TOUCH : KEYS)[id] || []; clearTimeout(hintTimer); if (!lines.length) return; const list = (root.clientWidth || innerWidth) < 680 ? lines : [lines.flat()];
-      const step = i => { hint.textContent = list[i].join(' · '); hint.classList.add('is-on'); hintTimer = setTimeout(() => { hint.classList.remove('is-on'); if (i + 1 < list.length) hintTimer = setTimeout(() => step(i + 1), 1300); }, ms); }; step(0);
+      const lines = coarse ? TOUCH[id] : KEYS[id]; clearTimeout(hintTimer);
+      if (!lines || !lines.length) return;
+      const kb = !coarse && pageFocused && KEYBOARD[id] ? ` · ${KEYBOARD[id]}` : '';
+      hint.textContent = lines.join(' · ') + kb; hint.classList.add('is-on');
+      hintTimer = setTimeout(() => hint.classList.remove('is-on'), ms);
     }
     const hideHint = () => { clearTimeout(hintTimer); hint.classList.remove('is-on'); };
+    /* A hint disappears for good after the first successful operation in that place. */
+    const usedHint = () => { const id = store.get('place'); seen.add(id); hideHint(); };
+    const focusedNow = () => { try { return document.hasFocus ? document.hasFocus() : true; } catch { return true; } };
+    const onPageFocus = () => { pageFocused = focusedNow(); if (pageFocused && active && !dimmed && !tale() && !seen.has(store.get('place'))) showHint(store.get('place'), 5200); };
+    const onPageBlur = () => { pageFocused = false; };
     const tale = () => (services.story?.()?.active ? services.story() : null);
     const settle = () => { if (!store.get('settled')) store.set({ settled: true }); };
 
@@ -36,6 +49,7 @@
       if (!world) return; const p = world.places;
       if ('night' in changed) world.setNight(s.night, still());
       if ('detuned' in changed) world.setDetuned(s.detuned);
+      if ('detune' in changed && !sync) world.setDetune?.(s.detune / 100);
       if ('waves' in changed && !sync) world.setWaves(s.waves);
       if ('zero' in changed) p.setZero(s.zero);
       if ('digits' in changed) p.setDigits(s.digits);
@@ -44,7 +58,7 @@
       if ('lucky' in changed) p.setGuardian(services.analyze(s.lucky));
     }
     store.subscribe((s, changed) => { apply(s, changed); });
-    const applyAll = () => { const s = store.snapshot(); apply(s, { night: 0, zero: 0, digits: 0, spread: 0, era: 0, lucky: 0 }); if (s.detuned !== world.state.detuned) world.setDetuned(s.detuned); if (s.waves !== Math.round(world.waveCount())) world.setWaves(s.waves); };
+    const applyAll = () => { const s = store.snapshot(); apply(s, { night: 0, zero: 0, digits: 0, spread: 0, era: 0, lucky: 0 }); world.setDetune?.(s.detune / 100); if (Math.abs(s.waves - world.waveCount()) > 0.01 || world.state.seq === 'stone') world.setWaves(s.waves, { immediate: true }); };
 
     // ── world → store ──
     function onWorld(type, v) {
@@ -61,9 +75,32 @@
         .then(w => { world = w; api.world = w; w.setNight(store.get('night'), true); return w; }).finally(() => { building = null; });
       return building;
     }
-    const fit = () => { if (!world || !active) return; if (tall() !== isTall) { const at = store.get('place'); tale()?.detach(); ensure().then(w => { w.resize(root.clientWidth, root.clientHeight); applyAll(); if (active) { tale()?.attach(w); w.start(); if (at !== 'front') w.go(at, { ...targets(), quick: true }); } }).catch(onError); return; } world.resize(root.clientWidth, root.clientHeight); };
-    let fitTimer = 0; const onResize = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 90); };
-    const resizeNow = () => { if (world && active && root.clientWidth > 0 && root.clientHeight > 0) world.resize(root.clientWidth, root.clientHeight); };
+    /* Crossing the narrow layout rebuilds the world once, serially: rapid resizes queue one more pass instead of racing. */
+    let fitBusy = false, fitAgain = false;
+    const fit = () => {
+      if (!active || deskBusy) return;
+      if (fitBusy || building) { fitAgain = true; return; }
+      if (!world) return;
+      if (tall() !== isTall) {
+        fitBusy = true; const at = store.get('place'); tale()?.detach();
+        ensure().then(w => { w.resize(root.clientWidth, root.clientHeight); applyAll(); if (active && w === world) { tale()?.attach(w); w.start(); if (at !== 'front') w.go(at, { ...targets(), quick: true }); wake(); } })
+          .catch(onError).finally(() => { fitBusy = false; if (fitAgain || tall() !== isTall) { fitAgain = false; clearTimeout(fitTimer); fitTimer = setTimeout(fit, 30); } });
+        return;
+      }
+      world.resize(root.clientWidth, root.clientHeight);
+    };
+    let fitTimer = 0; const onResize = () => { clearTimeout(fitTimer); const needTall = Boolean(world) && tall() !== isTall; fitTimer = setTimeout(fit, needTall ? 280 : 90); };
+    /* While the desk handle is dragged the canvas is cropped, not resized; resolution returns when the handle rests. */
+    const resizeNow = () => { if (deskBusy) return; if (world && active && root.clientWidth > 0 && root.clientHeight > 0) world.resize(root.clientWidth, root.clientHeight); };
+    function setDeskBusy(v) { const on = Boolean(v); if (on === deskBusy) return; deskBusy = on; if (!deskBusy) { resizeNow(); wake(); } }
+    /* Off to chat: lower the frame rate after a while; any pointer, key or focus brings it straight back. */
+    function wake() {
+      clearTimeout(idleTimer);
+      if (idleNow) { idleNow = false; world?.setIdle?.(false); }
+      if (!active || dimmed || tale()) return;
+      idleTimer = setTimeout(() => { if (!active || dimmed || tale() || document.hidden) return; idleNow = true; world?.setIdle?.(true); }, 12000);
+    }
+    const nap = () => { clearTimeout(idleTimer); if (active && !dimmed && !idleNow) { idleNow = true; world?.setIdle?.(true); } };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resizeNow()) : null;
     ro?.observe(root);
     const targets = () => ({ isle: store.get('isle'), zero: store.get('zero') });
@@ -74,10 +111,10 @@
     async function releaseFrame() { if (!dissolve || dissolve.hidden) return; await nextFrame(); await nextFrame(); dissolve.classList.add('is-gone'); await new Promise(r => setTimeout(r, 300)); dissolve.hidden = true; }
     let trip = 0;
     async function travel(id, opts = {}) {
-      if (!world || !active) return false; tale()?.finish('leave'); const my = ++trip, from = store.get('place'); tipOff(); settle(); hideHint(); if (still()) holdFrame();
+      if (!world || !active) return false; tale()?.finish('leave'); const my = ++trip, from = store.get('place'); tipOff(); settle(); wake(); if (still()) holdFrame(); if (id !== from) hideHint();
       const isle = opts.isle ?? store.get('isle'), zero = opts.zero ?? store.get('zero'), far = opts.isle === 'far'; store.set({ place: id, travelling: true, ...(far ? {} : { isle }), zero });
       const done = await world.go(id, { isle, zero }); if (still()) releaseFrame(); if (my !== trip) return false; store.set({ travelling: false, ...(done !== false && id !== from && id !== 'front' ? { note: true } : {}) });
-      if (done !== false && !seen.has(id)) { seen.add(id); showHint(id); } return done !== false;
+      if (done !== false && id !== from && !seen.has(id)) showHint(id); return done !== false;
     }
 
     // ── what the viewer is looking at ──
@@ -142,34 +179,38 @@
       if (!active) return; const p = local(e), q = pointers.get(e.pointerId); if (!q) { if (e.pointerType === 'mouse') tipAt(p[0], p[1]); return; }
       const d0 = gap(); pointers.set(e.pointerId, p); moved += Math.hypot(p[0] - q[0], p[1] - q[1]); const now = performance.now(), dt = (now - lastMove) / 1000; lastMove = now;
       if (gesture === 'tale') { if (moved > 5 && !tale()?.pointer('move', p[0] - q[0], p[1] - q[1], root.clientWidth)) world?.drag(p[0] - q[0], p[1] - q[1], dt); return; }
-      if (gesture === 'drag' && moved > 5) { settle(); if (tip) tip.hidden = true; root.style.cursor = 'grabbing'; world?.drag(p[0] - q[0], p[1] - q[1], dt); }
+      if (gesture === 'drag' && moved > 5) { settle(); if (tip) tip.hidden = true; root.style.cursor = 'grabbing'; usedHint(); world?.drag(p[0] - q[0], p[1] - q[1], dt); }
       else if (gesture === 'pinch' && pointers.size === 2) { settle(); const d1 = gap(); if (d0 > 8 && d1 > 8) { const c = [...pointers.values()]; world?.zoomBy(Math.log(d1 / d0) * 2.1, (c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2); } }
     };
     const onUp = e => {
       if (!pointers.has(e.pointerId)) return; const p = local(e); pointers.delete(e.pointerId); clearTimeout(holdTimer); root.style.cursor = ''; if (pointers.size) return; world?.release(); const now = performance.now(); if (gesture === 'tale') { gesture = null; tale()?.pointer('up'); if (e.type !== 'pointercancel' && moved < 6 && tale() && !tale().asking && !tale().ended) tale().toggle(); return; } if (e.type === 'pointercancel') { gesture = null; return; }
       if (multi >= 2) { if (moved < 26 && now - multiAt < 420) { if (multi === 2) services.toggleNight?.(); else replay(); } gesture = null; return; }
       if (gesture === 'drag' && moved < 6 && downAt) {
-        if (e.pointerType === 'mouse') { const h = pickAt(p[0], p[1]); if (h) use(h); else if (store.get('place') === 'room') services.go('room', { inside: true }); }
+        if (e.pointerType === 'mouse') { const h = pickAt(p[0], p[1]); if (h) { use(h); usedHint(); } else if (store.get('place') === 'room') { services.go('room', { inside: true }); usedHint(); } }
         else if (now - lastTap < 340) { lastTap = 0; clearTimeout(tapTimer); settle(); world?.toggleWaves(); }
         else { lastTap = now; clearTimeout(tapTimer); tapTimer = setTimeout(() => { if (!active || busy) return; const h = pickAt(p[0], p[1]); if (h) use(h); else if (store.get('place') === 'room') services.go('room', { inside: true }); }, 350); }
       }
       gesture = null;
     };
-    const onWheel = e => { if (!active || busy || dimmed) return; e.preventDefault(); if (tale()) return; settle(); const u = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1, p = local(e); world?.zoomBy(clamp(-e.deltaY * u, -160, 160) * 0.0021, p[0], p[1]); };
+    const onWheel = e => { if (!active || busy || dimmed) return; e.preventDefault(); if (tale()) return; settle(); usedHint(); const u = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1, p = local(e); world?.zoomBy(clamp(-e.deltaY * u, -160, 160) * 0.0021, p[0], p[1]); };
     root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp); root.addEventListener('pointerleave', () => { if (!pointers.size) tipOff(); }); root.addEventListener('wheel', onWheel, { passive: false }); root.addEventListener('contextmenu', e => e.preventDefault()); window.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
+    for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(t, wake, { passive: true });
+    window.addEventListener('focus', () => { onPageFocus(); wake(); });
+    window.addEventListener('blur', () => { onPageBlur(); clearTimeout(idleTimer); idleTimer = setTimeout(nap, 650); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) nap(); else { pageFocused = focusedNow(); wake(); } });
 
     const api = {
-      world: null, get active() { return active; }, get busy() { return busy; }, showHint, travel, back, replay, toFront, ensure, gaze, use, holdFrame, releaseFrame, resize: resizeNow,
+      world: null, get active() { return active; }, get busy() { return busy; }, showHint, travel, back, replay, toFront, ensure, gaze, use, holdFrame, releaseFrame, resize: resizeNow, deskBusy: setDeskBusy, hintDone: usedHint, quiet(v) { world?.setQuiet?.(Boolean(v)); },
       /* Opens the world. `place` says where the viewer stands; with a story playing, the world joins it in the middle of its sentence. */
       async activate({ place = 'front' } = {}) {
         active = true; dimmed = false; root.hidden = false; root.classList.remove('is-under'); await nextFrame(); const w = await ensure(); if (!active) return; w.resize(root.clientWidth, root.clientHeight);
-        applyAll(); const t = tale(); if (t) { t.attach(w); w.start(); store.set({ place: 'front', travelling: false }); await nextFrame(); await nextFrame(); cover.classList.add('is-gone'); onState({ type: 'ready', state: w.state }); return; }
+        applyAll(); w.setQuiet?.(false); pageFocused = focusedNow(); wake(); const t = tale(); if (t) { t.attach(w); w.start(); store.set({ place: 'front', travelling: false }); await nextFrame(); await nextFrame(); cover.classList.add('is-gone'); onState({ type: 'ready', state: w.state }); return; }
         if (place !== 'front') { w.start(); await w.go(place, { ...targets(), quick: true }); } else { w.debug.st.mode = 'free'; w.debug.st.veil = 0; w.start(); }
-        store.set({ place, travelling: false, settled: true, ...(place !== 'front' ? { note: true } : {}) }); await nextFrame(); await nextFrame(); cover.classList.add('is-gone'); showHint(place); onState({ type: 'ready', state: w.state });
+        store.set({ place, travelling: false, settled: true, ...(place !== 'front' ? { note: true } : {}) }); await nextFrame(); await nextFrame(); cover.classList.add('is-gone'); wake(); if (!seen.has(place)) showHint(place); onState({ type: 'ready', state: w.state });
       },
       /* From anywhere in the open world into the story: the picture dissolves, nothing flies. */
       tell(play) { if (!world || !active) return false; settle(); hideHint(); tipOff(); trip++; if (!tale()) { holdFrame(); store.set({ note: false, detuned: false, spread: false, place: 'front', travelling: false }); play(); services.story().attach(world); releaseFrame(); } else play(); return true; },
-      sleep() { tale()?.finish('leave'); active = false; busy = false; pointers.clear(); clearTimeout(holdTimer); hideHint(); tipOff(); world?.stop(true); }, hide() { root.hidden = true; },
+      sleep() { tale()?.finish('leave'); active = false; busy = false; pointers.clear(); clearTimeout(holdTimer); clearTimeout(idleTimer); idleNow = false; hideHint(); tipOff(); world?.stop(true); }, hide() { root.hidden = true; },
       /* Behind a held iPad the world stays in sight as one still, softened frame and costs nothing. */
       dim(v) { dimmed = Boolean(v); if (v) tale()?.finish('leave'); if (!world || !active) return; tipOff(); hideHint(); if (v) world.stop(false); else world.start(); },
       setShift(x, y) { world?.setShift(x, y, still()); },

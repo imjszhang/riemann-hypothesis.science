@@ -1222,12 +1222,12 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       for (let i = 0; i < 6; i++) { r.down.push(mk(W / (2 << i), H / (2 << i))); if (i < 5) r.up.push(mk(W / (2 << i), H / (2 << i))); }
       RT = r;
     }
-    function resize(w, h) { cssW = Math.max(1, w); cssH = Math.max(1, h); const d = Math.min(globalThis.devicePixelRatio || 1, dprCap) * resScale; W = Math.max(2, Math.round(cssW * d)); H = Math.max(2, Math.round(cssH * d)); renderer.setPixelRatio(1); renderer.setSize(W, H, false); camera.aspect = cssW / cssH; makeTargets(); }
+    function resize(w, h) { const had = Boolean(RT) && running && st.mode !== 'fly' && st.mode !== 'track' && st.mode !== 'story', prevA = cssW / cssH; cssW = Math.max(1, w); cssH = Math.max(1, h); const d = Math.min(globalThis.devicePixelRatio || 1, dprCap) * resScale; W = Math.max(2, Math.round(cssW * d)); H = Math.max(2, Math.round(cssH * d)); renderer.setPixelRatio(1); renderer.setSize(W, H, false); camera.aspect = cssW / cssH; makeTargets(); if (had && Math.abs(prevA - cssW / cssH) > 1e-4) startBlend(0.32); }
 
     // ───────────────────────────── 6. State, camera, choreography ─────────────────────────────
     const C0 = new V3(...L.C0), dirMain = new V3(Math.sin(L.lookAz), 0, -Math.cos(L.lookAz)).setY(L.lookElev).normalize(), E0 = Math.asin(dirMain.y);
     const mainFov = a => 2 * Math.atan(Math.min(L.tanHalfW / a, 0.95));
-    const st = { mode: 'free', time: 0, night: 0, nightTo: 0, det: 0, detTo: 0, seq: 'stone', seqT: 0, grow: 0, reveal: 0, yaw: 0, pitch: 0, zoom: 0, yawV: 0, pitchV: 0, yawSel: 0, yawTo: null, zoomTo: 0, target: null, blend: null, focus: 0, ap: 0, veil: 1, veilTo: 0, veilC: [0, 0, 0], travel: null, assist: false, swell: null, paused: false, frames: 0, exactShown: true, k: NZ, kTo: NZ, kPlay: false, shift: [0, 0], shiftTo: [0, 0], fly: null, track: null };
+    const st = { mode: 'free', time: 0, night: 0, nightTo: 0, det: 0, detTo: 0, quiet: false, idle: false, seq: 'stone', seqT: 0, grow: 0, reveal: 0, yaw: 0, pitch: 0, zoom: 0, yawV: 0, pitchV: 0, yawSel: 0, yawTo: null, zoomTo: 0, target: null, blend: null, focus: 0, ap: 0, veil: 1, veilTo: 0, veilC: [0, 0, 0], travel: null, assist: false, swell: null, paused: false, frames: 0, exactShown: true, k: NZ, kTo: NZ, kPlay: false, shift: [0, 0], shiftTo: [0, 0], fly: null, track: null };
     const pose = { pos: new V3(), look: new V3(), fov: 0.7, focus: 0, ap: 0 };
     const gateI = isles.find(j => j.gate), R0 = 2650, PIV = C0.clone().addScaledVector(dirMain, R0);
     const isleByX = x => isles.find(j => j.x === x);
@@ -1261,17 +1261,30 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       onEvent('sequence', st.seq); return st.seq;
     }
     /* Any number of waves, held for as long as the viewer wants: the same partial sums, the same masonry rules as the automatic climb. */
-    function setWaves(k, { play = false } = {}) { if (st.seq !== 'hold') { st.k = st.seq === 'waves' || st.seq === 'toWaves' ? 0 : st.seq === 'toStair' ? Math.max(0, U.uK.value) : NZ; if (k >= NZ && st.k >= NZ && st.seq === 'stone' && !play) return; st.seq = 'hold'; st.assist = false; U.uFly.value = 0; U.uRamp.value = 0; } st.kTo = clamp(k, 0, NZ); st.kPlay = play; }
+    function setWaves(k, { play = false, immediate = false } = {}) {
+      if (st.seq !== 'hold') { st.k = st.seq === 'waves' || st.seq === 'toWaves' ? 0 : st.seq === 'toStair' ? Math.max(0, U.uK.value) : NZ; if (k >= NZ && st.k >= NZ && st.seq === 'stone' && !play && !immediate) return; st.seq = 'hold'; st.assist = false; U.uFly.value = 0; U.uRamp.value = 0; }
+      st.kTo = clamp(k, 0, NZ); st.kPlay = play;
+      if (immediate) {
+        st.k = st.kTo; st.kPlay = false; st.kNext = 0;
+        const u = Math.pow(st.k / NZ, 1 / 2.1);
+        setPartialSum(st.k); profTex.needsUpdate = true; setSpectrum(st.k);
+        U.uK.value = st.kTo >= NZ ? -1 : st.k; U.uFly.value = 0; U.uPulse.value = 0;
+        U.uDissolve.value = st.kTo >= NZ ? 0 : 1 - sstep(0.30, 0.97, u); U.uRamp.value = st.kTo >= NZ ? 0 : 0.5 * (1 - sstep(0, 0.6, u));
+        if (st.kTo >= NZ) st.seq = 'stair';
+        shDirty = isles.length;
+      }
+    }
     function playWaves() { if (st.seq === 'hold' && st.kPlay && st.kTo > st.k) { st.kTo = Math.round(st.k); st.kPlay = false; return; } const now = waveCount(); if (now >= NZ - 0.01) { setWaves(0); st.kNext = NZ; } else setWaves(NZ, { play: true }); }
     const waveCount = () => (st.seq === 'hold' ? st.k : st.seq === 'waves' || st.seq === 'toWaves' ? 0 : st.seq === 'toStair' ? Math.max(0, U.uK.value) : NZ);
     function resetStone() { st.seq = 'stone'; st.seqT = 0; st.assist = false; U.uFly.value = 0; U.uDissolve.value = 0; U.uK.value = -1; setExact(); setSpectrum(NZ); shDirty = isles.length; }
     function replay() { if (st.fly) { const r = st.fly.resolve; st.fly = null; r(false); } if (st.track) return; resetStone(); places.rig.id = 'front'; st.detTo = 0; st.mode = 'free'; st.yaw = st.pitch = st.zoom = st.zoomTo = st.yawV = st.pitchV = 0; st.yawTo = null; st.target = null; st.blend = null; onEvent('mode', st.mode); }
-    const toggleDetune = () => { st.detTo = st.detTo ? 0 : 1; onEvent('detune', st.detTo); return st.detTo; };
+    const setDetune = v => { const x = clamp(Number(v) || 0, 0, 1), was = st.detTo > 0; st.detTo = x; if ((x > 1e-4) !== was) onEvent('detune', x > 1e-4); return x; };
+    const toggleDetune = () => setDetune(st.detTo > 0 ? 0 : 1);
 
     function stepSequence(dt) {
       if (st.seq === 'stone') return;
       st.seqT += dt; const t = st.seqT;
-      if (st.seq === 'hold') { const was = st.k, d = st.kTo - st.k; if (d) { const rate = reducedMotion ? 1e6 : st.kPlay ? 2.2 + 0.115 * st.k : d < 0 ? 85 : 60; st.k = Math.abs(d) <= rate * dt ? st.kTo : st.k + Math.sign(d) * rate * dt; } else if (st.kNext) { setWaves(st.kNext, { play: true }); st.kNext = 0; }
+      if (st.seq === 'hold') { const was = st.k, d = st.kTo - st.k; if (d) { const rate = reducedMotion ? 1e6 : st.kPlay ? 2.2 + 0.115 * st.k : d < 0 ? 150 : 120; st.k = Math.abs(d) <= rate * dt ? st.kTo : st.k + Math.sign(d) * rate * dt; } else if (st.kNext) { setWaves(st.kNext, { play: true }); st.kNext = 0; }
         if (st.k !== was || U.uK.value !== st.k) { const u = Math.pow(st.k / NZ, 1 / 2.1); setPartialSum(st.k); profTex.needsUpdate = true; setSpectrum(st.k); U.uK.value = st.k; U.uFly.value = 0; U.uDissolve.value = 1 - sstep(0.30, 0.97, u); U.uRamp.value = 0.5 * (1 - sstep(0, 0.6, u)); U.uPulse.value = 0.4 * (1 - u) * (d ? 1 : 0.4); shDirty = Math.max(shDirty, 4); }
         if (st.k >= NZ && st.kTo >= NZ) { st.seq = 'stair'; st.kPlay = false; U.uK.value = -1; U.uPulse.value = U.uRamp.value = U.uDissolve.value = 0; shDirty = isles.length; onEvent('sequence', 'stair'); } if (Math.round(was) !== Math.round(st.k)) onEvent('waves', Math.round(st.k)); return; }
       if (st.seq === 'toWaves') { const u = clamp(t / D.SPLIT, 0, 1); U.uFly.value = u; U.uDissolve.value = sstep(0, 0.72, u); st.grow = Math.max(st.grow, sstep(0, 0.6, u)); U.uK.value = -1; if (u >= 1) { st.seq = 'waves'; onEvent('sequence', 'waves'); } }
@@ -1295,7 +1308,7 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
     function update(dt) {
       const aspect = cssW / cssH; st.time += reducedMotion ? 0 : dt; st.frames++; const motion = reducedMotion ? 1 : 1 - Math.exp(-dt * 2.2);
       st.night = reducedMotion ? st.nightTo : blend01(st.night, st.nightTo, 1 - Math.exp(-dt * 1.5)); if (Math.abs(st.night - st.nightTo) < 0.001) st.night = st.nightTo;
-      const det0 = st.det; st.det = reducedMotion ? st.detTo : clamp(st.det + Math.sign(st.detTo - st.det) * dt / 1.5, 0, 1); if ((st.detTo - det0) * (st.detTo - st.det) < 0) st.det = st.detTo; if (det0 !== st.det) shDirty = Math.max(shDirty, isles.length);
+      const det0 = st.det; st.det = reducedMotion ? st.detTo : clamp(st.det + clamp(st.detTo - st.det, -dt / 0.65, dt / 0.65), 0, 1); if ((st.detTo - det0) * (st.detTo - st.det) < 0) st.det = st.detTo; if (det0 !== st.det) shDirty = Math.max(shDirty, isles.length);
       const de = st.det <= 0 ? 0 : st.det >= 1 ? 1 : ease(st.det); U.uDet.value = de; U.uSig.value = 0.5 + (L.detuneSigma - 0.5) * de;
       stepSequence(dt);
 
@@ -1367,11 +1380,15 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
     // ───────────────────────────── 7. Lifecycle, input-facing API, measurements ─────────────────────────────
     let api = null, raf = 0, last = 0, running = false, gov = { n: 0, sum: 0, wait: 2, before: 0, prev: 0, tries: 0, capped: false }; const times = [];
     function setTier(k) { tier = clamp(k, 0, TIERS.length - 1); const q = TIERS[tier]; resScale = q.scale; U.uSteps.value = q.steps; if (RT) resize(cssW, cssH); onEvent('quality', tier); }
+    let lastDraw = 0;
     function loop(now) {
-      raf = 0; if (!running || disposed) return; raf = requestAnimationFrame(loop); const ms = last ? now - last : 16.7; last = now; times.push(ms); if (times.length > 240) times.shift();
+      raf = 0; if (!running || disposed) return; raf = requestAnimationFrame(loop); const ms = last ? now - last : 16.7; last = now;
+      // When the reader has gone back to chat, keep the world alive at a calm 12 fps instead of stopping it dead.
+      if (st.idle && now - lastDraw < 1000 / 12) { gov.n = 0; gov.sum = 0; return; }
+      lastDraw = now; times.push(ms); if (times.length > 240) times.shift();
       const dt = Math.min(0.05, ms / 1000); if (!st.paused) { update(dt); if (!st.skipRender) render(); api.onFrame?.(st); if (st.track?.done) { const q = st.track; st.track = null; st.mode = places.rig.id === 'front' ? 'free' : 'place'; q.resolve(true); } }
       // quality governor: step down while it buys time; if two steps in a row buy nothing (a 30 Hz display never will), go back and stay
-      if (st.lockRes || document.hidden || ms > 200) { gov.n = 0; gov.sum = 0; return; }
+      if (st.idle || st.lockRes || document.hidden || ms > 200) { gov.n = 0; gov.sum = 0; return; }
       gov.n++; gov.sum += ms; if (gov.n < 40) return; const avg = gov.sum / gov.n; gov.n = 0; gov.sum = 0;
       if (gov.wait > 0) { gov.wait--; return; }
       if (gov.before) { if (avg <= gov.before * 0.94) { gov.before = 0; gov.tries = 0; } else if (++gov.tries < 2 && tier < TIERS.length - 1) { gov.wait = 1; setTier(tier + 1); return; } else { setTier(gov.prev); gov.capped = true; gov.before = 0; return; } }
@@ -1389,7 +1406,7 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       release() { cast.turn(null); st.dragging = false; places.rig.dragging = false; },
       zoomBy(d, x = cssW / 2, y = cssH / 2) { if (st.mode === 'fly' || st.mode === 'track' || st.mode === 'story') return; if (st.mode === 'place') { places.zoomBy(d); return; } if (st.zoomTo < 0.15 && d > 0) { st.target = pickIsle(x, y); st.yawSel = st.yaw; onEvent('target', st.target.x); } st.yawTo = null; st.zoomTo = clamp(st.zoomTo + d, -0.18, zMax()); },
       toggleWaves() { if (places.rig.id !== 'front' && st.mode !== 'free') { playWaves(); return st.seq; } return toggleWaves(); },
-      toggleDetune, replay, setWaves, playWaves, waveCount, setDetuned(v) { if (Boolean(st.detTo) !== Boolean(v)) toggleDetune(); }, places, cast,
+      toggleDetune, replay, setWaves, playWaves, waveCount, setDetune, setDetuned(v) { setDetune(v ? 1 : 0); }, setQuiet(v) { st.quiet = Boolean(v); }, setIdle(v) { st.idle = Boolean(v); last = 0; lastDraw = 0; }, places, cast,
       faceFront() { if (st.mode === 'free') { st.zoomTo = 0; st.yawTo = 0; return Promise.resolve(true); } return places.go('front'); },
       go(id, o) { return id === 'front' ? this.faceFront() : places.go(id, o); }, pick: (x, y) => places.pick(x, y),
       setShift(x, y, instant = false) { st.shiftTo = [x, y]; if (instant) st.shift = [x, y]; },
