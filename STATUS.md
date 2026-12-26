@@ -976,3 +976,40 @@
   - 回归：故事（含 `?story=4` 与跳过）、天文台（完整画面、位置统一、再深入一点）、教室六黑板/实验台/书架、iPad 拿起（真实点击进入 overlay、桌面收起）、资料库、旧链接、减少动态、断网、无 WebGL 回退故事展台均可用；控制台 0 报错（无 WebGL 路径的 THREE context 错误除外）。
 
 **未做**：尚未 `git commit` / `git push`；真机触控、Safari/Firefox、真实 Agent 产品宿主与 5 人真人理解测试仍未执行（`presentation/viewer-test.md` 为 `not-run`）；Open-Science 1.4.5 原生包验收不在本轮范围。
+
+
+## 2026-12-27 移除独立天文台并将核心体验并入 03 灯（方向 A，本地工作树，待提交）
+
+记录时间 2026-12-27。只在本地修改，未提交、未推送。基线 `f398678`。
+
+**改了什么**
+
+- **移除独立天文台外景浮塔与冷蓝室内**（`presentation/unified/world-places.js`、`app.js`、`page.html`、`scripts/build-unified-presentation.mjs`）：
+  - 删除 `interior-observatory.js`、`interior-shell.js`、`interiors.js` 及构建槽位 `INTERIORSHELL` / `INTERIORS` / `INTERIOROBSERVATORY`、DOM 元素 `#interiorDoorPin` / `#presentation-interior` / `#interiorDeeper` 与对应 CSS（保留 `#spatialRail.rail-lamps` 悬浮规则与 `05 教室` 所需的 `WINDOW`、`observatoryFrame`、43 号岛大厅）。
+  - 移除 `OBS_SITE` / `OBS_RADIUS` / `observatoryBuilding` / `DOORS.observatory` / `doorSign` / `domeGlow` / `doorGlowW` / `doorPath` / `enterDoor` / `leaveDoor`，43 号岛标注改为 `43 · 教室`。
+  - `openStoryBoard` 移除 `interiorLink` 拦截，`story:precision` 与 `story:legacy` 直接打开内置配套展板；`PlaceState.INTERIORS` 设为 `[]`，保留字段与 `insideFromSearch` 以兼容旧链接 `?place=lamps&inside=observatory` 平滑回退到 `03 灯`。
+- **将核心交互并入 `03 灯` 统一体验**（`world-places.js`、`world-stage.js`、`world-notes.js`）：
+  - 新增 `peekSide(dir = 1)` 横向受阻回弹动作（推动 → 挡块回弹 → 回到 1/2 线；拖动立即打断）。
+  - `03 灯` 宽屏卡片与分屏工作台的主按钮改为「往旁边看看」（分屏按下后变为「再看一次」并亮出「沿线找到再多灯，也回答不了『线外有没有』——去 04 红线。」）；「再深入一点」内接入「精度环：30/60 位」与「在 3D 中排开间距珠」开关，离开 `03 灯` 自动重置 `spread`。保留 `这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。` 原文。
+  - 修复分屏 `body.is-split button.desk-primary-inline[aria-pressed="true"]` 被 `button:hover:not(:disabled)` 覆盖及背景/文字过渡延迟导致的深字透明底对比度问题（`page.html`）。
+- **测试更新**（`tests/interiors.test.mjs`、`tests/world-places.test.mjs`、`tests/story-presentation.test.mjs`）：同步删除对独立天文台文件/槽位/门牌的断言，改为验证移除干净、旧链接安全回退及 `03 灯` 的 `peekSide` / 精度环 / 间距珠 / 科学边界文案。
+
+**实际检查了什么**
+
+- `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,629,475 字节**，SHA-256 `1b3224e4e16eb65975a725a4ec199401016723b5455772f3de2636a5e1c00b9a`（`legacyFiles: 0`）。
+- `npm test`：**155 / 155 通过**（0 失败）；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- Playwright 实测与截图目检（`0` 控制台/页面报错）：
+  - `720×850` `?place=front`：浮石圆锥天文台已从主阶梯轮廓中完全移除。
+  - `720×850` `?place=lamps`：无右缘截断悬浮门牌；点击「往旁边看看」后文案切换准确，「再看一次」悬停与静置均清晰可读（`color: rgb(255, 243, 216)`、`bg: rgba(224, 180, 103, 0.24)`）。
+  - `720×850` `?place=lamps` 阅读态（正常动态）：`720×267` 上屏 3D 舞台清晰渲染在羊皮纸「再深入一点」直方图与 30/60 位、3D 间距珠开关上方。
+  - `1440×900` `?place=lamps`：宽屏卡片显示「往旁边看看」，无门牌、无圆塔。
+  - `720×850` `?place=lamps&inside=observatory`：安全回退为 `{ place: 'lamps', inside: null }`，无 `#presentation-interior`。
+  - `720×850` `?place=room`：`05 教室` 移除共享 `InteriorShell` 渲染器后仍正常渲染。
+
+**未做**：尚未 `git commit` / `git push`；未在真机触控、Safari/Firefox 或 Open-Science 1.4.5 原生包中复测；另外注意在 Playwright `reducedMotion: 'reduce'` + SwiftShader 组合下，`03 灯` 阅读态曾出现上屏黑帧（正常动态下已验证 `720×267` 画面完整正常），未在本轮扩大改动范围。
+
+### 补充：统一教室环绕模式鼠标拖动方向（2026-12-27）
+
+- `presentation/unified/scene.js`：`orbit.active`（实验台、曲面证明、展品等聚焦环绕视角）原先两轴符号与教室全景和外部世界相反（`targetTheta -= dx * 0.007`、`targetPhi -= dy * 0.006`），已统一为“抓住画面跟着鼠标走”的同向手感（`targetTheta += dx * 0.007`、`targetPhi += dy * 0.006`）；第一人称视角（`targetYaw -= dx * 0.004`、`targetPitch += dy * 0.004`）与滚轮缩放（`deltaY < 0` 拉近）保持一致。
+- `tests/world-places.test.mjs`：补齐教室 `orbit` 与第一人称四个拖动轴的符号断言。
+- 实际检查：`npm run presentation:build:local`（`.local/build/presentation.html` **4,629,475 字节**，SHA-256 `18a57e6c2ea64dae597c3ea0f91209eeac5fce5c28bd752c2d381db17c03f520`）、`npm test` **155 / 155 通过**、`npm run validate` **passed**；Playwright 实测 `1200×800` `?place=room` 切到实验台并关闭侧卡后，右拖黑板与背景向右移、下拖窗沿与窗外灯排向下移（0 控制台/页面报错），与教室全景及外部五站一致。尚未提交/推送。

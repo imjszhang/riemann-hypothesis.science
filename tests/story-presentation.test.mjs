@@ -426,13 +426,12 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
   assert.ok(sceneSource.includes("ctx.fillText('— 互相避开（像原子能级）', px + pw - 12, py + 48);"), 'Board 03 legend must be right-padded');
 
   // 5. slim presentation removes legacy package/video/Open-Science-guide targets across UI modules
-  const [notesSource, obsSource, storyUiSource, explUiSource] = await Promise.all([
+  const [notesSource, storyUiSource, explUiSource] = await Promise.all([
     readFile(join(root, 'presentation/unified/world-notes.js'), 'utf8'),
-    readFile(join(root, 'presentation/unified/interior-observatory.js'), 'utf8'),
     readFile(join(root, 'presentation/unified/story.js'), 'utf8'),
     readFile(join(root, 'presentation/unified/explorable.js'), 'utf8')
   ]);
-  for (const [name, src] of [['app.js', appSource], ['world-notes.js', notesSource], ['interior-observatory.js', obsSource], ['story.js', storyUiSource], ['explorable.js', explUiSource]]) {
+  for (const [name, src] of [['app.js', appSource], ['world-notes.js', notesSource], ['story.js', storyUiSource], ['explorable.js', explUiSource]]) {
     for (const removed of ['deliverable:narrative:legacy-rh', 'deliverable:gallery:legacy-rh', 'deliverable:proof:legacy-rh', 'deliverable:experiment:legacy-rh', 'reference:source:legacy-rh:', 'guide:interactive-research', 'guide:starter-templates', 'kb:sources', 'kb:claims', 'kb:questions']) {
       assert.ok(!src.includes(removed), `${name} must not target removed item ${removed}`);
     }

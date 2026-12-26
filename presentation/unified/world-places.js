@@ -24,18 +24,6 @@
     const O = [c[0] - mid[0] * k, floor, c[1] - mid[2] * k];
     return { k, yaw, floor, O, plateau: P ? { x0: 98, x1: 145, z0: -850, z1: -805 } : { x0: 211, x1: 298, z0: -882, z1: -817 }, base: P ? 320 : 220, toWorld: p => { const q = rot(p); return [O[0] + q[0] * k, O[1] + q[1] * k, O[2] + q[2] * k]; }, toRoom: p => inv([(p[0] - O[0]) / k, (p[1] - O[1]) / k, (p[2] - O[2]) / k]), dirToWorld: rot, dirToRoom: inv };
   }
-  /* The observatory tower stands on its own rock platform, nearer the 03 viewing deck than island 43.
-   * Sites were chosen against the 03 default views (landscape and portrait) and the front ψ(x) silhouette. */
-  const OBS_SITE = L => (L.portrait ? [100, 315, -600] : [195, 140, -480]);
-  const OBS_RADIUS = 8.5, OBS_HEIGHT = 22, OBS_DOOR_Z = 8.5;
-  function observatoryBuilding(L) {
-    const OB = observatoryFrame(L), yaw = OB.yaw, k = OB.k, cs = Math.cos(yaw), sn = Math.sin(yaw);
-    const S = OBS_SITE(L), O = [S[0], S[1], S[2]];
-    const rot = ([x, y, z]) => [x * cs + z * sn, y, z * cs - x * sn], inv = ([x, y, z]) => [x * cs - z * sn, y, z * cs + x * sn];
-    return { k, yaw, floor: O[1], O, radius: OBS_RADIUS, height: OBS_HEIGHT, doorZ: OBS_DOOR_Z,
-      toWorld: p => { const q = rot(p); return [O[0] + q[0] * k, O[1] + q[1] * k, O[2] + q[2] * k]; },
-      toRoom: p => inv([(p[0] - O[0]) / k, (p[1] - O[1]) / k, (p[2] - O[2]) / k]), dirToWorld: rot, dirToRoom: inv };
-  }
   /* Appends the acropolis, the hall and its instruments to island 43. `B` is that island's writer, already warped. */
   function buildObservatory(B, L, s) {
     const F = observatoryFrame(L), R = rng(4343), pl = F.plateau, st = (r, fn, m = M.STONE) => B.part(m, r, fn), u = F.k / 1.55;
@@ -82,40 +70,6 @@
         // the same desk as in the prologue, set out in front of the great window: this is where others went on with the page
         if (CL.cast) B.at(-14.2, 0.765 * 1.5, 7.2, -Math.PI / 2 + 0.25, 1.5, () => CL.cast.buildDesk(B, { sheet: true }));
       });
-      // the observatory tower now stands on its own rock platform nearer the 03 viewing deck
-      {
-        const S = OBS_SITE(L), cx = 0, cz = 0, rr = OBS_RADIUS, hh = OBS_HEIGHT, k = F.k;
-        B.at(S[0], S[1], S[2], F.yaw, k, () => {
-          // independent rock platform: a paved cap, a floating underside, and a short approach to the door
-          st(0.42, () => B.lathe(cx, 0, cz, [[rr + 4.2, -0.55], [rr + 4.0, 0], [0, 0.02]], 48));
-          st(0.5, () => B.lathe(cx, -0.5, cz, [[rr + 4.0, 0], [rr + 3.4, -2.4], [rr + 1.2, -5.2], [rr - 2.5, -10.5], [rr - 6.5, -18], [3, -27], [0, -30]], 40));
-          st(0.55, () => B.box(cx - 2.4, 0, cz + rr + 0.2, cx + 2.4, 0.16, cz + rr + 4.2, 0.7, 1));
-          const gap = Math.asin((2.2 * 0.5) / rr) + 0.02, a0 = Math.PI / 2 + gap, a1 = Math.PI / 2 + TAU - gap;
-          st(0.42, () => B.lathe(cx, 0, cz, [[rr + 0.65, 0], [rr + 0.65, 0.45], [rr, 0.45]], 48));
-          st(0.47, () => B.lathe(cx, 0.45, cz, [[rr, 0], [rr, 4.65]], 56, a0, a1));
-          st(0.52, () => B.lathe(cx, 5.1, cz, [[rr, 0], [rr, hh - 5.4], [rr + 0.28, hh - 5.1]], 56));
-          st(0.58, () => B.lathe(cx, hh, cz, [[rr + 0.4, 0], [rr + 0.4, 0.3], [rr + 0.12, 0.42]], 56));
-          // arched doorway frame
-          B.at(cx, 0.45, cz + rr - 0.06, 0, 1, () => { st(0.5, () => B.arch(3.7, 4.65, 0.45, 2.2, 4.5, 12, true)); B.part(M.LIGHT, 0.8, () => B.quad([-1.05, 0.02, -0.35], [1.05, 0.02, -0.35], [1.05, 4.35, -0.35], [-1.05, 4.35, -0.35], 0, 0, 1)); });
-          // warm windows around the tall drum
-          for (const [wy, wr] of [[5.2, 1.5], [10.2, 1.35], [14.2, 1.2]]) {
-            for (let i = 0; i < 12; i++) {
-              const a = 0.42 + (i / 12) * (TAU - 0.84), r2 = rr + 0.035;
-              B.at(cx + Math.sin(a) * r2, wy, cz + Math.cos(a) * r2, a, 1, () => B.part(M.LIGHT, 0.55 + 0.35 * ((i * 7) % 5) / 5, () => B.quad([-0.46, 0, 0], [0.46, 0, 0], [0.46, wr, 0], [-0.46, wr, 0], 0, 0, 1)));
-            }
-          }
-          // slit dome; the gap is toward -z, the same side as the interior slit
-          const prof = []; for (let i = 0; i <= 14; i++) { const a = (i / 14) * Math.PI / 2; prof.push([rr * Math.cos(a) + 0.02, rr * 0.86 * Math.sin(a)]); }
-          const slit = -Math.PI / 2, sh = 0.105;
-          B.part(M.BRONZE, 0.5, () => B.lathe(cx, hh + 0.36, cz, prof, 48, slit + sh, slit + TAU - sh));
-          B.part(M.BRASS, 0.6, () => { B.torus(cx, hh + 0.5, cz, rr + 0.1, 0.11, 64, 6, 'y'); for (let i = 0; i < 10; i++) { const a = slit + sh + 0.2 + ((TAU - 2 * sh - 0.4) * i) / 9; const c = Math.cos(a), n = Math.sin(a); for (let q = 0; q < 12; q++) { const [r0, y0] = prof[q], [r1, y1] = prof[q + 1], e = 0.06; B.quad([cx + c * (r0 + e) - n * e, hh + 0.36 + y0, cz + n * (r0 + e) + c * e], [cx + c * (r0 + e) + n * e, hh + 0.36 + y0, cz + n * (r0 + e) - c * e], [cx + c * (r1 + e) + n * e, hh + 0.36 + y1, cz + n * (r1 + e) - c * e], [cx + c * (r1 + e) - n * e, hh + 0.36 + y1, cz + n * (r1 + e) + c * e], c, 0.4, n); } } });
-          // warm glow inside the dome, visible through the slit from any side
-          B.part(M.LIGHT, 0.95, () => B.lathe(cx, hh + 6.2, cz, [[0.55, -1.2], [0.8, 0.2], [0.5, 1.6], [0, 2.0]], 12));
-          B.part(M.LIGHT, 0.8, () => B.quad([cx - 0.42, hh + 1.0, cz - rr + 0.35], [cx + 0.42, hh + 1.0, cz - rr + 0.35], [cx + 0.42, hh + 6.4, cz - rr + 0.35], [cx - 0.42, hh + 6.4, cz - rr + 0.35], 0, 0, 1));
-          // a thin warm edge around the doorway
-          B.part(M.LIGHT, 0.65, () => { B.box(cx - 1.17, 0.5, cz + rr + 0.12, cx - 1.09, 4.95, cz + rr + 0.18, 1, 1, true); B.box(cx + 1.09, 0.5, cz + rr + 0.12, cx + 1.17, 4.95, cz + rr + 0.18, 1, 1, true); B.box(cx - 1.17, 4.95, cz + rr + 0.12, cx + 1.17, 5.03, cz + rr + 0.18, 1, 1, true); });
-        });
-      }
     });
     return F;
   }
@@ -133,20 +87,19 @@
       room: { f: P ? 1.02 : 0.92 }, lamp
     };
   }
-  CL.places = { WINDOW, observatoryFrame, observatoryBuilding, buildObservatory, placePoses };
+  CL.places = { WINDOW, observatoryFrame, buildObservatory, placePoses };
 
   // ───────────────────────────── 3. Install into a world ─────────────────────────────
   CL.installPlaces = async function installPlaces(c) {
     const { THREE, L, U, lib, glsl, material, uber, glow, scene, fxScene, keep, tex2, gammas, NZ, isles, st, pose, camera, C0, dirMain, mainFov, flat, val, addFx, decalGeo, decalOpts, screenOf, breathe, onEvent, reducedMotion, sunDir, quatOf } = c;
-    const V3 = THREE.Vector3, portrait = L.portrait, POSES = placePoses(L), OB = observatoryFrame(L), OB_B = observatoryBuilding(L), v3 = a => new V3(a[0], a[1], a[2]), isleByX = x => isles.find(j => j.x === x);
+    const V3 = THREE.Vector3, portrait = L.portrait, POSES = placePoses(L), OB = observatoryFrame(L), v3 = a => new V3(a[0], a[1], a[2]), isleByX = x => isles.find(j => j.x === x);
     const DOORS = {
       room: { frame: OB, corners: [[WINDOW.x, WINDOW.y0, WINDOW.z0], [WINDOW.x, WINDOW.y0, WINDOW.z1], [WINDOW.x, WINDOW.y1, WINDOW.z1], [WINDOW.x, WINDOW.y1, WINDOW.z0]], gate: WINDOW.gate,
-        past: p => p[0] > WINDOW.x, near: p => Math.hypot(p[0] - WINDOW.gate[0], p[1] - WINDOW.gate[1], p[2] - WINDOW.gate[2]) < 16, inside: p => p[0] > WINDOW.x && Math.hypot(p[0] - WINDOW.gate[0], p[1] - WINDOW.gate[1], p[2] - WINDOW.gate[2]) < 16, dist: p => WINDOW.x - p[0] },
-      observatory: { frame: OB_B, pin: [0, OB_B.height + 6, 0], corners: [[-1.1, 0, OB_B.doorZ], [1.1, 0, OB_B.doorZ], [1.1, 4.5, OB_B.doorZ], [-1.1, 4.5, OB_B.doorZ]], gate: [0, 1.3, OB_B.doorZ],
-        past: p => p[2] < OB_B.doorZ, near: p => Math.hypot(p[0], p[1] - 1.3, p[2] - OB_B.doorZ) < 12, inside: p => p[2] < OB_B.doorZ && Math.hypot(p[0], p[1] - 1.3, p[2] - OB_B.doorZ) < 12, dist: p => p[2] - OB_B.doorZ }
+        past: p => p[0] > WINDOW.x, near: p => Math.hypot(p[0] - WINDOW.gate[0], p[1] - WINDOW.gate[1], p[2] - WINDOW.gate[2]) < 16, inside: p => p[0] > WINDOW.x && Math.hypot(p[0] - WINDOW.gate[0], p[1] - WINDOW.gate[1], p[2] - WINDOW.gate[2]) < 16, dist: p => WINDOW.x - p[0] }
     };
     const w = { waves: 0, sea: 0, lamps: 0, isles: 0, room: 0 }; // presence of each place's own scenery, 0…1
     const rig = { id: 'front', isle: 19, zero: 1, zeroF: 1, yaw: 0, pitch: 0, zoom: 0, zoomTo: 0, vy: 0, vp: 0, dragging: false, sail: 0 };
+    const peek = { active: false, t: 0, dir: 1, baseYaw: 0 };
     const add = (geo, mat, order = 0) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; scene.add(m); return m; };
     const inst = (src, attrs, count) => { const g = keep(new THREE.InstancedBufferGeometry()); if (src.index) g.index = src.index; for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, a); for (const [k, a, n] of attrs) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, n)); g.instanceCount = count; return g; };
     const { HEAD, HASH, WAVE, SKY, PBR } = glsl, VP = 'uniform mat4 viewMatrix,projectionMatrix;';
@@ -322,6 +275,7 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
     const goalPose = { pos: new V3(), look: new V3(), fov: 0.8, focus: 0, ap: 0 };
     function go(id, { isle = null, zero = null, quick = false } = {}) {
       if (isle != null) rig.isle = isle; if (zero != null) { rig.zero = zero; }
+      peek.active = false;
       if (st.fly) { const r = st.fly.resolve; st.fly = null; r(false); }
       return new Promise(resolve => {
         const from = { pos: camera.position.clone(), dir: dirOf(camera.quaternion), fov: (camera.fov * Math.PI) / 180 }; Object.assign(rig, { id, yaw: 0, pitch: 0, zoom: 0, zoomTo: 0, vy: 0, vp: 0, dragging: false }); if (id === 'lamps') rig.zeroF = rig.zero;
@@ -338,8 +292,26 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
     }
     function placeStep(dt) {
       const r = rig, lim = r.id === 'waves' ? POSES.waves : r.id === 'sea' ? POSES.sea : r.id === 'lamps' ? POSES.lamps : { yaw: [-1.5, 1.5], pitch: [-0.3, 0.75] };
-      if (!r.dragging) { r.yaw += r.vy * dt; r.pitch += r.vp * dt; const f = Math.exp(-dt * 3.6); r.vy *= f; r.vp *= f; }
-      for (const [k, v] of [['yaw', 'vy'], ['pitch', 'vp']]) { const [a, b] = lim[k]; if (r[k] < a || r[k] > b) { const to = clamp(r[k], a, b); r[k] += (to - r[k]) * (r.dragging ? 0.5 : 1 - Math.exp(-dt * 9)); r[v] *= 0.6; } }
+      if (r.id === 'lamps' && peek.active) {
+        peek.t += dt;
+        if (peek.t < 0.55) {
+          const p = peek.t / 0.55;
+          r.yaw = mix(peek.baseYaw, peek.dir * 0.36, Math.pow(p, 0.72));
+        } else if (peek.t < 0.90) {
+          const k = (peek.t - 0.55) / 0.35;
+          r.yaw = peek.dir * (0.36 - 0.055 * Math.exp(-k * 4.5) * Math.sin(k * 26));
+          r.pitch = 0.015 * Math.exp(-k * 5.5) * Math.sin(k * 30);
+        } else if (peek.t < 1.55) {
+          const k = (peek.t - 0.90) / 0.65, e = k * k * (3 - 2 * k);
+          r.yaw = mix(peek.dir * 0.36, 0, e);
+          r.pitch = mix(r.pitch, 0, e);
+        } else {
+          r.yaw = 0; r.pitch = 0; peek.active = false;
+        }
+      } else {
+        if (!r.dragging) { r.yaw += r.vy * dt; r.pitch += r.vp * dt; const f = Math.exp(-dt * 3.6); r.vy *= f; r.vp *= f; }
+        for (const [k, v] of [['yaw', 'vy'], ['pitch', 'vp']]) { const [a, b] = lim[k]; if (r[k] < a || r[k] > b) { const to = clamp(r[k], a, b); r[k] += (to - r[k]) * (r.dragging ? 0.5 : 1 - Math.exp(-dt * 9)); r[v] *= 0.6; } }
+      }
       r.zoom += (r.zoomTo - r.zoom) * (reducedMotion ? 1 : 1 - Math.exp(-dt * (r.id === 'sea' ? 1.6 : 4))); r.zeroF += (r.zero - r.zeroF) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 2.6)); if (Math.abs(r.zero - r.zeroF) < 1e-3) r.zeroF = r.zero;
       poseOf(r.id, pose, r, c.aspect());
     }
@@ -368,20 +340,17 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
       LH.on = toward(LH.on, here === 'isles' ? LH.to : 0, 0.8); c.tower.visible = LH.on > 0.003; c.towerNum.visible = LH.on > 0.4; if (c.tower.visible) { const e = ease(LH.on); c.tower.matrix.makeTranslation(LH.pos.x, LH.pos.y - (1 - e) * 260, LH.pos.z); c.tower.matrixWorld.copy(c.tower.matrix); LH.a.value = sstep(0.5, 1, LH.on); const q = LH.pos.clone().add(new V3(0, 176, 0)); c.towerNum.matrix.lookAt(camera.position, q, UP).setPosition(q); c.towerNum.matrix.scale(new V3(portrait ? 1.5 : 1.25, portrait ? 1.5 : 1.25, 1)); c.towerNum.matrixWorld.copy(c.towerNum.matrix); }
       // 对数之钟
       if (bell.on && !reducedMotion) { bell.t += dt; const span = Math.log(30), T = bell.period; if (bell.t > T + bell.rest) bell.t = 0; const x0 = bell.x; bell.x = bell.t < T ? 2 * Math.exp((span * bell.t) / T) * 0.985 : 0; if (bell.x > 0) isles.forEach((j, i) => { if (x0 < j.x && bell.x >= j.x) { bells[i] = 1; onEvent('bell', { x: j.x, prime: j.prime, power: j.power, strength: Math.log(j.prime) / Math.sqrt(j.x) }); } }); }
-      doorSign.visible = (w.lamps > 0.04 || w.isles > 0.04) && !st.quiet; domeGlow.visible = doorGlowW.visible = doorSign.visible;
-      if (doorSign.visible) doorSign.quaternion.copy(camera.quaternion);
       const quiet = here === 'front' ? 0.35 : 1; U.uSweep.value = bell.x * (here === 'front' ? 0 : 1); isles.forEach((j, i) => { bells[i] *= Math.exp(-dt * 1.5); j.uni.uBell.value = bells[i] * quiet * clamp(0.5 + 2 * Math.log(j.prime) / Math.sqrt(j.x), 0.6, 1.8); });
     }
 
     // ───────────────────────────── 7. Things that can be touched ─────────────────────────────
     const hits = { x: 0, y: 0 }, fmt = g => g.toFixed(3);
-    const name = j => (j.x === 43 ? '43 · 天文台' : j.power > 1 ? `${j.x} = ${j.prime}${'⁰¹²³⁴⁵⁶'[j.power]} · 遗迹` : j.x === 19 ? '19 · 门岛' : `${j.x} · 素数岛`);
+    const name = j => (j.x === 43 ? '43 · 教室' : j.power > 1 ? `${j.x} = ${j.prime}${'⁰¹²³⁴⁵⁶'[j.power]} · 遗迹` : j.x === 19 ? '19 · 门岛' : `${j.x} · 素数岛`);
     function pick(x, y) {
       const here = st.mode === 'place' ? rig.id : st.mode === 'free' ? 'front' : null; if (!here) return null; const [cw, chh] = c.css(), near = (p, r) => { const s = screenOf(p); return s[2] < 1 && s[2] > -1 && Math.hypot(s[0] - x, s[1] - y) < r; };
       const front = here === 'front' && camera.position.distanceTo(C0) < 60;
       if (front && near(lampPos(1), 34)) return { kind: 'place', place: 'lamps', label: '一颗星，一百盏灯' };
       { const p = T1.copy(camera.position).addScaledVector(sunDir, 5000), s = screenOf(p.clone()); if (s[2] < 1 && Math.hypot(s[0] - x, s[1] - y) < (L.eclR / Math.tan((camera.fov * Math.PI) / 360)) * chh * 0.5) return { kind: 'eclipse', label: '日食 · 日冕的 100 道光，按零点间距排开' }; }
-      if (here === 'lamps') { const F = OB_B, doorP = v3(F.toWorld([0, 1.35, F.doorZ])), domeP = v3(F.toWorld([0, F.height + F.radius * 0.55, 0])); if (near(doorP, 52) || near(domeP, 78)) return { kind: 'door', door: 'observatory', label: '进去找一盏灯' }; }
       if (!front && here !== 'isles') for (let i = 0; i < NZ; i++) { const p = lampPos(i + 1), d = p.distanceTo(camera.position); if (near(p, clamp(5200 / d, 7, 46))) return { kind: 'lamp', zero: i + 1, label: `第 ${i + 1} 零点 · ${fmt(gammas[i])}` }; }
       if (here === 'sea') { for (let i = 0; i < 30; i++) { const p = new V3(0, 6, -gammas[i] * L.G1), d = p.distanceTo(camera.position); if (near(p, clamp(9000 / d, 8, 60))) return { kind: 'well', zero: i + 1, label: `第 ${i + 1} 零点的深井` }; }
         const dir = T1.set((x / cw) * 2 - 1, 1 - (y / chh) * 2, 0.5).unproject(camera).sub(camera.position).normalize(), vx = (era.v[0] - 0.5) * L.WS, t = (vx - camera.position.x) / dir.x; if (t > 0) { const q = T2.copy(camera.position).addScaledVector(dir, t); if (q.z < -262 && q.z > -2600 && q.y > 10 && q.y < 86 - 0.115 * q.z) return { kind: 'veil', label: ({ 1859: '1859 · 目标：1/2 线', 1896: '1896 · σ = 1', 1958: '1958 · 越高越窄', 2026: '2026 · σ = 7/8（外部声明）' })[c.eraId] }; } }
@@ -419,92 +388,25 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
     function trackStep(dt) {
       const q = st.track; q.t = Math.min(1, q.t + dt / q.dur); const e = q.t * q.t * (3 - 2 * q.t), n = q.keys.length; let i = 0; while (i < n - 2 && e > q.cum[i + 1]) i++; const u = clamp((e - q.cum[i]) / Math.max(1e-6, q.cum[i + 1] - q.cum[i]), 0, 1), K = k => q.keys[clamp(k, 0, n - 1)]; if (q.tans) herm(K(i).p, K(i + 1).p, q.tans[clamp(i, 0, n - 1)], q.tans[clamp(i + 1, 0, n - 1)], u, pose.pos); else cat(K(i - 1).p, K(i).p, K(i + 1).p, K(i + 2).p, u, pose.pos); slerpDir(K(i).d, K(i + 1).d, K(i + 1).flow ? u : u * u * (3 - 2 * u), T1); pose.look.copy(pose.pos).addScaledVector(T1, 100); pose.fov = mix(K(i).f, K(i + 1).f, u); pose.focus = pose.ap = 0; q.done = q.t >= 1;
     }
-    // door sign for the observatory tower: one sentence, no panel
-    const doorSignCanvas = document.createElement('canvas'); doorSignCanvas.width = 1024; doorSignCanvas.height = 256;
-    { const g = doorSignCanvas.getContext('2d'); g.clearRect(0, 0, 1024, 256); g.fillStyle = 'rgba(16,12,8,.78)'; g.strokeStyle = 'rgba(228,184,106,.9)'; g.lineWidth = 8; g.beginPath(); g.roundRect(16, 32, 992, 192, 40); g.fill(); g.stroke(); g.fillStyle = '#f7e8c6'; g.font = '600 104px "Songti SC","Noto Serif SC",Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('进去找一盏灯', 512, 132); }
-    const doorSignTex = keep(new THREE.CanvasTexture(doorSignCanvas)); doorSignTex.colorSpace = THREE.SRGBColorSpace; doorSignTex.anisotropy = 4;
-    const doorSign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), new THREE.MeshBasicMaterial({ map: doorSignTex, transparent: true, depthWrite: false, toneMapped: false }));
-    doorSign.position.fromArray(OB_B.toWorld([0, 5.7, OB_B.doorZ + 0.46])); doorSign.renderOrder = 6; doorSign.visible = false; scene.add(doorSign);
-    // warm light spilling up out of the slit dome and out of the open doorway: a glow, not a second geometry
-    const glowCv = document.createElement('canvas'); glowCv.width = glowCv.height = 128;
-    { const g = glowCv.getContext('2d'), rg = g.createRadialGradient(64, 64, 1, 64, 64, 62); rg.addColorStop(0, 'rgba(255,222,164,0.95)'); rg.addColorStop(0.32, 'rgba(255,176,86,0.48)'); rg.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); }
-    const glowTex = keep(new THREE.CanvasTexture(glowCv)); glowTex.colorSpace = THREE.SRGBColorSpace;
-    const glowSprite = (opacity, sw, sh) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc078, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sp.scale.set(sw, sh, 1); sp.renderOrder = 5; sp.visible = false; scene.add(sp); return sp; };
-    const domeGlow = glowSprite(0.46, 15 * OB_B.k, 25 * OB_B.k); domeGlow.position.fromArray(OB_B.toWorld([0, OB_B.height + 9.8, 0]));
-    const doorGlowW = glowSprite(0.72, 11 * OB_B.k, 14 * OB_B.k); doorGlowW.position.fromArray(OB_B.toWorld([0, 2.5, OB_B.doorZ + 0.6]));
     const gateAxis = v3(OB.dirToWorld([-1, 0, 0])), gateW = v3(OB.toWorld(WINDOW.gate));
     const roomKey = r => ({ p: v3(OB.toWorld(r.pos)), d: v3(OB.dirToWorld(r.dir)).normalize(), f: r.fov });
     function enterRoom(end, onStep) { return new Promise(resolve => { const from = { p: camera.position.clone(), d: dirOf(camera.quaternion), f: (camera.fov * Math.PI) / 180 }, k = OB.k, into = gateAxis.clone().multiplyScalar(-1); Object.assign(rig, { id: 'room', yaw: 0, pitch: 0, zoom: 0, zoomTo: 0 }); const lead = gateW.clone().addScaledVector(gateAxis, 9 * k).addScaledVector(v3(OB.dirToWorld([0, 0, 1])), 3 * k), /* swings wide of the great rings, so nothing passes in front of the glass */ d = new V3().subVectors(gateW, from.p).normalize(), far = from.p.distanceTo(lead) > 120 * k, keys = [from]; if (far) { poseOf('room', goalPose, rig, c.aspect()); const axis = from.d.clone().setY(0).normalize(), arc = route(from.p, goalPose.pos, axis), L = [from.p.clone()], S = [0], dirs = new V3(), N = 120, M = 12; for (let i = 1; i <= N; i++) { L.push(bez(from.p, arc.c1, arc.c2, goalPose.pos, i / N, new V3())); S.push(S[i - 1] + L[i].distanceTo(L[i - 1])); }
       from.slow = 0.42; for (let m = 1, i = 0; m < M; m++) { while (S[i] < (S[N] * m) / M) i++; const to = gateW.clone().sub(L[i]).normalize(); slerpDir(from.d, to, sstep(0, 0.5, m / M), dirs); keys.push({ p: L[i].clone(), d: dirs.clone(), f: mix(from.f, 0.95, sstep(0, 0.4, m / M)), slow: 0.42, flow: true }); } // the camera follows the very arc that was checked against the stone
       keys.push({ p: goalPose.pos.clone(), d: goalPose.look.clone().sub(goalPose.pos).normalize(), f: goalPose.fov, slow: 0.5 }); if (!portrait) keys.push({ p: v3(OB.toWorld([-21.8, 4.7, 14.4])), d: goalPose.look.clone().sub(goalPose.pos).normalize().lerp(into, 0.4).normalize(), f: 0.95 }); /* round the great rings, not over their plinth */ } else keys.push({ p: from.p.clone().lerp(lead, 0.62).add(new V3(0, 1.2 * k, 0)), d, f: 0.95 }); track([...keys, { p: lead, d: into, f: 1.0 }, { p: gateW.clone().addScaledVector(gateAxis, 0.2), d: into, f: 1.02 }, { p: gateW.clone().addScaledVector(gateAxis, -2.4 * k), d: into, f: 1.02 }, roomKey(end)], reducedMotion ? 0.001 : far ? 4.4 : 2.7, onStep, resolve); }); }
     function leaveRoom(start, onStep) { return new Promise(resolve => { const k = OB.k, s = roomKey(start), out = gateAxis.clone(), w0 = gateW.clone(); st.reveal = st.grow = 1; for (const q of Object.keys(w)) w[q] = q === 'room' ? 1 : 0; /* exactly the world the pane was showing */ Object.assign(rig, { id: 'room', yaw: 0, pitch: 0, zoom: 0, zoomTo: 0 }); poseOf('room', goalPose, rig, c.aspect()); const back = { p: goalPose.pos.clone(), d: goalPose.look.clone().sub(goalPose.pos).normalize(), f: goalPose.fov }; track([s, { p: w0.clone().addScaledVector(out, -2.6 * k), d: out, f: 1.0 }, { p: w0.clone().addScaledVector(out, -0.02), d: out, f: 1.0 }, { p: w0.clone().addScaledVector(out, 9 * k).addScaledVector(UP, 1.4 * k), d: out, f: 1.0 }, { p: w0.clone().addScaledVector(out, 24 * k).addScaledVector(UP, 5 * k), d: out.clone().lerp(back.d, 0.42).add(v3(OB.dirToWorld([0, 0, 1])).multiplyScalar(-0.5)).normalize(), f: 0.98 }, back], reducedMotion ? 0.001 : 3.0, onStep, resolve); }); }
-    /* Generic door tracks for interiors other than the classroom.
-     * The camera keeps the tower in frame on the way in, pauses facing the doorway so the interior (telescope and tall
-     * window) is seen through it, then steps in. Leaving walks the same path back to the exact pose it was entered from. */
-    function doorPath(doorId, fromP, fromD, fromF, endP, endD, endF, back) {
-      const D = DOORS[doorId], F = D.frame, k = F.k, gateW = v3(F.toWorld(D.gate)), out = v3(F.dirToWorld([0, 0, 1])).normalize(), into = out.clone().multiplyScalar(-1);
-      const up = new V3(0, 1, 0), lookAt = (p, target) => target.clone().sub(p).normalize();
-      const focus = gateW.clone().addScaledVector(up, 4.6 * k); // the tower body above the door
-      const right = v3(F.dirToWorld([1, 0, 0])).normalize(), aim = gateW.clone().addScaledVector(up, 1.3 * k);
-      /* y is measured from the gate centre (1.3 above the floor): low enough that the doorway frames the tall window and the telescope */
-      const eye = (d, y, sx = 0) => gateW.clone().addScaledVector(out, d * k).addScaledVector(up, y * k).addScaledVector(right, sx * k);
-      const frontP = eye(4.6, 0.1, 0.45), frontD = lookAt(frontP, aim);
-      /* pause just off the door axis: through the doorway the telescope stands to one side and the tall window with its moon to the other */
-      const holdP = eye(3.4, -0.15, 0.55), holdD = lookAt(holdP, aim);
-      const inP = eye(-0.4, 0.1, 0.35), inD = lookAt(inP, gateW.clone().addScaledVector(into, 2.6 * k).addScaledVector(up, 0.9 * k));
-      const deepP = eye(-2.3, 0.5), deepD = endD.clone();
-      const arc = (a, b, d) => { const m = a.clone().lerp(b, 0.5), lift = clamp(0.16 * a.distanceTo(b), 3 * k, 45); m.addScaledVector(up, lift); return { p: m, d: lookAt(m, d || focus), f: 0.96, slow: 0.55 }; };
-      const enter = [
-        { p: fromP, d: fromD, f: fromF },
-        arc(fromP, frontP),
-        { p: frontP, d: frontD, f: 1.0, slow: 0.55, stop: true },
-        { p: holdP, d: holdD, f: 1.0, slow: 55, stop: true }, // dwell facing the doorway: the interior shows through it
-        { p: inP, d: inD, f: 1.02, slow: 0.7 },
-        { p: deepP, d: deepD, f: 1.02, slow: 0.7 },
-        { p: endP, d: endD, f: endF, stop: true }
-      ];
-      const leave = back ? [
-        { p: endP, d: endD, f: endF, stop: true },
-        { p: deepP, d: deepD, f: 1.02, slow: 0.7 },
-        { p: inP, d: inD, f: 1.02, slow: 0.7 },
-        { p: holdP, d: holdD, f: 1.0, slow: 0.7, stop: true },
-        { p: frontP, d: frontD, f: 1.0, slow: 0.7, stop: true },
-        arc(frontP, back.p),
-        { p: back.p, d: back.d, f: back.f, stop: true }
-      ] : null;
-      return { enter, leave, far: fromP.distanceTo(frontP) > 120 * k };
-    }
-    function enterDoor(doorId, end, onStep) {
-      if (doorId === 'room') return enterRoom(end, onStep);
-      return new Promise(resolve => {
-        const F = DOORS[doorId].frame;
-        st.doorReturn ||= {};
-        if (!st.doorReturn[doorId]) st.doorReturn[doorId] = { p: camera.position.clone(), d: dirOf(camera.quaternion).clone(), f: (camera.fov * Math.PI) / 180, rig: { id: rig.id, yaw: rig.yaw, pitch: rig.pitch, zoom: rig.zoom, zoomTo: rig.zoomTo, zero: rig.zero, zeroF: rig.zeroF } };
-        const fromP = camera.position.clone(), fromD = dirOf(camera.quaternion).clone(), fromF = (camera.fov * Math.PI) / 180;
-        const endP = v3(F.toWorld(end.pos)), endD = v3(F.dirToWorld(end.dir)).normalize();
-        const { enter, far } = doorPath(doorId, fromP, fromD, fromF, endP, endD, end.fov, null);
-        track(enter, reducedMotion ? 0.001 : far ? 4.4 : 2.9, onStep, resolve);
-      });
-    }
-    function leaveDoor(doorId, start, onStep) {
-      if (doorId === 'room') return leaveRoom(start, onStep);
-      return new Promise(resolve => {
-        const F = DOORS[doorId].frame;
-        const saved = st.doorReturn?.[doorId];
-        if (saved?.rig) Object.assign(rig, saved.rig);
-        const fromP = v3(F.toWorld(start.pos)), fromD = v3(F.dirToWorld(start.dir)).normalize();
-        const back = saved ? { p: saved.p.clone(), d: saved.d.clone(), f: saved.f } : (() => { poseOf('lamps', goalPose, rig, c.aspect()); return { p: goalPose.pos.clone(), d: goalPose.look.clone().sub(goalPose.pos).normalize(), f: goalPose.fov }; })();
-        const { leave } = doorPath(doorId, back.p, back.d, back.f, fromP, fromD, start.fov, back);
-        track(leave, reducedMotion ? 0.001 : 3.0, onStep, resolve);
-        if (st.doorReturn) delete st.doorReturn[doorId];
-      });
+    function peekSide(dir = 1) {
+      if (rig.id !== 'lamps') return false;
+      if (reducedMotion) { rig.yaw = 0; rig.pitch = 0; peek.active = false; return true; }
+      peek.active = true; peek.t = 0; peek.dir = dir >= 0 ? 1 : -1; peek.baseYaw = rig.yaw;
+      rig.dragging = false; rig.vy = 0; rig.vp = 0;
+      return true;
     }
 
     c.boatAt = new V3(); c.eraId = '2026';
     return {
-      w, wt, rig, tick, flyStep, placeStep, trackStep, portalFrame, poseOf, go, pick, enterRoom, leaveRoom, enterDoor, leaveDoor, observatory: OB, observatoryBuilding: OB_B, doors: DOORS, galaxy: GAL, lighthouse: LH, bells, bell, setCauseway, cwX, cwProf, cwPart, cwBase, cwTex, cwSpan: [CW.d, CW.d + ((CW.rows - 1) * L.a * CW.d / 1000 / CW.per * 0.87) / 2], cwAgain() { shownK = -1; }, scenery: c, histAt: c.histAt,
+      w, wt, rig, tick, flyStep, placeStep, trackStep, portalFrame, poseOf, go, pick, enterRoom, leaveRoom, peekSide, observatory: OB, doors: DOORS, galaxy: GAL, lighthouse: LH, bells, bell, setCauseway, cwX, cwProf, cwPart, cwBase, cwTex, cwSpan: [CW.d, CW.d + ((CW.rows - 1) * L.a * CW.d / 1000 / CW.per * 0.87) / 2], cwAgain() { shownK = -1; }, scenery: c, histAt: c.histAt,
       seaHeight: seaH, route,
-      drag(dx, dy, dt) { const k = 2.6 / Math.max(520, Math.min(c.css()[0], 1500)), a = -dx * k, b = (rig.id === 'sea' ? dy : -dy) * k * 0.7; rig.yaw += a; rig.pitch += b; const h = Math.max(dt, 0.008); rig.vy = mix(rig.vy, a / h, 0.35); rig.vp = mix(rig.vp, b / h, 0.35); rig.dragging = true; },
+      drag(dx, dy, dt) { peek.active = false; const k = 2.6 / Math.max(520, Math.min(c.css()[0], 1500)), a = -dx * k, b = (rig.id === 'sea' ? dy : -dy) * k * 0.7; rig.yaw += a; rig.pitch += b; const h = Math.max(dt, 0.008); rig.vy = mix(rig.vy, a / h, 0.35); rig.vp = mix(rig.vp, b / h, 0.35); rig.dragging = true; },
       zoomBy(d) { rig.zoomTo = clamp(rig.zoomTo + d * (rig.id === 'sea' ? 0.22 : 0.45), rig.id === 'sea' ? 0 : -0.6, 1); },
       /* Which bridge the viewer is standing by, and how close (0…1): the ear follows the eye. */
       nearestBridge() { const n = Math.min(24, Math.ceil(c.waveCount())); let best = null, bd = 1e9; for (let i = 0; i < n; i++) { const d = gammas[i] * L.G1; if (Math.abs(camera.position.z + d) > bd) continue; for (let u = 0; u <= 60; u++) { const xv = 2 * Math.pow(30, u / 60), e = Math.hypot((xv - L.xc) * L.a * d / 1000 - camera.position.x, c.bridgeY(xv, gammas[i], d) - camera.position.y, -d - camera.position.z); if (e < bd) { bd = e; best = i + 1; } } } return best ? { zero: best, near: clamp(1.25 - bd / 90, 0, 1) } : null; },

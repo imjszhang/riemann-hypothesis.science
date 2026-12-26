@@ -681,7 +681,6 @@
   let activeSection = 'workspace';
   let workspaceDeckId = getDefaultBoardDeckId();
   let classroomDriver = null, classroomPromise = null;
-  let interiorShell = null, interiorDirect = false, interiorEntering = false;
   let boardStudyId = getDefaultBoardDeckId();
   let boardPage = 0;
   let activeVista = 'overview';
@@ -2291,10 +2290,6 @@
     if ('detuned' in changed && !guidedActive) classroomDriver?.triggerSurfaceHeartbeat?.({ active: st.detuned, detuned: st.detuned });
     if ('era' in changed) classroomDriver?.setSurfaceHistoryYear?.(st.era);
     if ('settled' in changed || 'place' in changed || 'host' in changed || 'story' in changed || 'travelling' in changed || 'inside' in changed) syncPlaceChrome();
-    if (('place' in changed || 'inside' in changed) && !store.get('inside')) {
-      const here = store.get('place');
-      if (!PlaceState.INTERIORS.some(m => m.place === here)) { try { interiorShell?.releasePrepared?.(); } catch {} }
-    }
   });
   const pickZero = (studyId, n) => { if (studyId === legacyStudyKey) store.set({ zero: n }); else zeroIndices.set(studyId, n); };
   /* The same wave lab sits on the blackboard, in the drawers and in the field note; all of them hold one shared pair of values. */
@@ -3294,15 +3289,6 @@
     if (!ch) return false;
     if (!guidedTransitioning) { exploreUnlocked = true; guidedActive = false; }
     if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
-    const interiorLink = !opts.forceBoard && PlaceState.INTERIORS.map(m => ({ id: m.id, focus: window.Interiors?.get?.(m.id)?.focusLinks?.[ch.id] })).find(x => x.focus);
-    if (interiorLink) {
-      const focusName = interiorLink.focus;
-      if (store.get('inside') === interiorLink.id) { interiorShell?.focus?.(focusName); return true; }
-      if (criticalSupported) {
-        enterInterior(interiorLink.id).then(ok => { if (ok) interiorShell?.focus?.(focusName); else openStoryBoard(ch.id, { ...opts, forceBoard: true }); });
-        return true;
-      }
-    }
     if (ch.id === 'story:continue') { goToClassroomZone('shelf'); return true; }
     const sameBoard = focusOpen && activeCompanionMode === 'story-board' && activeStoryChapterId === ch.id;
     if (opts.fromBack !== true && !opts.silentHistory && !sameBoard) pushHistorySnapshot(captureCurrentSnapshot());
@@ -5640,7 +5626,6 @@
               element: $('sceneStage'),
               data,
               hostBridge: host,
-              renderer: window.InteriorShell?.getRenderer?.(window.THREE) || null,
               initialBoardDeck: initialDeck,
               background: inWorld(),
               onOpenItem: (id, hitMeta) => {
@@ -5925,7 +5910,11 @@
         openItem: id => openItem(id, { focusScene: false }),
         openTruth: () => openTruthHub({ mode: 'companion' }),
         openStory: id => openStoryBoard(id, { mode: 'companion' }),
-        enterInterior: () => { const e = interiorEntriesFor(store.get('place'))[0]; return e ? enterInterior(e.id) : false; },
+        peekSide: () => {
+          const ok = criticalStage?.peekSide?.();
+          if (ok && store.get('sound')) setTimeout(() => playExhibitTone({ freqs: [92, 58], duration: 0.24, wave: 'triangle', gain: 0.06 }), lowMotion() ? 0 : 520);
+          return ok;
+        },
         openRuns: () => { const it = itemById.get('deliverable:experiment:openai-7-8'); if (it) openItem(it.id, { mode: 'companion', focusScene: false }); else openStoryBoard('story:zero-table', { mode: 'companion' }); }
       }
     });
@@ -5956,7 +5945,6 @@
             services: {
               analyze: n => analyzeUserNumber(n),
               go: (id, o) => goToPlace(id, o),
-              enterInterior: id => enterInterior(id),
               note: v => store.set({ note: Boolean(v) }),
               tone: playZeroTone,
               bell: playPrimeBell,
@@ -5971,7 +5959,6 @@
             onError: err => diagnostics.errors.push(String(err?.message ?? err))
           });
           window.CriticalLine.stage = criticalStage;
-          if (!interiorPinRaf) interiorPinRaf = requestAnimationFrame(updateInteriorDoorPin);
         }
         ensureWorldNotes();
         if (opts.resume) return;
@@ -5992,267 +5979,14 @@
     });
   }
 
-  // ── The interiors: one shared shell, one room at a time. The page only says which door and which room. ──
-  /* Each registered interior supplies its station (place), its world door id and its own content. Nothing here names a room. */
-  function interiorEntry(id) {
-    const meta = id ? PlaceState.interior(id) : null;
-    if (!meta) return null;
-    const def = window.Interiors?.get?.(id);
-    if (!def) return null;
-    const place = def.place || meta.place;
-    if (!PlaceState.byId(place)) return null;
-    return { id, place, door: def.door || id, label: def.label || meta.label || '', def, meta };
-  }
-  function interiorEntriesFor(place) {
-    const out = [];
-    for (const m of PlaceState.INTERIORS) { if (m.place !== place) continue; const e = interiorEntry(m.id); if (e) out.push(e); }
-    return out;
-  }
-  function ensureInterior() {
-    if (interiorShell) return interiorShell;
-    if (!window.InteriorShell?.create) throw new Error('室内底座未提供');
-    interiorShell = window.InteriorShell.create({
-      stage: $('interiorStage'),
-      ui: $('interiorUi'),
-      store,
-      zeros: legacyZeros(),
-      precision: precisionPairs(),
-      data,
-      reducedMotion: lowMotion,
-      onError: err => diagnostics.errors.push(String(err?.message ?? err)),
-      services: {
-        exitInterior: () => exitInterior(),
-        openDeeper: () => openInteriorDeeper(),
-        goToPlace: (id, opts) => goToPlace(id, opts),
-        openItem: (id, opts) => openItem(id, opts)
-      }
-    });
-    return interiorShell;
-  }
-  let interiorPinRaf = 0, interiorPinTarget = null;
-  function updateInteriorDoorPin() {
-    interiorPinRaf = requestAnimationFrame(updateInteriorDoorPin);
-    const pin = $('interiorDoorPin');
-    if (!pin) return;
-    const show = inWorld() && !focusOpen && !catalogOpen && !storyTeller?.active && !store.get('travelling') && !document.body.classList.contains('mode-story');
-    const w = criticalStage?.world;
-    if (!show || !w) { pin.hidden = true; interiorPinTarget = null; return; }
-    const doors = w.places?.doors || w.doors || {};
-    let best = null;
-    for (const entry of interiorEntriesFor(store.get('place'))) {
-      const door = doors[entry.door], frame = door?.frame;
-      if (!frame) continue;
-      const anchor = door.pin || [0, (frame.height || 4) + 2, 0];
-      const s = w.screenOf(frame.toWorld(anchor));
-      const on = s[2] < 1 && s[0] > 8 && s[0] < innerWidth - 8 && s[1] > 8 && s[1] < innerHeight - 8;
-      if (on && (!best || s[0] > best.s[0])) best = { entry, s };
-    }
-    if (!best) { pin.hidden = true; interiorPinTarget = null; return; }
-    interiorPinTarget = best.entry.id;
-    const noteEl = $('worldNote');
-    const noteOpen = noteEl && noteEl.classList.contains('is-open') && !noteEl.classList.contains('is-covered');
-    if (noteOpen && innerWidth > 680) {
-      const nr = noteEl.getBoundingClientRect();
-      if (best.s[0] >= nr.left - 36 && best.s[1] >= nr.top - 24 && best.s[1] <= nr.bottom + 54) {
-        pin.hidden = true;
-        return;
-      }
-    }
-    pin.textContent = best.entry.def.pinLabel || `进去${best.entry.label || ''}`;
-    pin.hidden = false;
-    pin.style.left = `${Math.round(best.s[0])}px`;
-    pin.style.top = `${Math.round(best.s[1])}px`;
-  }
-  $('interiorDoorPin')?.addEventListener('click', () => { if (interiorPinTarget) enterInterior(interiorPinTarget); });
-  function prefetchInteriorsFor(place) {
-    if (!criticalSupported || store.get('inside')) return;
-    const entries = interiorEntriesFor(place);
-    if (!entries.length) return;
-    const shell = ensureInterior();
-    setTimeout(() => {
-      if (store.get('place') !== place || store.get('inside')) return;
-      for (const entry of entries) {
-        if (shell.activeId === entry.id || shell.diagnostics().sceneLoaded) continue;
-        shell.prepare(entry.id).catch(err => diagnostics.errors.push(String(err?.message ?? err)));
-      }
-    }, 350);
-  }
   function releaseClassroom() {
     if (!classroomDriver) return;
     try { classroomDriver.dispose?.(); } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); }
     classroomDriver = null; classroomPromise = null; diagnostics.scene = null;
-    window.InteriorShell?.detachCanvas?.();
-  }
-  function interiorSide(shell, leaving = false, id = null) {
-    const el = () => $('presentation-interior');
-    const roomId = id || store.get('inside');
-    return {
-      async begin() {
-        const root = el();
-        root.classList.add('is-portal');
-        root.style.clipPath = 'polygon(0 0,0 0,0 0)';
-        root.style.opacity = '0';
-        root.hidden = false;
-        await shell.beginPortal(roomId);
-        requestAnimationFrame(() => requestAnimationFrame(() => { root.style.opacity = ''; }));
-      },
-      frame(f, isLeaving = false) {
-        const root = el();
-        if (!f) { root.style.clipPath = ''; return; }
-        if (!f.visible && !f.inside) { root.style.clipPath = 'polygon(0 0,0 0,0 0)'; return; }
-        const pts = f.poly.map(p => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`);
-        if (isLeaving) root.style.clipPath = '';
-        else root.style.clipPath = f.cover ? '' : pts.length < 3 ? 'polygon(0 0,0 0,0 0)' : `polygon(${pts.join(',')})`;
-        shell.framePortal(f);
-      },
-      opened() { const root = el(); root.classList.remove('is-portal'); root.style.clipPath = ''; root.style.opacity = ''; },
-      end() { const root = el(); root.hidden = true; root.style.clipPath = ''; root.style.opacity = ''; root.classList.remove('is-portal'); shell.endPortal(); },
-      pose: () => shell.pose()
-    };
-  }
-  async function enterInterior(id, opts = {}) {
-    const entry = interiorEntry(id);
-    if (!entry) return false;
-    if (store.get('inside') === id) return true;
-    if (interiorEntering || placeBusy) return false;
-    if (opts.direct) return enterInteriorDirect(id, opts);
-    if (inRoom()) await passWindow('out');
-    if (!inWorld() || store.get('place') !== entry.place) {
-      const ok = await goToPlace(entry.place, { keepNote: true });
-      if (!ok) return false;
-    }
-    if (!criticalStage) return false;
-    if (!criticalStage.world) { try { await criticalStage.ensure?.(); } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); } }
-    if (!criticalStage.world) return false;
-    interiorEntering = true; placeBusy = true;
-    const shell = ensureInterior();
-    try {
-      await shell.prepare(id);
-      store.set({ travelling: true, note: false });
-      const side = interiorSide(shell, false, id);
-      const ok = await criticalStage.enterDoor(entry.door, side);
-      if (!ok) { await shell.leave(); return false; }
-      await shell.finishPortal();
-      side.opened();
-      interiorDirect = false;
-      document.body.classList.add('mode-interior');
-      store.set({ inside: id, place: entry.place, travelling: false, note: false, settled: true });
-      if (opts.record !== false) recordPlace(false);
-      syncSectionChrome();
-      emitEvent('statechange', getPublicState());
-      return true;
-    } catch (err) {
-      diagnostics.errors.push(String(err?.message ?? err));
-      try { await shell.leave(); } catch {}
-      document.body.classList.remove('mode-interior');
-      return false;
-    } finally {
-      interiorEntering = false; placeBusy = false; store.set({ travelling: false });
-    }
-  }
-  async function enterInteriorDirect(id, opts = {}) {
-    const entry = interiorEntry(id);
-    if (!entry) return false;
-    interiorEntering = true;
-    const shell = ensureInterior();
-    try {
-      if (criticalStage) { criticalStage.sleep?.(); criticalStage.hide?.(); }
-      $('presentation-editorial').hidden = true;
-      $('presentation-story').hidden = true;
-      $('presentation-classroom').hidden = true;
-      document.body.classList.remove('mode-classroom', 'mode-story');
-      document.body.classList.add('mode-critical', 'mode-interior');
-      document.documentElement.classList.remove('cl-boot');
-      store.set({ host: 'critical', place: entry.place, inside: id, travelling: false, settled: true, note: false });
-      diagnostics.activePresentation = 'critical';
-      const ok = await shell.enter(id, { direct: true });
-      if (!ok) return false;
-      interiorDirect = true;
-      syncSectionChrome(); syncSurfaceLayout(); hideRoomLoadingVeil();
-      if (opts.record !== false) recordPlace(false);
-      emitEvent('statechange', getPublicState());
-      return true;
-    } catch (err) {
-      diagnostics.errors.push(String(err?.message ?? err));
-      try { await shell.leave(); } catch {}
-      document.body.classList.remove('mode-interior');
-      return false;
-    } finally { interiorEntering = false; }
-  }
-  async function exitInterior(opts = {}) {
-    const id = store.get('inside');
-    if (!id) return false;
-    if (interiorEntering || placeBusy) return false;
-    const entry = interiorEntry(id), place = entry?.place || 'front', door = entry?.door || id;
-    const shell = ensureInterior();
-    closeDrawers(false);
-    if (interiorDirect || !criticalStage?.world) {
-      try { await shell.leave(); } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); }
-      interiorDirect = false;
-      document.body.classList.remove('mode-interior');
-      store.set({ inside: null, travelling: false, place });
-      await activatePresentation('critical', { place });
-      if (opts.record !== false) recordPlace(false);
-      syncSectionChrome();
-      emitEvent('statechange', getPublicState());
-      return true;
-    }
-    interiorEntering = true; placeBusy = true;
-    try {
-      store.set({ travelling: true });
-      const side = interiorSide(shell, true, id);
-      document.body.classList.add('is-leaving-interior');
-      const ok = await criticalStage.leaveDoor(door, side);
-      document.body.classList.remove('is-leaving-interior');
-      await shell.leave();
-      interiorDirect = false;
-      document.body.classList.remove('mode-interior');
-      store.set({ inside: null, travelling: false, place });
-      if (opts.record !== false) recordPlace(false);
-      syncSectionChrome();
-      emitEvent('statechange', getPublicState());
-      return ok;
-    } catch (err) {
-      diagnostics.errors.push(String(err?.message ?? err));
-      return false;
-    } finally {
-      document.body.classList.remove('is-leaving-interior');
-      interiorEntering = false; placeBusy = false; store.set({ travelling: false });
-    }
-  }
-  function openInteriorDeeper() {
-    const panel = $('interiorDeeper');
-    if (!panel) return false;
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) renderInteriorDeeper();
-    return true;
-  }
-  $('interiorDeeperClose')?.addEventListener('click', () => { const p = $('interiorDeeper'); if (p) p.hidden = true; });
-  function renderInteriorDeeper() {
-    const list = $('interiorDeeperList');
-    if (!list) return;
-    list.replaceChildren();
-    const id = store.get('inside') || interiorPinTarget;
-    const def = id ? window.Interiors?.get?.(id) : null;
-    for (const e of def?.deeper || []) {
-      if (e.kind === 'item' && !itemById.has(e.target) && !INTERACTIVE_LAB_ENTRIES.some(l => l.id === e.target)) continue;
-      const b = button('', list, () => {
-        $('interiorDeeper').hidden = true;
-        if (e.kind === 'story') openStoryBoard(e.target, { mode: 'companion' });
-        else if (e.kind === 'item') openItem(e.target, { mode: e.mode || 'companion', focusScene: false });
-      }, 'deeper-item');
-      add('strong', e.title, b); add('small', e.sub, b);
-    }
-    const notes = $('interiorDeeperNotes');
-    if (notes) {
-      notes.replaceChildren();
-      for (const text of def?.deeperNotes || []) { const p = document.createElement('p'); p.className = 'deeper-note'; p.textContent = text; notes.append(p); }
-    }
   }
   // ── Going somewhere. One entrance for the dock, the keyboard, the guide, the iPad, links and clicks in the world. ──
   async function goToPlace(id, opts = {}) {
     if (!PlaceState.byId(id)) return false;
-    if (store.get('inside')) { const left = await exitInterior({ record: false }); if (!left) return false; }
     if (!worldReady()) return goToStation(PlaceState.byId(id).station || 'overview');
     if (placeBusy) { placeNext = [id, opts]; return false; } // while passing through the window only the latest wish is kept
     /* A classroom opened straight from its address (?place=room) has no world yet: build it before travelling, and say so. */
@@ -6290,7 +6024,6 @@
       else store.set({ note: true });
     }
     if (ok && opts.record !== false) recordPlace();
-    if (ok) prefetchInteriorsFor(id);
     emitEvent('statechange', getPublicState());
     return ok;
   }
@@ -6431,9 +6164,7 @@
       if (!worldReady()) return;
       if (link.isle) store.set({ isle: link.isle });
       if (link.zero) store.set({ zero: link.zero });
-      if (link.inside) { if (store.get('inside') !== link.inside) enterInteriorDirect(link.inside, { record: false }); return; }
-      if (store.get('inside')) exitInterior({ record: false }).then(() => { if (link.place) goToPlace(link.place, { inside: link.place === 'room', record: false }); });
-      else if (link.place) { goToPlace(link.place, { inside: link.place === 'room', record: false }).then(() => { if (link.zone && inRoom()) goToClassroomZone(link.zone); }); return; }
+      if (link.place) { goToPlace(link.place, { inside: link.place === 'room', record: false }).then(() => { if (link.zone && inRoom()) goToClassroomZone(link.zone); }); return; }
       if (link.presentation === 'critical') { goToPlace('front', { record: false }); return; }
       closeDrawers(false);
       openLink(link);
@@ -6598,7 +6329,6 @@
       storyEl.classList.add('is-ipad-prep-pickup');
       store.set({ host: 'story', beneath: prevId });
       diagnostics.activePresentation = 'story';
-      if (store.get('inside')) interiorShell?.setPaused(true);
       if (fromWorld) criticalStage?.dim(true);
       try {
         await next.activate({ ...opts, keepClassroomUnderlay: true });
@@ -6608,7 +6338,6 @@
         diagnostics.errors.push(String(err?.message ?? err));
         hideRoomLoadingVeil();
         store.set({ host: prevId, beneath: null });
-        if (store.get('inside')) interiorShell?.setPaused(false);
         if (fromWorld) criticalStage?.dim(false);
         return false;
       }
@@ -6643,28 +6372,6 @@
       clearIpadTransitionClasses();
       const token = ++ipadTransitionToken;
       const storyEl = $('presentation-story');
-      const insideId = store.get('inside');
-      if (toWorld && insideId) {
-        const insidePlace = interiorEntry(insideId)?.place || store.get('place');
-        document.body.classList.add('ipad-transitioning', 'ipad-stage-dim');
-        store.set({ host: 'critical', beneath: null, place: insidePlace });
-        diagnostics.activePresentation = 'critical';
-        const deviceEl = storyEl.querySelector('.ipad-device') || storyEl;
-        void deviceEl.offsetWidth;
-        storyEl.classList.add('is-ipad-putting-down');
-        playIpadFoley('putdown');
-        requestAnimationFrame(() => { if (token === ipadTransitionToken) document.body.classList.remove('ipad-stage-dim', 'has-ipad-overlay'); });
-        await waitAnimDone(deviceEl, reduce ? 'ipadSimpleOut' : 'ipadDevicePutDown', reduce ? 260 : 680);
-        if (token !== ipadTransitionToken) return false;
-        registry.get('story')?.deactivate?.();
-        clearIpadTransitionClasses();
-        document.body.classList.remove('has-ipad-overlay');
-        interiorShell?.setPaused(false);
-        syncSectionChrome(); syncSurfaceLayout();
-        emitEvent('presentationchange', { presentation: store.get('host') });
-        emitEvent('statechange', getPublicState());
-        return true;
-      }
       const wasLiveUnderlay = document.body.classList.contains('has-ipad-overlay') && store.get('beneath') === id && !$(toWorld ? 'presentation-critical' : 'presentation-classroom').hidden;
       if (!wasLiveUnderlay && store.get('beneath')) registry.get(store.get('beneath'))?.deactivate?.();
       document.body.classList.add('ipad-transitioning', 'ipad-stage-dim');
@@ -6955,7 +6662,7 @@
     startTour,
     exitTour,
     getDeepLink,
-    debugInterior: () => { const b = interiorShell?.debug?.(); return b ? { ...b, diagnostics: () => interiorShell.diagnostics?.() } : null; },
+    debugInterior: () => null,
     invokeHostAction: (type, payload = {}) => host.invokeAction(type, payload),
     on: onEvent,
     off: offEvent
@@ -7104,7 +6811,6 @@
     if (opening >= 0 && !worldReady() && canTell()) startStory(opening); // the drawings cover whatever is being set up underneath
     await activatePresentation(link.presentation, { ...(link.notice ? { notice: link.notice } : {}), ...(link.act ? { act: link.act } : {}), ...arrival });
     document.documentElement.classList.remove('cl-tale');
-    if (link.inside) { await enterInteriorDirect(link.inside, { record: false }); return; }
     if (link.place && !worldReady() && inRoom()) goToStation(PlaceState.byId(link.place)?.station || 'overview');
     if (link.zone && inRoom()) goToClassroomZone(link.zone);
 

@@ -87,17 +87,49 @@
       lamps() {
         const p = PS.byId('lamps'), b = sheet(p.no, p.label, p.question);
         el('p', '他猜：所有这样的灯，都在同一条直线上。', b, 'wn-find');
-        btn('进去找一盏灯', b, () => services.enterInterior?.(), 'wn-main');
+        let peeked = false, lastZero = -1;
+        const peekSay = el('p', '', b, 'wn-say'); peekSay.hidden = true;
+        const peekBtn = btn('往旁边看看', b, () => {
+          peeked = true;
+          services.peekSide?.();
+          peekBtn.textContent = '再往旁边看看';
+          peekBtn.setAttribute('aria-pressed', 'true');
+          peekSay.textContent = '沿线找到再多灯，也回答不了「线外有没有」——要看离线的后果，去 04 红线。';
+          peekSay.hidden = false;
+        }, 'wn-main');
+        peekBtn.setAttribute('aria-pressed', 'false');
         const find = el('p', '', b, 'wn-say'), row = el('div', null, b, 'wn-row'), r = el('input', null, row, 'wn-range'); r.type = 'range'; r.min = 1; r.max = 100; r.step = 1; r.setAttribute('aria-label', '选择零点编号'); r.addEventListener('input', () => store.set({ zero: Number(r.value) }));
+        let digBtn = null, spreadBtn = null;
+        const syncFoldBtns = s => {
+          if (digBtn) { digBtn.textContent = s.digits === 60 ? '精度环：60 位（切回 30 位）' : '精度环：30 位（切到 60 位）'; digBtn.setAttribute('aria-pressed', String(s.digits === 60)); }
+          if (spreadBtn) { spreadBtn.textContent = s.spread ? '放回一排灯' : '在 3D 中排开间距珠'; spreadBtn.setAttribute('aria-pressed', String(s.spread)); }
+        };
         deeper(b, '再深入一点', n => {
+          const ctlRow = el('div', null, n, 'wn-acts'); ctlRow.style.marginBottom = '10px';
+          digBtn = btn('', ctlRow, () => store.set({ digits: store.get('digits') === 60 ? 30 : 60 }), 'wn-quiet');
+          spreadBtn = btn('', ctlRow, () => store.set({ spread: !store.get('spread') }), 'wn-quiet');
+          syncFoldBtns(store.snapshot());
           explorable.renderZeroSpacingLab(n, { data, compact: true });
           el('p', '100 个零点由 mpmath.zetazero 给出，它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明。光晕大小按残差的对数缩放。', n, 'wn-fine');
-          el('p', '前 20 / 40 个零点做过 30 位与 60 位小数精度实验；这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。', n, 'wn-fine');
+          el('p', '前 20 / 40 个零点做过 30 位与 60 位小数精度实验；第 41–100 盏中，这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。', n, 'wn-fine');
           link(n, '30 位 / 60 位精度实验 →', () => services.openItem?.('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false }));
           link(n, '完整数据表在教室里 →', () => services.openRuns());
         });
         const foot = footer(b, 'lamps');
-        return s => { r.value = s.zero; find.textContent = `第 ${s.zero} 盏 · 高度 ${gammas[s.zero - 1].toFixed(2)}`; foot(s); };
+        return s => {
+          r.value = s.zero;
+          find.textContent = `第 ${s.zero} 盏 · 高度 ${gammas[s.zero - 1].toFixed(2)}`;
+          if (lastZero !== -1 && s.zero !== lastZero && peeked) {
+            peeked = false;
+            peekBtn.textContent = '往旁边看看';
+            peekBtn.setAttribute('aria-pressed', 'false');
+            peekSay.textContent = '';
+            peekSay.hidden = true;
+          }
+          lastZero = s.zero;
+          syncFoldBtns(s);
+          foot(s);
+        };
       },
       isles() {
         const p = PS.byId('isles'), b = sheet(p.no, p.label, p.question);
@@ -499,30 +531,53 @@
 
     function deskLamps(main, read) {
       const p = PS.byId('lamps');
+      const DEFAULT_MSG = '他猜：所有这样的灯，都在同一条直线上。';
+      const PEEK_MSG = '沿线找到再多灯，也回答不了「线外有没有」——去 04 红线。';
       deskHead(main, p.no, p.label);
-      const live = deskSentence(main, '他猜：所有这样的灯，都在同一条直线上。');
+      const live = deskSentence(main, DEFAULT_MSG);
+      const sentenceTxt = live.parentElement?.querySelector('.desk-sentence-txt');
       const ctl = el('div', null, main, 'desk-controls desk-lamps');
       const rail = el('div', null, ctl, 'lamp-rail'); rail.tabIndex = 0; rail.setAttribute('role', 'slider'); rail.setAttribute('aria-label', '一百盏灯：按真实高度排开，拖动选择一盏'); rail.setAttribute('aria-valuemin', '1'); rail.setAttribute('aria-valuemax', '100');
       el('span', null, rail, 'lamp-redline');
       const gMin = gammas[0], gMax = gammas[gammas.length - 1];
       const pips = gammas.map((g, i) => { const d = el('span', null, rail, 'lamp-pip'); d.style.left = `${(i / (gammas.length - 1)) * 100}%`; d.style.bottom = `${6 + ((g - gMin) / (gMax - gMin)) * 74}%`; return d; });
       const lit = el('span', null, rail, 'lamp-lit'); lit.setAttribute('aria-hidden', 'true');
-      btn('进去找一盏灯', ctl, () => services.enterInterior?.(), 'desk-primary-inline');
-      deskCollapsed(main, '进去找一盏灯', () => services.enterInterior?.());
+      let peeked = false;
+      const syncPeekUi = () => {
+        if (sentenceTxt) sentenceTxt.textContent = peeked ? PEEK_MSG : DEFAULT_MSG;
+        peekBtn.textContent = peeked ? '再看一次' : '往旁边看看';
+        peekBtn.setAttribute('aria-pressed', String(peeked));
+        collapsed.textContent = peeked ? '再看一次' : '往旁边看看';
+      };
+      const doPeek = () => { peeked = true; syncPeekUi(); services.peekSide?.(); };
+      const peekBtn = btn('往旁边看看', ctl, doPeek, 'desk-primary-inline');
+      peekBtn.setAttribute('aria-pressed', 'false');
+      const collapsed = deskCollapsed(main, '往旁边看看', doPeek);
       deskMore(main);
-      const pick = e => { const r = rail.getBoundingClientRect(); if (!r.width) return; const n = Math.min(100, Math.max(1, Math.round(((e.clientX - r.left) / r.width) * 99) + 1)); if (n !== store.get('zero')) store.set({ zero: n }); };
+      const pick = e => { const r = rail.getBoundingClientRect(); if (!r.width) return; const n = Math.min(100, Math.max(1, Math.round(((e.clientX - r.left) / r.width) * 99) + 1)); if (peeked) { peeked = false; syncPeekUi(); } if (n !== store.get('zero')) store.set({ zero: n }); };
       rail.addEventListener('pointerdown', e => { e.preventDefault(); try { rail.setPointerCapture(e.pointerId); } catch {} pick(e); const move = ev => pick(ev), up = () => { rail.removeEventListener('pointermove', move); rail.removeEventListener('pointerup', up); rail.removeEventListener('pointercancel', up); }; rail.addEventListener('pointermove', move); rail.addEventListener('pointerup', up); rail.addEventListener('pointercancel', up); });
-      rail.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); store.set({ zero: Math.min(100, Math.max(1, store.get('zero') + (e.key === 'ArrowRight' ? 1 : -1))) }); } });
+      rail.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); if (peeked) { peeked = false; syncPeekUi(); } store.set({ zero: Math.min(100, Math.max(1, store.get('zero') + (e.key === 'ArrowRight' ? 1 : -1))) }); } });
+      let digBtn = null, spreadBtn = null;
+      const syncFoldBtns = s => {
+        if (digBtn) { digBtn.textContent = s.digits === 60 ? '精度环：60 位（切回 30 位）' : '精度环：30 位（切到 60 位）'; digBtn.setAttribute('aria-pressed', String(s.digits === 60)); }
+        if (spreadBtn) { spreadBtn.textContent = s.spread ? '放回一排灯' : '在 3D 中排开间距珠'; spreadBtn.setAttribute('aria-pressed', String(s.spread)); }
+      };
       const { body } = deskRead(read, `03 ${p.label} · 再深入一点`, n => {
+        const ctlRow = el('div', null, n, 'wn-acts'); ctlRow.style.marginBottom = '10px';
+        digBtn = btn('', ctlRow, () => store.set({ digits: store.get('digits') === 60 ? 30 : 60 }), 'wn-quiet');
+        spreadBtn = btn('', ctlRow, () => store.set({ spread: !store.get('spread') }), 'wn-quiet');
+        syncFoldBtns(store.snapshot());
         explorable.renderZeroSpacingLab(n, { data, compact: true });
         el('p', '100 个零点由 mpmath.zetazero 给出，它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明。光晕大小按残差的对数缩放。', n, 'wn-fine');
-        el('p', '前 20 / 40 个零点做过 30 位与 60 位小数精度实验；这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。', n, 'wn-fine');
+        el('p', '前 20 / 40 个零点做过 30 位与 60 位小数精度实验；第 41–100 盏中，这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。', n, 'wn-fine');
         link(n, '30 位 / 60 位精度实验 →', () => services.openItem?.('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false }));
         link(n, '完整数据表在教室里 →', () => services.openRuns());
       });
       let lastZero = -1;
       return s => {
+        syncFoldBtns(s);
         if (s.zero === lastZero) return;
+        if (lastZero !== -1 && peeked) { peeked = false; syncPeekUi(); }
         lastZero = s.zero;
         const i = Math.min(gammas.length - 1, Math.max(0, s.zero - 1)), g = gammas[i], norm = (g - gMin) / (gMax - gMin);
         pips.forEach((d, j) => d.classList.toggle('is-current', j === i));
@@ -719,7 +774,6 @@
         if (splitOn !== lastSplit || splitNow) services.onSplitChange?.(splitOn);
         lastSplit = splitOn;
       }
-      services.quiet?.(Boolean(splitOn && store.get('host') === 'critical' && store.get('inside') === null && store.get('place') === 'lamps'));
       return splitOn;
     }
     function layout() {
@@ -787,6 +841,7 @@
     store.subscribe((s, c) => {
       if ('place' in c) {
         asked = null; brief = false; guardianOpen = false;
+        if (s.place !== 'lamps' && store.get('spread')) store.set({ spread: false });
         if (splitNow && s.place === 'front' && store.get('panel') !== 'auto') store.set({ panel: 'auto' });
       }
       if ('note' in c && !s.note && !splitNow) { asked = null; guardianOpen = false; }

@@ -23,10 +23,8 @@
   const STATIONS = Object.freeze(PLACES.filter(p => p.station));
   const zoneById = new Map(ZONES.map(z => [z.id, z]));
   const ERAS = Object.freeze(['1859', '1896', '1958', '2026']);
-  /* One door, one room: an interior never becomes a sixth station. `place` stays the station outside. */
-  const INTERIORS = Object.freeze([
-    { id: 'observatory', place: 'lamps', label: '天文台' }
-  ].map(Object.freeze));
+  /* No standalone interiors remain after folding the observatory into 03 灯; kept empty for legacy links and store compatibility. */
+  const INTERIORS = Object.freeze([]);
   const interiorById = new Map(INTERIORS.map(i => [i.id, i]));
   const HOSTS = new Set(['critical', 'classroom', 'story', 'editorial']);
   const int = (v, a, b, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };

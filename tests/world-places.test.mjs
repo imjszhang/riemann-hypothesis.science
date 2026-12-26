@@ -128,7 +128,10 @@ test('mouse drag uses natural grab direction across world views and the classroo
   assert.match(world, /const a = -dx \* k \* mix\(1, 1\.2, z\), b = -dy \* k \* 0\.62;/);
   assert.match(places, /a = -dx \* k, b = \(rig\.id === 'sea' \? dy : -dy\) \* k \* 0\.7;/);
   assert.match(stage, /world\.drag\(-60 \* d, 0, 0\.12\)/);
+  assert.match(scene, /orbit\.targetTheta \+= dx \* 0\.007;/);
+  assert.match(scene, /orbit\.targetPhi = THREE\.MathUtils\.clamp\(orbit\.targetPhi \+ dy \* 0\.006, 0\.18, 1\.44\);/);
   assert.match(scene, /targetYaw -= dx \* 0\.004;/);
+  assert.match(scene, /targetPitch = THREE\.MathUtils\.clamp\(targetPitch \+ dy \* 0\.004, -1\.05, 1\.05\);/);
 });
 
 test('01 台阶 leads with stepping along the prime staircase and keeps the birthday guardian in a fold', async () => {
@@ -227,7 +230,8 @@ test('one control per station writes the same store the world reads', async () =
   assert.match(critical, /const setDetune = v =>/);
   assert.match(critical, /clamp\(st\.detTo - st\.det, -dt \/ 0\.65, dt \/ 0\.65\)/);
   assert.match(stage, /world\.setWaves\(s\.waves, \{ immediate: true \}\)/);
-  assert.match(places, /doorSign\.visible = \(w\.lamps > 0\.04 \|\| w\.isles > 0\.04\) && !st\.quiet/);
+  assert(!/OBS_SITE|doorSign|observatoryBuilding/.test(places), 'standalone observatory tower is removed');
+  assert.match(places, /function peekSide\(dir = 1\)/, '03 lamps provides sideways stop peekSide');
   assert.match(app, /zoneNav\.hidden = !inRoom\(\) \|\| document\.body\.classList\.contains\('is-split'\)/);
   assert(app.includes('setRoomZone') && app.includes('boards: () => classroomStoryDeck.chapters'));
   // science wording stays in the shared file
