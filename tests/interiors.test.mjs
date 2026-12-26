@@ -9,7 +9,7 @@ import { getUnifiedSourcePaths } from '../scripts/build-unified-presentation.mjs
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => readFile(join(root, p), 'utf8');
 const INTERIOR_FILES = ['interior-shell', 'interiors', 'interior-observatory'].map(f => `presentation/unified/${f}.js`);
-const MOVED = ['lab:zero-repulsion', 'deliverable:gallery:legacy-rh', 'deliverable:experiment:openai-7-8', 'film:riemann-zeros-residuals', 'reference:source:legacy-rh:source:5', 'reference:source:legacy-rh:source:6'];
+const MOVED = ['lab:zero-repulsion', 'deliverable:experiment:openai-7-8', 'ref:lmfdb-zeros', 'ref:dlmf-zeros'];
 
 async function load(...files) {
   const sandbox = { console, URLSearchParams }; sandbox.window = sandbox; sandbox.globalThis = sandbox;
@@ -56,28 +56,26 @@ test('interior state and deep link stay inside the one store, on the 03 lamp sta
   assert.ok(app.includes('const currentHome = (inWorld() || store.get(\'inside\')) ?'), 'the library knows the station inside an interior');
 });
 
-test('six entries move from 05 classroom to 03 lamps; counts become 3 / 3 / 16 / 5 / 16 and total 43', async () => {
+test('key entries stay homed on 03 lamps; counts become 3 / 3 / 14 / 4 / 4 and total 28', async () => {
   const map = await read('presentation/library-map.md'), app = await read('presentation/unified/app.js');
   const rows = map.split('\n').filter(l => /^\| 0[1-5] /.test(l) && l.includes('`'));
-  assert.equal(rows.length, 43);
+  assert.equal(rows.length, 28);
   const homeOf = id => rows.find(l => l.includes(`\`${id}\``))?.split('|')[1].trim().slice(0, 2);
   const counts = { '01': 0, '02': 0, '03': 0, '04': 0, '05': 0 };
   for (const l of rows) counts[l.split('|')[1].trim().slice(0, 2)]++;
-  assert.deepEqual(counts, { '01': 3, '02': 3, '03': 16, '04': 5, '05': 16 });
+  assert.deepEqual(counts, { '01': 3, '02': 3, '03': 14, '04': 4, '05': 4 });
   for (const id of MOVED) assert.equal(homeOf(id), '03', `${id} belongs to 03 灯`);
-  assert.equal(homeOf('deliverable:experiment:legacy-rh'), '02', 'the 02 波 experiment stays put');
+  assert.equal(homeOf('lab:zero-table'), '02', 'the 02 波 zero table stays put');
   const block = app.slice(app.indexOf('const LIBRARY_HOME_OF ='), app.indexOf('function renderLibraryEntry('));
   for (const id of MOVED) assert.ok(block.includes(`'${id}': 'lamps'`), `library home for ${id}`);
-  assert.ok(block.includes("'deliverable:experiment:legacy-rh': 'waves'"));
-  assert.ok(!map.includes('| 05 教室 · 后来的人怎样接过这盏灯？ | 动手 | — | 动手实验 | `lab:zero-repulsion`'));
-  assert.ok(map.includes('`story:legacy`（零点互相排斥）与 `story:precision`（30 位 / 60 位精度实验）现在进入 03 灯的天文台对应展项'), 'map records the old-link destination');
+  assert.ok(block.includes("'lab:zero-table': 'waves'"));
 });
 
 test('the classroom bench keeps only the truth/lie cards and leaves no dead hotspot where the ruler stood', async () => {
   const [scene, app, page] = await Promise.all(['scene.js', 'app.js', 'page.html'].map(f => read(`presentation/unified/${f}`)));
   assert.ok(scene.includes("if (/^(Exhibit_|Ruler post|Monitor stem)/.test(node.name)) {\n          // The observatory round moved these to island 43; the bench keeps only the myth cards.\n          node.visible = false;"), 'bench exhibits are hidden and never pushed into interactive targets');
   assert.ok(!scene.includes('legacyExhibits.push(node)'), 'hidden exhibits are not raycast targets');
-  assert.ok(scene.includes('for (const build of [buildMythCards, buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp])'), 'the moved exhibits are not built in the classroom');
+  assert.ok(scene.includes('for (const build of [buildMythCards, buildPrimeGalaxyHologram, buildReferenceShelf, buildDeskIpadProp])'), 'the moved exhibits and legacy cinema screen are not built in the classroom');
   assert.ok(!/const modernStudy = data\.studies\.find\(s => s\.kind === 'zero-precision'\);\s*if \(modernStudy\) \{/.test(scene), 'the precision instrument no longer mounts on the bench');
   assert.ok(scene.includes("name = 'Classroom_Bench_MythCards'"), 'a myth-card display replaces the ruler');
   assert.ok(scene.includes("exhibitAction: { kind: 'myth-cards' }") && scene.includes('哪些直觉会骗人？'), 'the new display asks the bench question');

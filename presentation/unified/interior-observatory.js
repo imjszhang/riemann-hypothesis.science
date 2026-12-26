@@ -1118,14 +1118,13 @@
     focusLinks: { 'story:precision': 'ruler', 'story:legacy': 'spacing' },
     deeper: [
       { kind: 'story', target: 'story:legacy', title: '灯与灯的距离', sub: '99 段间距按长短排开：相邻零点很少挤在一起。' },
-      { kind: 'item', target: 'deliverable:gallery:legacy-rh', title: 'ζ(s) 复平面曲面与图集', sub: '可旋转的地形模型与 21 幅插图。' },
-      { kind: 'item', target: 'deliverable:experiment:openai-7-8', title: '30 位与 60 位精度实验', sub: '前 20 / 40 个零点的残差对比。' },
-      { kind: 'item', target: 'film:riemann-zeros-residuals', mode: 'theater', title: '89.5 秒英文讲解短片', sub: '零点计算与小数误差变化。' },
-      { kind: 'item', target: 'reference:source:legacy-rh:source:5', title: 'LMFDB · zero reference table', sub: '公开零点参考表。' },
-      { kind: 'item', target: 'reference:source:legacy-rh:source:6', title: 'NIST DLMF · zeros', sub: '零点参考数据。' }
+      { kind: 'item', target: 'deliverable:experiment:openai-7-8', title: '30 位与 60 位精度实验', sub: '前 20 / 40 个零点的验算误差对比。' },
+      { kind: 'item', target: 'lab:zero-table', title: '前 100 个零点与素数表', sub: '直接查阅这 100 盏灯的高度与素数分布。' },
+      { kind: 'item', target: 'ref:lmfdb-zeros', title: 'LMFDB · 公开零点参考表', sub: '国际公开零点数据库。' },
+      { kind: 'item', target: 'ref:dlmf-zeros', title: 'NIST DLMF · ζ 函数零点手册', sub: '权威数学函数参考数据。' }
     ],
     deeperNotes: [
-      '前 20 / 40 个零点：本项目按 30 位与 60 位小数计算并代回验算；第 41–100 盏来自 mpmath.zetazero 沿 1/2 线给出的历史零点表。',
+      '前 20 / 40 个零点：本项目按 30 位与 60 位小数计算并代回验算；第 41–100 盏来自 mpmath.zetazero 沿 1/2 线给出的预置零点表。',
       '窗外的灯沿红线排开，远近与间隔是艺术处理；灯的顺序与高度读数仍来自这 100 个零点。'
     ],
     create

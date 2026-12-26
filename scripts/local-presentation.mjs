@@ -67,25 +67,18 @@ function parseArgs(argv) {
 
 export function getCheckedInDataPaths(base = root) {
   return {
-    legacyDir: resolve(base, 'data/legacy-classroom'),
     runDirectories: {
       n20: resolve(base, 'data/runs/n20'),
       n40: resolve(base, 'data/runs/n40')
-    },
-    mediaFiles: {
-      'film:classroom-cut': resolve(base, 'data/media/classroom-cut.html'),
-      'film:riemann-zeros-residuals': resolve(base, 'data/media/riemann-research-film.html')
     }
   };
 }
 
-export async function buildLocalPresentation({ outDir = DEFAULT_OUT_DIR, includeFilm = true, base = root } = {}) {
+export async function buildLocalPresentation({ outDir = DEFAULT_OUT_DIR, base = root } = {}) {
   const inputs = getCheckedInDataPaths(base);
   await rm(outDir, { recursive: true, force: true });
   return buildUnifiedPresentation({
-    legacyDir: inputs.legacyDir,
     runDirectories: inputs.runDirectories,
-    mediaFiles: includeFilm ? inputs.mediaFiles : {},
     outDir
   });
 }

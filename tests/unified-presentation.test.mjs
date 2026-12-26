@@ -198,22 +198,27 @@ test('semantic catalog accepts guide and book kinds with level tiers and rejects
  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
  const catalog=JSON.parse(await readFile(join(root,'presentation/catalog.json'),'utf8'));
  const d=minimalData();
- d.studies.push({id:'legacy-rh',kind:'reading',title:'Legacy stub',attribution:'Stub',chapters:[],sources:[],documents:[],records:[],figures:[],runs:[],history:[]});
  d.studies.push({id:'openai-7-8',kind:'reading',title:'OpenAI stub',attribution:'Stub',chapters:[],sources:[],documents:[],records:[],figures:[],runs:[],history:[]});
  const store=createResources();
  const {catalog:compiled}=await compileResourceCatalog({studies:d.studies,declaredResources:catalog.resources,projectRoot:root,store,inputs:[],coverage:[]});
  validateSemanticCatalog(compiled,{studies:d.studies,resources:{...d.resources,...store.resources}});
  assert(compiled.references.some(x=>x.id==='guide:beginner-start'&&x.kind==='guide'&&x.meta.level==='beginner'));
- assert(compiled.references.some(x=>x.id==='guide:interactive-research'&&x.kind==='guide'));
+ assert(compiled.references.some(x=>x.id==='guide:resource-roadmap'&&x.kind==='guide'));
+ assert(compiled.references.some(x=>x.id==='kb:source-guide'&&x.kind==='knowledge'));
  assert(compiled.references.some(x=>x.id==='book:derbyshire-prime-obsession'&&x.kind==='book'&&x.meta.level==='beginner'));
  assert(compiled.references.some(x=>x.id==='course:3b1b-zeta-analytic'&&x.kind==='course-video'&&x.meta.level==='beginner'));
- const starterGuide=compiled.references.find(x=>x.id==='guide:starter-templates');
- assert(starterGuide&&starterGuide.process.records.length===2);
+ for (const removed of ['film:classroom-cut','film:riemann-zeros-residuals','guide:interactive-research','guide:starter-templates','kb:sources','kb:claims','kb:questions']) {
+   assert(!compiled.deliverables.some(x=>x.id===removed)&&!compiled.references.some(x=>x.id===removed),`Removed legacy/film item must stay absent: ${removed}`);
+ }
+ for (const kept of ['ref:lmfdb-zeros','ref:dlmf-zeros','ref:mpmath-zeros','ref:lean-joint-statement']) {
+   assert(compiled.references.some(x=>x.id===kept),`Missing clean reference: ${kept}`);
+ }
  const sourcePaths=await getUnifiedSourcePaths(join(root,'presentation/catalog.json'));
- assert(sourcePaths.includes('research/guides/beginner-start.md'));
- assert(sourcePaths.includes('research/guides/interactive-research-guide.md'));
- assert(sourcePaths.includes('research/starters/explore_prime_waves.py'));
- assert(sourcePaths.includes('research/starters/explore_critical_strip_map.py'));
+ assert(sourcePaths.includes('presentation/guides/beginner-start.md'));
+ assert(sourcePaths.includes('presentation/guides/resource-roadmap.md'));
+ assert(sourcePaths.includes('presentation/guides/seven-eighths-guide.md'));
+ assert(sourcePaths.includes('presentation/assets/classroom.glb'));
+ assert(sourcePaths.includes('presentation/assets/zeros-100.csv'));
   await assert.rejects(compileResourceCatalog({
    studies:d.studies,
    declaredResources:[{id:'bad:level',category:'reference',kind:'book',scope:'global',title:'Bad level',attribution:'Test',access:'external-link',url:'https://example.org/book',meta:{level:'phd-only'}}],
@@ -307,31 +312,25 @@ test('unified presentation scripts stay inline-safe and media auto-loop hook enf
   assert.equal(createdButtons.length,1);
 });
 
-test('checked-in data/ directory assembles complete unified presentation with verified hashes',async()=>{
+test('checked-in data/ directory assembles slim unified presentation with verified hashes',async()=>{
   const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
   const inputs=getCheckedInDataPaths(root);
   const {data,mediaPayloads}=await assembleUnifiedData({
-    legacyDir:inputs.legacyDir,
     runDirectories:inputs.runDirectories,
-    mediaFiles:inputs.mediaFiles,
     projectRoot:root
   });
-  assert.equal(data.studies.length,2);
-  assert.equal(data.coverage.filter(x=>x.id.startsWith('legacy-file:')).length,127);
-  const film=data.catalog.deliverables.find(x=>x.id==='film:riemann-zeros-residuals');
-  assert(film&&film.content.inlinePlayable===true);
-  assert(mediaPayloads[film.content.embeddedMediaId]?.gzipBase64);
-  const cut=data.catalog.deliverables.find(x=>x.id==='film:classroom-cut');
-  assert.equal(cut.content.inlinePlayable,true);
-  assert.equal(mediaPayloads[cut.content.embeddedMediaId].itemId,cut.id);
+  assert.equal(data.studies.length,1);
+  assert.equal(data.studies[0].kind,'zero-precision');
+  assert.equal(data.studies[0].slim,true);
+  assert.equal(data.mathData.zeros.length,100);
+  assert(data.mathData.primes.length>0);
+  assert.equal(data.coverage.filter(x=>x.id.startsWith('legacy-file:')).length,0);
+  assert.equal(Object.keys(mediaPayloads).length,0);
+  const exp=data.catalog.deliverables.find(x=>x.id==='deliverable:experiment:openai-7-8');
+  assert(exp&&exp.process.records.length===0&&exp.process.evidenceIds.length===0);
   const all=[...data.catalog.deliverables,...data.catalog.references];
-  const counts={workspace:0,topic:0,continue:0,provenance:0};
-  for(const item of all){
-    assert(Object.hasOwn(counts,item.meta?.section),`Unexpected meta.section "${item.meta?.section}" on ${item.id}`);
-    counts[item.meta.section]++;
-  }
-  assert.deepEqual(counts,{workspace:8,topic:17,continue:3,provenance:11});
-  assert.equal(all.length,39);
+  assert.equal(all.length,23);
+  assert(JSON.stringify(data).length<3*1024*1024,'Slim presentation data JSON must stay under 3 MB');
 });
 
 test('explorable comprehension module math matches real stored zeros, respects claim limits, and degrades cleanly on empty studies',async()=>{

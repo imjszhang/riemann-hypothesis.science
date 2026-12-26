@@ -2081,22 +2081,15 @@
       }
       switch (id) {
         case 'wave': return svc.openStoryBoard?.('story:strip');
-        case 'film': {
-          const mediaItem = [...(data?.catalog?.deliverables || []), ...(data?.catalog?.references || [])]
-            .find(it => it.kind === 'native-film' || it.kind === 'html-video');
-          if (mediaItem) return svc.openItem?.(mediaItem.id);
-          return svc.openLibrary?.();
-        }
         case 'map78': return svc.openStoryBoard?.('story:seven-eighths');
         case 'quiz': return svc.openStoryBoard?.('story:limits');
         case 'repel': return svc.openStoryBoard?.('story:legacy');
         case 'gauge': return svc.openItem?.('deliverable:experiment:openai-7-8');
-        case 'ruler': return svc.openItem?.('deliverable:experiment:legacy-rh');
-        case 'gallery': return svc.openItem?.('deliverable:gallery:legacy-rh');
-        case 'lean': return svc.openItem?.('deliverable:proof:legacy-rh');
+        case 'ruler': return svc.openItem?.('lab:zero-table');
+        case 'beginner': return svc.openItem?.('guide:beginner-start');
+        case 'roadmap': return svc.openItem?.('guide:resource-roadmap');
+        case 'source78': return svc.openItem?.('kb:source-guide');
         case 'spark': return svc.openShelfHub?.();
-        case 'guides': return svc.openShelfHub?.();
-        case 'sources': return svc.openItem?.('kb:sources');
         case 'board:1859': case 'board:1896': case 'board:1932': case 'board:machine': case 'board:2026': case 'board:you':
           return svc.openStoryBoard?.(id);
         default: return svc.openLibrary?.();
@@ -2503,14 +2496,14 @@
             ['I', 'ruler', '前 100 盏灯的尺子', '前 100 个零点与素数计数'],
             ['II', 'gauge', '30 位与 60 位精度实验', '误差缩小，但不证明'],
             ['III', 'repel', '灯的间距', '相邻零点互相排斥'],
-            ['IV', 'gallery', '海面地形模型', '每个深谷就是一个零点']
+            ['IV', 'quiz', '真假翻牌', '三张卡片分清观察与证明']
           ]));
         } else {
           cardBody.append(launchList([
-            ['I', 'lean', '证明阅读', '5 条 Lean 声明速览'],
-            ['II', 'guides', '两套讲义', '经典推导与 7/8 前沿专题'],
-            ['III', 'film', '短片', '65 秒科普与 89.5 秒讲解'],
-            ['IV', 'sources', '来源与续做指南', '查证来源，接着做']
+            ['I', 'beginner', '零基础入门地图', '三分钟看懂全站路线'],
+            ['II', 'roadmap', '书单、课程与论文', '按难度分层选读'],
+            ['III', 'source78', '7/8 无零半平面导读', '分清 1/2 线与 >7/8 区域'],
+            ['IV', 'spark', '研究起点与提问', '挑一个小问题继续探索']
           ]));
         }
       }
@@ -2569,13 +2562,7 @@
       if (ch.id === 'wave') {
         row.append(
           btn('ipad-btn is-primary', '听素数合奏 →', ev => launchDestination('wave', ev), { 'data-app-id': 'wave', 'data-spec': '' }),
-          h('button', {
-            type: 'button', class: 'ipad-play', 'data-app-id': 'film', title: '观看 65 秒中文速览短片',
-            onclick: ev => launchDestination('film', ev)
-          },
-            h('span', { class: 'ipad-play-disc', 'aria-hidden': 'true' }, h('i')),
-            h('span', { class: 'ipad-play-lbl', text: '65秒短片' })
-          )
+          btn('ipad-btn is-ghost', '前 100 个零点', ev => launchDestination('ruler', ev), { 'data-app-id': 'ruler' })
         );
       } else if (ch.id === 'truth') {
         row.append(

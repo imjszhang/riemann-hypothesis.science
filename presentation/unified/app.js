@@ -173,7 +173,7 @@
       if (meta.howToUse) {
         const p2 = add('div', null, box);
         if (meta.prerequisite) p2.style.marginTop = '4px';
-        add('strong', '在 Open-Science 中怎么用：', p2);
+        add('strong', '怎么配合本站使用：', p2);
         p2.append(document.createTextNode(meta.howToUse));
       }
     }
@@ -190,7 +190,7 @@
     'precision': '30 位与 60 位求根残差对比',
     'evidence': '运行参数、源码与文件哈希',
     'limits': '有限数值实验的明确边界',
-    'continue': '在 Open-Science 中 Fork 续做'
+    'continue': '延伸阅读与小实验'
   };
   const chapterSub = c => CHAPTER_SUBTITLES[String(c?.id || '').split(':').at(-1)] || '';
   const shortDeckName = s => {
@@ -295,50 +295,49 @@
           id: 'ws:hero',
           layout: 'hero',
           clickable: false,
-          eyebrow: '黎曼猜想互动教室',
-          title: '实验与讲义总览',
-          subtitle: '2 项专题 · 1 支短片 · 未做证明验证'
+          eyebrow: '黎曼猜想.science',
+          title: '互动展厅总览',
+          subtitle: '五站探索 · 零点精度实验 · 精选资料'
         },
         blankBoard('ws:blank-r'),
         {
           id: 'ws:openai',
           layout: 'choice',
           slotLabel: '01',
-          tag: '新增',
+          tag: '实验',
           category: 'workspace',
-          title: 'OpenAI 7/8 实验',
-          subtitle: '前 20 / 40 个零点精度实验',
+          title: '零点精度实验',
+          subtitle: '前 20 / 40 个零点精度对比',
           actionLabel: '打开实验 →',
-          hoverHint: '前往实验台查看高精度误差对比',
+          hoverHint: '前往查看 30 位与 60 位小数精度对比',
           targetAction: 'labs',
-          targetItemId: pickFirstItemId('deliverable:experiment:openai-7-8', 'deliverable:narrative:openai-7-8')
+          targetItemId: pickFirstItemId('deliverable:experiment:openai-7-8')
         },
         {
-          id: 'ws:legacy',
+          id: 'ws:zeros',
           layout: 'choice',
           slotLabel: '02',
-          tag: '基线',
+          tag: '数据',
           category: 'workspace',
-          title: '经典推导（英文）',
-          subtitle: '6 章讲义与 21 幅插图',
-          actionLabel: '展开黑板 →',
-          hoverHint: '切换至 6 块经典推导黑板',
-          targetAction: 'deck',
-          targetDeckId: 'legacy-rh',
-          targetItemId: pickFirstItemId('deliverable:narrative:legacy-rh')
+          title: '前 100 个零点',
+          subtitle: '高度表与素数计数',
+          actionLabel: '立即查看 →',
+          hoverHint: '浏览前 100 个临界线零点与素数分布',
+          targetAction: 'board',
+          targetItemId: 'lab:zero-table'
         },
         {
-          id: 'ws:film',
+          id: 'ws:guide',
           layout: 'choice',
           slotLabel: '03',
-          tag: '短片',
+          tag: '导读',
           category: 'workspace',
-          title: '65 秒教室短片',
-          subtitle: '快速看完做了什么',
-          actionLabel: '立即播放 →',
-          hoverHint: '无片头 · 可切换原生短片',
-          targetAction: 'media-theater',
-          targetItemId: pickFirstItemId('film:classroom-cut', 'film:riemann-zeros-residuals')
+          title: '零基础入门地图',
+          subtitle: '3 分钟看懂全站路线',
+          actionLabel: '开始阅读 →',
+          hoverHint: '从素数阶梯一路逛到 7/8 边界',
+          targetAction: 'board',
+          targetItemId: pickFirstItemId('guide:beginner-start')
         }
       ]
     });
@@ -416,48 +415,48 @@
           layout: 'hero',
           clickable: false,
           eyebrow: 'CONTINUE · 可复现可分叉',
-          title: '在 Open-Science 接着做',
-          subtitle: 'Fork 后改参数实算，或让 AI 陪你研究'
+          title: '继续往下探索',
+          subtitle: '看书目路线，或试着自己写几行 Python'
         },
         blankBoard('cont:blank-r'),
         {
           id: 'cont:flow',
           layout: 'choice',
           slotLabel: '01',
-          tag: '指南',
+          tag: '导读',
           category: 'continue',
-          title: '4 步 Fork 指南',
-          subtitle: '导入到导出怎么走',
-          actionLabel: '查看路线 →',
-          hoverHint: '附零基础 AI 协学提问话术',
+          title: '零基础入门地图',
+          subtitle: '五站路线与科学边界',
+          actionLabel: '开始阅读 →',
+          hoverHint: '3 分钟看懂全站结构',
           targetAction: 'board',
-          targetItemId: pickFirstItemId('guide:interactive-research')
+          targetItemId: pickFirstItemId('guide:beginner-start')
         },
         {
           id: 'cont:templates',
           layout: 'choice',
           slotLabel: '02',
-          tag: '脚本',
+          tag: '书单',
           category: 'continue',
-          title: 'Python 探索模板',
-          subtitle: '改 1 个参数就能出图',
-          actionLabel: '预览源码 →',
-          hoverHint: '素数声波 & 临界带地形图',
+          title: '书目与论文路线',
+          subtitle: '从入门到前沿分梯度选读',
+          actionLabel: '打开路线 →',
+          hoverHint: '精选书籍、视频课与论文',
           targetAction: 'board',
-          targetItemId: pickFirstItemId('guide:starter-templates')
+          targetItemId: pickFirstItemId('guide:resource-roadmap')
         },
         {
           id: 'cont:questions',
           layout: 'choice',
           slotLabel: '03',
-          tag: '问题',
+          tag: '辨析',
           category: 'continue',
-          title: '开放研究问题',
-          subtitle: '还可以接着算什么',
-          actionLabel: '查看清单 →',
-          hoverHint: '从 N=60 扩展到进阶验证',
+          title: '7/8 与临界线导读',
+          subtitle: '分清 1/2 与 >7/8 边界',
+          actionLabel: '查看导读 →',
+          hoverHint: '含精度实验前提与局限',
           targetAction: 'board',
-          targetItemId: pickFirstItemId('kb:questions')
+          targetItemId: pickFirstItemId('kb:source-guide')
         }
       ]
     });
@@ -530,7 +529,7 @@
           eyebrow: '06 · 接过灯',
           category: 'ours',
           title: '你也可以接过这盏灯',
-          body: '一个马上能动手的小问题：把前 100 个零点的间距，扩到 500 个，直方图会变吗？在 Open-Science 里复制一份，改参数重新算。',
+          body: '一个马上能动手的小问题：把前 100 个零点的间距，扩到 500 个，直方图会变吗？可以用 Python 的 mpmath 自己算一遍。',
           footer: '复制可写副本 → 改参数实算 → 保留新记录',
           hoverHint: '打开续做指南与小实验'
         }
@@ -540,6 +539,7 @@
   /* 旧黑板不再挂在墙上，但旧链接和旧实验入口仍然能找到它们原来的内容。 */
   const LEGACY_STORY_BOARDS = {
     'story:strip': { id: 'story:strip', eyebrow: '实验 · 波', title: '素数声波', body: '', footer: '', hoverHint: '' },
+    'story:zero-table': { id: 'story:zero-table', eyebrow: '数据 · 波与灯', title: '前 100 个零点与素数表', body: '', footer: '', hoverHint: '' },
     'story:seven-eighths': { id: 'story:seven-eighths', eyebrow: '2026 · 7/8', title: '1/2 线与 7/8', body: '', footer: '', hoverHint: '' },
     'story:legacy': { id: 'story:legacy', eyebrow: '实验台', title: '零点互相排斥', body: '', footer: '', hoverHint: '' },
     'story:precision': { id: 'story:precision', eyebrow: '实验台', title: '精度实验', body: '', footer: '', hoverHint: '' },
@@ -583,7 +583,7 @@
     continue: {
       eyebrow: '继续探索 · 06',
       title: '复制副本，亲手跑出新实验',
-      body: '在 Open-Science 里复制一份可写研究副本，改大零点个数重新运行实验并保留新记录，再重新导出分享。只在网页拖滑块不会产生新实验。',
+      body: '可以在本地 Python 用 mpmath 改大零点个数重新算一遍，看看误差是不是继续缩小。只在网页拖滑块不会产生新实验。',
       footer: '复制可写副本 → 改参数实算 → 保留新记录'
     }
   };
@@ -666,6 +666,8 @@
   const visitedPlaces = new Set(['front']);
   const { inRoom, inWorld, onIpad, onPaper, onSite, inInterior, inObservatory } = store;
   const worldReady = () => registry.has('critical');
+  const mathZeros = () => data.mathData?.zeros || data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [];
+  const mathPrimes = () => data.mathData?.primes || data.studies.find(s => s.kind === 'legacy')?.legacyData?.primes || [];
   const legacyStudyKey = data.studies.find(st => st.kind === 'legacy')?.id || 'legacy-rh';
   let storyDriver = null;
   let storyAct = 1;
@@ -1780,7 +1782,7 @@
       badge: '1 / 4 · 本包实作',
       title: '这间教室里实际做了什么',
       hint: '先分清继承基线 RH 2026、新增 OpenAI N40 与本包诚实状态灯',
-      itemId: () => pickFirstItemId('kb:claims', 'deliverable:narrative:openai-7-8'),
+      itemId: () => pickFirstItemId('kb:source-guide', 'guide:beginner-start'),
       introWidget: 'workspace-overview',
       includeN40Summary: true,
       focus() {
@@ -1821,9 +1823,9 @@
     },
     {
       badge: '4 / 4 · 动手续做',
-      title: '看短片、选书，或 Fork 接着做',
+      title: '挑本书、看公开课，或接着算更多',
       hint: '左侧 3D 视口正对东墙放映幕与分级书架，可看片、选书或跑模板',
-      itemId: () => pickFirstItemId('guide:interactive-research', 'guide:starter-templates'),
+      itemId: () => pickFirstItemId('guide:resource-roadmap', 'guide:beginner-start'),
       introWidget: 'next-steps',
       includeN40Summary: false,
       focus() {
@@ -1968,9 +1970,7 @@
     { id: 'pin-zone-bench', zone: 'bench', kind: 'ours', label: '实验台', pos: [-2.55, 1.72, 4.55], action: () => goToClassroomZone('bench') },
     { id: 'pin-zone-shelf', zone: 'shelf', kind: 'ours', label: '书架', pos: [4.38, 2.3, 1.47], action: () => goToClassroomZone('shelf') },
     { id: 'pin-desk-ipad', zone: 'board', kind: 'ours', label: '拿起桌上的 iPad', pos: [2.68, 1.15, 4.56], action: () => pickupIpad() },
-    { id: 'pin-myth', zone: 'bench', kind: 'ours', label: '真假翻牌', pos: [-2.48, 1.62, 1.48], action: () => openStoryBoard('story:limits', { mode: 'companion' }) },
-    { id: 'pin-proof', zone: 'shelf', kind: 'author', label: '计算机怎么验证明', pos: [4.38, 1.98, 1.47], action: () => openItem('deliverable:proof:legacy-rh', { mode: 'companion', focusScene: false }) },
-    { id: 'pin-east-film', zone: 'shelf', kind: 'ours', anchor: 'east-screen', label: '65 秒科普短片', action: () => openItem('film:classroom-cut', { mode: 'theater', focusScene: false }) }
+    { id: 'pin-myth', zone: 'bench', kind: 'ours', label: '真假翻牌', pos: [-2.48, 1.62, 1.48], action: () => openStoryBoard('story:limits', { mode: 'companion' }) }
   ];
   let spatialPinNodes = new Map();
   const spatialPinById = new Map(SPATIAL_PINS.map(p => [p.id, p]));
@@ -2493,8 +2493,7 @@
   function goToStation(name) {
     if (!STATION_ORDER.includes(name) && name !== 'media') return false;
     if (inWorld()) {
-      const film = name === 'media' ? itemById.get('film:classroom-cut') || itemById.get('film:riemann-zeros-residuals') : null;
-      if (film) openItem(film.id, { mode: 'theater', focusScene: false }); else goToPlace(PlaceState.byStation(name)?.id || 'front');
+      goToPlace(PlaceState.byStation(name)?.id || 'front');
       return true;
     }
     if (name === 'planetarium') {
@@ -2519,15 +2518,14 @@
     const is2D = onIpad();
     const openMode = is2D ? 'theater' : 'companion';
     if (name === 'labs') {
-      const target = itemById.get('deliverable:experiment:openai-7-8') || itemById.get('deliverable:experiment:legacy-rh');
+      const target = itemById.get('deliverable:experiment:openai-7-8');
       if (!is2D) classroomDriver?.focusVista('labs');
       if (target) openItem(target.id, { mode: openMode, focusScene: false });
     } else if (name === 'surface-proof') {
       openTruthHub({ subTab: 'truth', mode: openMode });
     } else if (name === 'media') {
-      const target = itemById.get('film:classroom-cut') || itemById.get('film:riemann-zeros-residuals');
-      if (!is2D) classroomDriver?.focusVista('media');
-      if (target) openItem(target.id, { mode: 'theater', focusScene: false });
+      if (!is2D) classroomDriver?.focusVista('shelf');
+      openShelfHub({ mode: openMode });
     } else if (name === 'shelf') {
       if (!is2D) classroomDriver?.focusVista('shelf');
       openShelfHub({ mode: openMode });
@@ -2694,25 +2692,16 @@
   // ── Library: one searchable list in four plain groups ──
   // Layer-2 beginner-friendly display labels (never modifies catalog-resources.mjs or data/)
   const READER_LABELS = {
-    'deliverable:experiment:openai-7-8': { title: '高精度算零点实验', subtitle: '前 20 / 前 40 个零点 · 30 位 vs 60 位小数精度对比' },
-    'deliverable:experiment:legacy-rh': { title: '前 100 个零点音阶尺', subtitle: '前 100 个零点高度 · 百万以内素数个数' },
-    'deliverable:gallery:legacy-rh': { title: '零点地形图与 21 幅插图', subtitle: '可旋转的 3D 模型，每个深谷就是一个零点' },
-    'deliverable:proof:legacy-rh': { title: '计算机怎么验证明（5 条声明）', subtitle: '用大白话速览 5 条 Lean 形式化声明（未重跑验证）' },
-    'deliverable:narrative:legacy-rh': { title: '经典推导（英文 6 章）', subtitle: '完整黎曼猜想 6 章英文黑板导读与插图' },
-    'deliverable:narrative:openai-7-8': { title: '7/8 无零区前沿专题（6 章）', subtitle: '2026 年 7/8 论文导读与高精度实验说明' },
-    'deliverable:docs:openai-7-8': { title: '高精度实验报告与笔记', subtitle: '记录实验参数、误差对比与科学局限' },
-    'film:classroom-cut': { title: '65 秒科普短片', subtitle: '快速看懂素数、零点与 7/8 无零区' },
-    'film:riemann-zeros-residuals': { title: '89.5 秒英文讲解短片', subtitle: '完整讲解零点计算与小数误差变化' },
-    'guide:beginner-start': { title: '零基础入门与学习地图', subtitle: '无需高等数学 · 3 分钟看懂素数、零点与 7/8 边界' },
-    'guide:interactive-research': { title: '互动学习与探索指引', subtitle: '从零开始用 AI 问答与 Python 模板做小实验' },
-    'guide:resource-roadmap': { title: '书目、课程与论文选读路线', subtitle: '按零基础 → 进阶 → 前沿整理的学习资料总表' },
-    'guide:starter-templates': { title: '新手 Python 探索脚本说明', subtitle: '零点声波与临界带地形图两份可运行模板' },
-    'kb:source-guide': { title: '7/8 无零区与 1/2 线概念导读', subtitle: '辨析 1/2 临界线与 >7/8 无零区的区别' },
-    'kb:sources': { title: '参考资料与论文来源索引', subtitle: '区分 OpenAI/math、Alpöge/Lean 与经典数学文献' },
-    'kb:claims': { title: '研究结论与科学边界说明', subtitle: '说明哪些是有限实算、哪些是外部论文未验证' },
-    'kb:questions': { title: '还能接着探索哪些问题？', subtitle: '从更多零点精度检验到形式化证明阅读清单' },
+    'deliverable:experiment:openai-7-8': { title: '30 位与 60 位零点精度实验', subtitle: '前 20 / 40 个零点 · 80 位高精度验算对比 + 图表' },
+    'guide:beginner-start': { title: '零基础入门与游览地图', subtitle: '无需高等数学 · 3 分钟看懂素数台阶、零点波、1/2 线与 7/8 边界' },
+    'guide:resource-roadmap': { title: '配套书目、课程与论文选读路线', subtitle: '按零基础 → 进阶 → 前沿整理的学习资料总表' },
+    'kb:source-guide': { title: '7/8 无零半平面与临界线零点导读', subtitle: '辨析 Re(s)=1/2 与 Re(s)>7/8 的区别与局限' },
     'lit:openai-quasi-rh-2026': { title: 'The Quasi-Riemann Hypothesis (2026-09-30)', subtitle: 'OpenAI/math 2026 年 9 月预印本 · >7/8 无零区声明' },
-    'lit:alpoge-remark-2026': { title: 'Alpöge (2026) — Author Remark on Riemann Hypothesis', subtitle: '独立学术线索 · Alpöge 与 Lean 社区相关声明参考' }
+    'lit:alpoge-remark-2026': { title: 'Alpöge (2026) — Author Remark on Riemann Hypothesis', subtitle: '独立来源线 · Alpöge 完整黎曼猜想作者说明' },
+    'ref:lmfdb-zeros': { title: 'LMFDB · 公开零点参考表', subtitle: '国际公开 L-函数与模形式数据库 · ζ 函数零点表' },
+    'ref:dlmf-zeros': { title: 'NIST DLMF · ζ 函数零点手册', subtitle: '权威数学函数手册 §25.10 零点条目' },
+    'ref:mpmath-zeros': { title: 'mpmath · Zeta zeros 文档', subtitle: '说明 zetazero 沿 1/2 线构造近似零点的计算前提' },
+    'ref:lean-joint-statement': { title: 'Lean FRO & Mathlib Initiative 联合声明（2026-11-21）', subtitle: '独立外部声明 · 与 OpenAI/math 7/8 结果严格分开' }
   };
   const readerLabel = item => {
     if (!item) return { title: '', subtitle: '' };
@@ -2740,57 +2729,47 @@
   const LIBRARY_HOMES = PlaceState.STATIONS;
   const LIBRARY_HOME_OF = {
     'guide:beginner-start': 'isles', 'book:mazur-stein-primes-rh': 'isles', 'course:quanta-rh-explained': 'isles',
-    'deliverable:experiment:legacy-rh': 'waves', 'course:3b1b-zeta-analytic': 'waves', 'lab:prime-wave': 'waves',
+    'lab:prime-wave': 'waves', 'lab:zero-table': 'waves', 'course:3b1b-zeta-analytic': 'waves',
+    'deliverable:experiment:openai-7-8': 'lamps', 'lab:zero-repulsion': 'lamps',
     'lit:riemann-1859-wilkins': 'lamps', 'lit:bombieri-clay-2000': 'lamps', 'lit:conrey-ams-2003': 'lamps',
     'book:du-sautoy-music-of-the-primes': 'lamps', 'book:derbyshire-prime-obsession': 'lamps', 'book:edwards-riemanns-zeta': 'lamps',
     'book:titchmarsh-zeta': 'lamps', 'course:numberphile-rh-frenkel': 'lamps', 'course:mit-18-781-number-theory': 'lamps',
-    'course:mit-18-785-number-theory-1': 'lamps',
-    'deliverable:gallery:legacy-rh': 'lamps', 'deliverable:experiment:openai-7-8': 'lamps',
-    'film:riemann-zeros-residuals': 'lamps', 'lab:zero-repulsion': 'lamps',
-    'reference:source:legacy-rh:source:5': 'lamps', 'reference:source:legacy-rh:source:6': 'lamps',
-    'lab:strip-78': 'sea', 'lit:openai-quasi-rh-2026': 'sea', 'kb:source-guide': 'sea',
-    'reference:source:openai-7-8:source:family-003': 'sea', 'reference:source:openai-7-8:source:mpmath': 'sea',
-    'deliverable:narrative:legacy-rh': 'room', 'deliverable:narrative:openai-7-8': 'room', 'deliverable:proof:legacy-rh': 'room',
-    'film:classroom-cut': 'room',
-    'guide:interactive-research': 'room', 'guide:resource-roadmap': 'room', 'guide:starter-templates': 'room',
-    'kb:claims': 'room', 'kb:sources': 'room', 'kb:questions': 'room', 'lit:alpoge-remark-2026': 'room',
-    'lab:myth-cards': 'room'
+    'course:mit-18-785-number-theory-1': 'lamps', 'ref:lmfdb-zeros': 'lamps', 'ref:dlmf-zeros': 'lamps',
+    'lab:strip-78': 'sea', 'kb:source-guide': 'sea', 'lit:openai-quasi-rh-2026': 'sea', 'ref:mpmath-zeros': 'sea',
+    'lab:myth-cards': 'room', 'guide:resource-roadmap': 'room', 'lit:alpoge-remark-2026': 'room', 'ref:lean-joint-statement': 'room'
   };
   function libraryHomeOf(entry) {
     if (LIBRARY_HOME_OF[entry.id]) return LIBRARY_HOME_OF[entry.id];
-    if (entry.kind === 'source-snapshot' || String(entry.id).startsWith('reference:source:legacy-rh:')) return 'room';
-    if (entry.category === 'deliverable') return 'room';
+    if (entry.category === 'deliverable') return 'lamps';
     if (entry.kind === 'book' || entry.kind === 'course-video' || entry.kind === 'literature') return 'lamps';
-    return 'lamps';
+    return 'room';
   }
   const LIBRARY_TYPES = [
-    { id: 'all', label: '全部' }, { id: 'hands', label: '动手' }, { id: 'film', label: '短片' },
+    { id: 'all', label: '全部' }, { id: 'hands', label: '动手' },
     { id: 'read', label: '读物' }, { id: 'source', label: '来源' }
   ];
   function libraryTypeOf(entry) {
     if (String(entry.id).startsWith('lab:')) return 'hands';
     if (entry.kind === 'experiment') return 'hands';
-    if (entry.kind === 'html-video' || entry.kind === 'native-film') return 'film';
-    if (entry.kind === 'source-snapshot' || entry.id === 'kb:sources' || entry.kind === 'literature' && String(entry.id).startsWith('reference:source:')) return 'source';
+    if (String(entry.id).startsWith('ref:')) return 'source';
     return 'read';
   }
   const LIBRARY_TOP = {
     isles: ['guide:beginner-start', 'book:mazur-stein-primes-rh', 'course:quanta-rh-explained'],
-    waves: ['lab:prime-wave', 'deliverable:experiment:legacy-rh', 'course:3b1b-zeta-analytic'],
-    lamps: ['lit:riemann-1859-wilkins', 'book:derbyshire-prime-obsession', 'lit:bombieri-clay-2000'],
+    waves: ['lab:prime-wave', 'lab:zero-table', 'course:3b1b-zeta-analytic'],
+    lamps: ['deliverable:experiment:openai-7-8', 'lit:riemann-1859-wilkins', 'book:derbyshire-prime-obsession'],
     sea: ['lab:strip-78', 'kb:source-guide', 'lit:openai-quasi-rh-2026'],
-    room: ['deliverable:experiment:openai-7-8', 'film:classroom-cut', 'deliverable:proof:legacy-rh']
+    room: ['lab:myth-cards', 'guide:resource-roadmap', 'lit:alpoge-remark-2026']
   };
   function libraryFlags(entry) {
     const flags = [];
     if (entry.lab) { if (entry.lab.flags) flags.push(...entry.lab.flags); return flags; }
     const item = entry.item || {}, access = item.content?.access || item.access;
-    const english = item.kind === 'literature' || item.kind === 'book' || item.kind === 'course-video' ||
-      ['deliverable:narrative:legacy-rh', 'film:riemann-zeros-residuals'].includes(item.id);
+    const english = item.kind === 'literature' || item.kind === 'book' || item.kind === 'course-video';
     if (english) flags.push('英文');
     if (access === 'external-link') flags.push('需要联网');
     if (item.meta?.level === 'research' || item.meta?.level === 'advanced' ||
-      ['deliverable:proof:legacy-rh', 'deliverable:narrative:legacy-rh', 'deliverable:narrative:openai-7-8', 'reference:source:openai-7-8:source:family-003', 'kb:claims'].includes(item.id)) flags.push('难度偏高');
+      ['lit:alpoge-remark-2026', 'ref:lean-joint-statement', 'lit:openai-quasi-rh-2026'].includes(item.id)) flags.push('难度偏高');
     return flags;
   }
   const INTERACTIVE_LAB_ENTRIES = [
@@ -2803,6 +2782,16 @@
       provKind: 'ours',
       flags: [],
       keywords: '素数声波 声波 节拍 音频 推偏 零点 素数阶梯 互动实验 prime wave sound detune'
+    },
+    {
+      id: 'lab:zero-table',
+      chapterId: 'story:zero-table',
+      title: '前 100 个零点与素数表',
+      subtitle: '直接查阅前 100 个临界线零点高度与素数计数 π(x) 分布',
+      provLabel: '数据浏览',
+      provKind: 'ours',
+      flags: [],
+      keywords: '100 零点 高度 表 素数 计数 pi(x) 音阶尺 数据 zero table primes'
     },
     {
       id: 'lab:strip-78',
@@ -3077,7 +3066,7 @@
     activeStoryChapterId = null;
     activeItemId = null;
     activeGalleryEntries = null;
-    truthSubTab = ['truth', 'flips', 'gallery'].includes(subTab) ? subTab : 'truth';
+    truthSubTab = ['truth', 'flips'].includes(subTab) ? subTab : 'truth';
     theaterMode = mode === 'theater' || onIpad();
     catalogOpen = false;
     focusOpen = true;
@@ -3096,8 +3085,7 @@
   function renderTruthHubBody(body) {
     renderSubTabs(body, [
       ['truth', '热搜三件事 & 7/8'],
-      ['flips', '3 张真假翻牌'],
-      ['gallery', '3D 地形与 21 图集']
+      ['flips', '3 张真假翻牌']
     ], truthSubTab, key => {
       truthSubTab = key;
       renderFocusBody();
@@ -3136,11 +3124,11 @@
         add('strong', card.headline, detailBox, 'truth-hub-title');
         add('p', card.detail, detailBox, 'truth-hub-copy');
         add('div', card.fact, detailBox, 'truth-hub-fact');
-        if (card.key === 'lean' && itemById.has('deliverable:proof:legacy-rh')) {
+        if (card.key === 'lean' && itemById.has('ref:lean-joint-statement')) {
           const lActs = add('div', null, detailBox, 'cc-actions');
           lActs.style.marginTop = '8px';
-          button('读 5 条计算机验证声明 →', lActs, () => {
-            openItem('deliverable:proof:legacy-rh', { mode: 'theater', focusScene: false });
+          button('看 Lean 与 Mathlib 联合声明 →', lActs, () => {
+            openItem('ref:lean-joint-statement', { mode: 'companion', focusScene: false });
           }, 'primary');
         }
       };
@@ -3196,12 +3184,8 @@
         explorable.renderZeroFreeTimeline(tlMount, {
           data,
           compact: true,
-          onSwitchDeck: deckId => {
-            if (onIpad()) {
-              const targetId = deckId === 'legacy-rh' ? 'deliverable:narrative:legacy-rh' : 'deliverable:narrative:openai-7-8';
-              if (itemById.has(targetId)) { openItem(targetId, { mode: 'theater' }); return; }
-            }
-            closeDrawers(false); switchBoardDeck(deckId, 0); classroomDriver?.focusVista('overview');
+          onSwitchDeck: () => {
+            if (itemById.has('kb:source-guide')) openItem('kb:source-guide', { mode: 'theater' });
           },
           onOpenItem: id => openItem(id)
         });
@@ -3262,27 +3246,14 @@
       appendEvidenceFold(body, {
         label: '查看科学边界与来源说明',
         build: ev => {
-          appendResourceMeta(ev, itemById.get('kb:claims')?.content?.resourceId, null, [
+          appendResourceMeta(ev, itemById.get('kb:source-guide')?.content?.resourceId, null, [
             ['局限', 'mpmath.zetazero 在 Re(s)=1/2 上构造零点；有限零点不能证明 RH 或 >7/8 无零定理'],
             ['证明检查', '未运行 Lean 等形式化证明检查器']
           ]);
           const acts = add('div', null, ev, 'cc-actions');
-          if (itemById.has('kb:claims')) button('读研究边界全文', acts, () => openItem('kb:claims', { mode: 'theater' }));
+          if (itemById.has('kb:source-guide')) button('读 7/8 与临界线导读', acts, () => openItem('kb:source-guide', { mode: 'theater' }));
         }
       });
-    } else if (truthSubTab === 'gallery') {
-      const galItem = itemById.get('deliverable:gallery:legacy-rh');
-      if (galItem) {
-        renderGalleryContent(galItem, body);
-        if (inRoom()) {
-          appendEvidenceFold(body, {
-            label: '查看图片来源、文件哈希与归因',
-            build: ev => renderDeliverableProcess(galItem, ev)
-          });
-        }
-      } else {
-        add('p', '未找到经典图集数据。', body, 'muted');
-      }
     }
 
     if (inRoom() && !theaterMode) appendStationNav(body, 'surface-proof');
@@ -3349,12 +3320,6 @@
 
     if (ch.id === 'story:strip') {
       add('p', '2、3、5、7、11……素数看似毫无规律地蹦出来，像一条忽快忽慢的阶梯。1859 年黎曼发现，这条怪阶梯其实是一首由许多规律波浪叠加成的合奏——每个波浪的节奏，就藏在一个叫「零点」的神秘数字里。', body, 'story-hook');
-      if (itemById.has('film:classroom-cut') || itemById.has('film:riemann-zeros-residuals')) {
-        const topActs = add('div', null, body, 'cc-actions');
-        topActs.style.margin = '0 0 10px';
-        const fBtn = button('▶ 观看 65 秒短片', topActs, () => goToStation('media'));
-        fBtn.dataset.stripFilmBtn = 'true';
-      }
       const zbFold = add('details', null, body, 'expl-adv-fold');
       zbFold.style.margin = '0 0 10px';
       add('summary', '没看懂「ζ 函数」和「零点」从哪来？3 步图解', zbFold);
@@ -3379,7 +3344,7 @@
       }
       appendEvidenceFold(body, {
         build: ev => {
-          appendResourceMeta(ev, itemById.get('kb:sources')?.content?.resourceId, null, [
+          appendResourceMeta(ev, itemById.get('lit:bombieri-clay-2000')?.content?.resourceId, null, [
             ['依据', '千禧年大奖难题官方问题陈述（E. Bombieri · Clay 数学研究所，2000）'],
             ['局限', '图中零点由 zetazero 在 1/2 线上算出，不能当作验证证据']
           ]);
@@ -3387,6 +3352,61 @@
           if (itemById.has('lit:bombieri-clay-2000')) button('查看 Clay 官方文献', acts, () => openItem('lit:bombieri-clay-2000'));
         }
       });
+    } else if (ch.id === 'story:zero-table') {
+      const zeros = mathZeros();
+      const primes = mathPrimes();
+      add('p', '这里直接列出预置的前 100 个临界线零点高度与素数计数 π(x) 阶跃数据。所有零点由 mpmath.zetazero 沿 1/2 线给出，只用来观察分布与叠加波浪，不构成证明。', body, 'story-hook');
+      const subWrap = add('div', null, body);
+      let tab = 'zeros';
+      const paintZeroTab = () => {
+        subWrap.replaceChildren();
+        renderSubTabs(subWrap, [['zeros', `前 ${zeros.length} 个零点`], ['primes', '素数计数 π(x)']], tab, next => { tab = next; paintZeroTab(); });
+        if (tab === 'zeros') {
+          const idx = Math.max(1, Math.min(zeros.length, Number(store.get('zero') || 1)));
+          const rWrap = add('div', null, subWrap, 'cc-gap-card');
+          const lbl = add('div', `第 ${idx} 盏灯 · 高度 Im(ρ) ≈ ${Number(zeros[idx - 1]?.[1] ?? 0).toFixed(6)}`, rWrap, 'cc-curated-title');
+          const sl = add('input', null, rWrap);
+          sl.type = 'range'; sl.min = '1'; sl.max = String(Math.max(1, zeros.length)); sl.value = String(idx);
+          sl.style.width = '100%';
+          sl.addEventListener('input', () => {
+            const n = Number(sl.value);
+            lbl.textContent = `第 ${n} 盏灯 · 高度 Im(ρ) ≈ ${Number(zeros[n - 1]?.[1] ?? 0).toFixed(6)}`;
+            store.set({ zero: n });
+          });
+          const tblWrap = add('div', null, subWrap, 'table-wrap');
+          const tbl = add('table', null, tblWrap);
+          const hd = add('tr', null, add('thead', null, tbl));
+          ['序号', '零点高度 Im(ρ)'].forEach(h => add('th', h, hd));
+          const tb = add('tbody', null, tbl);
+          for (const [n, h] of zeros) {
+            const tr = add('tr', null, tb);
+            add('td', String(n), tr);
+            add('td', String(h), tr);
+          }
+        } else {
+          const tblWrap = add('div', null, subWrap, 'table-wrap');
+          const tbl = add('table', null, tblWrap);
+          const hd = add('tr', null, add('thead', null, tbl));
+          ['上界 x', '不超过 x 的素数个数 π(x)'].forEach(h => add('th', h, hd));
+          const tb = add('tbody', null, tbl);
+          const step = Math.max(1, Math.floor(primes.length / 80));
+          for (let i = 0; i < primes.length; i += step) {
+            const tr = add('tr', null, tb);
+            add('td', String(primes[i][0]), tr);
+            add('td', String(primes[i][1]), tr);
+          }
+          const last = primes[primes.length - 1];
+          if (last && (primes.length - 1) % step !== 0) {
+            const tr = add('tr', null, tb);
+            add('td', String(last[0]), tr);
+            add('td', String(last[1]), tr);
+          }
+        }
+      };
+      paintZeroTab();
+      const acts = add('div', null, body, 'cc-actions');
+      if (itemById.has('ref:lmfdb-zeros')) button('查 LMFDB 公开零点表 ↗', acts, () => openItem('ref:lmfdb-zeros'));
+      if (itemById.has('deliverable:experiment:openai-7-8')) button('打开 30 位与 60 位精度实验 →', acts, () => openItem('deliverable:experiment:openai-7-8', { mode: onIpad() ? 'theater' : 'companion', focusScene: false }), 'primary');
     } else if (ch.id === 'story:seven-eighths') {
       add('p', '把所有零点可能躲藏的范围想象成一张从 0 到 1 的狭长地图。黎曼猜想它们全排在正中 1/2 线上；167 年来数学家不断从最右边 1 往里“排雷”，证明空白区里绝对没有零点。2026 年 OpenAI 稿件声称把空白区排到了 7/8（不含 7/8 这条线本身）。', body, 'story-hook');
       const card = add('div', null, body, 'cc-gap-card');
@@ -3407,12 +3427,8 @@
         explorable.renderZeroFreeTimeline(tlMount, {
           data,
           compact: true,
-          onSwitchDeck: deckId => {
-            if (onIpad()) {
-              const targetId = deckId === 'legacy-rh' ? 'deliverable:narrative:legacy-rh' : 'deliverable:narrative:openai-7-8';
-              if (itemById.has(targetId)) { openItem(targetId, { mode: 'theater' }); return; }
-            }
-            closeDrawers(false); switchBoardDeck(deckId, 0); classroomDriver?.focusVista('overview');
+          onSwitchDeck: () => {
+            if (itemById.has('kb:source-guide')) openItem('kb:source-guide', { mode: 'theater' });
           },
           onOpenItem: id => openItem(id)
         });
@@ -3439,34 +3455,23 @@
         });
       }
       const acts = add('div', null, body, 'cc-actions');
-      if (itemById.has('deliverable:gallery:legacy-rh')) button('看 3D 零点地形图', acts, () => goToStation('surface-proof'), 'primary');
-      button('看经典英文原版推导', acts, () => {
-        if (onIpad() && itemById.has('deliverable:narrative:legacy-rh')) {
-          openItem('deliverable:narrative:legacy-rh', { mode: 'theater' });
-          return;
-        }
-        closeDrawers(false);
-        userNavigatedAway = false;
-        activeStation = 'overview';
-        switchBoardDeck('legacy-rh', 0);
-        classroomDriver?.focusVista('overview');
-      });
-      if (itemById.has('deliverable:proof:legacy-rh')) button('看 5 条计算机验证声明', acts, () => openItem('deliverable:proof:legacy-rh', { mode: 'theater' }));
+      button('看前 100 个零点与素数表', acts, () => openStoryBoard('story:zero-table', { mode: onIpad() ? 'theater' : 'companion' }), 'primary');
+      if (itemById.has('deliverable:experiment:openai-7-8')) button('打开 30 位与 60 位精度实验', acts, () => openItem('deliverable:experiment:openai-7-8', { mode: onIpad() ? 'theater' : 'companion', focusScene: false }));
       appendGlossaryFold(body, ['非平凡零点', '解析延拓', 'Lean']);
       appendEvidenceFold(body, {
         label: '查看数据与文献来源',
         build: ev => {
-          appendResourceMeta(ev, itemById.get('reference:source:legacy-rh:source:1')?.content?.resourceId, null, [
-            ['来源', '完整黎曼猜想 6 章英文讲义、21 幅插图、前 100 个零点与 5 条 Lean 声明阅读记录'],
-            ['边界', '外部声明与历史计算记录，未在此重跑证明验证']
-          ]);
+          add('p', '前 100 个零点来自预置零点表（mpmath.zetazero 沿 1/2 线给出）；相邻间距统计仅用于直观观察排斥规律，不构成对黎曼猜想的证明。', ev, 'muted');
+          const eActs = add('div', null, ev, 'cc-actions');
+          if (itemById.has('ref:lmfdb-zeros')) button('查 LMFDB 零点表 ↗', eActs, () => openItem('ref:lmfdb-zeros'));
+          if (itemById.has('ref:dlmf-zeros')) button('查 NIST DLMF ↗', eActs, () => openItem('ref:dlmf-zeros'));
         }
       });
     } else if (ch.id === 'story:precision') {
       add('p', '前 20 / 40 个零点分别按 30 位与 60 位小数求出，再统一在 80 位高精度下代回验算。误差缩小，但这只说明算得更准，不是证明。', body, 'story-hook');
       const acts = add('div', null, body, 'cc-actions');
       if (itemById.has('deliverable:experiment:openai-7-8')) button('打开 30 位与 60 位精度实验', acts, () => openItem('deliverable:experiment:openai-7-8', { mode: onIpad() ? 'theater' : 'companion', focusScene: false }), 'primary');
-      if (itemById.has('deliverable:experiment:legacy-rh')) button('看前 100 个零点数据表', acts, () => openItem('deliverable:experiment:legacy-rh', { mode: onIpad() ? 'theater' : 'companion', focusScene: false }));
+      button('看前 100 个零点数据表', acts, () => openStoryBoard('story:zero-table', { mode: onIpad() ? 'theater' : 'companion' }));
     } else if (ch.id === 'story:limits') {
       add('p', '别先背枯燥的学术提醒——先凭直觉猜一猜下面 3 个常见问题，点一下翻牌看真相：', body, 'story-hook');
       const quizMount = add('div', null, body);
@@ -3479,7 +3484,7 @@
         });
       }
       add('p', '这说明计算更准，不证明定理。', body, 'cc-take');
-      appendGlossaryFold(body, ['残差', 'Fork', 'Lean']);
+      appendGlossaryFold(body, ['残差', 'Lean']);
       appendEvidenceFold(body, {
         build: ev => {
           appendResourceMeta(ev, ctx.reportId, ctx.latestRun, [
@@ -3493,7 +3498,7 @@
         }
       });
     } else if (ch.id === 'story:continue') {
-      add('p', '页面上的滑块只是浏览已有结果。只有在 Open-Science 的 Fork 副本里真正运行，才算一次新的研究。', body, 'cc-lead');
+      add('p', '页面上的滑块只是浏览已有结果。如果想进一步探索，可以在本地 Python 用 mpmath 改大参数重新计算。', body, 'cc-lead');
       if (storyApi?.buildForkCommandWidget) {
         const fw = storyApi.buildForkCommandWidget({
           latest: ctx.latest,
@@ -3506,10 +3511,10 @@
       }
       appendEvidenceFold(body, {
         build: ev => {
-          appendResourceMeta(ev, ctx.scriptId, ctx.latestRun, [['说明', '脚本是本包实际运行过的代码快照']]);
+          appendResourceMeta(ev, ctx.scriptId, ctx.latestRun, [['说明', '脚本是本实验对应的计算代码']]);
           const acts = add('div', null, ev, 'cc-actions');
-          if (itemById.has('guide:interactive-research')) button('读续做指引全文', acts, () => openItem('guide:interactive-research', { mode: 'theater' }));
-          if (itemById.has('kb:questions')) button('还能研究什么', acts, () => openItem('kb:questions', { mode: 'theater' }));
+          if (itemById.has('guide:beginner-start')) button('回看入门地图', acts, () => openItem('guide:beginner-start', { mode: 'theater' }));
+          if (itemById.has('guide:resource-roadmap')) button('看书目与论文路线', acts, () => openItem('guide:resource-roadmap', { mode: 'theater' }));
         }
       });
 
@@ -3518,7 +3523,7 @@
       add('p', '他说的是“很有可能”，不是证明。原话是德文：es ist sehr wahrscheinlich, dass alle Wurzeln reell sind.', body, 'cc-lead');
       const acts = add('div', null, body, 'cc-actions');
       if (itemById.has('lit:riemann-1859-wilkins')) button('读 1859 年论文（原文，需联网）', acts, () => openItem('lit:riemann-1859-wilkins'));
-      if (itemById.has('deliverable:narrative:legacy-rh')) button('看经典推导讲义（英文）', acts, () => openItem('deliverable:narrative:legacy-rh', { mode: 'theater' }));
+      if (itemById.has('guide:beginner-start')) button('回看入门地图', acts, () => openItem('guide:beginner-start'));
       appendGlossaryFold(body, ['非平凡零点', '实部']);
     } else if (ch.id === 'board:1896') {
       add('p', '1896 年，阿达马与德拉瓦莱·普桑各自独立证明了素数定理：高斯看出的坡度成立。', body, 'story-hook');
@@ -3530,8 +3535,8 @@
       add('p', '1932 年，西格尔从黎曼未发表的手稿里读出了他计算零点的方法，也就是今天的 Riemann–Siegel 公式。', body, 'story-hook');
       add('p', '这个方法让后人能把灯算得更高、更准，但它本身不是证明。', body, 'cc-take');
       const acts = add('div', null, body, 'cc-actions');
-      if (itemById.has('deliverable:narrative:legacy-rh')) button('看经典推导讲义（英文）', acts, () => openItem('deliverable:narrative:legacy-rh', { mode: 'theater' }));
-      if (itemById.has('kb:sources')) button('看来源登记表', acts, () => openItem('kb:sources'));
+      if (itemById.has('book:edwards-riemanns-zeta')) button('看 Edwards 精读专著（需联网）', acts, () => openItem('book:edwards-riemanns-zeta'));
+      if (itemById.has('guide:resource-roadmap')) button('看书目与论文路线', acts, () => openItem('guide:resource-roadmap'));
     } else if (ch.id === 'board:machine') {
       add('p', '机器点亮的灯越来越多。已验证的范围内，每一盏都在线上。但算得再多，也不等于证明：脚本沿 1/2 线找零点，有限样本覆盖不了无穷。', body, 'story-hook');
       const acts = add('div', null, body, 'cc-actions');
@@ -3554,17 +3559,17 @@
       const acts = add('div', null, body, 'cc-actions');
       if (itemById.has('lit:openai-quasi-rh-2026')) button('看 OpenAI 论文条目（需联网）', acts, () => openItem('lit:openai-quasi-rh-2026'));
       if (itemById.has('kb:source-guide')) button('读 7/8 与临界线导读', acts, () => openItem('kb:source-guide'));
-      if (itemById.has('deliverable:proof:legacy-rh')) button('看证明声明阅读器', acts, () => openItem('deliverable:proof:legacy-rh', { mode: 'theater' }));
-      if (itemById.has('reference:source:legacy-rh:source:1')) button('看 Lean 联合声明原文', acts, () => openItem('reference:source:legacy-rh:source:1'));
+      if (itemById.has('lit:alpoge-remark-2026')) button('看 Alpöge 作者说明（需联网）', acts, () => openItem('lit:alpoge-remark-2026'));
+      if (itemById.has('ref:lean-joint-statement')) button('看 Lean 联合声明原文（需联网）', acts, () => openItem('ref:lean-joint-statement'));
       appendGlossaryFold(body, ['临界带', '实部', '非平凡零点', 'Lean']);
     } else if (ch.id === 'board:you') {
       add('p', '一个马上能动手的小问题：把前 100 个零点的间距，扩到 500 个，直方图会变吗？', body, 'story-hook');
-      add('p', '在 Open-Science 里复制一份可写副本，改参数重新算，把新结果放在独立目录，不覆盖原记录。只拖网页上的滑块不会产生新实验。', body, 'cc-lead');
+      add('p', '可以用 Python 的 mpmath 在本地复现并改大参数自己探索；只拖网页上的滑块不会产生新实验。', body, 'cc-lead');
       const acts = add('div', null, body, 'cc-actions');
-      if (itemById.has('guide:interactive-research')) button('读续做指南', acts, () => openItem('guide:interactive-research', { mode: 'theater' }), 'primary');
-      if (itemById.has('guide:starter-templates')) button('看两份探索模板', acts, () => openItem('guide:starter-templates'));
+      if (itemById.has('guide:beginner-start')) button('回看入门地图', acts, () => openItem('guide:beginner-start', { mode: 'theater' }), 'primary');
+      if (itemById.has('guide:resource-roadmap')) button('看书单与论文路线', acts, () => openItem('guide:resource-roadmap'));
       button('打开研究起点', acts, () => goToClassroomZone('shelf'));
-      appendGlossaryFold(body, ['Fork', 'Lean']);
+      appendGlossaryFold(body, ['Lean']);
     }
 
     if (idx >= 0) {
@@ -3617,8 +3622,8 @@
       desc: '让 AI 画出更大的素数阶梯，看看需要叠加多少个零点波才能把紧挨的两个素数分开。',
       params: [100, 200, 300],
       paramLabel: '最大 x',
-      aiPrompt: (p, bg) => `我在 Open-Science 里 Fork 了这个黎曼猜想研究包（我的背景：${bg}）。请帮我运行包里的 research/starters/explore_prime_waves.py，把探索上界设为 x=${p}，生成一张素数阶梯和零点波叠加的对比图，并用大白话告诉我：前 100 个零点够不够分辨相邻很近的素数？如果不够，会模糊在哪里？请把新结果放到独立目录，不覆盖原数据，并提醒我有限演示不证明猜想。`,
-      cliCmd: p => `python research/starters/explore_prime_waves.py --max-x ${p} --out-dir my_runs/prime_waves_${p}`
+      aiPrompt: (p, bg) => `我对黎曼猜想很感兴趣（我的背景：${bg}）。请帮我用 Python 写一段简单脚本，用前 100 个 ζ 函数非平凡零点（via mpmath.zetazero）计算显式公式近似，把探索上界设为 x=${p}，生成一张素数阶梯与零点波叠加的对比图，并用大白话告诉我：前 100 个零点够不够分辨相邻很近的素数？如果不够，会模糊在哪里？请提醒我有限演示不证明猜想。`,
+      cliCmd: p => `python -c "import mpmath as mp; print('用前 100 个零点波近似 x=${p} 的素数阶梯，建议切换到 AI 对话生成完整绘图脚本')"`
     },
     {
       id: 'strip-map',
@@ -3627,38 +3632,38 @@
       desc: '画出更高区域的地形图，亲眼看看新的零点深谷出现在哪、7/8 右侧看起来什么样。',
       params: [60, 100, 150],
       paramLabel: '最高 t',
-      aiPrompt: (p, bg) => `我 Fork 了这个研究包（我的背景：${bg}）。请用包里的 research/starters/explore_critical_strip_map.py 画一张从 t=10 到 t=${p} 的临界带地形图，标出 Re(s)=1/2 临界线和 Re(s)=7/8 边界线。用直白的语言解释图中“深井”出现在哪、7/8 右侧区域看起来什么样，同时帮我注明这只是有限高度绘图，不代表全平面证明。`,
-      cliCmd: p => `python research/starters/explore_critical_strip_map.py --t-max ${p} --out-dir my_runs/strip_map_${p}`
+      aiPrompt: (p, bg) => `我对黎曼猜想很感兴趣（我的背景：${bg}）。请用 Python 和 mpmath 画一张从 t=10 到 t=${p} 的临界带 |ζ(s)| 地形图，标出 Re(s)=1/2 临界线和 Re(s)=7/8 边界线。用直白的语言解释图中“深井”出现在哪、7/8 右侧区域看起来什么样，同时帮我注明这只是有限高度绘图，不代表全平面证明。`,
+      cliCmd: p => `python -c "import mpmath as mp; print('绘制 t=10..${p} 临界带 |zeta(s)| 地形图，建议切换到 AI 对话生成完整绘图脚本')"`
     },
     {
       id: 'spacing-500',
       tag: '零代码 · 发现',
       title: '验证“零点互相排斥”：从 100 个扩到 500 个',
-      desc: '教室里只有 100 个零点。让 AI 帮你算更多零点，画直方图检验是不是更贴近原子能级排斥曲线。',
+      desc: '页面上只有前 100 个零点。让 AI 帮你算更多零点，画直方图检验是不是更贴近原子能级排斥曲线。',
       params: [200, 500, 1000],
       paramLabel: '零点个数',
-      aiPrompt: (p, bg) => `我在 Fork 副本里想做一次小探索（我的背景：${bg}）。请用 mpmath 计算前 ${p} 个临界线零点（注明 zetazero 本身就在 Re(s)=1/2 上构造，所以只用来看间距统计、不作为 RH 证明），算出标准化相邻间距并和随机泊松曲线 e^-s、量子混沌 GUE 曲线画在同一张直方图里。结果存到独立目录 my_runs/spacings_${p}/，再用 3 句话给我解释新发现。`,
+      aiPrompt: (p, bg) => `我想做一次小探索（我的背景：${bg}）。请用 mpmath 计算前 ${p} 个临界线零点（注明 zetazero 本身就在 Re(s)=1/2 上构造，所以只用来看间距统计、不作为 RH 证明），算出标准化相邻间距并和随机泊松曲线 e^-s、量子混沌 GUE 曲线画在同一张直方图里，再用 3 句话给我解释新发现。`,
       cliCmd: p => `python -c "import mpmath as mp; print('计算前 ${p} 个零点间距并对比 GUE，建议直接用 AI 模式自动生成完整脚本')"`
     },
     {
       id: 'precision-extend',
-      tag: '接力实算 · 推荐',
+      tag: '进阶计算 · 推荐',
       title: '把高精度算零点实验继续推到 60 / 100 个',
-      desc: '接力多算一批零点，检验 30 位与 60 位小数的误差缩小规律是否依然成立。',
+      desc: '多算一批零点，检验 30 位与 60 位小数的验算误差缩小规律是否依然成立。',
       params: [60, 80, 100],
       paramLabel: '零点个数',
-      aiPrompt: (p, bg, ctx) => `我 Fork 了这个研究包（我的背景：${bg}）。请基于包里的 ${ctx.scriptPath} 接力跑一次新实验：把 --n 设为 ${p}，结果写入 runs/n${p}，传入 --previous-run-id ${ctx.latestRun?.id || ''}，并把 30 位和 60 位求根的最大 80 位重评估残差和上一轮 N40 对比成表格，明确写出“残差更小只说明计算更准，不证明定理”。`,
-      cliCmd: (p, ctx) => `python ${ctx.scriptPath} --n ${p} --out-dir runs/n${p} --execution-context open-science-notebook --previous-run-id ${ctx.latestRun?.id || ''}`
+      aiPrompt: (p, bg) => `我想验证高精度零点计算的误差变化（我的背景：${bg}）。请用 Python 和 mpmath 分别在 30 位与 60 位小数精度下求前 ${p} 个临界线零点，再统一用 80 位小数代回 ζ(s) 验算，输出最大验算误差对比表，并明确写出“误差更小只说明计算更准，不证明定理”。`,
+      cliCmd: p => `python -c "import mpmath as mp; print('在 30/60 位精度下计算前 ${p} 个零点并用 80 位验算，建议用 AI 对话生成完整脚本')"`
     },
     {
       id: 'ai-tutor',
       tag: 'AI 陪读 · 零门槛',
-      title: '让 AI 对照原文讲清：7/8 和完整猜想差在哪',
-      desc: '不用写任何代码。直接让 AI 读完资料，用高中生也能懂的语言对比两条研究线。',
+      title: '让 AI 讲清：7/8 无零区和完整猜想差在哪',
+      desc: '不用写任何代码。让 AI 用你熟悉的语言，对比两条 2026 年的独立进展与常见误区。',
       params: ['通俗版', '技术版'],
       paramLabel: '讲解深度',
-      aiPrompt: (p, bg) => `我 Fork 了这个研究包（我的背景：${bg}）。请只读取包内已有资料（尤其是 source-guide.md、research/CLAIMS.md 和原研究的报告），用「${p}」对比说明：1）完整黎曼猜想和 OpenAI/math Family 003 的 7/8 开半平面结果到底差在哪？2）为什么不能说“完成了 87.5%”？3）哪些结论是本包实算、哪些只是外部声明尚未复核？不要编造包外验证结论。`,
-      cliCmd: () => '# 本任务纯属阅读与 AI 陪读，无需运行终端命令；切换到上方「发给 Open-Science AI」一键复制即可。'
+      aiPrompt: (p, bg) => `请结合公开资料，用「${p}」给我（我的背景：${bg}）讲清楚：1）完整黎曼猜想和 OpenAI/math Family 003 的 Re(s) > 7/8 开半平面结果到底差在哪？2）为什么不能说“完成了 87.5%”？3）它和 Alpöge / Lean 社区关于完整猜想的独立声明有什么区别？请明确区分论文声明、外部核验与有限数值实验。`,
+      cliCmd: () => '# 本任务纯属阅读与 AI 陪读，无需运行终端命令；切换到上方「发给 AI」一键复制即可。'
     }
   ];
 
@@ -3814,7 +3819,7 @@
         if (disp.subtitle) add('small', disp.subtitle, b);
       }
     };
-    addGroup('入门指引与证明声明（离线可读）', ['guide:beginner-start', 'guide:interactive-research', 'guide:starter-templates', 'deliverable:proof:legacy-rh']);
+    addGroup('入门指引与概念导读（离线可读）', ['guide:beginner-start', 'guide:resource-roadmap', 'kb:source-guide']);
     addGroup('精选书课与一手论文（外链需联网）', ['course:3b1b-zeta-analytic', 'book:du-sautoy-music-of-the-primes', 'lit:bombieri-clay-2000', 'lit:openai-quasi-rh-2026']);
 
     const acts = add('div', null, body, 'cc-actions');
@@ -3845,6 +3850,8 @@
   }
 
   function openItem(itemId, opts = {}) {
+    const lab = INTERACTIVE_LAB_ENTRIES.find(l => l.id === itemId);
+    if (lab) return openStoryBoard(lab.chapterId, opts);
     const item = itemById.get(itemId);
     if (!item) return false;
     if (!tourTransitioning) exitTour({ silent: true });
@@ -3857,14 +3864,12 @@
     activeItemId = item.id;
     activeCompanionMode = 'item';
     activeStoryChapterId = null;
-    if (inRoom() && (item.id === 'film:classroom-cut' || item.id === 'film:riemann-zeros-residuals')) {
-      activeStation = 'overview';
-    }
     activeGalleryEntries = null;
     activeIntroWidget = opts.introWidget ?? null;
     activeIntroN40Summary = Boolean(opts.includeN40Summary);
     diagnostics.activeItemId = item.id;
-    drawerTab = item.category === 'deliverable' && opts.tab === 'process' ? 'process' : 'content';
+    const hasProcess = Boolean(item.category === 'deliverable' && ((item.process?.records?.length || 0) + (item.process?.evidenceIds?.length || 0) > 0));
+    drawerTab = hasProcess && opts.tab === 'process' ? 'process' : 'content';
     diagnostics.drawerTab = drawerTab;
 
     if (switchedItem) {
@@ -4189,25 +4194,30 @@
       renderChapterWidget(study, curRun, { widget: 'precision' }, w);
     }
     const acts = add('div', null, parent, 'cc-actions');
-    const legacyExp = itemById.get('deliverable:experiment:legacy-rh');
-    if (legacyExp) button('看后排 100 零点音阶尺 →', acts, () => {
-      classroomDriver?.focusItem(legacyExp);
-      openItem(legacyExp.id, { mode: 'companion', focusScene: false });
+    button('看前 100 个零点与素数表 →', acts, () => {
+      openStoryBoard('story:zero-table', { mode: onIpad() ? 'theater' : 'companion' });
     });
-    if (inRoom()) {
-      button('看 7/8 前沿 6 块专题黑板', acts, () => {
-        closeDrawers(false);
-        userNavigatedAway = false;
-        activeStation = 'overview';
-        switchBoardDeck(study.id, 0);
-        classroomDriver?.focusVista('overview');
-      });
+    if (itemById.has('kb:source-guide')) {
+      button('读 7/8 与临界线导读', acts, () => openItem('kb:source-guide', { mode: 'theater' }));
     }
     appendGlossaryFold(parent, ['残差', '非平凡零点', '实部']);
+    const hasProcess = ((item.process?.records?.length || 0) + (item.process?.evidenceIds?.length || 0)) > 0;
     appendEvidenceFold(parent, {
-      label: '查看原始数据表、图表、参数与来源',
+      label: '查看图表与数据表',
       build: ev => {
         const activeR = currentRun(study.id) || curRun;
+        if (ctx.runs.length > 1) {
+          const sw = add('div', null, ev, 'pill-strip');
+          sw.style.marginBottom = '10px';
+          for (const r of ctx.runs) {
+            const b = button(`前 ${r.parameters?.n ?? r.label} 个零点`, sw, () => {
+              activeRuns.set(study.id, r.id);
+              classroomDriver?.updateModernRun(study, r);
+              renderFocusBody();
+            });
+            b.setAttribute('aria-pressed', String(r.id === activeR?.id));
+          }
+        }
         for (const f of activeR?.figures || []) {
           const card = add('article', null, ev, 'figure-card');
           add('h4', f.title, card);
@@ -4216,14 +4226,14 @@
           applyImageResource(img, f.resourceId);
         }
         if (activeR) renderZeroTable(study, activeR, ev);
-        renderDeliverableProcess(item, ev);
+        if (hasProcess) renderDeliverableProcess(item, ev);
       }
     });
     appendStationNav(parent, 'labs');
   }
 
   function renderZeroTable(study, run, parent) {
-    const rows = run?.rows || study.legacyData?.zeros || [];
+    const rows = run?.rows || mathZeros();
     if (!rows.length) return;
     const shell = add('div', null, parent, 'dt-shell');
     const toolbar = add('div', null, shell, 'dt-toolbar');
@@ -4321,7 +4331,7 @@
       });
       z78Btn.setAttribute('aria-pressed', String(surface78Visible));
 
-      const legacyZeros = (data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || []).slice(0, 5);
+      const legacyZeros = mathZeros().slice(0, 5);
       if (legacyZeros.length) {
         const vRow = add('div', null, lab, 'surface-valley-row');
         add('span', '定位深谷：', vRow, 'sv-lbl');
@@ -4337,18 +4347,16 @@
           b.setAttribute('aria-pressed', String(surfaceHighlightZero === zIdx));
         }
       }
-      const proofItem = itemById.get('deliverable:proof:legacy-rh');
-      if (proofItem) button('读 5 条 Lean 声明 →', row, () => {
-        classroomDriver?.focusItem(proofItem);
-        openItem(proofItem.id, { mode: 'theater', focusScene: false });
+      const leanRef = itemById.get('ref:lean-joint-statement');
+      if (leanRef) button('看 Lean 联合声明 ↗', row, () => {
+        openItem(leanRef.id, { mode: 'companion', focusScene: false });
       });
     } else if (!theaterMode) {
       const topActs = add('div', null, parent, 'cc-actions');
       topActs.style.marginTop = '0';
-      const proofItem = itemById.get('deliverable:proof:legacy-rh');
-      if (proofItem) button('读 5 条 Lean 声明 →', topActs, () => {
-        classroomDriver?.focusItem(proofItem);
-        openItem(proofItem.id, { mode: 'theater', focusScene: false });
+      const leanRef = itemById.get('ref:lean-joint-statement');
+      if (leanRef) button('看 Lean 联合声明 ↗', topActs, () => {
+        openItem(leanRef.id, { mode: 'companion', focusScene: false });
       });
     }
 
@@ -4577,8 +4585,7 @@
         const acts = add('div', null, parent, 'cc-actions');
         button('⤢ 打开全屏 5 条声明阅读器', acts, () => { theaterMode = true; syncSurfaceLayout(); renderFocusBody(); }, 'primary');
         if (docs.length) button(`看英文研究报告（${docs.length} 篇）`, acts, () => { proofSubTab = 'docs'; renderFocusBody(); });
-        const gal = itemById.get('deliverable:gallery:legacy-rh');
-        if (gal) button('← 回看 3D 零点地形图与图集', acts, () => goToStation('surface-proof'));
+        button('← 回看 7/8 与临界线', acts, () => goToStation('surface-proof'));
         appendEvidenceFold(parent, {
           label: '查看文件哈希与来源说明',
           build: ev => renderDeliverableProcess(item, ev)
@@ -4896,7 +4903,7 @@
     if (!kind || !explorable) return false;
     const mount = document.createElement('div');
     const legacyStudyId = data.studies.find(s => s.kind === 'legacy')?.id || 'legacy-rh';
-    const filmItem = itemById.get('film:riemann-zeros-residuals');
+    const filmItem = null;
     const jumpDeck = deckId => {
       exitTour({ silent: true });
       switchBoardDeck(deckId, 0);
@@ -5365,7 +5372,7 @@
       default:
         add('p', item.summary || item.attribution, body);
     }
-    if (item.category === 'deliverable' && inRoom()) {
+    if (item.category === 'deliverable' && inRoom() && ((item.process?.records?.length || 0) + (item.process?.evidenceIds?.length || 0) > 0)) {
       appendEvidenceFold(body, {
         label: '查看证据、文件哈希与来源',
         open: drawerTab === 'process',
@@ -5378,9 +5385,9 @@
   // ── Presentation Driver 2: Peer 2D Layered Editorial Guide (Synced activeSection) ──
   const ED_HERO_COPY = {
     workspace: {
-      eyebrow: '黎曼猜想互动教室',
-      title: '实验与讲义总览',
-      summary: '这里汇集了黎曼猜想经典推导（英文 6 章与 21 幅插图）、OpenAI/math 2026 年 7/8 无零区专题导读、高精度算零点实验与科普讲解短片。'
+      eyebrow: '黎曼猜想.science',
+      title: '互动展厅与资料总览',
+      summary: '从素数台阶、零点声波、天文台找灯与 7/8 边界出发，配套 30 位与 60 位零点精度实验与精选公开读物。'
     },
     topic: {
       eyebrow: '主题背景 · 数学直觉与文献',
@@ -5389,8 +5396,8 @@
     },
     continue: {
       eyebrow: '动手探索 · 从阅读到实验',
-      title: '挑一个好奇问题，亲手跑出你的新结果',
-      summary: '无需高数或编程基础，复制指令发给 AI 助手或运行 Python 探索模板即可开始，原始数据默认只读保护。'
+      title: '挑一个好奇问题，继续往下探索',
+      summary: '无需高数或编程基础，可以先用页面互动实验建立画面，再按精选路线阅读书籍、公开课与论文。'
     }
   };
   function mountEditorialWidgetsOnce() {
@@ -5449,7 +5456,7 @@
     $('edOpenCatalog')?.addEventListener('click', () => openCatalogDrawer({ filter: 'all' }));
     $('edGoTopicFromBar')?.addEventListener('click', () => setSection('topic'));
     document.querySelectorAll('[data-jump-section]').forEach(b => b.addEventListener('click', () => setSection(b.dataset.jumpSection)));
-    const filmItem = itemById.get('film:riemann-zeros-residuals');
+    const filmItem = null;
     if ($('edPlayFilmBtn') && filmItem) {
       $('edPlayFilmBtn').addEventListener('click', () => openItem(filmItem.id, { tab: 'content', mode: 'theater', introWidget: null }));
     }
@@ -5464,7 +5471,7 @@
     if ($('edHeroTitle')) $('edHeroTitle').textContent = copy.title;
     if ($('edProjectSummary')) $('edProjectSummary').textContent = copy.summary;
     if ($('edHonestyStrip')) $('edHonestyStrip').hidden = activeSection !== 'workspace';
-    if ($('edPlayFilmBtn')) $('edPlayFilmBtn').hidden = activeSection !== 'workspace' || !itemById.has('film:riemann-zeros-residuals');
+    if ($('edPlayFilmBtn')) $('edPlayFilmBtn').hidden = true;
     if ($('edJumpLabBtn')) $('edJumpLabBtn').hidden = activeSection !== 'topic' || !edHasLabWidget;
     if ($('edStartBar')) $('edStartBar').hidden = activeSection !== 'workspace';
 
@@ -5926,7 +5933,7 @@
               openTruth: () => openTruthHub({ mode: 'companion' }),
               openStory: id => openStoryBoard(id, { mode: 'companion' }),
               enterInterior: () => { const e = interiorEntriesFor(store.get('place'))[0]; return e ? enterInterior(e.id) : false; },
-              openRuns: () => { const it = itemById.get('deliverable:experiment:openai-7-8') || itemById.get('deliverable:experiment:legacy-rh'); if (it) openItem(it.id, { mode: 'companion', focusScene: false }); }
+              openRuns: () => { const it = itemById.get('deliverable:experiment:openai-7-8'); if (it) openItem(it.id, { mode: 'companion', focusScene: false }); else openStoryBoard('story:zero-table', { mode: 'companion' }); }
             }
           });
         }
@@ -6182,7 +6189,7 @@
     const id = store.get('inside') || interiorPinTarget;
     const def = id ? window.Interiors?.get?.(id) : null;
     for (const e of def?.deeper || []) {
-      if (e.kind === 'item' && !itemById.has(e.target)) continue;
+      if (e.kind === 'item' && !itemById.has(e.target) && !INTERACTIVE_LAB_ENTRIES.some(l => l.id === e.target)) continue;
       const b = button('', list, () => {
         $('interiorDeeper').hidden = true;
         if (e.kind === 'story') openStoryBoard(e.target, { mode: 'companion' });

@@ -50,7 +50,7 @@ export function validateData(data){
     assert(study.id&&!studies.has(study.id),'Duplicate study identity');studies.add(study.id);assert(types.has(study.kind),'Unknown study type: '+study.kind);assert(study.title&&study.attribution,'Study attribution required');
     const chapters=new Set();for(const chapter of study.chapters){assert(chapter.id&&!chapters.has(chapter.id),'Duplicate chapter identity');chapters.add(chapter.id);assert(chapter.title&&typeof chapter.body==='string');if(chapter.widget)assert(widgets.has(chapter.widget),'Unknown widget: '+chapter.widget);}
     const figures=[];const localRuns=new Set();
-    for(const run of study.runs){assert(run.id&&!runs.has(run.id),'Duplicate run identity');runs.add(run.id);localRuns.add(run.id);resource(run.recordResourceId);run.evidenceIds.forEach(resource);figures.push(...run.figures);}
+    for(const run of study.runs){assert(run.id&&!runs.has(run.id),'Duplicate run identity');runs.add(run.id);localRuns.add(run.id);if(run.recordResourceId)resource(run.recordResourceId);run.evidenceIds.forEach(resource);figures.push(...run.figures);}
     if(study.defaultRunId)assert(localRuns.has(study.defaultRunId),'Default run not in study');
     for(const run of study.runs)if(run.previousRunId)assert(localRuns.has(run.previousRunId),'Previous run not in study');
     figures.push(...study.figures);const figureIds=new Set();

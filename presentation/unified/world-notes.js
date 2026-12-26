@@ -40,7 +40,7 @@
         el('p', '每盏灯送出一道波。把波一道道加上去，坡就折成了台阶。', b, 'wn-find');
         const row = el('div', null, b, 'wn-row'), r = el('input', null, row, 'wn-range'); r.type = 'range'; r.min = 0; r.max = 100; r.step = 1; r.setAttribute('aria-label', '已叠加的波浪数量'); r.addEventListener('input', () => store.set({ waves: Number(r.value) })); const out = el('output', '', row, 'wn-big');
         const acts = el('div', null, b, 'wn-acts'), play = btn('', acts, () => services.play(), 'wn-main'), say = el('p', '', b, 'wn-say'); let lastK = -1;
-        deeper(b, '再深入一点', n => { explorable.renderPrimeWaveLab(n, { data, compact: true, initialMaxX: 60, ...waveLab() }); el('p', '堤道、岛顶石块和这张图用的是同一个公式、同一组 100 个零点。桥的展开倍率统一是艺术处理，波形不变。', n, 'wn-fine'); link(n, '黎曼的经典讲义在教室书架上 →', () => services.openItem('deliverable:narrative:legacy-rh')); });
+        deeper(b, '再深入一点', n => { explorable.renderPrimeWaveLab(n, { data, compact: true, initialMaxX: 60, ...waveLab() }); el('p', '堤道、岛顶石块和这张图用的是同一个公式、同一组 100 个零点。桥的展开倍率统一是艺术处理，波形不变。', n, 'wn-fine'); link(n, '查看前 100 个零点与素数表 →', () => services.openItem('lab:zero-table')); });
         const foot = footer(b, 'waves');
         return s => { r.value = s.waves; out.textContent = `${s.waves} / 100`; play.textContent = s.waves >= 100 ? '从零重新叠一遍' : '继续叠加'; foot(s); if (s.waves !== lastK) { lastK = s.waves; say.textContent = s.waves === 0 ? '还没有波：只剩一条平滑的坡道。' : `和真正的素数阶梯平均相差 ${rms(s.waves).toFixed(2)}。${s.waves >= 100 ? '差距不会到零：有限道波总会留下一点余波。' : ''}`; } };
       },
@@ -65,7 +65,7 @@
         deeper(b, '再深入一点', n => {
           explorable.renderZeroSpacingLab(n, { data, compact: true });
           el('p', '100 个零点由 mpmath.zetazero 给出，它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明。光晕大小按残差的对数缩放。', n, 'wn-fine');
-          el('p', '前 20 / 40 个零点做过 30 位与 60 位小数精度实验；这一盏来自继承的历史数据，所以没有刻度环。本项目没有对它做过同样的精度实验。', n, 'wn-fine');
+          el('p', '前 20 / 40 个零点做过 30 位与 60 位小数精度实验；这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。', n, 'wn-fine');
           link(n, '30 位 / 60 位精度实验 →', () => services.openItem?.('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false }));
           link(n, '完整数据表在教室里 →', () => services.openRuns());
         });

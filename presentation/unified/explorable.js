@@ -28,7 +28,7 @@
   // ── Pure Mathematical Helpers (mirroring research/starters/explore_prime_waves.py) ──
   function extractLegacyZeros(data) {
     const legacy = (data?.studies || []).find(s => s.kind === 'legacy');
-    const raw = legacy?.legacyData?.zeros;
+    const raw = data?.mathData?.zeros || legacy?.legacyData?.zeros;
     if (!Array.isArray(raw) || !raw.length) return [];
     const parsed = [];
     for (const row of raw) {
@@ -972,12 +972,12 @@
       }
       if (onOpenItem) {
         const acts = el('div', null, ledger, 'expl-pills');
-        const b1 = el('button', '查看科学边界说明', acts);
+        const b1 = el('button', '查看 7/8 与临界线导读', acts);
         b1.type = 'button';
-        b1.addEventListener('click', () => onOpenItem('kb:claims'));
-        const b2 = el('button', '查看参考文献来源', acts);
+        b1.addEventListener('click', () => onOpenItem('kb:source-guide'));
+        const b2 = el('button', '查看书目与论文路线', acts);
         b2.type = 'button';
-        b2.addEventListener('click', () => onOpenItem('kb:sources'));
+        b2.addEventListener('click', () => onOpenItem('guide:resource-roadmap'));
       }
     }
     return true;
@@ -988,30 +988,30 @@
     card.dataset.explWidget = 'next-steps';
     el('div', 'NEXT STEPS · 按你的兴趣继续探索', card, 'eyebrow');
     el('h3', '这间教室已经逛完一遍，接下来去哪？', card, 'expl-title');
-    el('p', '此时左侧 3D 视口正对着教室右侧东墙的放映幕与分级书架。无论你只想再看一段短片，还是想亲手跑代码、深入论文，都可以直接从下面进入：', card, 'expl-lead');
+    el('p', '此时左侧 3D 视口正对着教室右侧东墙的书架。无论你只想再看一段动画课，还是想核对数据与论文，都可以直接从下面进入：', card, 'expl-lead');
 
     const grid = el('div', null, card, 'expl-next-list');
     const actions = [
       {
-        title: hasInlineFilm ? '▶ 立即观看 89.5 秒研究短片（自动循环）' : '▶ 查看 89.5 秒研究短片与精选视频课',
-        desc: '串联问题、7/8 区域、精度误差与局限，同架还收录 3Blue1Brown / Quanta 动画课。',
+        title: '▶ 3Blue1Brown：解析延拓与零点可视化课',
+        desc: '约 22 分钟公开视频课（需联网），直观补上复平面几何画面。',
         primary: true,
-        run: () => onOpenItem?.('film:riemann-zeros-residuals', { mode: 'theater' })
+        run: () => onOpenItem?.('course:3b1b-zeta-analytic')
       },
       {
-        title: '📚 查看新手 Python 探索脚本模板',
-        desc: '附带「素数声波」与「临界带地形图」两份可运行模板，在本地 Python 或复制工作区后即可改参数出图。',
-        run: () => onOpenItem?.('guide:starter-templates')
+        title: '🗺 零基础入门与游览地图',
+        desc: '三分钟回顾素数阶梯、零点波、1/2 线与 7/8 边界，并规划五站路线。',
+        run: () => onOpenItem?.('guide:beginner-start')
       },
       {
-        title: '🧭 如何在 Open-Science 中动手探索',
-        desc: '查看 4 步交互上手路线与 AI 协学提问起手话术。',
-        run: () => onOpenItem?.('guide:interactive-research')
+        title: '🔬 30 位与 60 位零点精度实验',
+        desc: '对比前 20 / 40 个零点在 80 位验算下的误差变化与局限。',
+        run: () => onOpenItem?.('deliverable:experiment:openai-7-8')
       },
       {
-        title: '🔬 切换进阶黑板墙核对更多细节',
-        desc: '随时在「经典推导（英文）」与「7/8 前沿专题」黑板墙间切换，并在详情里查看来源说明。',
-        run: () => onSwitchDeck?.('legacy-rh')
+        title: '📚 书目、课程与论文选读路线',
+        desc: '从科普名作、MIT 公开课一路读到 1859 原论文与 2026 前沿文献。',
+        run: () => onOpenItem?.('guide:resource-roadmap')
       }
     ];
     for (const a of actions) {

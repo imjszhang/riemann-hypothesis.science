@@ -1,74 +1,56 @@
-# 资料库：原位置 → 新位置对照表
+# 资料库：五站归属总表
 
-生成日期：2026-12-25。范围：当前已构建内容里的 39 项资料与 4 项动手实验，共 43 项。
+更新日期：2026-12-26。范围：轻装解耦后的 23 项资料与交付物 + 5 项互动实验，共 **28 项**。
 
 - 分组标题来自 `presentation/unified/place-state.js` 的 `PLACES`（五站同一句问题）。
-- 每项资料只有一个主要归属；别处引用不重复计数。类型（动手、短片、读物、来源）只作筛选。
-- 本表只描述展示层的分组变化；`presentation/catalog.json` 与编译后的资料身份、归因、哈希和运行记录没有改变。
+- 每项资料只有一个主要归属；别处引用不重复计数。类型（动手、读物、来源）只作筛选。
+- 展示层不再携带旧 `.science` 包（`legacy-rh`）的 127 个历史文件、两部旧版内嵌视频（约 34.4 MB）、21 幅静态图集、五条 Lean 声明阅读器或后台打包流程指引；仓库根目录的历史研究档案（`data/`、`research/`、`benchmark/`、`upstream/`）保持不动。
 
-| 新位置 | 类型 | 标记 | 原位置 | 资料 ID | 标题 |
-|---|---|---|---|---|---|
-| 01 台阶 · 素数为什么难捉摸？ | 读物 | — | 进阶读物与探索 | `guide:beginner-start` | 零基础入门与学习地图 |
-| 01 台阶 · 素数为什么难捉摸？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `course:quanta-rh-explained` | Quanta Magazine — The Riemann Hypothesis, Explained |
-| 01 台阶 · 素数为什么难捉摸？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `book:mazur-stein-primes-rh` | Prime Numbers and the Riemann Hypothesis |
-| 02 波 · 台阶是怎么叠出来的？ | 动手 | — | 动手实验 | `lab:prime-wave` | 素数声波实验室 |
-| 02 波 · 台阶是怎么叠出来的？ | 动手 | — | 实验与讲义 | `deliverable:experiment:legacy-rh` | 前 100 个非平凡零点与素数计数实验 |
-| 02 波 · 台阶是怎么叠出来的？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `course:3b1b-zeta-analytic` | 3Blue1Brown — Visualizing the Riemann zeta function and analytic continuation |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `course:numberphile-rh-frenkel` | Numberphile — Riemann Hypothesis (Edward Frenkel) |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `course:mit-18-781-number-theory` | MIT OCW 18.781 — Theory of Numbers |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `course:mit-18-785-number-theory-1` | MIT OCW 18.785 — Number Theory I |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `book:du-sautoy-music-of-the-primes` | The Music of the Primes（《素数的音乐》） |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `book:derbyshire-prime-obsession` | Prime Obsession（《素数之恋》） |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `book:edwards-riemanns-zeta` | Riemann's Zeta Function |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `book:titchmarsh-zeta` | The Theory of the Riemann Zeta-Function (2nd ed.) |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `lit:bombieri-clay-2000` | Problems of the Millennium: The Riemann Hypothesis |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `lit:conrey-ams-2003` | The Riemann Hypothesis (Notices of the AMS, 2003) |
-| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `lit:riemann-1859-wilkins` | Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse (1859) |
-| 04 红线 · 如果有一盏灯不在线上？ | 动手 | 难度偏高 | 动手实验 | `lab:strip-78` | 7/8 排雷图与 167 年推进尺 |
-| 04 红线 · 如果有一盏灯不在线上？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `lit:openai-quasi-rh-2026` | The Quasi-Riemann Hypothesis (2026-09-30) |
-| 04 红线 · 如果有一盏灯不在线上？ | 读物 | — | 参考来源与文献 | `kb:source-guide` | 7/8 无零半平面与临界线零点实验导读 |
-| 04 红线 · 如果有一盏灯不在线上？ | 来源 | 英文、需要联网、难度偏高 | 参考来源与文献 | `reference:source:openai-7-8:source:family-003` | OpenAI/math · Family 003 (pinned source) |
-| 04 红线 · 如果有一盏灯不在线上？ | 来源 | 英文、需要联网 | 参考来源与文献 | `reference:source:openai-7-8:source:mpmath` | mpmath · Zeta zeros |
-| 03 灯 · 黎曼猜了什么？ | 动手 | — | 动手实验 | `lab:zero-repulsion` | 零点互相排斥直方图 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 动手 | 难度偏高 | 动手实验 | `lab:myth-cards` | 别踩坑：3 张真假直觉翻牌 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | 英文、难度偏高 | 实验与讲义 | `deliverable:narrative:legacy-rh` | 原研究 · Riemann Hypothesis 2026 |
-| 03 灯 · 黎曼猜了什么？ | 读物 | — | 实验与讲义 | `deliverable:gallery:legacy-rh` | ζ(s) 复平面曲面模型与全项目图集 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | 难度偏高 | 实验与讲义 | `deliverable:proof:legacy-rh` | 研究报告与五条 Lean 声明阅读器 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | 难度偏高 | 实验与讲义 | `deliverable:narrative:openai-7-8` | OpenAI/math · 7/8 研究扩展 |
-| 03 灯 · 黎曼猜了什么？ | 动手 | — | 实验与讲义 | `deliverable:experiment:openai-7-8` | OpenAI/math 7/8 零点精度实算（N40） |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 短片 | — | 科普短片 | `film:classroom-cut` | 黎曼研究教室 · 放映版 |
-| 03 灯 · 黎曼猜了什么？ | 短片 | 英文 | 科普短片 | `film:riemann-zeros-residuals` | Riemann zeros: What smaller residuals show |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | — | 进阶读物与探索 | `guide:interactive-research` | Open-Science 互动学习与开展研究指引 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | — | 进阶读物与探索 | `guide:resource-roadmap` | 配套书目、课程与论文选读路线 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | — | 进阶读物与探索 | `guide:starter-templates` | 新手友好探索脚本模板说明 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | 英文、需要联网 | 进阶读物与探索 | `lit:alpoge-remark-2026` | Alpöge (2026) — Author Remark on Riemann Hypothesis |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 来源 | — | 参考来源与文献 | `kb:sources` | 项目来源注册表 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | 难度偏高 | 参考来源与文献 | `kb:claims` | 研究主张与核验边界 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | — | 进阶读物与探索 | `kb:questions` | 研究问题与进阶探索清单 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 来源 | — | 参考来源与文献 | `reference:source:legacy-rh:source:1` | Lean and Mathlib joint statement · 21 November |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 来源 | — | 参考来源与文献 | `reference:source:legacy-rh:source:2` | Sutherland · independent verification logs |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 来源 | — | 参考来源与文献 | `reference:source:legacy-rh:source:3` | Rubinstein · working guide, version 2 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 来源 | — | 参考来源与文献 | `reference:source:legacy-rh:source:4` | Clay Mathematics Institute · problem status |
-| 03 灯 · 黎曼猜了什么？ | 来源 | — | 参考来源与文献 | `reference:source:legacy-rh:source:5` | LMFDB · zero reference table |
-| 03 灯 · 黎曼猜了什么？ | 来源 | — | 参考来源与文献 | `reference:source:legacy-rh:source:6` | NIST DLMF · zeros |
+| 站点 | 类型 | 标记 | 资料 ID | 标题 |
+|---|---|---|---|---|
+| 01 台阶 · 素数为什么难捉摸？ | 读物 | — | `guide:beginner-start` | 零基础入门与游览地图 |
+| 01 台阶 · 素数为什么难捉摸？ | 读物 | 英文、需要联网 | `course:quanta-rh-explained` | Quanta Magazine — The Riemann Hypothesis, Explained |
+| 01 台阶 · 素数为什么难捉摸？ | 读物 | 英文、需要联网 | `book:mazur-stein-primes-rh` | Prime Numbers and the Riemann Hypothesis |
+| 02 波 · 台阶是怎么叠出来的？ | 动手 | — | `lab:prime-wave` | 素数声波实验室 |
+| 02 波 · 台阶是怎么叠出来的？ | 动手 | — | `lab:zero-table` | 前 100 个零点与素数表 |
+| 02 波 · 台阶是怎么叠出来的？ | 读物 | 英文、需要联网 | `course:3b1b-zeta-analytic` | 3Blue1Brown — Visualizing the Riemann zeta function and analytic continuation |
+| 03 灯 · 黎曼猜了什么？ | 动手 | — | `deliverable:experiment:openai-7-8` | 30 位与 60 位零点精度实验 |
+| 03 灯 · 黎曼猜了什么？ | 动手 | — | `lab:zero-repulsion` | 零点互相排斥直方图 |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `course:numberphile-rh-frenkel` | Numberphile — Riemann Hypothesis (Edward Frenkel) |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `course:mit-18-781-number-theory` | MIT OCW 18.781 — Theory of Numbers |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `course:mit-18-785-number-theory-1` | MIT OCW 18.785 — Number Theory I |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `book:du-sautoy-music-of-the-primes` | The Music of the Primes（《素数的音乐》） |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `book:derbyshire-prime-obsession` | Prime Obsession（《素数之恋》） |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `book:edwards-riemanns-zeta` | Riemann's Zeta Function |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `book:titchmarsh-zeta` | The Theory of the Riemann Zeta-Function (2nd ed.) |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `lit:bombieri-clay-2000` | Problems of the Millennium: The Riemann Hypothesis |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `lit:conrey-ams-2003` | The Riemann Hypothesis (Notices of the AMS, 2003) |
+| 03 灯 · 黎曼猜了什么？ | 读物 | 英文、需要联网 | `lit:riemann-1859-wilkins` | Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse (1859) |
+| 03 灯 · 黎曼猜了什么？ | 来源 | 英文、需要联网 | `ref:lmfdb-zeros` | LMFDB · 公开零点参考表 |
+| 03 灯 · 黎曼猜了什么？ | 来源 | 英文、需要联网 | `ref:dlmf-zeros` | NIST DLMF · ζ 函数零点手册 |
+| 04 红线 · 如果有一盏灯不在线上？ | 动手 | 难度偏高 | `lab:strip-78` | 7/8 排雷图与 167 年推进尺 |
+| 04 红线 · 如果有一盏灯不在线上？ | 读物 | — | `kb:source-guide` | 7/8 无零半平面与临界线零点导读 |
+| 04 红线 · 如果有一盏灯不在线上？ | 读物 | 英文、需要联网、难度偏高 | `lit:openai-quasi-rh-2026` | The Quasi-Riemann Hypothesis (2026-09-30) |
+| 04 红线 · 如果有一盏灯不在线上？ | 来源 | 英文、需要联网 | `ref:mpmath-zeros` | mpmath · Zeta zeros 文档 |
+| 05 教室 · 后来的人怎样接过这盏灯？ | 动手 | 难度偏高 | `lab:myth-cards` | 别踩坑：3 张真假直觉翻牌 |
+| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | — | `guide:resource-roadmap` | 配套书目、课程与论文选读路线 |
+| 05 教室 · 后来的人怎样接过这盏灯？ | 读物 | 英文、需要联网、难度偏高 | `lit:alpoge-remark-2026` | Alpöge (2026) — Author Remark on Riemann Hypothesis |
+| 05 教室 · 后来的人怎样接过这盏灯？ | 来源 | 英文、需要联网、难度偏高 | `ref:lean-joint-statement` | Lean FRO & Mathlib Initiative 联合声明（2026-11-21） |
 
 ## 统计
 
-| 新位置 | 项数（含动手） | 其中资料 | 其中动手 |
+| 站点 | 项数（含动手） | 其中资料 | 其中动手 |
 |---|---|---|---|
 | 01 台阶 · 素数为什么难捉摸？ | 3 | 3 | 0 |
 | 02 波 · 台阶是怎么叠出来的？ | 3 | 1 | 2 |
-| 03 灯 · 黎曼猜了什么？ | 16 | 14 | 2 |
-| 04 红线 · 如果有一盏灯不在线上？ | 5 | 4 | 1 |
-| 05 教室 · 后来的人怎样接过这盏灯？ | 16 | 15 | 1 |
-| 合计 | 43 | 37 | 6 |
+| 03 灯 · 黎曼猜了什么？ | 14 | 12 | 2 |
+| 04 红线 · 如果有一盏灯不在线上？ | 4 | 3 | 1 |
+| 05 教室 · 后来的人怎样接过这盏灯？ | 4 | 3 | 1 |
+| 合计 | 28 | 22 | 6 |
 
-## 旧入口去向
+## 已从展示层移除的旧内容
 
-- 旧黑板 `story:strip`（素数声波）现在从 02 波 的笔记与「再深入一点」进入；`story:strip` 旧链接仍可打开同一实验。
-- `story:seven-eighths`（1/2 线与 7/8）归 05 教室第 5 块黑板，04 红线 链接过去；旧链接仍可打开同一图解。
-- `story:legacy`（零点互相排斥）与 `story:precision`（30 位 / 60 位精度实验）现在进入 03 灯的天文台对应展项（灯与灯的距离 / 百灯尺）；旧链接保留。
-- `story:limits`（真假翻牌）仍在 05 教室的实验台；实验台现在只留这一件展项，原来百灯尺的位置改成了真假翻牌牌桌。
-- `deliverable:experiment:legacy-rh` 仍在 02 波；天文台的百灯尺引用它，不重复计数。
-- `story:continue`（续做）归 05 教室的书架；旧链接保留。
-- 旧「动手玩」一排与三套讲义切换条已移除；实验与讲义内容进入教室三区（黑板 / 实验台 / 书架）与资料库。
+- 两部旧版内嵌视频：`film:classroom-cut`、`film:riemann-zeros-residuals`。
+- 旧 `.science` 包（`legacy-rh`）127 个历史文件、英文讲义（`deliverable:narrative:legacy-rh`）、21 幅静态图集（`deliverable:gallery:legacy-rh`）、五条 Lean 声明阅读器（`deliverable:proof:legacy-rh`）及旧网页快照（`reference:source:legacy-rh:*`）。
+- 后台流程与打包指引：`guide:interactive-research`、`guide:starter-templates`、`kb:sources`、`kb:claims`、`kb:questions`、`deliverable:narrative:openai-7-8`。
+- `deliverable:experiment:legacy-rh` 中的纯数学数据（前 100 零点与素数表）已独立抽离为 `presentation/assets/zeros-100.csv` 与 `primes.csv`，以轻量交互项 `lab:zero-table` 留在 02 波。

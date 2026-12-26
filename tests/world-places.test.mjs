@@ -83,7 +83,7 @@ test('science wording: the claim keeps its limits, the shift is hypothetical, in
   const [notes, places, stage, app] = await Promise.all(['world-notes', 'world-places', 'world-stage', 'app'].map(f => read(`presentation/unified/${f}.js`)));
   assert(notes.includes('OpenAI/math 2026 年声明：Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。'));
   assert(notes.includes('纯假设演示：真实的第一零点没有离开过 1/2 线。'));
-  assert(notes.includes('这一盏来自继承的历史数据，所以没有刻度环。本项目没有对它做过同样的精度实验。'));
+  assert(notes.includes('这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。'));
   assert(notes.includes('它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明'));
   assert(notes.includes('灯塔的位置是艺术处理'));
   for (const src of [notes, places, stage]) for (const banned of ['已证明', '87.5', 'Alpöge', 'Alpoge']) assert(!src.includes(banned), banned);

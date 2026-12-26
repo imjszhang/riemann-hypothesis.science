@@ -810,3 +810,25 @@
 - 截图均已亲自查看：`evidence/shots/final/desktop-01-03-exterior.png`、`desktop-entry-00…16-*.png`（每 0.3 s）、`desktop-02-interior-first.png`、`desktop-03-search-seek.png`、`desktop-04-lamp1-outside-window.png`、`desktop-05-lamp2.png`、`desktop-06-lamp3.png`、`desktop-07-three-found-side.png`、`desktop-08-limit-push.png`、`desktop-09-limit-bump.png`、`desktop-10-limit-see.png`、`desktop-11-limit-settled.png`、`desktop-12/13-limit-final*.png`、`desktop-14-resumed-lamp4.png`、`desktop-exit-00…07-*.png`、`desktop-15-after-exit.png`，以及同名的 `mobile-*`、`reduced-limit-final*.png`；另有 `evidence/shots/misc/` 的无 WebGL、卡片折叠与旧链接截图。
 
 **未做（不升级为已通过）**：真实手机、平板与触屏手感（手机结果为模拟尺寸与触控事件）；Safari 与 Firefox；普通 Apple Silicon 或低端显卡帧率（本轮未重测帧率）；人耳试听声音；Open-Science 1.4.5 真实会话内构建、原生导出与再导入；真人理解测试与独立代理看图预检（`presentation/viewer-test.md` 仍为 `not-run`，本轮只做了自己看图）；证明厅内容本身（本轮未做新场景、新展品或新资料）；用户预览确认、提交与推送。画面不验证也不证明 RH 或 7/8 声明。
+
+## 2026-12-26 展示层轻装解耦：清理旧 `.science` 包残留与两部旧视频（本地工作树，待提交）
+
+记录时间 2026-12-26 18:24 +0800。基线 `81380d1`。只在本地修改，未提交、未推送。仓库根目录历史研究档案（`data/`、`research/`、`benchmark/`、`upstream/`）保持原样未改动。
+
+**改了什么**
+
+- **抽离纯运行资产与新建清爽导读**：仅将 `classroom.glb`、`three-gltf.min.js`、`Three-LICENSE.txt`、`zeros-100.csv`、`primes.csv` 拷入 `presentation/assets/`；新增 3 篇不含打包/Fork/旧包表述的中文导读 `presentation/guides/{beginner-start,resource-roadmap,seven-eighths-guide}.md`。
+- **新增运行时适配器与 slim 构建模式**：新增 `presentation/adapters/runtime-assets.mjs`；更新 `common.mjs`、`zero-precision.mjs`（支持 `slim: true`：仅保留两张 SVG 图表与真实核验过的数值，不内嵌 `run.json`/`zeros.csv`/`run-report.md`/源码/PDF）、`catalog-resources.mjs`、`scripts/build-unified-presentation.mjs` 与 `scripts/local-presentation.mjs`（默认不再注入 `legacyDir` 与两部旧视频）。
+- **重写 `presentation/catalog.json` 与 `presentation/library-map.md`**：移除两部旧版内嵌视频（`film:classroom-cut`、`film:riemann-zeros-residuals`，约 34.4 MB）、旧 `legacy-rh` 127 个历史文件、英文旧讲义、21 幅静态图集、五条 Lean 声明阅读器、旧网页快照以及后台流程/打包指引（`guide:interactive-research`、`guide:starter-templates`、`kb:sources`、`kb:claims`、`kb:questions`、`deliverable:narrative:openai-7-8`）。保留外部精选读物/课程/论文及独立来源链接（含 `ref:lmfdb-zeros`、`ref:dlmf-zeros`、`ref:mpmath-zeros`、`ref:lean-joint-statement`），资料库收束为 **28 项**（`01 台阶` 3 / `02 波` 3 / `03 灯` 14 / `04 红线` 4 / `05 教室` 4，含 5 项互动实验与 23 项目录项；`lab:zero-table` 独立承载前 100 零点与素数表）。
+- **清理前端交互与文案**：更新 `presentation/unified/{explorable,scene,world-notes,interior-observatory,story,app}.js` 与 `page.html`，移除东墙旧放映幕（`buildMediaScreen`）及 `pin-proof` / `pin-east-film` 热点，移除 Truth Hub 中的 21 图集子标签，无过程记录时隐藏证据/哈希折叠栏，清理 8 处面向读者的 `Open-Science` / `Fork` 文案残留；修复验证中发现的天文台「再深入一点」过滤掉 `lab:zero-table` 的问题（`app.js:6192`）。
+- **更新展示层单元测试**：同步调整 `tests/{unified-presentation,navigation,interiors,story-presentation,world-places}.test.mjs` 中的条目数、旧目标断言与文案断言，并新增禁止前端回指已移除旧项的断言。
+
+**实际检查了什么**
+
+- `npm run presentation:build:local`：产物 `.local/build/presentation.html` 由 **46,801,827 字节（44.63 MB）** 降至 **4,662,861 字节（4.45 MB）**（缩减 **90.0%**），SHA-256 `cfc5381f96eb209ceba8df2d73531844fe82c286a073688eb552a112fbf20bab`；`legacyFiles: 0`，内嵌视频标签 `0`。
+- `npm test`：**151 / 151 通过**（0 失败）。
+- `npm run validate`：**passed**（`version: 0.2.0-alpha.1`、`baseline: v1.4.5`、`nativeImportTested: false`、`scienceCaseReleased: false`）。
+- 本地预览 `http://127.0.0.1:4173/presentation.html`：`curl -sI` 返回 `HTTP/1.1 200 OK`、`Content-Length: 4662861`。
+- 无头 Chrome Playwright 核对（桌面 `1440×900` + 手机 `390×844`）：五站与四张田野笔记、资料库 `28` 项与分组筛选、`lab:zero-table`（100 行）、`guide:beginner-start`（无旧包/Open-Science 残留）、`deliverable:experiment:openai-7-8`（无证据/哈希折叠栏）、天文台「再深入一点」（含 `lab:zero-table`、无旧视频/21 图）、教室书架与实验台（`哪些直觉会骗人？`）、无 `pin-proof`/`pin-east-film`、iPad 5 章与教室 3 区切换、手机端资料计数 `28`；控制台与页面报错均为 `0`。
+
+**未做（不升级为已通过）**：未提交或推送 Git；Open-Science 1.4.5 原生包构建/导出/再导入验收与 `introduction.html`（本轮明确暂不考虑 `.science` 包规范）；5 人真人理解测试（`presentation/viewer-test.md` 仍为 `not-run`）、真机触控、Safari/Firefox 与人耳听音；其余室内建筑；Lean / Comparator 复核与 GitHub Release。

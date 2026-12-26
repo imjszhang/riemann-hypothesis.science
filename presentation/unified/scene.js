@@ -2101,7 +2101,8 @@
       surfaceProbeRingMesh.rotation.x = -Math.PI / 2;
       surfaceProbeRingMesh.position.set(0, 0.028, 0);
       surfaceProbeGroup.add(pBeam, pOrb, surfaceProbeRingMesh);
-      const firstZ = (data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [])[0];
+      const getMathZeros = () => data.mathData?.zeros || data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [];
+      const firstZ = getMathZeros()[0];
       const probeX = firstZ ? (xMin + ((Number(firstZ[1]) - 10) / 26) * xSpan) : (xMin + xSpan * 0.16);
       surfaceProbeGroup.position.set(probeX, yMin, zHalf);
       surfaceProbeGroup.visible = false;
@@ -2142,11 +2143,11 @@
       );
       coordStrip.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
       coordStrip.position.set(xMax + 0.12, yMin + 0.014, (zMin + zMax) * 0.5);
-      coordStrip.userData = { itemId: mapped.galleryDeliverable?.id, category: 'ext', label: '临界带实部坐标 0 → 1/2 → 7/8 → 1', hint: '俯视即可看清 1/2 线与 7/8 区域宽度' };
+      coordStrip.userData = { exhibitAction: { kind: 'truth-hub' }, category: 'ext', label: '临界带实部坐标 0 → 1/2 → 7/8 → 1', hint: '俯视即可看清 1/2 线与 7/8 区域宽度' };
       surfaceOverlayGroup.add(coordStrip);
 
       // Glowing zero-valley beacons at the real stored zeros inside t ∈ [10, 36]
-      const legacyZeros = (data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [])
+      const legacyZeros = (data.mathData?.zeros || data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [])
         .map(r => ({ index: Number(r[0]), t: Number(r[1]) }))
         .filter(z => Number.isFinite(z.index) && Number.isFinite(z.t) && z.t >= 10 && z.t <= 36);
 
@@ -2161,7 +2162,7 @@
         const bead = new THREE.Mesh(new THREE.SphereGeometry(0.036, 16, 12), beadMat);
         bead.position.set(bx, yMin + 0.165, zHalf);
         const meta = {
-          itemId: mapped.galleryDeliverable?.id,
+          exhibitAction: { kind: 'truth-hub' },
           surfaceZeroIndex: z.index,
           category: 'author',
           label: `零点深谷 #${z.index} · t ≈ ${z.t.toFixed(2)}`,
@@ -3418,7 +3419,7 @@
         }
       });
       if (skyMeshes.length && window.RoomWindow) {
-        const zeros = data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [];
+        const zeros = data.mathData?.zeros || data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [];
         westWindow = window.RoomWindow.create({ THREE, panes: skyMeshes, gammas: zeros.map(z => Number(z[1])).filter(Number.isFinite), direct: () => !stageFx?.state?.active });
       }
       for (let i = 1; i <= 6; i++) {
@@ -3435,7 +3436,7 @@
       // The observatory on island 43 now holds the ruler, the precision instrument and the ζ surface.
       // The classroom experiment bench keeps only the truth/lie cards, standing where the ruler used to be.
       diagnostics.dynamicZeroCount = 0;
-      for (const build of [buildMythCards, buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp]) {
+      for (const build of [buildMythCards, buildPrimeGalaxyHologram, buildReferenceShelf, buildDeskIpadProp]) {
         await pause();
         build();
       }

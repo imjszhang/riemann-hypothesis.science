@@ -212,8 +212,11 @@ test('handheld iPad trigger uses a 3D miniature component and mounts a sculptura
   for (const sym of ['createIpadSculptureStage', 'ipad-sculpture-stage', 'ipad-chapter-rail', 'analyzeUserNumber', 'setAtmosphere']) {
     assert.ok(storySource.includes(sym), `story.js must implement ${sym}`);
   }
-  for (const appName of ['素数声波', '65秒短片', '7/8 排雷图', '真假翻牌', '零点排斥', '60位验算台', '百点音阶尺', '海面地形模型', '两套讲义', '来源与续做指南']) {
+  for (const appName of ['素数声波', '前 100 个零点', '7/8 排雷图', '真假翻牌', '零点排斥', '60位验算台', '百点音阶尺', '零基础入门地图', '书单、课程与论文', '7/8 无零半平面导读', '研究起点与提问']) {
     assert.ok(storySource.includes(appName), `iPad sculptural stage must include destination ${appName}`);
+  }
+  for (const gone of ['65秒短片', '两套讲义', '来源与续做指南', '海面地形模型']) {
+    assert.ok(!storySource.includes(gone), `iPad sculptural stage must not retain removed destination ${gone}`);
   }
   const jargonRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|explore_prime_waves\.py|run_zero_precision\.py/;
   const desktopSlice = storySource.slice(storySource.indexOf('const TRUTH_TABS ='), storySource.indexOf('// ── Evidence drawer') > -1 ? storySource.indexOf('// ── Evidence drawer') : storySource.indexOf('function createStoryPresentation('));
@@ -301,11 +304,11 @@ test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency 
   assert.ok(pageSource.includes('搜台阶、灯、红线、教室或任意资料…'), 'page.html must update #dirSearch placeholder');
 
   // 3. app.js pins, station names from PlaceState, spine mapping, catalog homes & reset
-  for (const pinId of ['pin-zone-board', 'pin-zone-bench', 'pin-zone-shelf', 'pin-desk-ipad', 'pin-myth', 'pin-proof', 'pin-east-film']) {
+  for (const pinId of ['pin-zone-board', 'pin-zone-bench', 'pin-zone-shelf', 'pin-desk-ipad', 'pin-myth']) {
     assert.ok(appSource.includes(`id: '${pinId}'`), `app.js must register ${pinId}`);
   }
-  for (const pinId of ['pin-openai', 'pin-legacy-ruler', 'pin-surface', 'pin-spacing']) {
-    assert.ok(!appSource.includes(`id: '${pinId}'`), `moved bench exhibit pin ${pinId} must leave the classroom`);
+  for (const pinId of ['pin-openai', 'pin-legacy-ruler', 'pin-surface', 'pin-spacing', 'pin-proof', 'pin-east-film']) {
+    assert.ok(!appSource.includes(`id: '${pinId}'`), `removed pin ${pinId} must leave the classroom`);
   }
   assert.ok(appSource.includes('const STATION_ORDER = PlaceState.STATIONS.map(p => p.station);'), 'station order must come from PLACES');
   assert.ok(!appSource.includes('STATION_LABELS'), 'station labels must come from PLACES');
@@ -333,7 +336,7 @@ test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency 
   const labEnd = appSource.indexOf('function renderDirQuickTabs()', labStart);
   assert.ok(labStart > 0 && labEnd > labStart, 'app.js must define INTERACTIVE_LAB_ENTRIES');
   const labSlice = appSource.slice(labStart, labEnd);
-  for (const pair of [['lab:prime-wave', 'story:strip'], ['lab:strip-78', 'story:seven-eighths'], ['lab:zero-repulsion', 'story:legacy'], ['lab:myth-cards', 'story:limits']]) {
+  for (const pair of [['lab:prime-wave', 'story:strip'], ['lab:zero-table', 'story:zero-table'], ['lab:strip-78', 'story:seven-eighths'], ['lab:zero-repulsion', 'story:legacy'], ['lab:myth-cards', 'story:limits']]) {
     assert.ok(labSlice.includes(pair[0]) && labSlice.includes(pair[1]), `INTERACTIVE_LAB_ENTRIES must map ${pair[0]} -> ${pair[1]}`);
   }
   const bannedRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|原始档案|本包|残差|RH 仍未解决|RH 已被证明|已获 Clay|10 万亿/;
@@ -362,16 +365,15 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
   // 1. five lamps come from PLACES and the wall carries the six timeline boards
   assert.ok(appSource.includes('PlaceState.STATIONS') && appSource.includes('function renderStationNav()'), 'the five lamps must be built from PLACES');
   for (const id of ['board:1859', 'board:1896', 'board:1932', 'board:machine', 'board:2026', 'board:you']) assert.ok(appSource.includes(id), `six boards must include ${id}`);
-  assert.ok(appSource.includes('▶ 观看 65 秒短片') && appSource.includes("fBtn.dataset.stripFilmBtn = 'true'"));
+  assert.ok(!appSource.includes('▶ 观看 65 秒短片'), 'old 65s film button must be removed from story:strip');
 
-  // 2. 02 真相 truth-hub unification + scientific boundaries + 05 典籍 Lean spine alignment
+  // 2. 02 真相 truth-hub unification + scientific boundaries
   for (const needle of [
     'const TRUTH_HUB_CARDS =',
     'function openTruthHub(',
     'function renderTruthHubBody(',
     "['truth', '热搜三件事 & 7/8']",
     "['flips', '3 张真假翻牌']",
-    "['gallery', '3D 地形与 21 图集']",
     "if (activeCompanionMode === 'truth-hub') return '红线 · 04';",
     "if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? '书架' : '红线 · 04';",
     "else if (prev.kind === 'truth-hub') openTruthHub({ subTab: prev.subTab, fromBack: true });",
@@ -383,6 +385,7 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
   ]) {
     assert.ok(appSource.includes(needle), `app.js must include truth-hub contract: ${needle}`);
   }
+  assert.ok(!appSource.includes("['gallery', '3D 地形与 21 图集']"), 'old 21-figure gallery sub-tab must be removed');
   assert.ok(appSource.includes("openTruthHub({ subTab: 'truth', mode: openMode })"), "goToStation('surface-proof') must open truth-hub");
 
   // 3. 04 素数 standalone 3D Prime Galaxy station & mobile floating iPad hide rules
@@ -422,15 +425,25 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
   assert.ok(sceneSource.includes("ctx.fillText('--- 随机分布（易挤在一起）', px + pw - 12, py + 24);"), 'Board 03 legend must be right-padded');
   assert.ok(sceneSource.includes("ctx.fillText('— 互相避开（像原子能级）', px + pw - 12, py + 48);"), 'Board 03 legend must be right-padded');
 
-  // 5. 65s film cinema mode & clean reader copy
-  assert.ok(appSource.includes("openItem(target.id, { mode: 'theater', focusScene: false })"), "goToStation('media') must open in theater mode");
+  // 5. slim presentation removes legacy package/video/Open-Science-guide targets across UI modules
+  const [notesSource, obsSource, storyUiSource, explUiSource] = await Promise.all([
+    readFile(join(root, 'presentation/unified/world-notes.js'), 'utf8'),
+    readFile(join(root, 'presentation/unified/interior-observatory.js'), 'utf8'),
+    readFile(join(root, 'presentation/unified/story.js'), 'utf8'),
+    readFile(join(root, 'presentation/unified/explorable.js'), 'utf8')
+  ]);
+  for (const [name, src] of [['app.js', appSource], ['world-notes.js', notesSource], ['interior-observatory.js', obsSource], ['story.js', storyUiSource], ['explorable.js', explUiSource]]) {
+    for (const removed of ['deliverable:narrative:legacy-rh', 'deliverable:gallery:legacy-rh', 'deliverable:proof:legacy-rh', 'deliverable:experiment:legacy-rh', 'reference:source:legacy-rh:', 'guide:interactive-research', 'guide:starter-templates', 'kb:sources', 'kb:claims', 'kb:questions']) {
+      assert.ok(!src.includes(removed), `${name} must not target removed item ${removed}`);
+    }
+  }
+  assert.ok(appSource.includes('openShelfHub({ mode: openMode })'), "goToStation('media') must fall back to shelf hub");
   const mediaStart = appSource.indexOf('function renderMediaContent(');
   const mediaEnd = appSource.indexOf('const INTRO_WIDGET_LEADS =', mediaStart);
   assert.ok(mediaStart > 0 && mediaEnd > mediaStart);
   const mediaSlice = appSource.slice(mediaStart, mediaEnd);
   assert.ok(!mediaSlice.includes('NATIVE RESEARCH FILM'), 'renderMediaContent must not expose English NATIVE RESEARCH FILM label');
   assert.ok(!mediaSlice.includes('去片头 4K'), 'renderMediaContent must not expose 去片头 4K engineering copy');
-  assert.ok(mediaSlice.includes('65 秒中文科普短片 · 快速串起素数节拍、1/2 临界线与 2026 年 7/8 边界'));
 });
 
 test('targeted review fixes preserve responsive theater clearance, 1024px galaxy clearance, localized openItem boards, night-mode zeta-bridge contrast and state hygiene', async () => {

@@ -1,20 +1,21 @@
 {
   "schemaVersion": 1,
   "project": {
-    "summary": "同一研究项目中的两条独立来源线与分层学习研究配套库：零基础指引、书目、视频课程、经典与前沿论文、新手探索脚本模板、原研究 RH 2026 历史档案、OpenAI/math 7/8 精度实算及原生讲解短片共处一室。"
+    "summary": "黎曼猜想互动展示与分层学习资料库：从素数阶梯、零点声波、天文台找灯与 7/8 边界到精选入门书目、公开视频课与经典前沿论文。"
+  },
+  "scene": {
+    "glb": "presentation/assets/classroom.glb",
+    "library": "presentation/assets/three-gltf.min.js",
+    "zerosCsv": "presentation/assets/zeros-100.csv",
+    "primesCsv": "presentation/assets/primes.csv"
   },
   "studies": [
     {
-      "id": "legacy-rh",
-      "kind": "legacy",
-      "title": "原研究 · Riemann Hypothesis 2026",
-      "summary": "原教室的六章、21幅图、五条声明阅读器、有限数值实验及历史核查记录。"
-    },
-    {
       "id": "openai-7-8",
       "kind": "zero-precision",
-      "title": "OpenAI/math · 7/8 研究扩展",
-      "summary": "独立来源导读与本项目的 N20 → N40 精度实验；保留每次运行及其证据。",
+      "slim": true,
+      "title": "30 位与 60 位零点精度实验",
+      "summary": "前 20 / 40 个临界线零点在 30 位与 60 位小数精度下的验算误差对比。",
       "runKeys": [
         "n20",
         "n40"
@@ -28,46 +29,22 @@
       "category": "reference",
       "kind": "guide",
       "scope": "global",
-      "title": "零基础入门与学习地图",
-      "subtitle": "无需高等数学 · 3 分钟看懂素数、零点、RH 与 7/8 边界及全包内容",
-      "summary": "面向完全没有高等数学基础的普通人，用日常直觉讲清黎曼猜想与 OpenAI 7/8 结果在研究什么、科学边界在哪里，以及如何按自身基础挑选配套书、视频课程和论文。",
-      "attribution": "本项目自编学习指引（research/guides/beginner-start.md，离线随包携带）；用于降低理解门槛，不代替严格数学证明。",
+      "title": "零基础入门与游览地图",
+      "subtitle": "无需高等数学 · 3 分钟看懂素数台阶、零点波、1/2 线与 7/8 边界",
+      "summary": "面向完全没有高等数学基础的读者，用日常直觉讲清黎曼猜想在研究什么、科学边界在哪里，以及五站怎么逛。",
+      "attribution": "本站自编导读（离线可读）；用于降低理解门槛，不代替严格数学证明。",
       "access": "embedded-markdown",
-      "path": "research/guides/beginner-start.md",
-      "sha256": "3bbfc935b4093f07aedf1e8764ea818e36a7e635ba8c09966bea75b590bb9a9c",
+      "path": "presentation/guides/beginner-start.md",
+      "sha256": "5a08c012a6c94be6b12e6bda18e762325e8055608c936358f05f7a181b46c984",
       "meta": {
         "section": "topic",
         "level": "beginner",
         "prerequisite": "无高等数学基础要求，仅需日常直觉",
-        "howToUse": "首次打开建议先读这份地图；不懂的地方直接 Fork 后在 Open-Science 里向 AI 提问。",
+        "howToUse": "首次浏览建议先读这份地图，再按兴趣走进五站。",
         "tags": [
           "从这里开始",
           "零基础",
-          "学习地图"
-        ]
-      }
-    },
-    {
-      "id": "guide:interactive-research",
-      "category": "reference",
-      "kind": "guide",
-      "scope": "global",
-      "title": "Open-Science 互动学习与开展研究指引",
-      "subtitle": "如何通过 Fork、AI 对话与 Notebook 从零开始学习并切入真实研究",
-      "summary": "结合 Open-Science 产品功能，给出面向普通人的 4 步交互上手路线与开场提问话术，同时为 Open-Science 协作 AI 提供包内文件地图与科学边界准则。",
-      "attribution": "本项目自编交互指引（research/guides/interactive-research-guide.md，离线随包携带）；用于辅助在 Open-Science 中开展合规、可追溯的个人研究。",
-      "access": "embedded-markdown",
-      "path": "research/guides/interactive-research-guide.md",
-      "sha256": "544ca2b13f8270ee75cf1694f03fbf0907c96ae7e9a9bc2bc790a8c66c2c2c63",
-      "meta": {
-        "section": "continue",
-        "level": "beginner",
-        "prerequisite": "无编程或高数基础要求，可在 Open-Science 中借助 AI 交互完成",
-        "howToUse": "导入本包并 Fork 后，直接复制其中的起手话术与 AI 对话，按自己的节奏学习或跑第一个探索实验。",
-        "tags": [
-          "Open-Science 交互",
-          "Fork 续做",
-          "AI 协学"
+          "游览地图"
         ]
       }
     },
@@ -78,16 +55,16 @@
       "scope": "global",
       "title": "配套书目、课程与论文选读路线",
       "subtitle": "按零基础 → 进阶 → 前沿整理的全套学习与研究资料总表",
-      "summary": "汇总本包整理的精选书籍、公开视频课程、经典论文与前沿稿件，标明版权与离线/联网边界、适合人群以及带回 Open-Science 提问的切入点。",
-      "attribution": "本项目自编选读总览（research/guides/resource-roadmap.md，离线随包携带）；外部书籍与课程链接独立归属各自作者与平台。",
+      "summary": "汇总精选书籍、公开视频课程、经典论文与前沿稿件，标明适合人群、联网需求和科学边界。",
+      "attribution": "本站自编选读路线（离线可读）；外部书籍与课程版权归各自作者与平台。",
       "access": "embedded-markdown",
-      "path": "research/guides/resource-roadmap.md",
-      "sha256": "38f6b3be08bc16b0d55308c8825acd1809bc87b3a1f978a86d385fb4f41df724",
+      "path": "presentation/guides/resource-roadmap.md",
+      "sha256": "19237bb2a89142b5132a1602c07f8289c11989a05f92909e8a4f97003b4996c6",
       "meta": {
         "section": "topic",
         "level": "beginner",
         "prerequisite": "全阶段通用，按需挑选对应梯度",
-        "howToUse": "先看表格选定 1–2 份最适合你当前阶段的书/视频/论文，再在 Open-Science 中结合本包资料精读。",
+        "howToUse": "先选 1–2 份最适合你当前阶段的书、视频或论文，再按节奏深入。",
         "tags": [
           "书目清单",
           "视频课程",
@@ -96,109 +73,24 @@
       }
     },
     {
-      "id": "guide:starter-templates",
+      "id": "kb:source-guide",
       "category": "reference",
-      "kind": "guide",
-      "scope": "global",
-      "title": "新手友好探索脚本模板说明",
-      "subtitle": "零点声波重建素数阶梯 & 临界带地形图（附两份可运行 Python 模板）",
-      "summary": "介绍随包携带的两个极简 Python 探索脚本（explore_prime_waves.py 与 explore_critical_strip_map.py），只需改 1–2 个直观参数即可在 Fork 会话中跑出清晰图表并保留历史证据。",
-      "attribution": "本项目自编入门探索模板（research/starters/README.md 及两份脚本，离线随包携带）；用于数值探索与直观学习，不构成数学证明。",
+      "kind": "knowledge",
+      "scope": "openai-7-8",
+      "title": "7/8 无零半平面与临界线零点导读",
+      "subtitle": "核心概念辨析 · Re(s)=1/2 与 Re(s)>7/8 的区别",
+      "summary": "解释 OpenAI/math Family 003 的 7/8 边界含义、mpmath.zetazero 的构造前提，以及 30 位与 60 位求根误差对比的局限。",
+      "attribution": "本站自编概念导读（离线可读）；不是新的数学证明执行。",
       "access": "embedded-markdown",
-      "path": "research/starters/README.md",
-      "sha256": "a79aaf1f28f4cb189756529b052a329431d3288b2877be6d4490133d2ddcfc4c",
+      "path": "presentation/guides/seven-eighths-guide.md",
+      "sha256": "76205bf8e4cee3f3a932e1617aa0e29643e6006980f3078098478d0cde8000c6",
       "meta": {
-        "section": "continue",
-        "level": "beginner",
-        "prerequisite": "无需会写代码，可在 Fork 后让 Open-Science AI 协助运行与修改参数",
-        "howToUse": "点击下方附带脚本可预览源码；在 Open-Science Fork 会话中直接运行并写入新目录，避免覆盖原始记录。",
-        "tags": [
-          "新手实验",
-          "Python 模板",
-          "素数声波",
-          "临界带地形"
-        ]
-      },
-      "process": {
-        "records": [
-          {
-            "title": "research/starters/explore_prime_waves.py（模板 1：用零点声波重建素数阶梯）",
-            "path": "research/starters/explore_prime_waves.py",
-            "sha256": "e7e927e98701c48b6bce22dd783359cda01aea3774b1e6783777eb9ebfc6d2e0"
-          },
-          {
-            "title": "research/starters/explore_critical_strip_map.py（模板 2：绘制临界带地形图与 7/8 边界）",
-            "path": "research/starters/explore_critical_strip_map.py",
-            "sha256": "d73e6cc4bb27b8f71787f1caea1a527a7eb28e328719c7406c5f74b3888182f7"
-          }
-        ]
-      }
-    },
-    {
-      "id": "film:classroom-cut",
-      "category": "deliverable",
-      "kind": "html-video",
-      "scope": "global",
-      "title": "黎曼研究教室 · 放映版",
-      "subtitle": "65 秒 · 无片头 · 1080p",
-      "summary": "从教室直接进入研究讲解。可从影片菜单切换到原生 Research Film。",
-      "attribution": "本项目独立制作，来自去片头 4K 影片的 1080p 放映副本。",
-      "access": "package-ref",
-      "storagePath": "presentation/media/classroom-cut.html",
-      "mediaSha256": "8b968fefef5b0bc8c99bde4897ccd84fccbffba55f6e1b8d208643dd51d20d9c",
-      "meta": {
-        "section": "workspace",
-        "duration": "65s"
-      }
-    },
-    {
-      "id": "film:riemann-zeros-residuals",
-      "category": "deliverable",
-      "kind": "native-film",
-      "scope": "global",
-      "title": "Riemann zeros: What smaller residuals show",
-      "subtitle": "89.5 秒原生研究讲解短片 · 英文旁白 · 七章导览",
-      "summary": "通过 Open-Science 1.4.0 Research explanation 原生生成的研究导览短片，串联研究问题、RH 与 7/8 区域、旧归档审计、数值方法、残差对比与采样局限。",
-      "attribution": "Open-Science 1.4.0 原生 Research Film（ID 8ad5af46-8d41-4dbb-b6e2-482363156efd，绑定既有会话快照 revision 284）；属于研究传播交付物，不代表数学证明或 Lean 复核通过。",
-      "access": "native-film",
-      "storagePath": ".research-films/8ad5af46-8d41-4dbb-b6e2-482363156efd/player.html",
-      "mediaSha256": "e4dd06c2af8c6eb6acedbcf3e1645ee59c1af9c01844bab764bccf94b5582b6a",
-      "meta": {
-        "section": "workspace",
+        "section": "provenance",
         "level": "intermediate",
-        "duration": "89.525s",
-        "language": "English narration + captions",
-        "nativeFilmId": "8ad5af46-8d41-4dbb-b6e2-482363156efd",
-        "snapshotRevision": 284,
-        "narrationScore": "5/9 (product self-check)",
-        "chapters": [
-          "01 · Research Question",
-          "02 · RH vs 7/8 Zero-Free Region",
-          "03 · Legacy Archive Audit",
-          "04 · Numerical Precision Method",
-          "05 · Residual Reduction Results",
-          "06 · Finite Sampling Limitations",
-          "07 · Closing & Reproducibility"
-        ]
-      },
-      "process": {
-        "note": "影片由产品单独管理并随含片版原生 .science 包携带 player.html 与 sources.zip。在 Open-Science 中导入该包后，点击 View research film → Play research film 即可直接播放。",
-        "records": [
-          {
-            "title": "research/film/README.md（原生影片交付与验收说明）",
-            "path": "research/film/README.md",
-            "sha256": "1dafaa1fb0cb1c0ed97d5863f92a1be33d30a27a777939848065ca197850cce4"
-          },
-          {
-            "title": "research/film/brief.md（会话导读原稿）",
-            "path": "research/film/brief.md",
-            "sha256": "5567fd6fb1d4057e09da644d7fd064f37cd0b550271f17eedb80263fe66aea40"
-          }
-        ],
-        "continuation": "如需基于最新展示与新实验重制短片，请在 Fork 后的可写会话中重新生成 Research explanation，并在导出时选择 Full export + Include research films。",
-        "limitations": [
-          "当前离线 presentation.html 保持轻量与自包含，不重复内嵌 24MB 原生视频播放器载荷。",
-          "原生短片冻结于既有会话 revision 284，未宣称录制最新交互界面。"
+        "tags": [
+          "概念导读",
+          "7/8 边界",
+          "精度误差"
         ]
       }
     },
@@ -209,8 +101,8 @@
       "scope": "global",
       "title": "Quanta Magazine — The Riemann Hypothesis, Explained",
       "subtitle": "零基础动画导览 · 约 16 分钟 · 英文（支持字幕）",
-      "summary": "以非常清晰的视觉动画串起素数分布、黎曼 zeta 函数、临界带与千禧年难题背景，非常适合完全没有高等数学基础的读者作为第一支视频。",
-      "attribution": "外部公开科普视频（Quanta Magazine / YouTube，需联网访问）；版权归原发布方所有，本包仅收录结构化课程索引。",
+      "summary": "以清晰的视觉动画串起素数分布、黎曼 zeta 函数、临界带与千禧年难题背景，非常适合作为第一支视频。",
+      "attribution": "外部公开科普视频（Quanta Magazine / YouTube，需联网访问）；版权归原发布方所有。",
       "access": "external-link",
       "url": "https://www.youtube.com/watch?v=zlm1aajH6gY",
       "meta": {
@@ -222,7 +114,7 @@
         "duration": "~16 min",
         "language": "English",
         "prerequisite": "无高等数学基础要求",
-        "howToUse": "看完后可在 Open-Science Fork 会话里问 AI：“视频里说的素数阶梯和零点关系，请结合本包 results/zeros.csv 帮我复现一下。”",
+        "howToUse": "看完后可以回到 02 波拖动波浪数，直观感受零点如何叠加出素数阶梯。",
         "tags": [
           "零基础动画",
           "科普视频",
@@ -238,7 +130,7 @@
       "title": "Numberphile — Riemann Hypothesis (Edward Frenkel)",
       "subtitle": "直觉对谈 · 约 17 分钟 · 英文",
       "summary": "加州大学伯克利分校数学家 Edward Frenkel 用生动类比讲解素数、zeta 函数与数学界为何把黎曼猜想视为核心难题。",
-      "attribution": "外部公开科普视频（Numberphile / YouTube，需联网访问）；版权归原发布方所有，本包仅收录结构化课程索引。",
+      "attribution": "外部公开科普视频（Numberphile / YouTube，需联网访问）；版权归原发布方所有。",
       "access": "external-link",
       "url": "https://www.youtube.com/watch?v=d6c6uIyieoo",
       "meta": {
@@ -251,7 +143,7 @@
         "duration": "~17 min",
         "language": "English",
         "prerequisite": "无高等数学基础要求",
-        "howToUse": "适合轻松建立兴趣；听完后可让 Open-Science AI 帮你对比“直觉比喻”与本包中严格的数值和文献表述。",
+        "howToUse": "适合轻松建立兴趣，再对照 03 灯·天文台感受临界线零点的位置。",
         "tags": [
           "零基础",
           "数学家访谈",
@@ -267,7 +159,7 @@
       "title": "3Blue1Brown — Visualizing the Riemann zeta function and analytic continuation",
       "subtitle": "经典几何可视化课 · 约 22 分钟 · 英文（含多语字幕）",
       "summary": "通过二维平面变换动画直观解释级数发散区域为什么能通过“解析延拓”唯一延展到临界带，并可视化非平凡零点的位置。",
-      "attribution": "外部公开可视化视频课程（3Blue1Brown / YouTube，需联网访问）；版权归 Grant Sanderson 所有，本包仅收录结构化索引。",
+      "attribution": "外部公开可视化视频课程（3Blue1Brown / YouTube，需联网访问）；版权归 Grant Sanderson 所有。",
       "access": "external-link",
       "url": "https://www.youtube.com/watch?v=sD0NjbwqlYw",
       "meta": {
@@ -279,7 +171,7 @@
         "duration": "~22 min",
         "language": "English",
         "prerequisite": "中学坐标系与函数概念即可",
-        "howToUse": "看完后非常适合对照教室中央的 3D ζ 曲面，并运行 explore_critical_strip_map.py 自己画一张临界带地形图。",
+        "howToUse": "看完后适合对照 02 波的波形叠加与 03 灯的零点分布。",
         "tags": [
           "几何可视化",
           "解析延拓",
@@ -294,8 +186,8 @@
       "scope": "global",
       "title": "MIT OCW 18.781 — Theory of Numbers",
       "subtitle": "麻省理工本科公开课 · 初等与素数分布数论基础",
-      "summary": "MIT OpenCourseWare 公开的本科数论课程，系统覆盖整除性、同余、算术函数与素数分布入门，是从零基础过渡到严格数论阅读的扎实阶梯。",
-      "attribution": "外部大学公开课（MIT OpenCourseWare，CC BY-NC-SA，需联网访问）；与本项目无隶属关系。",
+      "summary": "MIT OpenCourseWare 公开的本科数论课程，系统覆盖整除性、同余、算术函数与素数分布入门。",
+      "attribution": "外部大学公开课（MIT OpenCourseWare，CC BY-NC-SA，需联网访问）；与本站无隶属关系。",
       "access": "external-link",
       "url": "https://ocw.mit.edu/courses/18-781-theory-of-numbers-spring-2012/",
       "meta": {
@@ -307,7 +199,7 @@
         "venue": "MIT OpenCourseWare",
         "language": "English",
         "prerequisite": "高中数学与基础证明思维",
-        "howToUse": "遇到数论前置概念卡壳时，在 Open-Science 里让 AI 帮你定位 18.781 对应主题并出 1–2 道小例子练手。",
+        "howToUse": "作为从科普迈向严格数论的系统公开课。",
         "tags": [
           "MIT 公开课",
           "本科数论",
@@ -322,8 +214,8 @@
       "scope": "openai-7-8",
       "title": "MIT OCW 18.785 — Number Theory I",
       "subtitle": "麻省理工研究生公开课 · 现代数论与 L-函数衔接",
-      "summary": "MIT OpenCourseWare 研究生核心数论课程（Andrew Sutherland），为深入理解 Dirichlet L-函数、Hecke 特征及 OpenAI 7/8 主稿涉及的解析工具提供系统脉络。",
-      "attribution": "外部大学公开课（MIT OpenCourseWare，CC BY-NC-SA，需联网访问）；与本项目无隶属关系。",
+      "summary": "MIT OpenCourseWare 研究生核心数论课程（Andrew Sutherland），为理解 Dirichlet L-函数与现代解析工具提供系统脉络。",
+      "attribution": "外部大学公开课（MIT OpenCourseWare，CC BY-NC-SA，需联网访问）；与本站无隶属关系。",
       "access": "external-link",
       "url": "https://ocw.mit.edu/courses/18-785-number-theory-i-fall-2021/",
       "meta": {
@@ -335,7 +227,7 @@
         "venue": "MIT OpenCourseWare",
         "language": "English",
         "prerequisite": "大学代数与复分析基础",
-        "howToUse": "准备阅读 OpenAI 7/8 完整预印本或研究 L-函数时作为系统课程参考。",
+        "howToUse": "准备阅读现代解析数论与 L-函数前沿稿件时作为系统课程参考。",
         "tags": [
           "MIT 公开课",
           "研究生课程",
@@ -350,8 +242,8 @@
       "scope": "global",
       "title": "The Music of the Primes（《素数的音乐》）",
       "subtitle": "Marcus du Sautoy · 零公式科普名作 · 历史与直觉启蒙",
-      "summary": "牛津大学数学教授写的纯大众科普书，几乎不出现复杂公式，像侦探故事一样讲述从高斯、黎曼到现代数学家如何追寻素数背后的“隐秘乐谱”。",
-      "attribution": "出版书籍参考索引（HarperCollins 官方书页，需联网；受版权保护，不随包附带盗版电子书）。",
+      "summary": "牛津大学数学教授写的纯大众科普书，几乎不出现复杂公式，像侦探故事一样讲述从高斯、黎曼到现代数学家追寻素数规律的故事。",
+      "attribution": "出版书籍参考索引（HarperCollins 官方书页，需联网；版权归作者与出版社所有）。",
       "access": "external-link",
       "url": "https://www.harpercollins.com/products/the-music-of-the-primes-marcus-du-sautoy",
       "meta": {
@@ -364,7 +256,7 @@
         "venue": "HarperCollins",
         "isbn": "978-0060935580",
         "prerequisite": "完全零数学公式门槛",
-        "howToUse": "非常适合睡前或入门阅读；读到高斯素数表与黎曼乐谱章节时，可对照本包 primes.csv 和 explore_prime_waves.py。",
+        "howToUse": "适合入门阅读；读到黎曼乐谱章节时，可对照 02 波的声波与阶梯。",
         "tags": [
           "零基础科普书",
           "数学史",
@@ -379,8 +271,8 @@
       "scope": "global",
       "title": "Prime Obsession（《素数之恋》）",
       "subtitle": "John Derbyshire · 奇偶章交替的经典黎曼猜想入门书",
-      "summary": "公认最经典的黎曼猜想入门书之一：奇数章讲黎曼与 19 世纪数学史，偶数章从最基础的无穷级数和复数慢慢搭起数学台阶，让非数学专业读者真正摸到黎曼猜想的门。",
-      "attribution": "出版书籍参考索引（Penguin Random House 官方书页，需联网；受版权保护，不随包附带盗版电子书）。",
+      "summary": "公认最经典的黎曼猜想入门书之一：奇数章讲黎曼与 19 世纪数学史，偶数章从基础级数和复数慢慢搭起数学台阶。",
+      "attribution": "出版书籍参考索引（Penguin Random House 官方书页，需联网；版权归作者与出版社所有）。",
       "access": "external-link",
       "url": "https://www.penguinrandomhouse.com/books/317413/prime-obsession-by-john-derbyshire/",
       "meta": {
@@ -393,7 +285,7 @@
         "venue": "Joseph Henry Press / Plume",
         "isbn": "978-0452285255",
         "prerequisite": "高中基础即可，偶数章节奏平缓",
-        "howToUse": "读到偶数章有推导卡壳时，在 Open-Science Fork 会话里直接把不理解的概念丢给 AI，让它结合本包数据做图示解释。",
+        "howToUse": "适合结合 05 教室的时间线黑板边看历史边补直觉。",
         "tags": [
           "经典入门书",
           "素数之恋",
@@ -408,7 +300,7 @@
       "scope": "global",
       "title": "Prime Numbers and the Riemann Hypothesis",
       "subtitle": "Barry Mazur & William Stein · 图文直觉到素数频谱的桥梁书",
-      "summary": "哈佛数学家 Barry Mazur 与 William Stein 专为非专业读者编写的图文导引书，用极其直观的素数阶梯与波频图像，把日常直觉直接连到黎曼猜想的核心问题。",
+      "summary": "哈佛数学家 Barry Mazur 与 William Stein 专为非专业读者编写的图文导引书，用素数阶梯与波频图像把日常直觉连到黎曼猜想核心。",
       "attribution": "出版书籍与作者官方主页（Cambridge University Press / wstein.org/rh/，需联网；版权归作者与出版社所有）。",
       "access": "external-link",
       "url": "https://wstein.org/rh/",
@@ -423,7 +315,7 @@
         "venue": "Cambridge University Press",
         "isbn": "978-1107499430",
         "prerequisite": "高中直觉与图形阅读能力",
-        "howToUse": "书中的素数阶梯与零点叠加波思想，与本包新手脚本 explore_prime_waves.py 高度呼应，强烈推荐对照动手实践。",
+        "howToUse": "书中的素数阶梯与零点叠加波图像，与 01 台阶和 02 波直接呼应。",
         "tags": [
           "图形直觉",
           "零点频谱",
@@ -438,8 +330,8 @@
       "scope": "global",
       "title": "Riemann's Zeta Function",
       "subtitle": "H. M. Edwards · 逐行精读黎曼 1859 原论文的经典桥梁专著",
-      "summary": "从黎曼 1859 年的 8 页论文出发，逐行展开显式公式、函数方程、素数定理、零点数值计算与 Riemann-Siegel 公式，附录含原论文英译本。",
-      "attribution": "出版书籍参考索引（Dover Publications 官方书页，需联网；受版权保护，不随包附带盗版电子书）。",
+      "summary": "从黎曼 1859 年的 8 页论文出发，逐行展开显式公式、函数方程、素数定理、零点数值计算与 Riemann-Siegel 公式，附录含英译本。",
+      "attribution": "出版书籍参考索引（Dover Publications 官方书页，需联网；版权归作者与出版社所有）。",
       "access": "external-link",
       "url": "https://store.doverpublications.com/products/9780486417400",
       "meta": {
@@ -452,7 +344,7 @@
         "venue": "Dover Publications (orig. 1974)",
         "isbn": "978-0486417400",
         "prerequisite": "大学微积分与基础复变函数",
-        "howToUse": "想真正看懂显式公式与零点高精度数值计算背后的数学原理时，将其作为进阶主读本。",
+        "howToUse": "想真正看懂显式公式与零点高精度计算背后的原理时作为主读本。",
         "tags": [
           "显式公式",
           "数值计算",
@@ -467,8 +359,8 @@
       "scope": "openai-7-8",
       "title": "The Theory of the Riemann Zeta-Function (2nd ed.)",
       "subtitle": "E. C. Titchmarsh (rev. D. R. Heath-Brown) · 解析数论标准研究专著",
-      "summary": "解析数论领域最权威的经典参考书之一，系统阐述 ζ 函数零点分布、经典无零区域（zero-free regions）、零点密度估计与临界线理论。",
-      "attribution": "出版书籍参考索引（Oxford University Press 官方书页，需联网；受版权保护，不随包附带盗版电子书）。",
+      "summary": "解析数论领域经典参考书，系统阐述 ζ 函数零点分布、经典无零区域、零点密度估计与临界线理论。",
+      "attribution": "出版书籍参考索引（Oxford University Press 官方书页，需联网；版权归作者与出版社所有）。",
       "access": "external-link",
       "url": "https://global.oup.com/academic/product/the-theory-of-the-riemann-zeta-function-9780198533696",
       "meta": {
@@ -482,7 +374,7 @@
         "venue": "Oxford University Press",
         "isbn": "978-0198533696",
         "prerequisite": "研究生复分析与解析数论基础",
-        "howToUse": "用于对照经典无零区定理与 OpenAI/math Family 003 声明的 Re(s) > 7/8 强无零半平面。",
+        "howToUse": "用于对照经典无零区定理与 Re(s) > 7/8 无零半平面结果。",
         "tags": [
           "研究专著",
           "无零区域",
@@ -497,8 +389,8 @@
       "scope": "global",
       "title": "Problems of the Millennium: The Riemann Hypothesis",
       "subtitle": "Enrico Bombieri (2000) · Clay 数学研究所千禧年难题官方陈述",
-      "summary": "Clay 数学研究所发布的千禧年大奖难题官方描述（PDF），用精炼严谨的语言界定黎曼猜想的正式陈述、历史背景与核心等价问题。",
-      "attribution": "外部官方公开文献（Clay Mathematics Institute，需联网访问）；不代表本项目已完成任何数学证明复核。",
+      "summary": "Clay 数学研究所发布的千禧年难题官方描述（PDF），精炼严谨地界定黎曼猜想的正式陈述、历史背景与核心等价问题。",
+      "attribution": "外部官方公开文献（Clay Mathematics Institute，需联网访问）；不代表本站已完成任何数学证明复核。",
       "access": "external-link",
       "url": "https://www.claymath.org/wp-content/uploads/2022/05/riemann.pdf",
       "meta": {
@@ -509,8 +401,8 @@
         ],
         "year": 2000,
         "venue": "Clay Mathematics Institute",
-        "prerequisite": "大学数学基础（亦可在 Open-Science 中让 AI 逐段翻译拆解）",
-        "howToUse": "作为核对“标准黎曼猜想精确陈述”的权威参照文档，与 OpenAI 7/8 命题直接对比。",
+        "prerequisite": "大学数学基础",
+        "howToUse": "作为核对“标准黎曼猜想精确陈述”的权威参照文档。",
         "tags": [
           "千禧年难题",
           "官方陈述",
@@ -525,7 +417,7 @@
       "scope": "global",
       "title": "The Riemann Hypothesis (Notices of the AMS, 2003)",
       "subtitle": "J. Brian Conrey · 公认最佳数学界入门综述论文",
-      "summary": "发表于《美国数学会会刊通讯》（Notices of the AMS, Vol. 50, No. 3, pp. 341–353），以清晰可读的方式综述黎曼猜想、零点数值检验、广义 RH 与随机矩阵联系。",
+      "summary": "发表于《美国数学会会刊通讯》（Vol. 50, No. 3），综述黎曼猜想、零点数值检验、广义 RH 与随机矩阵联系。",
       "attribution": "外部公开期刊论文（American Mathematical Society，需联网访问）；版权归作者与 AMS 所有。",
       "access": "external-link",
       "url": "https://www.ams.org/notices/200303/fea-conrey-web.pdf",
@@ -538,7 +430,7 @@
         "year": 2003,
         "venue": "Notices of the AMS, 50(3)",
         "prerequisite": "大学微积分与基本复数知识",
-        "howToUse": "适合从科普书过渡到学术论文的第一篇正式文章；可在 Fork 会话里请 AI 按章节做中文导读。",
+        "howToUse": "适合从科普书过渡到正式论文的第一篇综述。",
         "tags": [
           "经典综述",
           "Notices of AMS",
@@ -553,7 +445,7 @@
       "scope": "global",
       "title": "Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse (1859)",
       "subtitle": "Bernhard Riemann · 奠基原论文（附 David R. Wilkins 公开英译本）",
-      "summary": "1859 年黎曼发表的 8 页历史性论文，首次引入复变量 ζ 函数、解析延拓、函数方程、素数显式公式并提出著名的黎曼猜想。",
+      "summary": "1859 年黎曼发表的 8 页历史性论文，首次引入复变量 ζ 函数、解析延拓、函数方程、素数显式公式并提出黎曼猜想。",
       "attribution": "外部历史公开档案（Trinity College Dublin / David R. Wilkins 学术整理页，需联网访问）。",
       "access": "external-link",
       "url": "https://www.maths.tcd.ie/pub/HistMath/People/Riemann/Zeta/",
@@ -566,8 +458,8 @@
         ],
         "year": 1859,
         "venue": "Monatsberichte der Berliner Akademie",
-        "prerequisite": "建议配合 Edwards 书籍或 Open-Science AI 导读阅读",
-        "howToUse": "核对黎曼最初如何提出猜想与显式公式，感受现代研究与 1859 年源头的延续。",
+        "prerequisite": "建议配合 Edwards 书籍对照阅读",
+        "howToUse": "核对黎曼最初如何写下“很有可能”这句话与显式公式。",
         "tags": [
           "1859 原论文",
           "历史源头",
@@ -582,8 +474,8 @@
       "scope": "openai-7-8",
       "title": "The Quasi-Riemann Hypothesis (2026-09-30)",
       "subtitle": "OpenAI/math Family 003 主稿 · Re(s) > 7/8 无零半平面",
-      "summary": "本项目 OpenAI/math 研究主线所指向的唯一固定主稿与形式化范围文档（固定提交 3344da59991ed94f9ba711217b29c1d760badfa6）。",
-      "attribution": "外部上游原始文献（OpenAI/math 固定提交 3344da59991ed94f9ba711217b29c1d760badfa6）；不代表本项目已完成学界审阅或本地 Lean 重放。",
+      "summary": "OpenAI/math 公布的 7/8 无零半平面主稿与形式化范围说明（固定版本）。",
+      "attribution": "外部上游原始文献（OpenAI/math 固定提交 3344da59991ed94f9ba711217b29c1d760badfa6）；不代表本站已完成学界审阅或本地 Lean 重放。",
       "access": "external-link",
       "url": "https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026",
       "meta": {
@@ -594,8 +486,8 @@
         ],
         "year": 2026,
         "venue": "Upstream Preprint & Lean Family 003",
-        "prerequisite": "建议先读本项目 source-guide.md 明确命题范围与局限",
-        "howToUse": "用于核对 Theorem 1.1、Family 003 形式化目标与 Comparator 配置。",
+        "prerequisite": "建议先读本站《7/8 无零半平面与临界线零点导读》明确命题范围",
+        "howToUse": "用于核对 Theorem 1.1 与 Family 003 形式化目标（Re(s) > 7/8，不含 7/8 线本身）。",
         "tags": [
           "7/8 zero-free",
           "Dirichlet L-functions",
@@ -607,11 +499,11 @@
       "id": "lit:alpoge-remark-2026",
       "category": "reference",
       "kind": "literature",
-      "scope": "legacy-rh",
+      "scope": "global",
       "title": "Alpöge (2026) — Author Remark on Riemann Hypothesis",
-      "subtitle": "独立来源线 · Alpöge 与 Lean 社区完整 RH 声明参考",
-      "summary": "原研究快照所对应的作者说明文档；与 OpenAI/math 7/8 结果严格分界，不得混用验证日志或机构背书。",
-      "attribution": "外部参考文献（独立来源线）；仅用于核对原研究快照背景，不作为 OpenAI 7/8 的证明依据。",
+      "subtitle": "独立来源线 · Alpöge 完整黎曼猜想作者说明（2026-11-20）",
+      "summary": "独立的完整黎曼猜想作者说明文档，与 OpenAI/math 的 7/8 无零半平面结果彼此独立。",
+      "attribution": "外部参考文献（独立来源线）；不作为 OpenAI 7/8 的证明依据，本站未运行形式化证明检查器。",
       "access": "external-link",
       "url": "https://alpo.ge/remark.pdf",
       "meta": {
@@ -622,108 +514,94 @@
         ],
         "year": 2026,
         "venue": "Author Remark (PDF)",
-        "prerequisite": "对照原研究五条声明阅读器查阅",
-        "howToUse": "仅用于核对原研究 RH 2026 历史档案的独立来源线，不混用于 OpenAI 7/8。",
+        "prerequisite": "适合与 Lean FRO & Mathlib 联合声明对照查阅",
+        "howToUse": "与 OpenAI/math 的 7/8 结果严格分开阅读，不混用结论或背书。",
         "tags": [
           "Full RH",
-          "Lean Formalization"
+          "External Remark"
         ]
       }
     },
     {
-      "id": "kb:source-guide",
+      "id": "ref:lmfdb-zeros",
       "category": "reference",
-      "kind": "knowledge",
-      "scope": "openai-7-8",
-      "title": "7/8 无零半平面与临界线零点实验导读",
-      "subtitle": "核心概念辨析 · Re(s)=1/2 与 Re(s)>7/8 的区别",
-      "summary": "解释 OpenAI Family 003 的 7/8 边界含义、mpmath.zetazero 的构造前提，以及工作精度残差与 80 位重评估残差的区别。",
-      "attribution": "本项目知识库导读（research/experiment/source-guide.md）；不是新的数学证明执行。",
-      "access": "embedded-markdown",
-      "path": "research/experiment/source-guide.md",
-      "sha256": "294544f8010d920432f8b9e801b652330e033a5395229a8deeb466b39b55b122",
+      "kind": "literature",
+      "scope": "global",
+      "title": "LMFDB · 公开零点参考表",
+      "subtitle": "国际公开 L-函数与模形式数据库 · ζ 函数零点表",
+      "summary": "公开可查的 ζ(s) 非平凡零点参考表，可用于核对前 100 个零点及其他高度的公开数据。",
+      "attribution": "外部公开数学数据库（LMFDB，需联网访问）。",
+      "access": "external-link",
+      "url": "https://www.lmfdb.org/zeros/zeta/",
       "meta": {
         "section": "provenance",
         "level": "intermediate",
         "tags": [
-          "概念导读",
-          "7/8 边界",
-          "数值残差"
+          "零点数据",
+          "公开参考表"
         ]
       }
     },
     {
-      "id": "kb:sources",
+      "id": "ref:dlmf-zeros",
       "category": "reference",
-      "kind": "knowledge",
+      "kind": "literature",
       "scope": "global",
-      "title": "项目来源注册表",
-      "subtitle": "OpenAI/math、Open-Science 基准与 Alpöge 独立来源分界",
-      "summary": "完整列出本项目涉及的原始文献提交、工具链版本、验证入口与两条研究线的严格分界规则。",
-      "attribution": "本项目来源登记文档（research/SOURCES.md）；记录资料存在与用途，不代替本地证明复核。",
-      "access": "embedded-markdown",
-      "path": "research/SOURCES.md",
-      "sha256": "badff933151b806987a93656fde59342c91e5dfff31caa51712c92ed8849524f",
+      "title": "NIST DLMF · ζ 函数零点手册",
+      "subtitle": "美国国家标准与技术研究院数字数学函数库 §25.10",
+      "summary": "权威数学函数手册中关于黎曼 ζ 函数零点定义、分布与性质的参考条目。",
+      "attribution": "外部权威数学手册（NIST DLMF，需联网访问）。",
+      "access": "external-link",
+      "url": "https://dlmf.nist.gov/25.10",
+      "meta": {
+        "section": "provenance",
+        "level": "intermediate",
+        "tags": [
+          "数学手册",
+          "零点性质"
+        ]
+      }
+    },
+    {
+      "id": "ref:mpmath-zeros",
+      "category": "reference",
+      "kind": "literature",
+      "scope": "global",
+      "title": "mpmath · Zeta zeros 文档",
+      "subtitle": "说明 zetazero 沿临界线 Re(s)=1/2 构造近似零点的计算前提",
+      "summary": "Python 高精度数学库 mpmath 的 zetazero 函数文档，用于核对有限零点数值实验的构造前提与适用边界。",
+      "attribution": "外部开源计算库文档（mpmath，需联网访问）。",
+      "access": "external-link",
+      "url": "https://mpmath.org/doc/current/functions/zeta.html",
+      "meta": {
+        "section": "provenance",
+        "level": "intermediate",
+        "tags": [
+          "计算前提",
+          "mpmath"
+        ]
+      }
+    },
+    {
+      "id": "ref:lean-joint-statement",
+      "category": "reference",
+      "kind": "literature",
+      "scope": "global",
+      "title": "Lean FRO & Mathlib Initiative 联合声明（2026-11-21）",
+      "subtitle": "独立外部声明 · 与 OpenAI/math 7/8 结果严格分开",
+      "summary": "Lean FRO 与 Mathlib Initiative 于 2026 年 11 月 21 日发布的联合声明原文链接。",
+      "attribution": "外部机构联合声明（独立来源线，需联网访问）；本站未在本地重跑形式化证明检查器。",
+      "access": "external-link",
+      "url": "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
       "meta": {
         "section": "provenance",
         "level": "research",
         "tags": [
-          "来源分界",
-          "固定提交",
-          "工具版本"
-        ]
-      }
-    },
-    {
-      "id": "kb:claims",
-      "category": "reference",
-      "kind": "knowledge",
-      "scope": "global",
-      "title": "研究主张与核验边界",
-      "subtitle": "区分原始声明、外部核验、本机实算与未执行项目",
-      "summary": "逐条界定本项目可以宣称和明确不能宣称的数学与产品结论。",
-      "attribution": "本项目边界文档（research/CLAIMS.md）；用于约束科学表述与验收判定。",
-      "access": "embedded-markdown",
-      "path": "research/CLAIMS.md",
-      "sha256": "c45113ddd790d447ab35e313092c7c8c4597a2ad9bb25faa2c556a88e016662e",
-      "meta": {
-        "section": "provenance",
-        "level": "intermediate",
-        "tags": [
-          "边界声明",
-          "科学真实性"
-        ]
-      }
-    },
-    {
-      "id": "kb:questions",
-      "category": "reference",
-      "kind": "knowledge",
-      "scope": "global",
-      "title": "研究问题与进阶探索清单",
-      "subtitle": "从有限数值精度到 Lean 形式化复核的问题路线",
-      "summary": "记录面向后续 Fork 续做与进阶形式化验证的开放问题清单。",
-      "attribution": "本项目知识库文档（research/questions.md）。",
-      "access": "embedded-markdown",
-      "path": "research/questions.md",
-      "sha256": "261589fa9de46fd51b43e408be27a2057ed18d9816c215aa517e455487d9f2d2",
-      "meta": {
-        "section": "continue",
-        "level": "intermediate",
-        "tags": [
-          "开放问题",
-          "续做方向"
+          "Lean",
+          "Mathlib",
+          "独立外部声明"
         ]
       }
     }
-  ],
-  "storage": {
-    "legacyRoot": ".",
-    "implementationRoot": "presentation/implementations/screen145",
-    "runs": {
-      "n20": "extensions/openai-7-8/runs/n20",
-      "n40": "extensions/openai-7-8/runs/n40"
-    },
-    "legacyRecord": "extensions/openai-7-8/reference/classroom/extraction-record.json"
-  }
+  ]
 }

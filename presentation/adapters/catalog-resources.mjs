@@ -285,45 +285,47 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
       ...(study.runs ?? []).flatMap(r => [r.recordResourceId, ...(r.evidenceIds ?? [])])
     ].filter(Boolean);
 
-    deliverables.push({
-      id: `deliverable:narrative:${study.id}`,
-      category: 'deliverable',
-      kind: 'study-narrative',
-      scope: study.id,
-      title: study.title,
-      subtitle: study.kind === 'legacy'
-        ? '六章经典黎曼猜想推演与历史核查'
-        : study.kind === 'zero-precision'
-          ? 'OpenAI/math 7/8 边界与有限精度实算导读'
-          : `${study.chapters.length} 章专题阅读`,
-      summary: study.summary,
-      attribution: study.attribution,
-      meta: {
-        section: 'workspace',
-        studyKind: study.kind,
-        chapterCount: study.chapters.length,
-        figureCount: (study.figures?.length ?? 0) + (study.runs ?? []).reduce((a, r) => a + (r.figures?.length ?? 0), 0),
-        runCount: study.runs?.length ?? 0
-      },
-      content: {
-        access: 'study-chapters',
-        studyId: study.id
-      },
-      process: {
-        note: study.attribution,
-        records: (study.records ?? []).map(r => ({ title: r.title, resourceId: r.resourceId })),
-        evidenceIds: [...new Set(studyEvidenceIds)],
-        sources: study.sources ?? [],
-        history: study.history ?? [],
-        runs: (study.runs ?? []).map(r => r.id),
-        continuation: study.kind === 'legacy'
-          ? '继续原研究前请先核对原脚本路径、来源日期与运行环境，在新隔离目录执行并保留发送方原始记录。'
+    if (!study.slim || study.includeNarrative === true) {
+      deliverables.push({
+        id: `deliverable:narrative:${study.id}`,
+        category: 'deliverable',
+        kind: 'study-narrative',
+        scope: study.id,
+        title: study.title,
+        subtitle: study.kind === 'legacy'
+          ? '六章经典黎曼猜想推演与历史核查'
           : study.kind === 'zero-precision'
-            ? '在 Open-Science 1.4.5 中 Fork 本包，调整 N 或精度参数重新运行实验脚本，保留新旧运行记录并更新同一 presentation.html 产物版本。'
-            : '补充新章节或来源解读时，保存原件哈希与明确归因，不虚构实验运行。',
-        limitations: study.conclusions ?? []
-      }
-    });
+            ? 'OpenAI/math 7/8 边界与有限精度实算导读'
+            : `${study.chapters.length} 章专题阅读`,
+        summary: study.summary,
+        attribution: study.attribution,
+        meta: {
+          section: 'workspace',
+          studyKind: study.kind,
+          chapterCount: study.chapters.length,
+          figureCount: (study.figures?.length ?? 0) + (study.runs ?? []).reduce((a, r) => a + (r.figures?.length ?? 0), 0),
+          runCount: study.runs?.length ?? 0
+        },
+        content: {
+          access: 'study-chapters',
+          studyId: study.id
+        },
+        process: {
+          note: study.attribution,
+          records: (study.records ?? []).map(r => ({ title: r.title, resourceId: r.resourceId })),
+          evidenceIds: [...new Set(studyEvidenceIds)],
+          sources: study.sources ?? [],
+          history: study.history ?? [],
+          runs: (study.runs ?? []).map(r => r.id),
+          continuation: study.kind === 'legacy'
+            ? '继续原研究前请先核对原脚本路径、来源日期与运行环境，在新隔离目录执行并保留发送方原始记录。'
+            : study.kind === 'zero-precision'
+              ? '在 Open-Science 1.4.5 中 Fork 本包，调整 N 或精度参数重新运行实验脚本，保留新旧运行记录并更新同一 presentation.html 产物版本。'
+              : '补充新章节或来源解读时，保存原件哈希与明确归因，不虚构实验运行。',
+          limitations: study.conclusions ?? []
+        }
+      });
+    }
 
     if (study.kind === 'legacy') {
       const numericRecords = (study.records ?? []).filter(r => /Numerical|Verification|timeline|code/i.test(r.title));
@@ -424,15 +426,20 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
       });
     } else if (study.kind === 'zero-precision') {
       const defRun = (study.runs ?? []).find(r => r.id === study.defaultRunId) ?? (study.runs ?? []).at(-1);
-      const runEvidence = [...new Set((study.runs ?? []).flatMap(r => [r.recordResourceId, ...(r.evidenceIds ?? [])]))];
+      const isSlim = Boolean(study.slim);
+      const runEvidence = isSlim ? [] : [...new Set((study.runs ?? []).flatMap(r => [r.recordResourceId, ...(r.evidenceIds ?? [])]).filter(Boolean))];
       deliverables.push({
         id: `deliverable:experiment:${study.id}`,
         category: 'deliverable',
         kind: 'experiment',
         scope: study.id,
-        title: `OpenAI/math 7/8 零点精度实算（${defRun?.label ?? 'N40'}）`,
-        subtitle: `30/60 位求根 · 80 位重评估残差 · ${defRun?.rows?.length ?? 0} 行真实记录 + SVG 图表`,
-        summary: '在旧包原生 Fork 中真实执行的有限零点精度对比实验，默认呈现最新交付 N40，可在过程与溯源中对比前序 N20 演进、代码与完整哈希。',
+        title: isSlim ? '30 位与 60 位零点精度实验' : `OpenAI/math 7/8 零点精度实算（${defRun?.label ?? 'N40'}）`,
+        subtitle: isSlim
+          ? '前 20 / 40 个零点 · 80 位高精度验算对比 + 图表'
+          : `30/60 位求根 · 80 位重评估残差 · ${defRun?.rows?.length ?? 0} 行真实记录 + SVG 图表`,
+        summary: isSlim
+          ? '对比前 20 与前 40 个临界线零点在 30 位与 60 位小数精度下的验算误差变化。'
+          : '在旧包原生 Fork 中真实执行的有限零点精度对比实验，默认呈现最新交付 N40，可在过程与溯源中对比前序 N20 演进、代码与完整哈希。',
         attribution: study.attribution,
         meta: {
           section: 'workspace',
@@ -448,13 +455,17 @@ export async function compileResourceCatalog({ studies, declaredResources = [], 
           defaultRunId: defRun?.id ?? null
         },
         process: {
-          note: '本交付物由旧包原生 Fork 中的两次真实实验（N20 → N40）演进而来；可在此切换查看两次运行的原始代码、数据表、报告及前序关联。',
-          records: (study.documents ?? []).map(d => ({ title: d.title, resourceId: d.resourceId })),
+          note: isSlim
+            ? study.attribution
+            : '本交付物由旧包原生 Fork 中的两次真实实验（N20 → N40）演进而来；可在此切换查看两次运行的原始代码、数据表、报告及前序关联。',
+          records: isSlim ? [] : (study.documents ?? []).map(d => ({ title: d.title, resourceId: d.resourceId })),
           evidenceIds: runEvidence,
-          sources: study.sources ?? [],
-          history: study.history ?? [],
+          sources: isSlim ? [] : (study.sources ?? []),
+          history: isSlim ? [] : (study.history ?? []),
           runs: (study.runs ?? []).map(r => r.id),
-          continuation: '在 Open-Science 1.4.5 中 Fork 本包，修改 run_zero_precision.py 的 N（例如 N=60）重新运行并保存独立运行目录，再重新构建并更新同一 presentation.html 产物版本。',
+          continuation: isSlim
+            ? ''
+            : '在 Open-Science 1.4.5 中 Fork 本包，修改 run_zero_precision.py 的 N（例如 N=60）重新运行并保存独立运行目录，再重新构建并更新同一 presentation.html 产物版本。',
           limitations: [
             'mpmath.zetazero 在临界线 Re(s)=1/2 上构造近似零点，不是对临界带全部零点的独立搜索。',
             '有限零点数值与微小残差不证明无限范围的 RH 或 OpenAI Family 003 的 7/8 无零定理。',

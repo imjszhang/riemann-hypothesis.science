@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {hash,inputWithin,createResources,validateData,mimeType} from '../presentation/adapters/common.mjs';
 import {adaptLegacy} from '../presentation/adapters/legacy.mjs';
 import {adaptPrecision} from '../presentation/adapters/zero-precision.mjs';
+import {adaptRuntimeAssets} from '../presentation/adapters/runtime-assets.mjs';
 import {compileResourceCatalog,getDeclaredResourcePaths} from '../presentation/adapters/catalog-resources.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const defaultCatalog=resolve(root,'presentation/catalog.json');
@@ -15,8 +16,12 @@ export async function getUnifiedSourcePaths(catalog=defaultCatalog){
   const readingInputs=(configuration.studies??[]).filter(s=>s.kind==='reading').flatMap(s=>(s.resources??[]).map(r=>r.path));
   for(const path of readingInputs)assert(typeof path==='string'&&!isAbsolute(path)&&!path.split(/[\\/]/).includes('..'),'Reading input must belong to source tree');
   const declaredInputs=getDeclaredResourcePaths(configuration);
+  const sceneInputs=configuration.scene?Object.values(configuration.scene).filter(p=>typeof p==='string'):[];
+  for(const path of sceneInputs)assert(!isAbsolute(path)&&!path.split(/[\\/]/).includes('..'),'Scene asset must belong to source tree');
+  const needsResearchContext=(configuration.studies??[]).some(s=>s.kind==='zero-precision'&&!s.slim);
+  const researchInputs=needsResearchContext?['research/SOURCES.md','research/CLAIMS.md','research/experiment/source-guide.md']:[];
   const adapters=(await readdir(resolve(root,'presentation/adapters'))).filter(x=>x.endsWith('.mjs')).sort().map(x=>'presentation/adapters/'+x);
-  return [...new Set(['scripts/build-unified-presentation.mjs',catalogRelative,...adapters,...readingInputs,...declaredInputs,'presentation/content.json','presentation/unified/page.html','presentation/unified/host-bridge.js','presentation/unified/stage-fx.js','presentation/unified/explorable.js','presentation/unified/critical-line.js','presentation/unified/place-state.js','presentation/unified/world-places.js','presentation/unified/world-stage.js','presentation/unified/world-notes.js','presentation/unified/world-cast.js','presentation/unified/world-story.js','presentation/unified/room-window.js','presentation/unified/story.js','presentation/unified/story.css','presentation/unified/interior-shell.js','presentation/unified/interiors.js','presentation/unified/interior-observatory.js','presentation/unified/app.js','presentation/unified/scene.js','research/SOURCES.md','research/CLAIMS.md','research/experiment/source-guide.md','science-project.json'])].sort();
+  return [...new Set(['scripts/build-unified-presentation.mjs',catalogRelative,...adapters,...readingInputs,...declaredInputs,...sceneInputs,...researchInputs,'presentation/content.json','presentation/unified/page.html','presentation/unified/host-bridge.js','presentation/unified/stage-fx.js','presentation/unified/explorable.js','presentation/unified/critical-line.js','presentation/unified/place-state.js','presentation/unified/world-places.js','presentation/unified/world-stage.js','presentation/unified/world-notes.js','presentation/unified/world-cast.js','presentation/unified/world-story.js','presentation/unified/room-window.js','presentation/unified/story.js','presentation/unified/story.css','presentation/unified/interior-shell.js','presentation/unified/interiors.js','presentation/unified/interior-observatory.js','presentation/unified/app.js','presentation/unified/scene.js','science-project.json'])].sort();
 }
 export async function writeUnifiedSourceRecord(outFile,{catalog=defaultCatalog}={}){
   assert(!execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'}).trim(),'Freeze a clean committed source tree first');
@@ -32,7 +37,7 @@ async function adaptReading({config,store,inputs}){
 export async function assembleUnifiedData({catalog=defaultCatalog,catalogObject,legacyDir,legacyRecord,runDirectories={},mediaFiles={},projectRoot=root}={}){
   // projectRoot is an explicit input root for source-reading adapters, not an interpreter override.
   const config=catalogObject??JSON.parse(await readFile(resolve(catalog)));assert.equal(config.schemaVersion,1,'Unknown project catalog version');assert(Array.isArray(config.studies),'Study catalog required');
-  const store=createResources(),inputs=[],coverage=[],studies=[];let scene,library;
+  const store=createResources(),inputs=[],coverage=[],studies=[];let scene,library,mathData=null;
   const project=JSON.parse(await inputWithin(projectRoot,'science-project.json'));assert(project.id&&project.name&&project.version);
   for(const item of config.studies){
     if(item.kind==='legacy'){assert(!scene,'Exactly one legacy scene resource source is supported');assert(legacyDir,'Legacy reference directory required');const result=await adaptLegacy({directory:resolve(legacyDir),recordPath:legacyRecord&&resolve(legacyRecord),config:item,store,inputs,coverage});studies.push(result.study);scene=result.scene;library=result.library;}
@@ -40,7 +45,8 @@ export async function assembleUnifiedData({catalog=defaultCatalog,catalogObject,
     else if(item.kind==='reading'){const study=await adaptReading({config:item,store,inputs});studies.push(study);study.chapters.forEach(c=>coverage.push({id:c.id,type:'chapter',sourcePath:'catalog',destination:'reading/'+c.id}));}
     else assert.fail('Unknown study type: '+item.kind);
   }
-  assert(scene&&library,'A verified classroom reference is required for this renderer');
+  if(!scene&&config.scene){const runtime=await adaptRuntimeAssets({root:projectRoot,config:config.scene,store,inputs});scene=runtime.scene;library=runtime.library;mathData=runtime.mathData;}
+  assert(scene&&library,'A classroom scene asset source (config.scene or legacy study) is required for this renderer');
   const {catalog:semanticCatalog,mediaPayloads}=await compileResourceCatalog({studies,declaredResources:config.resources??[],mediaFiles,projectRoot,store,inputs,coverage});
   function portablePath(prefix,path){
     assert(typeof prefix==='string'&&!isAbsolute(prefix)&&!prefix.split(/[\\/]/).includes('..'),'Storage root must be portable and relative');
@@ -62,7 +68,7 @@ export async function assembleUnifiedData({catalog=defaultCatalog,catalogObject,
   if(extractionInput)extractionInput.storagePath=config.storage?.legacyRecord??'extensions/openai-7-8/reference/classroom/extraction-record.json';
   for(const entry of coverage)if(entry.id.startsWith('legacy-file:'))entry.storagePath=storagePath('legacy/'+entry.path);
   for(const study of studies)for(const run of study.runs)for(const figure of run.figures){figure.sourcePath=figure.data;figure.data=storagePath(figure.data);}
-  const data={schemaVersion:2,project:{id:project.id,name:project.name,version:project.version,summary:config.project?.summary??''},studies,catalog:semanticCatalog,resources:store.resources,scene,coverage,storage:config.storage??{}};validateData(data);
+  const data={schemaVersion:2,project:{id:project.id,name:project.name,version:project.version,summary:config.project?.summary??''},studies,catalog:semanticCatalog,resources:store.resources,scene,...(mathData?{mathData}:{}),coverage,storage:config.storage??{}};validateData(data);
   return {data,inputs,library,mediaPayloads};
 }
 export async function buildUnifiedPresentation({catalog=defaultCatalog,legacyDir,legacyRecord,runDirectories={},mediaFiles={},outDir,sourceRecord,storageRoot,release=false}={}){

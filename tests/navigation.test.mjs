@@ -72,26 +72,25 @@ test('the classroom wall carries six timeline boards and the three zones map to 
   assert.equal((board2026.match(/本项目没有自行重跑/g) || []).length >= 2, true, 'each result keeps its own limit');
 });
 
-test('the library has one home for each of the 43 entries and a complete relocation table', async () => {
+test('the library has one home for each of the 28 entries and a complete relocation table', async () => {
   const [map, app, page] = await Promise.all([read('presentation/library-map.md'), read('presentation/unified/app.js'), read('presentation/unified/page.html')]);
   const rows = map.split('\n').filter(l => /^\| 0[1-5] /.test(l) && l.includes('`'));
-  assert.equal(rows.length, 43, 'relocation table lists 39 items + 4 labs');
+  assert.equal(rows.length, 28, 'library table lists 23 items + 5 labs');
   const ids = rows.map(l => l.match(/`([^`]+)`/)[1]);
-  assert.equal(new Set(ids).size, 43, 'every entry has one primary home');
+  assert.equal(new Set(ids).size, 28, 'every entry has one primary home');
   const homes = new Set(rows.map(l => l.split('|')[1].trim().slice(0, 2)));
   assert.deepEqual([...homes].sort(), ['01', '02', '03', '04', '05']);
   const libraryBlock = app.slice(app.indexOf('const LIBRARY_HOME_OF ='), app.indexOf('function renderLibraryEntry('));
   for (const id of ids) {
-    if (String(id).startsWith('reference:source:legacy-rh:')) continue; // grouped by the source-snapshot fallback in libraryHomeOf
-    assert.ok(libraryBlock.includes(`'${id}'`) || libraryBlock.includes(`id: '${id}'`) || app.slice(app.indexOf('const INTERACTIVE_LAB_ENTRIES ='), app.indexOf('function libraryEntries()')).includes(`id: '${id}'`), `home missing for ${id}`);
+    assert.ok(libraryBlock.includes(`'${id}'`) || libraryBlock.includes(`id: '${id}'`), `home missing for ${id}`);
   }
-  assert.ok(app.includes("if (entry.kind === 'source-snapshot' || String(entry.id).startsWith('reference:source:legacy-rh:')) return 'room';"), 'legacy source snapshots fall back to the classroom shelf');
-  assert.ok(app.includes('function libraryTotal() { return allItems.length + INTERACTIVE_LAB_ENTRIES.length; }'), 'one unified total: items + 4 labs');
-  assert.ok(page.includes('<span class="rail-lib-count">43</span>'));
+  assert.ok(app.includes('function libraryTotal() { return allItems.length + INTERACTIVE_LAB_ENTRIES.length; }'), 'one unified total: items + 5 labs');
+  assert.ok(page.includes('<span class="rail-lib-count">28</span>'));
   assert.ok(app.includes("dirGroupFilter !== 'all' && libraryHomeOf(e) !== dirGroupFilter") && app.includes('LIBRARY_TOP'));
   assert.ok(app.includes("add('div', '先看这个', wrap, 'dir-subhead')") && app.includes("add('summary', `其余 ${rest.length} 项`, det)"));
   assert.ok(app.includes("const currentHome = (inWorld() || store.get('inside')) ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"), 'opening the library from a station or interior starts at its station');
-  for (const kind of ['动手', '短片', '读物', '来源']) assert.ok(app.includes(`label: '${kind}'`), `type filter ${kind}`);
+  for (const kind of ['动手', '读物', '来源']) assert.ok(app.includes(`label: '${kind}'`), `type filter ${kind}`);
+  assert.ok(!app.includes("{ id: 'film', label: '短片' }"), 'old film filter is removed');
 });
 
 test('the iPad keeps the station order, opens the current zone and covers the five stations', async () => {
