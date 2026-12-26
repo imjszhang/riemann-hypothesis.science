@@ -671,7 +671,6 @@
   const legacyStudyKey = data.studies.find(st => st.kind === 'legacy')?.id || 'legacy-rh';
   let storyDriver = null;
   let storyAct = 1;
-  let lastStoryScene = 0;
   let activeStation = 'overview';
   let activeCompanionMode = null; // null | 'story-board' | 'shelf-hub' | 'item'
   let activeStoryChapterId = null;
@@ -5806,22 +5805,18 @@
       services: {
         still: lowMotion,
         dissolve: () => { if (criticalStage) { criticalStage.holdFrame(); criticalStage.releaseFrame(); } },
-        onScene: (n, soft) => { lastStoryScene = n; if (n > 0 || soft) markHeard(); recordStory(n); },
+        onScene: (n, soft) => { if (n > 0 || soft) markHeard(); recordStory(n); },
         onFinished: markHeard,
         onEnd: how => {
           markHeard();
-          if (!worldReady()) { $('presentation-critical').hidden = true; document.body.classList.remove('story-drawn'); document.documentElement.classList.remove('cl-boot'); recordPlace(true); return; }
+          if (!worldReady()) { $('presentation-critical').hidden = true; document.body.classList.remove('story-drawn'); document.documentElement.classList.remove('cl-boot'); recordPlace(true, { force: true }); return; }
           if (how === 'leave') return;
-          /* Skipping the story drops the viewer at the station of the scene they were watching. */
-          if (how === 'skip') {
-            const dest = PlaceState.placeForStory(lastStoryScene);
-            goToPlace(dest);
-            return;
-          }
+          /* Skipping or finishing the story both land on the front panoramic view with all five stations visible. */
           store.set({ settled: true, place: 'front' });
           criticalStage?.toFront();
-          recordPlace(true);
+          recordPlace(true, { force: true });
           store.set({ note: true });
+          criticalStage?.showHint?.('front');
         }
       }
     });
@@ -6365,8 +6360,8 @@
 
   // ── the address follows the viewer; back and forward bring them back ──
   let historyReady = false;
-  function recordPlace(replace = false) {
-    if (!historyReady) return;
+  function recordPlace(replace = false, { force = false } = {}) {
+    if (!historyReady && !force) return;
     const snap = store.snapshot();
     if (inRoom()) snap.zone = currentRoomZone();
     const next = `${location.pathname}${PlaceState.searchForPlace(store.get('place'), snap)}`;

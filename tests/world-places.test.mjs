@@ -104,3 +104,16 @@ test('no blank covers between places', async () => {
   const pass = app.slice(app.indexOf('async function passWindow('), app.indexOf('let panoramaKey'));
   assert(pass.length > 200 && !/LoadingVeil/.test(pass), 'the window is passed without a loading layer');
 });
+
+test('skipping or finishing the story always returns to the front panoramic view', async () => {
+  const app = await read('presentation/unified/app.js');
+  const start = app.indexOf('onEnd: how => {');
+  const end = app.indexOf('/* Every way in', start);
+  assert(start > 0 && end > start);
+  const block = app.slice(start, end);
+  assert(!block.includes('placeForStory'), 'onEnd must not redirect skip via placeForStory');
+  assert(!block.includes("how === 'skip'"), 'skip and end must share the same landing path');
+  assert.match(block, /store\.set\(\{\s*settled:\s*true,\s*place:\s*'front'\s*\}\)/);
+  assert.match(block, /criticalStage\?\.toFront\(\)/);
+  assert.match(block, /store\.set\(\{\s*note:\s*true\s*\}\)/);
+});

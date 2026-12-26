@@ -852,3 +852,24 @@
 - Playwright 桌面 `1440×900` + 手机 `390×844` 复验并目检截图：故事跳过落到 `05 教室` 外景且 `noteOpen: true`、`#backToWorld` 返回后 `mode-critical` + `noteOpen: true`、`03 灯` 桌面有笔记时门牌隐藏/收起后显现且石塔完整、`03 天文台`「再深入一点」按钮深色半透 `rgba(28, 34, 38, 0.88)` / 浅字 `rgb(255, 248, 230)`、`05 教室` 六块中文粉笔图/木牌无遮挡/残留支柱消失、`01` 快捷 `17` 高亮眼前岛、`04` 年代切换可用、手机 `01`–`04` 四站 `overflow: false`；控制台与页面报错 `0`。
 
 **未做**：`02 波` 首次进入仍为 `100 / 100`（因全局 `waves` 须保持 `100` 以维护其它站完整石塔）；尚未 `git commit` / `git push`；真人理解测试、真机触控、Safari/Firefox 与 1.4.5 原生包生命周期仍未执行。
+
+## 2026-12-26 故事「跳过」统一落到正面全景（方案 A，本地工作树，待提交）
+
+记录时间 2026-12-26 20:42 +0800。只在本地修改，未提交、未推送。
+
+**改了什么**
+
+- **统一跳过与播完落点**（`presentation/unified/app.js`）：删除 `teller()` `onEnd(how)` 中按幕号调 `PlaceState.placeForStory(lastStoryScene)` 跳往局部站点的 `if (how === 'skip')` 分支，让「跳过」/ `Esc` 与自然播完点「自己走走看」统一落到 **`front` 正面全景**（`settled: true, place: 'front'`、`criticalStage?.toFront()`、`note: true`、弹出全景操作提示 `showHint('front')`）；清理不再使用的 `lastStoryScene`。保留 `place-state.js` 中 `placeForStory` 纯函数及其单元测试不变。
+- **修复秒点跳过未清除 `?story=` URL**（`presentation/unified/app.js`）：给 `recordPlace(replace, { force = false })` 增加可选 `force` 参数，并在 `onEnd` 两处调用中传 `recordPlace(true, { force: true })`，避免用户在 `watchHistory()` 设置 `historyReady` 前秒点跳过时保留 `?story=N`。
+- **补充测试**（`tests/world-places.test.mjs`）：新增断言确认 `onEnd` 不再把 `'skip'` 分流到 `placeForStory`，而是与 `'end'` 共享 `front` / `toFront()` / `note: true` 落点。
+
+**实际检查了什么**
+
+- `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,673,156 字节**，SHA-256 `bbe1212441c31cd5d23596c5e95928eb66c815837965e27fb97e551bba526528`（`legacyFiles: 0`）。
+- `npm test`：**152 / 152 通过**（0 失败）；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- Playwright 端到端验证（桌面 `1440×900` + 手机 `390×844`，`0` 控制台/页面报错）：
+  - 首次打开序幕（第 0 幕）点「跳过」：桌面与手机端均落到 `place: "front"`、`story: -1`、`settled: true`、`note: true`、`railVisible: true`（5 站全部可见）、`#worldNote` 打开显示「自己走走看」与「从台阶开始」、`heard: "1"`；已目检截图确认全景日食/石阶/红线/云海清晰，无书桌残留或遮挡。
+  - 秒点 `?story=4`「跳过」与 `?story=6` 按 `Escape`（复验于最终构建）：均立即清除 URL 为 `/presentation.html` 并落到 `place: "front"`、`story: -1`、`settled: true`、`noteOpen: true`、`railVisible: true`。
+  - 从全景点击顶部 `01 台阶` → `05 教室`（`reducedMotion: 'reduce'`，前一构建 `57afd56a...`）：分别正常进入 `?place=isles` 与 `mode-classroom`（`?place=room&zone=board`），`0` 报错。
+
+**未做**：尚未 `git commit` / `git push`；未在真实手机/平板、Safari/Firefox 或 Open-Science 1.4.5 原生包环境复测。
