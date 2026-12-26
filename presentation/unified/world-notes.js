@@ -22,7 +22,8 @@
     function deeper(body, label, build) { const d = el('details', null, body, 'wn-deep'); el('summary', label, d); const inner = el('div', null, d, 'wn-inner'); d.addEventListener('toggle', () => { if (d.open && !inner.childElementCount) build(inner); layout(); }); return inner; }
     const link = (parent, text, fn) => btn(text, parent, fn, 'wn-link');
     const sound = parent => { const b = btn('', parent, () => { store.set({ sound: !store.get('sound') }); if (store.get('sound')) services.tone(store.get('zero')); }, 'wn-quiet'); return s => { b.textContent = s.sound ? '声音 · 开' : '声音 · 关'; b.setAttribute('aria-pressed', String(s.sound)); }; };
-    /* The same footer on every station: hear this part, or go on to the next lamp. */
+    /* The same footer on every station: hear this part, or go on to the next lamp.
+     * The sound switch lives here only, and its updater is returned so every station keeps it labelled. */
     function footer(body, id, acts) {
       const p = PS.byId(id), next = PS.nextPlace(id), nextPlace = next ? PS.byId(next) : null, f = el('div', null, body, 'wn-acts wn-foot');
       if (id !== 'front') {
@@ -30,7 +31,7 @@
         hear.dataset.story = String(PS.storyOfPlace(id));
       }
       if (nextPlace) { const go = btn(`下一站：${nextPlace.label} →`, f, () => services.go(next), 'wn-quiet wn-next'); go.dataset.place = next; }
-      const snd = sound(f); if (acts) acts.push(snd); return f;
+      const snd = sound(f); if (acts) acts.push(snd); return snd;
     }
 
     const NOTES = {
@@ -38,10 +39,10 @@
         const p = PS.byId('waves'), b = sheet(p.no, p.label, p.question);
         el('p', '每盏灯送出一道波。把波一道道加上去，坡就折成了台阶。', b, 'wn-find');
         const row = el('div', null, b, 'wn-row'), r = el('input', null, row, 'wn-range'); r.type = 'range'; r.min = 0; r.max = 100; r.step = 1; r.setAttribute('aria-label', '已叠加的波浪数量'); r.addEventListener('input', () => store.set({ waves: Number(r.value) })); const out = el('output', '', row, 'wn-big');
-        const acts = el('div', null, b, 'wn-acts'), play = btn('', acts, () => services.play(), 'wn-main'), snd = sound(acts), say = el('p', '', b, 'wn-say'); let lastK = -1;
+        const acts = el('div', null, b, 'wn-acts'), play = btn('', acts, () => services.play(), 'wn-main'), say = el('p', '', b, 'wn-say'); let lastK = -1;
         deeper(b, '再深入一点', n => { explorable.renderPrimeWaveLab(n, { data, compact: true, initialMaxX: 60, ...waveLab() }); el('p', '堤道、岛顶石块和这张图用的是同一个公式、同一组 100 个零点。桥的展开倍率统一是艺术处理，波形不变。', n, 'wn-fine'); link(n, '黎曼的经典讲义在教室书架上 →', () => services.openItem('deliverable:narrative:legacy-rh')); });
-        footer(b, 'waves');
-        return s => { r.value = s.waves; out.textContent = `${s.waves} / 100`; play.textContent = s.waves >= 100 ? '从零重新叠一遍' : '继续叠加'; snd(s); if (s.waves !== lastK) { lastK = s.waves; say.textContent = s.waves === 0 ? '还没有波：只剩一条平滑的坡道。' : `和真正的素数阶梯平均相差 ${rms(s.waves).toFixed(2)}。${s.waves >= 100 ? '差距不会到零：有限道波总会留下一点余波。' : ''}`; } };
+        const foot = footer(b, 'waves');
+        return s => { r.value = s.waves; out.textContent = `${s.waves} / 100`; play.textContent = s.waves >= 100 ? '从零重新叠一遍' : '继续叠加'; foot(s); if (s.waves !== lastK) { lastK = s.waves; say.textContent = s.waves === 0 ? '还没有波：只剩一条平滑的坡道。' : `和真正的素数阶梯平均相差 ${rms(s.waves).toFixed(2)}。${s.waves >= 100 ? '差距不会到零：有限道波总会留下一点余波。' : ''}`; } };
       },
       sea() {
         const p = PS.byId('sea'), b = sheet(p.no, p.label, p.question);
@@ -53,41 +54,48 @@
           link(n, '7/8 与 2026 在教室第 5 块黑板 →', () => services.openStory('board:2026'));
           link(n, '来源与证明材料在教室里 →', () => services.openTruth());
         });
-        footer(b, 'sea');
-        return s => { push.textContent = s.detuned ? '把它放回红线' : '把第一零点推离红线'; push.setAttribute('aria-pressed', String(s.detuned)); mock.textContent = s.detuned ? MOCK : ''; mock.hidden = !s.detuned; };
+        const foot = footer(b, 'sea');
+        return s => { push.textContent = s.detuned ? '把它放回红线' : '把第一零点推离红线'; push.setAttribute('aria-pressed', String(s.detuned)); mock.textContent = s.detuned ? MOCK : ''; mock.hidden = !s.detuned; foot(s); };
       },
       lamps() {
         const p = PS.byId('lamps'), b = sheet(p.no, p.label, p.question);
         el('p', '他猜：所有这样的灯，都在同一条直线上。', b, 'wn-find');
-        const find = el('p', '', b, 'wn-say'), row = el('div', null, b, 'wn-row'), r = el('input', null, row, 'wn-range'); r.type = 'range'; r.min = 1; r.max = 100; r.step = 1; r.setAttribute('aria-label', '选择零点编号'); r.addEventListener('input', () => store.set({ zero: Number(r.value) })); const big = el('output', '', row, 'wn-big');
-        const dgWrap = el('div', null, b), dg = seg(dgWrap, '计算精度', [['30', '30 位'], ['60', '60 位']], v => store.set({ digits: Number(v) })), say = el('p', '', b, 'wn-say'), sp = btn('', b, () => store.set({ spread: !store.get('spread') }), 'wn-quiet'), spSay = el('p', '', b, 'wn-say');
-        deeper(b, '再深入一点', n => { explorable.renderZeroSpacingLab(n, { data, compact: true }); el('p', '100 个零点由 mpmath.zetazero 给出，它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明。光晕大小按残差的对数缩放。', n, 'wn-fine'); link(n, '完整数据表在教室里 →', () => services.openRuns()); });
-        footer(b, 'lamps');
-        return s => { r.value = s.zero; big.textContent = `第 ${s.zero} 盏`; const own = precision?.[s.zero - 1]; find.textContent = `这盏灯的高度是 ${gammas[s.zero - 1].toFixed(6)}。`; dgWrap.hidden = !own; dg(s.digits); say.textContent = own ? `本项目实际算过这一个（N${s.zero <= 20 ? '20 与 N40' : '40'}）。用 ${s.digits} 位求出的零点，代回 ζ 后还剩 ${services.sci(own[s.digits === 30 ? 0 : 1])}。` : '这一盏来自继承的历史数据，所以没有刻度环。本项目没有对它做过同样的精度实验。'; sp.textContent = s.spread ? '把间距放回这一排灯' : '把灯与灯的间距排开看'; sp.setAttribute('aria-pressed', String(s.spread)); spSay.textContent = s.spread ? '99 段间距按长短堆成了柱子。最左边几乎是空的：相邻零点互相排斥。亮线是随机矩阵的规律，暗线是纯随机。' : ''; spSay.hidden = !s.spread; };
+        btn('进去找一盏灯', b, () => services.enterInterior?.(), 'wn-main');
+        const find = el('p', '', b, 'wn-say'), row = el('div', null, b, 'wn-row'), r = el('input', null, row, 'wn-range'); r.type = 'range'; r.min = 1; r.max = 100; r.step = 1; r.setAttribute('aria-label', '选择零点编号'); r.addEventListener('input', () => store.set({ zero: Number(r.value) }));
+        deeper(b, '再深入一点', n => {
+          explorable.renderZeroSpacingLab(n, { data, compact: true });
+          el('p', '100 个零点由 mpmath.zetazero 给出，它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明。光晕大小按残差的对数缩放。', n, 'wn-fine');
+          el('p', '前 20 / 40 个零点做过 30 位与 60 位小数精度实验；这一盏来自继承的历史数据，所以没有刻度环。本项目没有对它做过同样的精度实验。', n, 'wn-fine');
+          link(n, '30 位 / 60 位精度实验 →', () => services.openItem?.('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false }));
+          link(n, '完整数据表在教室里 →', () => services.openRuns());
+        });
+        const foot = footer(b, 'lamps');
+        return s => { r.value = s.zero; find.textContent = `第 ${s.zero} 盏 · 高度 ${gammas[s.zero - 1].toFixed(2)}`; foot(s); };
       },
       isles() {
         const p = PS.byId('isles'), b = sheet(p.no, p.label, p.question);
         el('p', '素数看不出规律，每遇到一个素数，台阶就上一级。', b, 'wn-find');
         const f = el('form', null, b, 'wn-row'), i = el('input', null, f, 'wn-num'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 12; i.placeholder = '生日或幸运数字'; i.setAttribute('aria-label', '输入生日或幸运数字'); const go = btn('点亮', f, () => {}, 'wn-main'); go.type = 'submit'; f.addEventListener('submit', e => { e.preventDefault(); services.guardian(i.value); i.blur(); });
         const big = el('p', '', b, 'wn-big'), say = el('p', '', b, 'wn-say'); let last = null;
-        deeper(b, '再深入一点', n => { el('p', '夜空是乌兰螺旋：从 1 数到 2,500，一圈圈向外绕，素数亮成金星。斜纹是真的，原因至今没有完全弄清。', n, 'wn-fine'); el('p', '城里还有一口“对数之钟”：光以 ln x 的匀速扫过石阶，每到一个素数的幂就敲一下。2、4、8、16、32 间隔完全相等，3、9、27 也是。', n, 'wn-fine'); const snd = sound(n); store.subscribe(s => snd(s)); snd(store.snapshot()); link(n, '书与续做指南在教室书架上 →', () => services.go('room', { inside: true })); });
-        footer(b, 'isles');
-        return s => { if (s.lucky === last) return; last = s.lucky; i.value = String(s.lucky); const r = services.analyze(s.lucky), p2 = r.nearestPrime; big.textContent = r.isPrime ? `${r.n} 是素数` : `${r.n} = ${r.factorExpr}`; say.textContent = p2 <= 59 ? `守护素数 ${p2}，就是城里的那座岛。` : `守护素数 ${p2}${r.delta ? `，相差 ${r.delta}` : ''}。它远在画面之外，所以在石阶延伸的方向亮起一座灯塔；灯塔的位置是艺术处理。`; };
+        deeper(b, '再深入一点', n => { el('p', '夜空是乌兰螺旋：从 1 数到 2,500，一圈圈向外绕，素数亮成金星。斜纹是真的，原因至今没有完全弄清。', n, 'wn-fine'); el('p', '城里还有一口“对数之钟”：光以 ln x 的匀速扫过石阶，每到一个素数的幂就敲一下。2、4、8、16、32 间隔完全相等，3、9、27 也是。', n, 'wn-fine'); link(n, '书与续做指南在教室书架上 →', () => services.go('room', { inside: true })); });
+        const foot = footer(b, 'isles');
+        return s => { foot(s); if (s.lucky === last) return; last = s.lucky; i.value = String(s.lucky); const r = services.analyze(s.lucky), p2 = r.nearestPrime; big.textContent = r.isPrime ? `${r.n} 是素数` : `${r.n} = ${r.factorExpr}`; say.textContent = p2 <= 59 ? `守护素数 ${p2}，就是城里的那座岛。` : `守护素数 ${p2}${r.delta ? `，相差 ${r.delta}` : ''}。它远在画面之外，所以在石阶延伸的方向亮起一座灯塔；灯塔的位置是艺术处理。`; };
       },
       room() {
         const p = PS.byId('room'), b = sheet(p.no, p.label, p.question);
         el('p', '他没有等到答案。后来的人，在这样的房间里接着找。', b, 'wn-find');
         btn('从高窗飞进去', b, () => services.go('room', { inside: true }), 'wn-main');
         el('p', '桌上还是那张书桌，窗外仍是刚才走过的世界。', b, 'wn-say');
-        footer(b, 'room');
-        return () => {};
+        const foot = footer(b, 'room');
+        return s => { foot(s); };
       },
       front() {
         const p = PS.byId('front'), b = sheet('', '自己走走看', '黎曼的灯停在 01 台阶旁。');
         el('p', '从正面看，一百盏灯合成一颗星。从这里开始，一站一站走下去。', b, 'wn-find');
         btn('从台阶开始', b, () => services.go('isles'), 'wn-main');
         const more = btn('从头听黎曼的故事', b, () => services.tell(0), 'wn-quiet'); more.style.marginTop = '8px';
-        return () => {};
+        const foot = footer(b, 'front');
+        return s => { foot(s); };
       }
     };
 

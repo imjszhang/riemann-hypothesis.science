@@ -211,13 +211,14 @@
         const [x, y, cx, cy] = localXY(e);
         const p = pointer; pointer = null; canvas.style.cursor = 'grab';
         if (!p || p.id !== e.pointerId) return;
+        instance.onPointerUp?.(x, y, e);
         if (!p.moved && !portal && !paused) {
           const hit = hitTest(cx, cy);
           if (hit) instance.onClick?.(hit);
           else instance.onTap?.(x, y, e);
         }
       });
-      on(canvas, 'pointercancel', () => { pointer = null; if (shared?.canvas) shared.canvas.style.cursor = 'grab'; });
+      on(canvas, 'pointercancel', () => { pointer = null; if (shared?.canvas) shared.canvas.style.cursor = 'grab'; instance?.onPointerUp?.(); });
       on(canvas, 'pointerleave', () => { if (tipEl) tipEl.hidden = true; });
       on(canvas, 'wheel', e => {
         if (portal || paused || !instance) return;

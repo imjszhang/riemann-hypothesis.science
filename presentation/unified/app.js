@@ -2292,7 +2292,10 @@
     if ('detuned' in changed && !guidedActive) classroomDriver?.triggerSurfaceHeartbeat?.({ active: st.detuned, detuned: st.detuned });
     if ('era' in changed) classroomDriver?.setSurfaceHistoryYear?.(st.era);
     if ('settled' in changed || 'place' in changed || 'host' in changed || 'story' in changed || 'travelling' in changed || 'inside' in changed) syncPlaceChrome();
-    if (('place' in changed || 'inside' in changed) && store.get('place') !== 'lamps' && !store.get('inside')) { try { interiorShell?.releasePrepared?.(); } catch {} }
+    if (('place' in changed || 'inside' in changed) && !store.get('inside')) {
+      const here = store.get('place');
+      if (!PlaceState.INTERIORS.some(m => m.place === here)) { try { interiorShell?.releasePrepared?.(); } catch {} }
+    }
   });
   const pickZero = (studyId, n) => { if (studyId === legacyStudyKey) store.set({ zero: n }); else zeroIndices.set(studyId, n); };
   /* The same wave lab sits on the blackboard, in the drawers and in the field note; all of them hold one shared pair of values. */
@@ -3292,11 +3295,14 @@
     if (!ch) return false;
     if (!guidedTransitioning) { exploreUnlocked = true; guidedActive = false; }
     if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
-    if (ch.id === 'story:precision' || ch.id === 'story:legacy') {
-      const focusName = ch.id === 'story:precision' ? 'ruler' : 'spacing';
-      if (store.get('inside') === 'observatory') { interiorShell?.focus?.(focusName); return true; }
-      enterInterior('observatory').then(ok => { if (ok) interiorShell?.focus?.(focusName); });
-      return true;
+    const interiorLink = !opts.forceBoard && PlaceState.INTERIORS.map(m => ({ id: m.id, focus: window.Interiors?.get?.(m.id)?.focusLinks?.[ch.id] })).find(x => x.focus);
+    if (interiorLink) {
+      const focusName = interiorLink.focus;
+      if (store.get('inside') === interiorLink.id) { interiorShell?.focus?.(focusName); return true; }
+      if (criticalSupported) {
+        enterInterior(interiorLink.id).then(ok => { if (ok) interiorShell?.focus?.(focusName); else openStoryBoard(ch.id, { ...opts, forceBoard: true }); });
+        return true;
+      }
     }
     if (ch.id === 'story:continue') { goToClassroomZone('shelf'); return true; }
     const sameBoard = focusOpen && activeCompanionMode === 'story-board' && activeStoryChapterId === ch.id;
@@ -3456,6 +3462,11 @@
           ]);
         }
       });
+    } else if (ch.id === 'story:precision') {
+      add('p', '前 20 / 40 个零点分别按 30 位与 60 位小数求出，再统一在 80 位高精度下代回验算。误差缩小，但这只说明算得更准，不是证明。', body, 'story-hook');
+      const acts = add('div', null, body, 'cc-actions');
+      if (itemById.has('deliverable:experiment:openai-7-8')) button('打开 30 位与 60 位精度实验', acts, () => openItem('deliverable:experiment:openai-7-8', { mode: onIpad() ? 'theater' : 'companion', focusScene: false }), 'primary');
+      if (itemById.has('deliverable:experiment:legacy-rh')) button('看前 100 个零点数据表', acts, () => openItem('deliverable:experiment:legacy-rh', { mode: onIpad() ? 'theater' : 'companion', focusScene: false }));
     } else if (ch.id === 'story:limits') {
       add('p', '别先背枯燥的学术提醒——先凭直觉猜一猜下面 3 个常见问题，点一下翻牌看真相：', body, 'story-hook');
       const quizMount = add('div', null, body);
@@ -5899,7 +5910,7 @@
             onError: err => diagnostics.errors.push(String(err?.message ?? err))
           });
           window.CriticalLine.stage = criticalStage;
-          if (!observatoryPinRaf) observatoryPinRaf = requestAnimationFrame(updateObservatoryDoorPin);
+          if (!interiorPinRaf) interiorPinRaf = requestAnimationFrame(updateInteriorDoorPin);
           worldNotes = window.WorldNotes.mount({
             root: $('worldNote'), tab: $('worldNoteTab'), store, explorable, data, zeros: legacyZeros(), precision: precisionPairs(), waveLab: sharedWaveLab,
             services: {
@@ -5914,6 +5925,7 @@
               openItem: id => openItem(id, { focusScene: false }),
               openTruth: () => openTruthHub({ mode: 'companion' }),
               openStory: id => openStoryBoard(id, { mode: 'companion' }),
+              enterInterior: () => { const e = interiorEntriesFor(store.get('place'))[0]; return e ? enterInterior(e.id) : false; },
               openRuns: () => { const it = itemById.get('deliverable:experiment:openai-7-8') || itemById.get('deliverable:experiment:legacy-rh'); if (it) openItem(it.id, { mode: 'companion', focusScene: false }); }
             }
           });
@@ -5937,6 +5949,21 @@
   }
 
   // ── The interiors: one shared shell, one room at a time. The page only says which door and which room. ──
+  /* Each registered interior supplies its station (place), its world door id and its own content. Nothing here names a room. */
+  function interiorEntry(id) {
+    const meta = id ? PlaceState.interior(id) : null;
+    if (!meta) return null;
+    const def = window.Interiors?.get?.(id);
+    if (!def) return null;
+    const place = def.place || meta.place;
+    if (!PlaceState.byId(place)) return null;
+    return { id, place, door: def.door || id, label: def.label || meta.label || '', def, meta };
+  }
+  function interiorEntriesFor(place) {
+    const out = [];
+    for (const m of PlaceState.INTERIORS) { if (m.place !== place) continue; const e = interiorEntry(m.id); if (e) out.push(e); }
+    return out;
+  }
   function ensureInterior() {
     if (interiorShell) return interiorShell;
     if (!window.InteriorShell?.create) throw new Error('室内底座未提供');
@@ -5958,25 +5985,44 @@
     });
     return interiorShell;
   }
-  let observatoryPinRaf = 0;
-  function updateObservatoryDoorPin() {
-    observatoryPinRaf = requestAnimationFrame(updateObservatoryDoorPin);
-    const pin = $('observatoryDoorPin');
+  let interiorPinRaf = 0, interiorPinTarget = null;
+  function updateInteriorDoorPin() {
+    interiorPinRaf = requestAnimationFrame(updateInteriorDoorPin);
+    const pin = $('interiorDoorPin');
     if (!pin) return;
-    const show = inWorld() && store.get('place') === 'lamps' && !focusOpen && !catalogOpen && !storyTeller?.active && !store.get('travelling') && !document.body.classList.contains('mode-story');
-    const w = criticalStage?.world, OB_B = w?.places?.observatoryBuilding;
-    if (!show || !OB_B) { pin.hidden = true; return; }
-    const s = w.screenOf(OB_B.toWorld([0, OB_B.height + 13.5, 0]));
-    const on = s[2] < 1 && s[0] > 8 && s[0] < innerWidth - 8 && s[1] > 8 && s[1] < innerHeight - 8;
-    pin.hidden = !on;
-    if (on) { pin.style.left = `${Math.round(s[0])}px`; pin.style.top = `${Math.round(s[1])}px`; }
+    const show = inWorld() && !focusOpen && !catalogOpen && !storyTeller?.active && !store.get('travelling') && !document.body.classList.contains('mode-story');
+    const w = criticalStage?.world;
+    if (!show || !w) { pin.hidden = true; interiorPinTarget = null; return; }
+    const doors = w.places?.doors || w.doors || {};
+    let best = null;
+    for (const entry of interiorEntriesFor(store.get('place'))) {
+      const door = doors[entry.door], frame = door?.frame;
+      if (!frame) continue;
+      const anchor = door.pin || [0, (frame.height || 4) + 2, 0];
+      const s = w.screenOf(frame.toWorld(anchor));
+      const on = s[2] < 1 && s[0] > 8 && s[0] < innerWidth - 8 && s[1] > 8 && s[1] < innerHeight - 8;
+      if (on && (!best || s[0] > best.s[0])) best = { entry, s };
+    }
+    if (!best) { pin.hidden = true; interiorPinTarget = null; return; }
+    interiorPinTarget = best.entry.id;
+    pin.textContent = best.entry.def.pinLabel || `进去${best.entry.label || ''}`;
+    pin.hidden = false;
+    pin.style.left = `${Math.round(best.s[0])}px`;
+    pin.style.top = `${Math.round(best.s[1])}px`;
   }
-  $('observatoryDoorPin')?.addEventListener('click', () => enterInterior('observatory'));
-  function prefetchObservatory() {
-    if (store.get('place') !== 'lamps' || store.get('inside') || !criticalSupported) return;
+  $('interiorDoorPin')?.addEventListener('click', () => { if (interiorPinTarget) enterInterior(interiorPinTarget); });
+  function prefetchInteriorsFor(place) {
+    if (!criticalSupported || store.get('inside')) return;
+    const entries = interiorEntriesFor(place);
+    if (!entries.length) return;
     const shell = ensureInterior();
-    if (shell.activeId === 'observatory' || shell.diagnostics().sceneLoaded) return;
-    setTimeout(() => { if (store.get('place') === 'lamps' && !store.get('inside')) shell.prepare('observatory').catch(err => diagnostics.errors.push(String(err?.message ?? err))); }, 350);
+    setTimeout(() => {
+      if (store.get('place') !== place || store.get('inside')) return;
+      for (const entry of entries) {
+        if (shell.activeId === entry.id || shell.diagnostics().sceneLoaded) continue;
+        shell.prepare(entry.id).catch(err => diagnostics.errors.push(String(err?.message ?? err)));
+      }
+    }, 350);
   }
   function releaseClassroom() {
     if (!classroomDriver) return;
@@ -5984,8 +6030,9 @@
     classroomDriver = null; classroomPromise = null; diagnostics.scene = null;
     window.InteriorShell?.detachCanvas?.();
   }
-  function interiorSide(shell, leaving = false) {
+  function interiorSide(shell, leaving = false, id = null) {
     const el = () => $('presentation-interior');
+    const roomId = id || store.get('inside');
     return {
       async begin() {
         const root = el();
@@ -5993,7 +6040,7 @@
         root.style.clipPath = 'polygon(0 0,0 0,0 0)';
         root.style.opacity = '0';
         root.hidden = false;
-        await shell.beginPortal('observatory');
+        await shell.beginPortal(roomId);
         requestAnimationFrame(() => requestAnimationFrame(() => { root.style.opacity = ''; }));
       },
       frame(f, isLeaving = false) {
@@ -6011,14 +6058,14 @@
     };
   }
   async function enterInterior(id, opts = {}) {
-    const meta = PlaceState.interior(id);
-    if (!meta || meta.place !== 'lamps') return false;
+    const entry = interiorEntry(id);
+    if (!entry) return false;
     if (store.get('inside') === id) return true;
     if (interiorEntering || placeBusy) return false;
     if (opts.direct) return enterInteriorDirect(id, opts);
     if (inRoom()) await passWindow('out');
-    if (!inWorld() || store.get('place') !== 'lamps') {
-      const ok = await goToPlace('lamps', { keepNote: true });
+    if (!inWorld() || store.get('place') !== entry.place) {
+      const ok = await goToPlace(entry.place, { keepNote: true });
       if (!ok) return false;
     }
     if (!criticalStage) return false;
@@ -6027,16 +6074,16 @@
     interiorEntering = true; placeBusy = true;
     const shell = ensureInterior();
     try {
-      await shell.prepare('observatory');
+      await shell.prepare(id);
       store.set({ travelling: true, note: false });
-      const side = interiorSide(shell, false);
-      const ok = await criticalStage.enterDoor('observatory', side);
+      const side = interiorSide(shell, false, id);
+      const ok = await criticalStage.enterDoor(entry.door, side);
       if (!ok) { await shell.leave(); return false; }
       await shell.finishPortal();
       side.opened();
       interiorDirect = false;
       document.body.classList.add('mode-interior');
-      store.set({ inside: 'observatory', travelling: false, note: false, settled: true });
+      store.set({ inside: id, place: entry.place, travelling: false, note: false, settled: true });
       if (opts.record !== false) recordPlace(false);
       syncSectionChrome();
       emitEvent('statechange', getPublicState());
@@ -6051,8 +6098,8 @@
     }
   }
   async function enterInteriorDirect(id, opts = {}) {
-    const meta = PlaceState.interior(id);
-    if (!meta) return false;
+    const entry = interiorEntry(id);
+    if (!entry) return false;
     interiorEntering = true;
     const shell = ensureInterior();
     try {
@@ -6063,7 +6110,7 @@
       document.body.classList.remove('mode-classroom', 'mode-story');
       document.body.classList.add('mode-critical', 'mode-interior');
       document.documentElement.classList.remove('cl-boot');
-      store.set({ host: 'critical', place: meta.place, inside: id, travelling: false, settled: true, note: false });
+      store.set({ host: 'critical', place: entry.place, inside: id, travelling: false, settled: true, note: false });
       diagnostics.activePresentation = 'critical';
       const ok = await shell.enter(id, { direct: true });
       if (!ok) return false;
@@ -6083,14 +6130,15 @@
     const id = store.get('inside');
     if (!id) return false;
     if (interiorEntering || placeBusy) return false;
+    const entry = interiorEntry(id), place = entry?.place || 'front', door = entry?.door || id;
     const shell = ensureInterior();
     closeDrawers(false);
     if (interiorDirect || !criticalStage?.world) {
       try { await shell.leave(); } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); }
       interiorDirect = false;
       document.body.classList.remove('mode-interior');
-      store.set({ inside: null, travelling: false, place: 'lamps' });
-      await activatePresentation('critical', { place: 'lamps' });
+      store.set({ inside: null, travelling: false, place });
+      await activatePresentation('critical', { place });
       if (opts.record !== false) recordPlace(false);
       syncSectionChrome();
       emitEvent('statechange', getPublicState());
@@ -6099,12 +6147,14 @@
     interiorEntering = true; placeBusy = true;
     try {
       store.set({ travelling: true });
-      const side = interiorSide(shell, true);
-      const ok = await criticalStage.leaveDoor('observatory', side);
+      const side = interiorSide(shell, true, id);
+      document.body.classList.add('is-leaving-interior');
+      const ok = await criticalStage.leaveDoor(door, side);
+      document.body.classList.remove('is-leaving-interior');
       await shell.leave();
       interiorDirect = false;
       document.body.classList.remove('mode-interior');
-      store.set({ inside: null, travelling: false, place: 'lamps' });
+      store.set({ inside: null, travelling: false, place });
       if (opts.record !== false) recordPlace(false);
       syncSectionChrome();
       emitEvent('statechange', getPublicState());
@@ -6113,6 +6163,7 @@
       diagnostics.errors.push(String(err?.message ?? err));
       return false;
     } finally {
+      document.body.classList.remove('is-leaving-interior');
       interiorEntering = false; placeBusy = false; store.set({ travelling: false });
     }
   }
@@ -6128,21 +6179,22 @@
     const list = $('interiorDeeperList');
     if (!list) return;
     list.replaceChildren();
-    const entries = [
-      ['lab:zero-repulsion', '灯与灯的距离', '99 段间距按长短排开：相邻零点很少挤在一起。', () => { $('interiorDeeper').hidden = true; openStoryBoard('story:legacy'); }],
-      ['deliverable:gallery:legacy-rh', 'ζ(s) 复平面曲面与图集', '可旋转的地形模型与 21 幅插图。', () => openItem('deliverable:gallery:legacy-rh', { mode: 'companion', focusScene: false })],
-      ['deliverable:experiment:openai-7-8', '30 位与 60 位精度实验', '前 20 / 40 个零点的残差对比。', () => openItem('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false })],
-      ['film:riemann-zeros-residuals', '89.5 秒英文讲解短片', '零点计算与小数误差变化。', () => openItem('film:riemann-zeros-residuals', { mode: 'theater', focusScene: false })],
-      ['reference:source:legacy-rh:source:5', 'LMFDB · zero reference table', '公开零点参考表。', () => openItem('reference:source:legacy-rh:source:5')],
-      ['reference:source:legacy-rh:source:6', 'NIST DLMF · zeros', '零点参考数据。', () => openItem('reference:source:legacy-rh:source:6')]
-    ];
-    for (const [id, title, sub, fn] of entries) {
-      if (!itemById.has(id) && !String(id).startsWith('lab:')) continue;
-      const b = button('', list, fn, 'deeper-item');
-      add('strong', title, b); add('small', sub, b);
+    const id = store.get('inside') || interiorPinTarget;
+    const def = id ? window.Interiors?.get?.(id) : null;
+    for (const e of def?.deeper || []) {
+      if (e.kind === 'item' && !itemById.has(e.target)) continue;
+      const b = button('', list, () => {
+        $('interiorDeeper').hidden = true;
+        if (e.kind === 'story') openStoryBoard(e.target, { mode: 'companion' });
+        else if (e.kind === 'item') openItem(e.target, { mode: e.mode || 'companion', focusScene: false });
+      }, 'deeper-item');
+      add('strong', e.title, b); add('small', e.sub, b);
     }
     const notes = $('interiorDeeperNotes');
-    if (notes) notes.textContent = '';
+    if (notes) {
+      notes.replaceChildren();
+      for (const text of def?.deeperNotes || []) { const p = document.createElement('p'); p.className = 'deeper-note'; p.textContent = text; notes.append(p); }
+    }
   }
   // ── Going somewhere. One entrance for the dock, the keyboard, the guide, the iPad, links and clicks in the world. ──
   async function goToPlace(id, opts = {}) {
@@ -6184,7 +6236,7 @@
       if (!(id === 'room' && store.get('place') === 'room' && criticalStage.world?.state.place === 'room')) ok = await criticalStage.travel(id, opts);
     }
     if (ok && opts.record !== false) recordPlace();
-    if (ok && id === 'lamps') prefetchObservatory();
+    if (ok) prefetchInteriorsFor(id);
     emitEvent('statechange', getPublicState());
     return ok;
   }
@@ -6534,9 +6586,11 @@
       clearIpadTransitionClasses();
       const token = ++ipadTransitionToken;
       const storyEl = $('presentation-story');
-      if (toWorld && store.get('inside') === 'observatory') {
+      const insideId = store.get('inside');
+      if (toWorld && insideId) {
+        const insidePlace = interiorEntry(insideId)?.place || store.get('place');
         document.body.classList.add('ipad-transitioning', 'ipad-stage-dim');
-        store.set({ host: 'critical', beneath: null, place: 'lamps' });
+        store.set({ host: 'critical', beneath: null, place: insidePlace });
         diagnostics.activePresentation = 'critical';
         const deviceEl = storyEl.querySelector('.ipad-device') || storyEl;
         void deviceEl.offsetWidth;
