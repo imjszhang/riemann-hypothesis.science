@@ -511,7 +511,7 @@
           eyebrow: '04 · 机器',
           category: 'ours',
           title: '机器点亮更多的灯',
-          body: `机器把灯一盏盏点亮：已验证的范围内，每一盏都在线上。算得再多，也不等于证明。精度实验和零点间距搬进了 03 灯的天文台；实验台这里只剩三张真假翻牌。`,
+          body: `机器把灯一盏盏点亮：已验证的范围内，每一盏都在线上。算得再多，也不等于证明。误差可以压得极小，但有限样本永远覆盖不了无穷多个零点。`,
           footer: `前 ${nVal} 个零点：误差约 ${maxLo} → ${maxHi}，仍不证明猜想`,
           hoverHint: '去 03 灯看天文台，或在实验台翻真假牌'
         },
@@ -530,7 +530,7 @@
           category: 'ours',
           title: '你也可以接过这盏灯',
           body: '一个马上能动手的小问题：把前 100 个零点的间距，扩到 500 个，直方图会变吗？可以用 Python 的 mpmath 自己算一遍。',
-          footer: '复制可写副本 → 改参数实算 → 保留新记录',
+          footer: '挑一个问题 → 改参数试算 → 分清观察与证明',
           hoverHint: '打开续做指南与小实验'
         }
       ]
@@ -1966,9 +1966,9 @@
   const stationLabel = key => { const p = PlaceState.byStation(key); return p ? `${p.no} ${p.label}` : ''; };
   const mood = () => (store.get('night') ? 'night' : 'day');
   const SPATIAL_PINS = [
-    { id: 'pin-zone-board', zone: 'board', kind: 'ours', label: '黑板', pos: [0, 2.35, 1.47], action: () => goToClassroomZone('board') },
+    { id: 'pin-zone-board', zone: 'board', kind: 'ours', label: '黑板', pos: [0, 1.38, 1.47], action: () => goToClassroomZone('board') },
     { id: 'pin-zone-bench', zone: 'bench', kind: 'ours', label: '实验台', pos: [-2.55, 1.72, 4.55], action: () => goToClassroomZone('bench') },
-    { id: 'pin-zone-shelf', zone: 'shelf', kind: 'ours', label: '书架', pos: [4.38, 2.3, 1.47], action: () => goToClassroomZone('shelf') },
+    { id: 'pin-zone-shelf', zone: 'shelf', kind: 'ours', label: '书架', pos: [6.8, 2.25, 4.9], action: () => goToClassroomZone('shelf') },
     { id: 'pin-desk-ipad', zone: 'board', kind: 'ours', label: '拿起桌上的 iPad', pos: [2.68, 1.15, 4.56], action: () => pickupIpad() },
     { id: 'pin-myth', zone: 'bench', kind: 'ours', label: '真假翻牌', pos: [-2.48, 1.62, 1.48], action: () => openStoryBoard('story:limits', { mode: 'companion' }) }
   ];
@@ -5815,8 +5815,7 @@
           /* Skipping the story drops the viewer at the station of the scene they were watching. */
           if (how === 'skip') {
             const dest = PlaceState.placeForStory(lastStoryScene);
-            if (dest === 'room') goToPlace('room', { inside: true });
-            else goToPlace(dest);
+            goToPlace(dest);
             return;
           }
           store.set({ settled: true, place: 'front' });
@@ -6012,6 +6011,15 @@
     }
     if (!best) { pin.hidden = true; interiorPinTarget = null; return; }
     interiorPinTarget = best.entry.id;
+    const noteEl = $('worldNote');
+    const noteOpen = noteEl && noteEl.classList.contains('is-open') && !noteEl.classList.contains('is-covered');
+    if (noteOpen && innerWidth > 680) {
+      const nr = noteEl.getBoundingClientRect();
+      if (best.s[0] >= nr.left - 36 && best.s[1] >= nr.top - 24 && best.s[1] <= nr.bottom + 54) {
+        pin.hidden = true;
+        return;
+      }
+    }
     pin.textContent = best.entry.def.pinLabel || `进去${best.entry.label || ''}`;
     pin.hidden = false;
     pin.style.left = `${Math.round(best.s[0])}px`;
@@ -6241,6 +6249,7 @@
       if (inRoom()) await passWindow('out');
       if (opts.guardian) { const p = userLuckyResult.nearestPrime; opts = { ...opts, isle: p <= 59 ? p : 'far' }; if (p <= 59) store.set({ isle: p }); }
       if (!(id === 'room' && store.get('place') === 'room' && criticalStage.world?.state.place === 'room')) ok = await criticalStage.travel(id, opts);
+      else store.set({ note: true });
     }
     if (ok && opts.record !== false) recordPlace();
     if (ok) prefetchInteriorsFor(id);

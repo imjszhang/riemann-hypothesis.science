@@ -997,13 +997,135 @@
             ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + bh + 4); ctx.lineTo(bx + bw / 2, by + bh + 26); ctx.stroke();
           }
         });
+      } else if (key === '1859') {
+        // 1859 paper page + 1/2 critical line + German quote
+        ctx.strokeStyle = 'rgba(242,235,212,0.72)'; ctx.lineWidth = 2.4;
+        ctx.strokeRect(x0 + 36, y0 + 28, w - 72, h - 56);
+        const lx = x0 + w * 0.64;
+        ctx.strokeStyle = '#e56f53'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(lx, y0 + 52); ctx.lineTo(lx, y0 + h - 80); ctx.stroke();
+        [y0 + 92, y0 + 148, y0 + 204].forEach(ly => {
+          ctx.fillStyle = '#f6c86b'; ctx.beginPath(); ctx.arc(lx, ly, 7, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 26px Georgia, serif'; ctx.textAlign = 'left';
+        ctx.fillText('1859 · 11', x0 + 62, y0 + 78);
+        ctx.font = 'italic 20px Georgia, serif'; ctx.fillStyle = '#e5b86d';
+        ctx.fillText('es ist sehr', x0 + 62, y0 + 132);
+        ctx.fillText('wahrscheinlich…', x0 + 62, y0 + 162);
+        ctx.font = 'bold 20px "PingFang SC", sans-serif'; ctx.fillStyle = '#8ad1bb';
+        ctx.fillText('Re(s) = 1/2 ?', lx - 62, y0 + h - 50);
+        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#f2ebd4';
+        ctx.fillText('提出猜想 · 未给证明', x0 + 62, y0 + h - 50);
+      } else if (key === '1896') {
+        // Prime Number Theorem smooth slope vs prime staircase
+        const px = x0 + 44, py = y0 + 48, pw = w - 88, ph = h - 108;
+        ctx.strokeStyle = 'rgba(242,235,212,0.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
+        ctx.strokeStyle = '#e5b86d'; ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const u = i / 40, x = px + u * pw, y = py + ph - Math.pow(u, 0.78) * ph * 0.88;
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = '#f2ebd4'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        let sx = px, sy = py + ph; ctx.moveTo(sx, sy);
+        const steps = [0.08, 0.14, 0.24, 0.34, 0.46, 0.56, 0.68, 0.82, 0.94];
+        steps.forEach((s, i) => {
+          sx = px + s * pw; ctx.lineTo(sx, sy);
+          sy = py + ph - (i + 1) / steps.length * ph * 0.86; ctx.lineTo(sx, sy);
+        });
+        ctx.lineTo(px + pw, sy); ctx.stroke();
+        ctx.font = 'bold 19px "PingFang SC", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#e5b86d'; ctx.fillText('— x / ln x（1896 已证明）', px + 16, py + 28);
+        ctx.fillStyle = '#f2ebd4'; ctx.fillText('┐ π(x) 阶梯起伏（仍在猜想里）', px + 16, py + 58);
+        ctx.fillStyle = '#8ad1bb'; ctx.textAlign = 'center';
+        ctx.fillText('素数定理 ≠ 黎曼猜想', x0 + w / 2, y0 + h - 24);
+      } else if (key === '1932') {
+        // Riemann-Siegel oscillation curve + zero crossings
+        const ax = x0 + 40, ay = y0 + h * 0.52, aw = w - 80;
+        ctx.strokeStyle = 'rgba(242,235,212,0.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + aw, ay); ctx.stroke();
+        ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        for (let i = 0; i <= 120; i++) {
+          const u = i / 120, x = ax + u * aw, y = ay - Math.sin(u * Math.PI * 6.5) * (46 + 22 * Math.sin(u * Math.PI * 2.1));
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        [1 / 6.5, 2 / 6.5, 3 / 6.5, 4 / 6.5, 5 / 6.5, 6 / 6.5].forEach(u => {
+          ctx.fillStyle = '#e5b86d'; ctx.beginPath(); ctx.arc(ax + u * aw, ay, 5.5, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px Georgia, serif'; ctx.textAlign = 'center';
+        ctx.fillText('1932 · Riemann–Siegel', x0 + w / 2, y0 + 44);
+        ctx.font = '19px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d';
+        ctx.fillText('从旧稿读出的算法 · 让零点算得更快更准', x0 + w / 2, y0 + h - 52);
+        ctx.fillStyle = '#f2ebd4'; ctx.fillText('高效算法 ≠ 证明', x0 + w / 2, y0 + h - 22);
+      } else if (key === 'machine') {
+        // 30 vs 60 digit residual bars => not proof
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px "PingFang SC", sans-serif';
+        ctx.fillText('30 位验算误差', x0 + 36, y0 + 82);
+        ctx.fillStyle = '#e5b86d'; ctx.fillRect(x0 + 36, y0 + 98, w * 0.44, 24);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = '17px ui-monospace, monospace'; ctx.fillText('~10⁻²⁹', x0 + 36 + w * 0.44 + 12, y0 + 116);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px "PingFang SC", sans-serif';
+        ctx.fillText('60 位验算误差', x0 + 36, y0 + 178);
+        ctx.fillStyle = '#8ad1bb'; ctx.fillRect(x0 + 36, y0 + 194, 48, 24);
+        ctx.fillStyle = '#8ad1bb'; ctx.font = '17px ui-monospace, monospace'; ctx.fillText('~10⁻⁵⁹', x0 + 96, y0 + 212);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e56f53'; ctx.font = 'bold 34px Georgia, serif'; ctx.fillText('⇏', x0 + w * 0.72, y0 + 266);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 19px "PingFang SC", sans-serif';
+        ctx.fillText('有限样本 ≠ 无穷证明', x0 + w * 0.5, y0 + h - 24);
+      } else if (key === '2026') {
+        // Two independent 2026 columns
+        const mid = x0 + w / 2, top = y0 + 38, bh = h - 98;
+        ctx.strokeStyle = 'rgba(242,235,212,0.35)'; ctx.lineWidth = 2;
+        ctx.strokeRect(x0 + 24, top, w / 2 - 34, bh);
+        ctx.strokeRect(mid + 10, top, w / 2 - 34, bh);
+        // Left: >7/8 shaded open half-plane
+        const sx0 = x0 + 48, sw = w / 2 - 82, sy0 = top + 68, sh = bh - 110;
+        ctx.fillStyle = 'rgba(138,209,187,0.22)'; ctx.fillRect(sx0 + sw * 0.75, sy0, sw * 0.25, sh);
+        ctx.strokeStyle = '#e56f53'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx0, sy0 + sh); ctx.stroke();
+        ctx.strokeStyle = '#e5b86d'; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.moveTo(sx0 + sw * 0.75, sy0); ctx.lineTo(sx0 + sw * 0.75, sy0 + sh); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#8ad1bb'; ctx.font = 'bold 17px "PingFang SC", sans-serif';
+        ctx.fillText('OpenAI · 2026-09', x0 + 24 + (w / 2 - 34) / 2, top + 30);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = '15px "PingFang SC", sans-serif';
+        ctx.fillText('Re(s) > 7/8（不含线）', x0 + 24 + (w / 2 - 34) / 2, top + 54);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText('半宽 25% · ≠ 87.5%', x0 + 24 + (w / 2 - 34) / 2, top + bh - 14);
+        // Right: Alpöge / Lean
+        const rcx = mid + 10 + (w / 2 - 34) / 2;
+        ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 17px "PingFang SC", sans-serif';
+        ctx.fillText('Alpöge / Lean', rcx, top + 30);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = '15px "PingFang SC", sans-serif';
+        ctx.fillText('2026-11-20 / 21', rcx, top + 56);
+        ctx.fillText('完整 RH 外部声明', rcx, top + 104);
+        ctx.fillStyle = '#8ad1bb'; ctx.fillText('Lean FRO · Mathlib', rcx, top + 132);
+        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 18px "PingFang SC", sans-serif';
+        ctx.fillText('两项独立 · 本项目未重跑', mid, y0 + h - 22);
+      } else if (key === 'you') {
+        const steps = ['1. 挑一个小问题', '2. Python / mpmath 试算', '3. 分清观察与证明'];
+        steps.forEach((label, i) => {
+          const bx = x0 + 48, by = y0 + 36 + i * 94, bw = w - 96, bh = 62;
+          ctx.strokeStyle = i === 1 ? '#e5b86d' : '#8ad1bb'; ctx.lineWidth = 2.5;
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText(label, bx + 26, by + 39);
+          if (i < 2) {
+            ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + bh + 4); ctx.lineTo(bx + bw / 2, by + bh + 26); ctx.stroke();
+          }
+        });
       } else {
         ctx.strokeStyle = 'rgba(229,184,109,0.55)'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(x0 + w / 2, y0 + h / 2 - 14, 72, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 54px Georgia, serif'; ctx.textAlign = 'center';
         ctx.fillText(String(index + 1).padStart(2, '0'), x0 + w / 2, y0 + h / 2 + 4);
-        ctx.font = '20px ui-monospace, monospace'; ctx.fillStyle = '#b9cbb8';
-        ctx.fillText('RESEARCH NARRATIVE', x0 + w / 2, y0 + h - 38);
+        ctx.font = '20px "PingFang SC", sans-serif'; ctx.fillStyle = '#b9cbb8';
+        ctx.fillText('黎曼猜想', x0 + w / 2, y0 + h - 38);
       }
       ctx.restore();
     }
@@ -1482,9 +1604,17 @@
       hg.fillStyle = '#f5efdb'; hg.textAlign = 'center'; hg.textBaseline = 'middle';
       hg.font = '700 86px -apple-system,"PingFang SC","Noto Sans SC",serif'; hg.fillText('哪些直觉会骗人？', 512, 104);
       const headTex = new THREE.CanvasTexture(headCv); headTex.colorSpace = THREE.SRGBColorSpace; proceduralTextures.add(headTex);
-      const headBack = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.19, 0.025), wood);
-      const headFace = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.165), new THREE.MeshStandardMaterial({ map: headTex, roughness: 0.56 }));
-      headFace.position.z = 0.0135; headBack.position.set(cx, topY + 0.56, cz - 0.2); headFace.position.x = cx; headFace.position.y = topY + 0.56; headFace.position.z = cz - 0.2 + 0.0135;
+      const headBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.2, 0.025), wood);
+      const headFace = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.175), new THREE.MeshStandardMaterial({ map: headTex, roughness: 0.56 }));
+      const headY = topY + 0.72;
+      headBack.position.set(cx, headY, cz - 0.19);
+      headFace.position.set(cx, headY, cz - 0.19 + 0.0135);
+      const brassPostMat = new THREE.MeshStandardMaterial({ color: 0xc9a356, metalness: 0.72, roughness: 0.28 });
+      for (const sx of [-0.32, 0.32]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, headY - (topY + 0.12), 10), brassPostMat);
+        post.position.set(cx + sx, (headY + topY + 0.12) * 0.5, cz - 0.19);
+        group.add(post);
+      }
       headBack.userData = meta; headFace.userData = meta; headBack.castShadow = true;
       group.add(headBack, headFace);
       world.add(group);
@@ -3401,6 +3531,8 @@
           // The observatory round moved these to island 43; the bench keeps only the myth cards.
           node.visible = false;
         }
+        // GLTFLoader sanitizes spaces to underscores (Ruler_post / Monitor_stem).
+        if (/^(Ruler_post|Monitor_stem)/.test(node.name)) node.visible = false;
         if (/^Exhibit_Zero_\d+$/.test(node.name)) legacyTicks.set(Number(node.name.split('_').at(-1)), node);
         const mList = Array.isArray(node.material) ? node.material : [node.material];
         for (const m of mList) {

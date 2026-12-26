@@ -832,3 +832,23 @@
 - 无头 Chrome Playwright 核对（桌面 `1440×900` + 手机 `390×844`）：五站与四张田野笔记、资料库 `28` 项与分组筛选、`lab:zero-table`（100 行）、`guide:beginner-start`（无旧包/Open-Science 残留）、`deliverable:experiment:openai-7-8`（无证据/哈希折叠栏）、天文台「再深入一点」（含 `lab:zero-table`、无旧视频/21 图）、教室书架与实验台（`哪些直觉会骗人？`）、无 `pin-proof`/`pin-east-film`、iPad 5 章与教室 3 区切换、手机端资料计数 `28`；控制台与页面报错均为 `0`。
 
 **未做（不升级为已通过）**：未提交或推送 Git；Open-Science 1.4.5 原生包构建/导出/再导入验收与 `introduction.html`（本轮明确暂不考虑 `.science` 包规范）；5 人真人理解测试（`presentation/viewer-test.md` 仍为 `not-run`）、真机触控、Safari/Firefox 与人耳听音；其余室内建筑；Lean / Comparator 复核与 GitHub Release。
+
+## 2026-12-26 故事后 5 场景体验精修（本地工作树，待提交）
+
+记录时间 2026-12-26 19:21 +0800。只在本地修改，未提交、未推送。
+
+**改了什么**
+
+- **03 天文台「再深入一点」按钮可读性**（`presentation/unified/page.html`）：补齐 `.interior-btn:hover:not(:disabled)`、`.interior-btn.is-quiet:hover:not(:disabled)`、`.interior-btn[aria-pressed="true"]` 与 `.interior-back:hover:not(:disabled)` 的深色背景覆盖，消除全局 `button:hover:not(:disabled)`（`#e6ede0`）造成的白底白字。
+- **05 教室 6 块黑板、实验台木牌与残留模型**（`presentation/unified/scene.js`、`app.js`）：为 `1859` / `1896` / `1932` / `machine` / `2026` / `you` 补充定制中文粉笔简图并把兜底英文 `RESEARCH NARRATIVE` 改为 `黎曼猜想`；抬高 `哪些直觉会骗人？` 木牌（`topY + 0.72` 配黄铜支杆）避免被 `?` 翻牌遮挡；补隐藏 GLTFLoader 转义后的 `Ruler_post` 与 `Monitor_stem` 残留件；清理 `board:machine` 内部改动口吻与 `board:you` / `OPENAI_78_BOARD_ZH.continue` 的旧包底栏文案；把 `pin-zone-board` 与 `pin-zone-shelf` 移出黑板正文区域。
+- **故事退出与教室进出衔接**（`presentation/unified/app.js`）：第 6/7 幕「跳过」改为稳稳停在 `05 教室` 外景并打开 `#worldNote`（不再直接拉进室内）；从教室点「回到世界」（`#backToWorld`）后自动打开 `05 教室` 外景 `#worldNote`；桌面 `03 灯` 外景 `#worldNote` 打开时隐藏与其叠贴的 3D 门牌 `#interiorDoorPin`（收起笔记或手机端仍保留）。
+- **操作提示、01/04 快捷控件与手机端防溢出**（`presentation/unified/page.html`、`world-notes.js`）：给 `.cl-hint` 加半透深色胶囊底并增强 `.cl-note` 阴影对比度；`01 台阶` 增加 `17（眼前石阶）` 与 `2026（远方灯塔）` 快捷示例；`04 红线` 增加 `1896 边界` / `2026 · >7/8` 年代切换；收紧手机端（`≤680px`）`.world-note` 留白并设 `max-height: 50vh`，使 `01`–`04` 四站底部按钮不再被裁切。
+- **回修说明**：一度尝试把全局 `waves` 默认值从 `100` 改为 `20`，目检发现这会让 3D 世界其它站的石阶塔处于波浪分解状态，已立即改回 `waves: 100` 保持完整石塔形态。
+
+**实际检查了什么**
+
+- `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,673,230 字节**，SHA-256 `77c44d4c014c8935c46253f979b0d1546f41802a34f3b37`（`legacyFiles: 0`）。
+- `npm test`：**151 / 151 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- Playwright 桌面 `1440×900` + 手机 `390×844` 复验并目检截图：故事跳过落到 `05 教室` 外景且 `noteOpen: true`、`#backToWorld` 返回后 `mode-critical` + `noteOpen: true`、`03 灯` 桌面有笔记时门牌隐藏/收起后显现且石塔完整、`03 天文台`「再深入一点」按钮深色半透 `rgba(28, 34, 38, 0.88)` / 浅字 `rgb(255, 248, 230)`、`05 教室` 六块中文粉笔图/木牌无遮挡/残留支柱消失、`01` 快捷 `17` 高亮眼前岛、`04` 年代切换可用、手机 `01`–`04` 四站 `overflow: false`；控制台与页面报错 `0`。
+
+**未做**：`02 波` 首次进入仍为 `100 / 100`（因全局 `waves` 须保持 `100` 以维护其它站完整石塔）；尚未 `git commit` / `git push`；真人理解测试、真机触控、Safari/Firefox 与 1.4.5 原生包生命周期仍未执行。

@@ -48,6 +48,7 @@
         const p = PS.byId('sea'), b = sheet(p.no, p.label, p.question);
         el('p', '如果有一盏灯离开红线，整座石阶都会变形。黎曼猜：不会有这样一盏灯。', b, 'wn-find');
         const push = btn('', b, () => store.set({ detuned: !store.get('detuned') }), 'wn-main'), mock = el('p', '', b, 'wn-say');
+        const eraSeg = seg(b, '帷幕年代', [['1896', '1896 边界'], ['2026', '2026 · >7/8']], era => store.set({ era }));
         deeper(b, '再深入一点', n => {
           el('p', '这是纯假设演示：真实的零点左右成对，所以推偏一盏，对称的另一边也会多出一盏；被推偏的那一项会按 x 的更高次方增长，所以石阶越往右变形越大。', n, 'wn-fine');
           el('p', `7/8 的帷幕是外部进展：${CLAIM}`, n, 'wn-fine');
@@ -55,7 +56,7 @@
           link(n, '来源与证明材料在教室里 →', () => services.openTruth());
         });
         const foot = footer(b, 'sea');
-        return s => { push.textContent = s.detuned ? '把它放回红线' : '把第一零点推离红线'; push.setAttribute('aria-pressed', String(s.detuned)); mock.textContent = s.detuned ? MOCK : ''; mock.hidden = !s.detuned; foot(s); };
+        return s => { push.textContent = s.detuned ? '把它放回红线' : '把第一零点推离红线'; push.setAttribute('aria-pressed', String(s.detuned)); mock.textContent = s.detuned ? MOCK : ''; mock.hidden = !s.detuned; eraSeg(s.era); foot(s); };
       },
       lamps() {
         const p = PS.byId('lamps'), b = sheet(p.no, p.label, p.question);
@@ -76,6 +77,9 @@
         const p = PS.byId('isles'), b = sheet(p.no, p.label, p.question);
         el('p', '素数看不出规律，每遇到一个素数，台阶就上一级。', b, 'wn-find');
         const f = el('form', null, b, 'wn-row'), i = el('input', null, f, 'wn-num'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 12; i.placeholder = '生日或幸运数字'; i.setAttribute('aria-label', '输入生日或幸运数字'); const go = btn('点亮', f, () => {}, 'wn-main'); go.type = 'submit'; f.addEventListener('submit', e => { e.preventDefault(); services.guardian(i.value); i.blur(); });
+        const presets = el('div', null, b, 'wn-acts'); presets.style.margin = '4px 0 6px';
+        btn('17（眼前石阶）', presets, () => services.guardian('17'), 'wn-quiet');
+        btn('2026（远方灯塔）', presets, () => services.guardian('2026'), 'wn-quiet');
         const big = el('p', '', b, 'wn-big'), say = el('p', '', b, 'wn-say'); let last = null;
         deeper(b, '再深入一点', n => { el('p', '夜空是乌兰螺旋：从 1 数到 2,500，一圈圈向外绕，素数亮成金星。斜纹是真的，原因至今没有完全弄清。', n, 'wn-fine'); el('p', '城里还有一口“对数之钟”：光以 ln x 的匀速扫过石阶，每到一个素数的幂就敲一下。2、4、8、16、32 间隔完全相等，3、9、27 也是。', n, 'wn-fine'); link(n, '书与续做指南在教室书架上 →', () => services.go('room', { inside: true })); });
         const foot = footer(b, 'isles');
