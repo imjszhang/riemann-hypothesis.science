@@ -3640,7 +3640,7 @@
             orbit.targetTheta -= dx * 0.007;
             orbit.targetPhi = THREE.MathUtils.clamp(orbit.targetPhi - dy * 0.006, 0.18, 1.44);
           } else {
-            targetYaw += dx * 0.004;
+            targetYaw -= dx * 0.004;
             targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.004, -1.05, 1.05);
           }
         }

@@ -873,3 +873,28 @@
   - 从全景点击顶部 `01 台阶` → `05 教室`（`reducedMotion: 'reduce'`，前一构建 `57afd56a...`）：分别正常进入 `?place=isles` 与 `mode-classroom`（`?place=room&zone=board`），`0` 报错。
 
 **未做**：尚未 `git commit` / `git push`；未在真实手机/平板、Safari/Firefox 或 Open-Science 1.4.5 原生包环境复测。
+
+## 2026-12-26 鼠标拖拽统一为「抓着画面拖」正向习惯（本地工作树，待提交）
+
+记录时间 2026-12-26 21:52 +0800。只在本地修改，未提交、未推送。用户确认拖拽统一为地图/街景式「抓着画面拖」（右拖画面右移、左拖左移、下拖下移、上拖上移），滚轮方向保持不变。
+
+**改了什么**
+
+- **`front` 正面全景纵向修正**（`presentation/unified/critical-line.js:1388`）：改为 `const a = -dx * k * mix(1, 1.2, z), b = -dy * k * 0.62;`（保留横向 `a = -dx * k` 使日食与主石阶向右跟随鼠标，修正纵向 `b` 符号）。
+- **五个外景站点纵向修正**（`presentation/unified/world-places.js:499`）：改为 `a = -dx * k, b = (rig.id === 'sea' ? dy : -dy) * k * 0.7;`（`01`/`02`/`03`/`05` 环绕站点修正纵向 `b`，`04 红线` 船上第一人称视角保留 `dy` 正向）。
+- **保持键盘 `←` / `→` 方向**（`presentation/unified/world-stage.js:111`）：维持 `world.drag(-60 * d, 0, 0.12)` 与 `a = -dx * k` 配套。
+- **`05 教室` 室内自由视角横向修正**（`presentation/unified/scene.js:3643`）：改为 `targetYaw -= dx * 0.004;`，消除原本横向/纵向混用两套相反习惯以及与同文件展品 `orbit`（`targetTheta -= dx * 0.007`）的矛盾。
+- **单元测试**（`tests/world-places.test.mjs`）：新增 `mouse drag uses natural grab direction across world views and the classroom` 断言锁定上述 4 处方向约定。
+- **保持不变**：滚轮拉近/拉远方向、`interior-observatory.js` 天文台手势与文案、`world-cast.js` 故事转头及 `story.js` iPad 雕塑拖拽。
+
+**实际检查了什么**
+
+- `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,673,184 字节**，SHA-256 `4727fa1262f8468540208dd5d8b4e0ae874753f05e7a158e40c961b2c52ad56e`（`legacyFiles: 0`）。
+- `npm test`：**153 / 153 通过**（0 失败）；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- Playwright 真实鼠标拖拽前后截图目检（`1280×720`，`reducedMotion: 'reduce'`，`0` 控制台/页面报错）：
+  - `front` 正面全景：右拖 `+140px` 日食与主石阶向右移（`x ≈ 45% → 74%`）；上拖 `-100px` 日食与石阶向上移（`y ≈ 25% → 0%`）。
+  - `01 台阶`（19 号门岛街口）：右拖 `+140px` 日食（`57% → 73%`）、`23`/`17` 远岛与前景柱廊均向右移。（注：初始仰角已接近 `orbitAbout` 防穿地下限 `-0.12`，故在初始位置再向下拖会被夹逼不动。）
+  - `04 红线`（船上）：右拖 `+140px` 日食（`39% → 56%`）、`1/2` 红线标识（`49% → 68%`）与小船均向右移。
+  - `05 教室` 室内自由视角：右拖 `+140px` 黑板整墙向右移并露出左侧高窗；下拖 `+80px` 黑板整墙向下移并露出上方吊灯与天花板。
+
+**未做**：尚未 `git commit` / `git push`；未在真机触控、Safari/Firefox 或 Open-Science 1.4.5 原生包环境中复测。

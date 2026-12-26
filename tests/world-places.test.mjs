@@ -117,3 +117,16 @@ test('skipping or finishing the story always returns to the front panoramic view
   assert.match(block, /criticalStage\?\.toFront\(\)/);
   assert.match(block, /store\.set\(\{\s*note:\s*true\s*\}\)/);
 });
+
+test('mouse drag uses natural grab direction across world views and the classroom', async () => {
+  const [world, places, stage, scene] = await Promise.all([
+    read('presentation/unified/critical-line.js'),
+    read('presentation/unified/world-places.js'),
+    read('presentation/unified/world-stage.js'),
+    read('presentation/unified/scene.js')
+  ]);
+  assert.match(world, /const a = -dx \* k \* mix\(1, 1\.2, z\), b = -dy \* k \* 0\.62;/);
+  assert.match(places, /a = -dx \* k, b = \(rig\.id === 'sea' \? dy : -dy\) \* k \* 0\.7;/);
+  assert.match(stage, /world\.drag\(-60 \* d, 0, 0\.12\)/);
+  assert.match(scene, /targetYaw -= dx \* 0\.004;/);
+});
