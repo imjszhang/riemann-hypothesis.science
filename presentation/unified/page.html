@@ -2590,7 +2590,7 @@ body.room-night .more-menu button:hover{background:rgba(239,234,217,.1)}
 .spatial-pin.is-zone .pin-dot::after{display:none}
 /* 教室里的三个区：只在教室里出现 */
 .room-zones{
-  position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:19;
+  position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:19;
   display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
   background:rgba(20,42,33,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:1px solid rgba(204,164,84,.38);box-shadow:0 10px 26px -14px rgba(10,20,15,.55);
@@ -2635,7 +2635,7 @@ body.has-companion .room-back-world,body.has-theater .room-back-world,body.has-s
 @media(max-width:900px){
   body.mode-critical .hud-top,body.mode-classroom .hud-top,body.mode-story .hud-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "dock dock";row-gap:6px}
   #spatialRail.rail-lamps{justify-content:center;max-width:100%}
-  body:not(.has-ipad-overlay) #roomZones{top:104px}
+  body:not(.has-ipad-overlay) #roomZones{top:128px}
 }
 @media(max-width:680px){
   #spatialRail.cr-dock .rail-lbl{display:inline!important}
@@ -2644,7 +2644,7 @@ body.has-companion .room-back-world,body.has-theater .room-back-world,body.has-s
   #spatialRail.rail-lamps .rail-q{font-size:11px;white-space:normal;width:142px;text-align:center;left:50%}
   .cr-head-btn{height:34px;padding:0 10px;font-size:12px}
   .cr-head-btn .guide-l{display:inline!important}
-  .room-zones{top:96px;max-width:calc(100vw - 16px)}
+  .room-zones{top:144px;max-width:calc(100vw - 16px)}
   .room-zones button{padding:5px 12px;font-size:12px}
   .room-back-world{left:10px;bottom:10px;padding:7px 12px;font-size:12px}
 }
@@ -2652,6 +2652,63 @@ body.has-companion .room-back-world,body.has-theater .room-back-world,body.has-s
   #spatialRail.cr-dock .rail-lbl{display:inline!important}
   #spatialRail.rail-lamps button.rail-lamp{min-width:40px}
 }
+</style>
+
+<style>
+/* ── 室内底座与天文台 UI ── */
+.interior-stage{position:fixed;inset:0;z-index:3;background:#05070b;overflow:hidden;opacity:1;transition:opacity .25s ease}
+.interior-stage[hidden]{display:none}
+#presentation-interior.is-portal{z-index:4;pointer-events:none;transition:none}
+#interiorStage{position:absolute;inset:0}
+.interior-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.interior-ui{position:absolute;inset:0;z-index:2;pointer-events:none;color:#f4ead6;font-family:"Songti SC","Noto Serif SC",Georgia,serif}
+.interior-caption{position:absolute;left:50%;bottom:102px;transform:translateX(-50%);margin:0;max-width:min(700px,calc(100vw - 32px));text-align:center;font-size:clamp(20px,2.1vw,28px);line-height:1.45;letter-spacing:.04em;color:#fff5df;text-shadow:0 2px 18px rgba(0,0,0,.88),0 0 2px rgba(0,0,0,.7);pointer-events:none;text-wrap:balance}
+.interior-status{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);margin:0;max-width:calc(100vw - 32px);text-align:center;font-size:12.5px;letter-spacing:.06em;color:rgba(244,234,214,.76);text-shadow:0 1px 8px rgba(0,0,0,.85);pointer-events:none;font-variant-numeric:tabular-nums}
+.interior-fine{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);margin:0;max-width:calc(100vw - 32px);text-align:center;font-size:11.5px;letter-spacing:.05em;color:rgba(244,234,214,.56);text-shadow:0 1px 8px rgba(0,0,0,.85);pointer-events:none}
+.interior-actions{position:absolute;left:50%;bottom:190px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;pointer-events:auto;max-width:calc(100vw - 24px)}
+.interior-btn{min-height:42px;padding:9px 18px;border-radius:999px;border:1px solid rgba(224,180,103,.42);background:rgba(16,20,24,.66);color:#f4ead6;font:500 14px/1.2 "PingFang SC","Hiragino Sans GB",system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 26px -16px rgba(0,0,0,.8)}
+.interior-btn:hover{border-color:rgba(246,218,160,.85);background:rgba(28,34,38,.86);color:#fff8e6}
+.interior-btn.is-primary{background:linear-gradient(160deg,#ecc680 0%,#bd8a3f 58%,#9c6e2d 100%);color:#1c1408;border-color:rgba(255,238,190,.72);font-weight:600;box-shadow:0 12px 28px -14px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,246,214,.6)}
+.interior-btn.is-primary:hover{background:linear-gradient(160deg,#f5d391 0%,#c99648 58%,#a97832 100%);color:#140e05}
+.interior-btn.is-quiet{background:rgba(14,18,22,.56);color:rgba(244,234,214,.86)}
+.interior-btn[aria-pressed="true"]{border-color:rgba(246,218,160,.95);color:#ffe9b8}
+.interior-back{position:absolute;left:16px;bottom:16px;pointer-events:auto;padding:8px 14px;border-radius:999px;border:1px solid rgba(204,164,84,.42);background:rgba(16,20,24,.76);color:#f3eee0;font:500 12.5px/1 "PingFang SC","Hiragino Sans GB",system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.interior-back:hover{background:rgba(32,40,44,.92);color:#fff8e6}
+.interior-tip{position:fixed;z-index:34;padding:4px 10px;border-radius:999px;background:rgba(8,12,14,.72);border:1px solid rgba(224,180,103,.34);color:#f4ead6;font:12.5px/1.5 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none}
+body.mode-interior #worldNote,body.mode-interior #worldNoteTab,body.mode-interior #spatialPins,body.mode-interior #eastWallCue,body.mode-interior #welcomeRibbon{display:none!important}
+body.mode-interior #presentation-critical{visibility:hidden}
+body.has-ipad-overlay #presentation-interior{filter:brightness(.8) saturate(.94)}
+body.has-ipad-overlay #presentation-interior .interior-ui{opacity:0;pointer-events:none}
+.interior-deeper{position:fixed;z-index:36;top:88px;right:20px;width:min(410px,calc(100vw - 24px));max-height:calc(100vh - 120px);overflow:auto;padding:20px 22px;border-radius:14px;background:rgba(17,22,26,.97);border:1px solid rgba(224,180,103,.42);color:#f4ead6;box-shadow:0 26px 60px -30px rgba(0,0,0,.9);font-family:"Songti SC","Noto Serif SC",Georgia,serif}
+.interior-deeper[hidden]{display:none!important}
+.deeper-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.deeper-head h3{margin:0;font-size:20px;font-weight:600;color:#fff3d6}
+.deeper-head button{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:rgba(244,234,214,.7);font-size:22px;cursor:pointer}
+.deeper-head button:hover{background:rgba(255,255,255,.08);color:#fff}
+.deeper-note{margin:0 0 10px;font-size:13px;line-height:1.75;color:rgba(244,234,214,.78)}
+.deeper-list{display:grid;gap:6px;margin-top:14px}
+.deeper-item{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(224,180,103,.22);background:rgba(255,255,255,.035);color:#f4ead6;cursor:pointer;font-family:inherit}
+.deeper-item:hover{background:rgba(224,180,103,.12);border-color:rgba(224,180,103,.55)}
+.deeper-item strong{display:block;font-size:14px;font-weight:600;color:#fff1d0}
+.deeper-item small{display:block;margin-top:3px;font-size:12px;line-height:1.5;color:rgba(244,234,214,.62)}
+/* 五个灯点不再带磁吸深绿底块 */
+#spatialRail.rail-lamps button.rail-lamp[data-near]:not([aria-pressed="true"]),
+#spatialRail.rail-lamps button.rail-lamp[data-near]:not([aria-pressed="true"]):hover{background:transparent!important;box-shadow:none!important;color:#F6F1E3!important}
+@media(max-width:680px){
+  .interior-caption{bottom:104px;font-size:20px}
+  .interior-status{bottom:72px;font-size:11.5px}
+  .interior-actions{bottom:196px;gap:8px}
+  .interior-btn{min-height:40px;padding:8px 14px;font-size:13px}
+  .interior-back{left:10px;bottom:10px;padding:7px 12px;font-size:12px}
+  .interior-deeper{top:74px;right:10px;max-height:calc(100vh - 96px)}
+}
+@media(prefers-reduced-motion:reduce){.interior-stage{transition:none}}
+</style>
+<style>
+.observatory-door-pin{position:fixed;z-index:9;transform:translate(-50%,-50%);padding:8px 15px;border-radius:999px;border:1px solid rgba(255,231,176,.75);background:rgba(34,22,10,.82);color:#fff1cf;font:600 13px/1.1 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.05em;box-shadow:0 10px 28px -12px rgba(0,0,0,.85),0 0 22px rgba(255,178,86,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;white-space:nowrap}
+.observatory-door-pin:hover{background:rgba(60,38,16,.95);color:#fff8e6;border-color:#ffe9b8}
+.observatory-door-pin[hidden]{display:none!important}
+body.has-companion .observatory-door-pin,body.has-theater .observatory-door-pin,body.has-sheet .observatory-door-pin,body.mode-interior .observatory-door-pin{display:none!important}
 </style>
 </head>
 <body class="mode-classroom">
@@ -2710,6 +2767,28 @@ body.has-companion .room-back-world,body.has-theater .room-back-world,body.has-s
   if(ok&&want){document.documentElement.classList.add('cl-boot');document.getElementById('presentation-critical').hidden=false;window.__criticalBoot.story=st===null?(!heard&&!location.search?0:-1):st;if(window.__criticalBoot.story===0||(!at&&st===null))try{poster();}catch(e){}}
 })();
 </script>
+
+<button type="button" id="observatoryDoorPin" class="observatory-door-pin" hidden>进去找一盏灯</button>
+
+<!-- Interior stage: one shared shell, one room at a time (observatory first) -->
+<section id="presentation-interior" class="interior-stage" aria-label="天文台" hidden>
+  <div id="interiorStage"></div>
+  <div id="interiorUi" class="interior-ui">
+    <p id="interiorCaption" class="interior-caption" aria-live="polite"></p>
+    <p id="interiorStatus" class="interior-status"></p>
+    <div id="interiorActions" class="interior-actions"></div>
+    <p id="interiorFine" class="interior-fine"></p>
+    <button type="button" id="interiorBack" class="interior-back">← 回到外面</button>
+    <div id="interiorTip" class="interior-tip" hidden></div>
+  </div>
+</section>
+<aside id="interiorDeeper" class="interior-deeper" hidden aria-label="再深入一点">
+  <div class="deeper-head"><h3>再深入一点</h3><button type="button" id="interiorDeeperClose" aria-label="收起">×</button></div>
+  <p class="deeper-note">望远镜是比喻。这些灯是计算出来的，不是看见的。</p>
+  <p class="deeper-note">这台望远镜只沿红线看。mpmath.zetazero 本来就沿 1/2 线给出零点，所以它不是对所有零点的独立验证。</p>
+  <p class="deeper-note">一百盏灯都在线上，不等于猜想成立。</p>
+  <div id="interiorDeeperList" class="deeper-list"></div>
+</aside>
 
 <!-- Presentation Driver 1: 100% Full-Viewport 3D Research Classroom -->
 <section id="presentation-classroom" class="classroom-stage" aria-label="3D 研究教室">
@@ -3143,6 +3222,6 @@ body.has-companion .room-back-world,body.has-theater .room-back-world,body.has-s
   <select id="runSelect" tabindex="-1"></select>
 </div>
 
-<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*APP*/</script>
+<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*INTERIORSHELL*/</script><script>/*INTERIORS*/</script><script>/*INTERIOROBSERVATORY*/</script><script>/*APP*/</script>
 </body>
 </html>

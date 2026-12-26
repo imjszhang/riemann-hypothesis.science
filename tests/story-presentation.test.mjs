@@ -301,14 +301,17 @@ test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency 
   assert.ok(pageSource.includes('搜台阶、灯、红线、教室或任意资料…'), 'page.html must update #dirSearch placeholder');
 
   // 3. app.js pins, station names from PlaceState, spine mapping, catalog homes & reset
-  for (const pinId of ['pin-zone-board', 'pin-zone-bench', 'pin-zone-shelf', 'pin-openai', 'pin-legacy-ruler', 'pin-surface', 'pin-spacing', 'pin-proof', 'pin-east-film']) {
+  for (const pinId of ['pin-zone-board', 'pin-zone-bench', 'pin-zone-shelf', 'pin-desk-ipad', 'pin-myth', 'pin-proof', 'pin-east-film']) {
     assert.ok(appSource.includes(`id: '${pinId}'`), `app.js must register ${pinId}`);
+  }
+  for (const pinId of ['pin-openai', 'pin-legacy-ruler', 'pin-surface', 'pin-spacing']) {
+    assert.ok(!appSource.includes(`id: '${pinId}'`), `moved bench exhibit pin ${pinId} must leave the classroom`);
   }
   assert.ok(appSource.includes('const STATION_ORDER = PlaceState.STATIONS.map(p => p.station);'), 'station order must come from PLACES');
   assert.ok(!appSource.includes('STATION_LABELS'), 'station labels must come from PLACES');
   assert.ok(appSource.includes("activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits' || activeStoryChapterId === 'board:2026') return '红线 · 04'"));
   assert.ok(appSource.includes("activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision' || activeStoryChapterId === 'board:machine') return '实验台'"));
-  assert.ok(appSource.includes("const currentHome = inWorld() ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"));
+  assert.ok(appSource.includes("const currentHome = (inWorld() || store.get('inside')) ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"));
   assert.ok(appSource.includes('const disp = readerLabel(item);') && appSource.includes('function libraryHomeOf(entry)') && appSource.includes('function libraryTotal()'));
 
   const pinVisStart = appSource.indexOf('function syncSpatialPinsVisibility()');

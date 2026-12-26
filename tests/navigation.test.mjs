@@ -90,7 +90,7 @@ test('the library has one home for each of the 43 entries and a complete relocat
   assert.ok(page.includes('<span class="rail-lib-count">43</span>'));
   assert.ok(app.includes("dirGroupFilter !== 'all' && libraryHomeOf(e) !== dirGroupFilter") && app.includes('LIBRARY_TOP'));
   assert.ok(app.includes("add('div', '先看这个', wrap, 'dir-subhead')") && app.includes("add('summary', `其余 ${rest.length} 项`, det)"));
-  assert.ok(app.includes("const currentHome = inWorld() ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"), 'opening the library from a station starts there');
+  assert.ok(app.includes("const currentHome = (inWorld() || store.get('inside')) ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"), 'opening the library from a station or interior starts at its station');
   for (const kind of ['动手', '短片', '读物', '来源']) assert.ok(app.includes(`label: '${kind}'`), `type filter ${kind}`);
 });
 

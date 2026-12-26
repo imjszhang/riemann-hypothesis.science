@@ -105,7 +105,7 @@
       clearTimeout(layoutTimer); layoutTimer = setTimeout(() => { const on = !root.hidden && root.classList.contains('is-open') && store.inWorld(); if (!on) return services.shift(0, 0); const W = innerWidth, H = innerHeight, r = root.getBoundingClientRect(); if (W <= 680) services.shift(0, -Math.min(0.42, (r.height * 0.86) / H)); else services.shift(Math.min(0.42, (r.width + 24) / W), 0); }, 30);
     }
     function render(force = false) {
-      const s = store.snapshot(), world = s.host === 'critical', id = asked ? `?${asked.kind}` : s.place, open = world && s.note && s.story < 0 && !s.travelling, p = PS.byId(s.place);
+      const s = store.snapshot(), world = s.host === 'critical' && !s.inside, id = asked ? `?${asked.kind}` : s.place, open = world && s.note && s.story < 0 && !s.travelling, p = PS.byId(s.place);
       if (open && (force || shown !== id)) { shown = id; refresh = asked ? answer() : NOTES[s.place](); root.scrollTop = 0; const more = null; }
       root.classList.remove('is-brief'); if (open) refresh(s); if (!open) shown = null;
       root.hidden = false; root.classList.toggle('is-open', open); root.setAttribute('aria-hidden', String(!open)); root.inert = !open;

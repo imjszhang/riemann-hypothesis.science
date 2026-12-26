@@ -735,3 +735,44 @@
 - 没有在本轮重新测量帧率（M5 Max 上先前记录仍在，但本轮未对改后的导航做帧率采样）。
 
 **未做（不升级为已通过）**：真人测试与代理看图预检（`presentation/viewer-test.md` 均保持 `not-run`）；普通 Apple Silicon / 真实手机触屏手感 / Safari 与 Firefox；Open-Science 1.4.5 真实会话内重新构建、原生导出与再导入；用户预览确认、提交与推送。画面不验证也不证明 RH 或 7/8 声明。
+
+## 2026-12-26 第一座可以走进去的新建筑：03 灯 · 天文台（本地工作树，待用户预览与提交）
+
+基线 `8d00eb7`。只在本地修改，未推送、未发布。数学、`data/`、`presentation/catalog.json`、`stage-fx.js`（35,657 字节，未改）、历史验收记录与 `presentation/viewer-test.md`（仍为 `not-run`）未改。
+
+**改了什么**
+
+- **共用室内底座**：新增 `presentation/unified/interior-shell.js`（唯一共享 `WebGLRenderer`、画布挂载/摘除、相机与镜头过门、热点命中、键盘/触控/滚轮、画质、静音、减少动态、准备/释放、诊断）、`presentation/unified/interiors.js`（登记表 `window.Interiors`）、`presentation/unified/interior-observatory.js`（只写空间、展项、镜头与文案）。同一时间只保留一间室内：03 灯附近先准备，离开时释放几何、材质、纹理、灯光阴影贴图与画布，占满屏幕时暂停世界渲染。教室也改用同一共享渲染器（保留自身渲染器作为回退，离开时释放）。构建脚本与 `page.html` 只新增三个通用槽位，`app.js` 不按房间写分支。
+- **天文台在 03 灯 · 岛上 43 号**：教室屋顶恢复为低坡屋顶并移走旧穹顶；新的独立圆塔（22 单位高，带暖光窗、敞开拱门、带缝穹顶与暖光）立在岛 43 广场右侧台地上（`OBS_LOCAL=[27,0,5]`，台地相应向右扩，仍在正面剪影锥内）。门牌“进去找一盏灯”同时有 DOM 与 3D 招牌；点门、点穹顶、点门牌、Enter/E 或点站内提示都能进，进入不超过两次操作。门与教室窗共用同一套 `DOORS` / `portalFrame` / 过门多边形遮罩，教室窗户通道未回归。
+- **室内体验**：镜头连续穿过门洞，无黑屏、无加载页、无进度条；未就绪时在门口放慢、室内暖光渐亮。第一眼是暗色圆形高厅、穹顶缝隙与冷月、斜指天空的大黄铜望远镜、从镜座伸向缝隙灯位的细红线；只有望远镜最亮，桌椅、齿轮、梯子提供尺度。转动手轮（拖动/滚轮/方向键/按钮）让望远镜沿红线走，雾光收拢，对准亮灯、齿轮一响、黄铜高度读数停住；灯位全部来自传入的 100 个零点数据（`zeros`，无手填、无随机数），首盏约 14.13°。前三次吸附较宽，首次手工找灯十几秒内可成。三盏后观测簿自动写下、100 盏壁灯依次点亮并出现“原来可以一直找下去。”；“找下一盏”按钮与空格/Enter 始终可用。横向推到底撞黄铜限位，镜头拉远露出望远镜与红线轨道，依次出现“这台望远镜只能沿着这条线看。” / “它找到再多的灯，也不能替我们回答：线外有没有？” / “要回答这个问题，需要的不是更大的望远镜。”并给“去 04 红线 →”。
+- **副展项与搬家内容**：百灯尺（弧形黄铜尺、100 颗可点灯珠，点灯珠转动望远镜；30/60 位切换为“擦亮镜片，数字更清楚。”并显示残差）与灯与灯的距离（一排可拨动的小灯珠，显示零点间距“它们很少挤在一起。”）都留在天文台；“再深入一点”收起搬来的六项内容。有人痕迹：椅背外套、半杯冷茶、半写观测簿；不写“Gram 1903”，不编造对话。常驻小字“望远镜是比喻。这些灯是计算出来的，不是看见的。”；说明 `mpmath.zetazero` 本来就沿 1/2 线、有限计算不等于证明、100 盏灯都在线上也不等于猜想成立；草稿里未核对来源的“数学家能完整计数某个高度以下全部零点”一句已删。天文台内不出现 7/8 或 2026 证明内容；OpenAI 与 Alpöge/Lean 的归因仍只在教室且未改。
+- **内容搬家**：`lab:zero-repulsion`、`deliverable:gallery:legacy-rh`、`deliverable:experiment:openai-7-8`、`film:riemann-zeros-residuals`、`reference:source:legacy-rh:source:5`、`reference:source:legacy-rh:source:6` 六项主归属改到 03 灯；`presentation/library-map.md` 更新为 01:3、02:3、03:16（14 资料 + 2 动手）、04:5、05:16（15 资料 + 1 动手），合计 43（37 资料 + 6 动手）。`deliverable:experiment:legacy-rh` 仍在 02 波，百灯尺引用但不重复计数；`catalog.json` 身份、归因、哈希与运行记录未改。旧链接 `story:legacy`、`story:precision` 分别进入天文台的“灯与灯的距离”和“百灯尺”，其余旧链接（`story:limits`、`story:strip`、`story:continue` 等）仍可用。
+- **教室实验台**：只留真假翻牌（三张可翻牌与“哪些直觉会骗人？”牌），旧百灯尺、精度仪、ζ 曲面与终端不再出现、不可点，原位置没有空坑或死热点；点牌桌或实验台区都打开真假翻牌。黑板与书架未动（黑板 04 文字改为说明精度实验与零点间距已搬到天文台）。
+- **状态与深链**：`inside` 仍只存在于 `place-state.js`；`?place=lamps&inside=observatory` 支持刷新、前进、后退；iPad 在 03 灯拿起/放下回到天文台原位与原姿态。
+- **本轮修掉的缺陷**：
+  1. 进门后 `#presentation-interior` 残留 `is-portal`（`pointer-events:none`），天文台画布收不到拖动与点击；`finishPortal` 后恢复。
+  2. 相机看向的临时向量被雾光方向每帧覆盖，第一眼实际俯视、穹顶缝隙几乎出画，对准的灯被墙挡住；改用独立 `camLook`，灯与雾放在瞄准线与墙/穹顶交点并关闭深度遮挡。
+  3. 限位拉远镜头落在圆墙外，右三分之一被墙板挡住；移回室内重新取景。
+  4. 圆塔初版被教室遮挡且在手机正面剪影冒出 9.37 px；移到台地右侧后桌面与手机测量与基线一致（桌面保留基线唯一的 x=29 列 6.34 px 离群；手机 0 离群、1 px 内 100%）。
+  5. 反复进出纹理泄漏：灯光阴影贴图与教室 `room-window` 画布纹理在释放时未 dispose；现 10 次往返几何、纹理、WebGL 上下文全部稳定；`bindInput` 重复绑定已去重。
+  6. 既有三处界面缺陷：教室二级导航遮住 05 问题提示（`roomZones` 下移）；部分站点灯带深绿背景块（删除 `[data-near]` 背景）；03 灯资料区底部多出的空圆按钮（移除）。
+
+**改动了哪些旧测试（原因）**
+
+- `tests/navigation.test.mjs`：`currentHome` 断言允许室内状态（`inWorld() || store.get('inside')`），因为天文台属于 03 灯；钉点列表改为 `pin-zone-board/bench/shelf`、`pin-desk-ipad`、`pin-myth`、`pin-proof`、`pin-east-film`，并断言搬走的旧钉点不存在。
+- `tests/story-presentation.test.mjs`：同一组钉点 id 更新，其余未放宽。
+- 新增 `tests/interiors.test.mjs`（7 项）：室内文件登记与离线、槽位顺序；室内状态与深链；六项搬家的归属与 3/3/16/5/16 计数；教室实验台只剩真假翻牌且无死热点；旧链接路由；天文台数据驱动与科学边界文案；共享底座/释放/登记表。
+
+**本机实测**（同一份最终构建，证据在 `.local/acceptance/observatory-2026-12-25/final/`，未覆盖旧验收目录）
+
+- `npm test` **147/147**（原 140，新增 7 项），`npm run validate` 通过（`baseline: v1.4.5`，`nativeImportTested: false`，`scienceCaseReleased: false`）。日志 `final/evidence/test.log`、`validate.log`。
+- 最终产物：`.local/acceptance/observatory-2026-12-25/final/build/presentation.html`，**46,779,502 字节**，SHA-256 `82bb2212619585be2747243091e4e358b96b8c6b125310824dd7081d3fdc1072`（与 `.local/build/presentation.html` 相同；基线 46,664,575，增加 114,927 字节，远低于 3 MB）。`scripts/local-presentation.mjs --serve --no-build`（PID 25902，端口 4173）已用 `curl` 核对返回 200、字节数与哈希均等于新构建。
+- 桌面 1440×900（`core.json`、`secondary.json`、`edge.json`、`extra.json`）：点门进入 3230 ms，进入后首盏约 10 秒内可手工找到（吸附逻辑实测 103 ms 内对准首灯），100 盏壁灯依次点亮（`wallLit` 98.28 时已记录），退出姿态漂移 0；键盘 Enter 进入与 Escape 退出可用；百灯尺灯珠点击 → 聚焦 → 60 位残差 2.5e-61、30 位 6.2e-31；间距灯珠点击与“灯与灯的距离”；滚轮/竖向拖动/方向键均能转动手轮；声音默认静音、开关可用；深链、刷新、前进/后退正确；`story:precision` → 天文台百灯尺、`story:legacy` → 天文台间距、`story:limits` → 教室面板；减少动态下可到限位；无 WebGL 时回退到分镜与 iPad；离线零网络请求、室内仍可找灯；iPad 拿起/放下姿态漂移 0、世界渲染恢复；点穹顶可进入；室内时世界渲染暂停；“去 04 红线 →”落到 04 红线；控制台与页面报错 0（无 WebGL 模拟下仅有 2 条预期的 Three.js 上下文创建失败）。
+- 手机模拟 390×844、DPR 2、触控（`mobile.json`）：点门牌进入、点“找下一盏”三次、触摸横拖触发限位、返回退出到 03 灯，报错 0。
+- 反复进出 `cycles.json`：天文台 10 次每次 `geometriesIn 225 / texturesIn 11 / geometriesOut 0 / texturesOut 0`，教室 10 次每次 `geometriesOut 0 / texturesOut 2`（恒定常数，不累积）；两次测试中 WebGL 上下文始终 `created 3 / lost 1`，退出后世界渲染恢复，报错 0。
+- 帧率与首屏（`metrics.json`，无头 Chrome，ANGLE Metal，Apple M5 Max，模拟尺寸）：桌面室内 59.9 fps（212 draw calls / 59,130 三角形），03 世界 60 fps；手机模拟室内 59.9 fps（152 / 54,136），03 世界 60 fps；直达室内首帧约 981/982 ms，点击进入约 3220/3215 ms。
+- 正面 ψ(x) 剪影（`measure.log`）：桌面与手机均与基线一致（桌面 1 列既有离群 x=29、6.34 px；手机 0 离群）。
+- 截图（`final/evidence/`，均已亲自查看）：`core/00-before-entry.png`（03 灯与岛 43 天文台、门牌）、`core/01-doorway.png`、`core/02-first-view.png`、`core/03-found-lamp.png`、`core/04-three-lamps.png`、`core/05-limit*.png`、`core/06-after-exit.png`、`secondary/desktop-ruler-polish.png`、`secondary/desktop-spacing-spread.png`、`secondary/desktop-story-precision-ruler.png`、`secondary/desktop-story-legacy-spacing.png`、`mobile/mobile-*.png`、`classroom/desktop-classroom.png` 与 `desktop-bench-myth.png`、`shots/desktop-03-world.png`、`shots/desktop-interior.png`、`shots/mobile-03-world.png`、`shots/mobile-interior.png`。
+- **底座对下一座室内的支持**：共享渲染器、画布/过门、释放、暂停、登记表、按钮/字幕/焦点/诊断、`inside` 状态与深链可复用；还缺：`app.js` 的 `enterInterior/exitInterior/interiorSide` 仍写死 `'observatory'` 与单一 `#presentation-interior` 根，世界侧只有 03 灯的 `DOORS.observatory`、门框与拾取，`prefetchObservatory` 也按站写死。下一座（如证明厅）需要把室内 id/根节点/门 id 参数化，并在目标站加门几何与门牌；无需再复制渲染器或 `scene.js`。
+
+**未做（不升级为已通过）**：真实手机、平板与触屏手感（手机结果为模拟尺寸与触控事件）；Safari 与 Firefox；普通 Apple Silicon 或低端显卡帧率；人耳试听声音；Open-Science 1.4.5 真实会话内构建、原生导出与再导入；真人理解测试与代理看图预检（`presentation/viewer-test.md` 仍为 `not-run`）；其余四座新场景；用户预览确认、提交与推送。画面不验证也不证明 RH 或 7/8 声明。

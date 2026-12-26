@@ -8,11 +8,11 @@
   const KEYS = {
     front: [['拖动环绕', '滚轮走近', '点一处，问它是什么'], ['空格 拆成波浪', 'X 推偏一个零点']],
     waves: [['空格 逐道叠加', '← → 增减一道', '点桥听它的音']], sea: [['滚轮沿红线航行', 'X 推偏第一零点', '点帷幕换年代']],
-    lamps: [['← → 换一盏灯', '拖动环顾', 'Enter 打开笔记']], isles: [['← → 换一座岛', '滚轮走进街道', '点岛直接前往']], room: [['Enter 穿窗进入教室', 'Esc 回到正面']]
+    lamps: [['← → 换一盏灯', '拖动环顾', 'Enter 进入天文台']], isles: [['← → 换一座岛', '滚轮走进街道', '点岛直接前往']], room: [['Enter 穿窗进入教室', 'Esc 回到正面']]
   };
   const TOUCH = {
     front: [['拖动环绕', '点一处，问它是什么'], ['双击 拆成波浪', '长按 推偏']], waves: [['双击 逐道叠加', '点桥听它的音']], sea: [['双指沿红线航行', '长按 推偏第一零点']],
-    lamps: [['点一盏灯，把它点亮']], isles: [['点岛前往', '双指走进街道']], room: [['点高窗，进入教室']]
+    lamps: [['点一盏灯，把它点亮', '点圆顶或门进去']], isles: [['点岛前往', '双指走进街道']], room: [['点高窗，进入教室']]
   };
 
   CL.mount = function mount({ root, THREE, zeros, computeExactPsi, residuals = null, spacings = null, store, services = {}, onState = () => {}, onError = () => {} }) {
@@ -87,13 +87,14 @@
     /* A click first answers „what is this“ on the paper; if the thing is worked on somewhere else, the paper offers the way there. */
     const WHAT_OF = { eclipse: 'eclipse', bridge: 'bridge', lamp: 'lamp', well: 'sea', veil: 'veil', isle: 'isle', star: 'guardian', line: 'line', sea: 'sea' };
     function use(h) {
-      const here = store.get('place'), pl = placeOf(h); if (!h) return false; settle(); if (h.kind === 'riemann') { services.tell?.(h.scene); return true; } const thing = h.kind === 'place' ? { lamps: 'lamp', sea: 'sea' }[h.place] : WHAT_OF[h.kind];
+      const here = store.get('place'), pl = placeOf(h); if (!h) return false; settle(); if (h.kind === 'riemann') { services.tell?.(h.scene); return true; } if (h.kind === 'door') { services.enterInterior?.(h.door); return true; } const thing = h.kind === 'place' ? { lamps: 'lamp', sea: 'sea' }[h.place] : WHAT_OF[h.kind];
       if (thing && !(h.kind === 'isle' && h.isle === 43)) { const away = pl && pl !== here; if (h.zero) store.set({ zero: h.zero }); if (h.kind === 'bridge') { world.places.pluck(h.zero); services.tone?.(h.zero); } if (h.kind === 'well') services.tone?.(h.zero); if (h.kind === 'star') store.set({ lucky: h.number }); if (h.kind === 'isle' && here === 'isles') services.go('isles', { isle: h.isle, keepNote: true });
         else if (h.kind === 'lamp' && here === 'lamps') services.go('lamps', { zero: h.zero, keepNote: true }); services.what?.(thing, { ...h, go: away ? () => act(h) : null }); return true; }
       return act(h);
     }
     function act(h) { // travel to where it can be acted on
       const here = store.get('place'), pl = placeOf(h); if (!h) return false;
+      if (h.kind === 'door') { services.enterInterior?.(h.door); return true; }
       if (h.kind === 'bridge') { store.set({ zero: h.zero }); world.places.pluck(h.zero); services.tone?.(h.zero); if (here !== 'waves') services.go('waves'); return true; }
       if (h.kind === 'lamp' || h.kind === 'well') { store.set({ zero: h.zero }); if (here === 'sea' && h.kind === 'well') { services.tone?.(h.zero); services.note?.(true); } else services.go('lamps', { zero: h.zero }); return true; }
       if (h.kind === 'veil') { if (here !== 'sea') services.go('sea'); else { const E = window.PlaceState.ERAS; store.set({ era: E[(E.indexOf(store.get('era')) + 1) % E.length] }); services.note?.(true); } return true; }
@@ -116,7 +117,7 @@
       if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); settle(); step(k === 'ArrowLeft' ? -1 : 1); return; } if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); settle(); world?.zoomBy(k === 'ArrowUp' ? 0.35 : -0.35); return; } if (e.repeat) return;
       if (k === 'x' || k === 'X') { settle(); store.set({ detuned: !store.get('detuned') }); } else if (k === 't' || k === 'T') { settle(); services.toggleNight?.(); } else if (k === 'r' || k === 'R') replay();
       else if (k >= '1' && k <= '5') services.go(window.PlaceState.PLACES[Number(k)].id); else if (k === '0' || k === 'Home') services.go('front');
-      else if (k === 'Enter') { e.preventDefault(); const here = store.get('place'); if (here === 'front') { const g = gaze(); if (g) services.go(g); } else if (here === 'room') services.go('room', { inside: true }); else if (hover && placeOf(hover) && placeOf(hover) !== here) use(hover); else services.note?.(!store.get('note')); }
+      else if (k === 'Enter' || ((k === 'e' || k === 'E') && store.get('place') === 'lamps')) { e.preventDefault(); const here = store.get('place'); if (here === 'lamps' && services.enterInterior) { services.enterInterior('observatory'); } else if (here === 'front') { const g = gaze(); if (g) services.go(g); } else if (here === 'room') services.go('room', { inside: true }); else if (hover && placeOf(hover) && placeOf(hover) !== here) use(hover); else services.note?.(!store.get('note')); }
       else if (k === 'Escape') { e.preventDefault(); back(); }
     };
     /* Esc climbs one level at a time and always ends at the front view. */
@@ -186,6 +187,26 @@
           applyAll(); cover.classList.add('is-gone'); if (still()) { room.end(); w.debug.place('room'); w.start(); return true; }
           let out = false; w.debug.st.veil = 0; pl.enteredFrom = null; const done = pl.leaveRoom(room.pose()); w.debug.st.shift = [0, 0]; w.debug.st.shiftTo = [0, 0]; // hidden behind the room until the opening shows it
           w.onFrame = st => { if (!st.track || out) return; const f = pl.portalFrame(); w.skipRender(f.dist < -1.6); if (f.inside) room.frame(f, true); else { out = true; room.end(); } }; w.start(); w.skipRender(true); await done; w.onFrame = null; if (!out) room.end(); return true;
+        } finally { w.onFrame = null; w.skipRender(false); busy = false; store.set({ travelling: false }); }
+      },
+      /* The same door for any registered interior. */
+      async enterDoor(doorId, side) {
+        if (!world || busy) return false; busy = true; trip++; tipOff(); hideHint(); const w = world, pl = w.places; w.setShift(0, 0);
+        try {
+          if (still()) { holdFrame(); await side.begin(); side.frame(null); active = false; w.stop(true); root.hidden = true; await releaseFrame(); return true; }
+          await side.begin(); let covered = false;
+          w.onFrame = st => { if (!st.track) return; const f = pl.portalFrame(doorId); side.frame(f); if (f.cover && !covered) { covered = true; w.skipRender(true); } };
+          await pl.enterDoor(doorId, side.pose()); w.onFrame = null; w.skipRender(false); active = false; w.stop(true); root.hidden = true; return true;
+        } finally { w.onFrame = null; busy = false; }
+      },
+      async leaveDoor(doorId, side) {
+        if (busy) return false; busy = true; root.hidden = false; const w = await ensure(), pl = w.places; w.resize(root.clientWidth, root.clientHeight); active = true; dimmed = false;
+        try {
+          applyAll(); cover.classList.add('is-gone');
+          if (still()) { const done = pl.leaveDoor(doorId, side.pose()); side.end(); w.debug.st.veil = 0; w.start(); await done; return true; }
+          let out = false; w.debug.st.veil = 0; const done = pl.leaveDoor(doorId, side.pose()); w.debug.st.shift = [0, 0]; w.debug.st.shiftTo = [0, 0];
+          w.onFrame = st => { if (!st.track || out) return; const f = pl.portalFrame(doorId); w.skipRender(f.dist < -1.6); if (f.inside) side.frame(f, true); else { out = true; side.end(); } };
+          w.start(); w.skipRender(true); await done; w.onFrame = null; if (!out) side.end(); return true;
         } finally { w.onFrame = null; w.skipRender(false); busy = false; store.set({ travelling: false }); }
       }
     };

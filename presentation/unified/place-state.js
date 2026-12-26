@@ -16,13 +16,18 @@
   /* The room's three zones: the only secondary navigation inside the classroom. */
   const ZONES = Object.freeze([
     { id: 'board', label: '黑板', question: '后来发生了什么？', station: null },
-    { id: 'bench', label: '实验台', question: '后人怎样检查这些灯？', station: 'labs' },
+    { id: 'bench', label: '实验台', question: '哪些直觉会骗人？', station: 'labs' },
     { id: 'shelf', label: '书架', question: '我想查证，或接着做', station: 'shelf' }
   ].map(Object.freeze));
   const byId = new Map(PLACES.map(p => [p.id, p])), byStation = new Map(PLACES.filter(p => p.station).map(p => [p.station, p]));
   const STATIONS = Object.freeze(PLACES.filter(p => p.station));
   const zoneById = new Map(ZONES.map(z => [z.id, z]));
   const ERAS = Object.freeze(['1859', '1896', '1958', '2026']);
+  /* One door, one room: an interior never becomes a sixth station. `place` stays the station outside. */
+  const INTERIORS = Object.freeze([
+    { id: 'observatory', place: 'lamps', label: '天文台' }
+  ].map(Object.freeze));
+  const interiorById = new Map(INTERIORS.map(i => [i.id, i]));
   const HOSTS = new Set(['critical', 'classroom', 'story', 'editorial']);
   const int = (v, a, b, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 
@@ -30,6 +35,7 @@
   const FIELDS = {
     place: [ 'front', v => (byId.has(v) ? v : undefined) ],
     host: [ null, v => (v === null || HOSTS.has(v) ? v : undefined) ],
+    inside: [ null, v => (v === null || interiorById.has(v) ? v : undefined) ],
     beneath: [ null, v => (v === null || v === 'critical' || v === 'classroom' ? v : undefined) ], // what stands behind a held iPad
     travelling: [ false, Boolean ],
     settled: [ false, Boolean ],       // the first arrival is over: navigation may show
@@ -70,7 +76,9 @@
       subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
       // where the viewer is: the only predicates the page is allowed to branch on
       inRoom: () => state.host === 'classroom',
-      inWorld: () => state.host === 'critical',
+      inWorld: () => state.host === 'critical' && state.inside === null,
+      inInterior: () => state.inside !== null,
+      inObservatory: () => state.inside === 'observatory',
       onIpad: () => state.host === 'story',
       onPaper: () => state.host === 'editorial',
       onSite: () => state.host === 'classroom' || state.host === 'critical',
@@ -83,12 +91,14 @@
   /* `?place=` round trip. Anything else in the address belongs to the older deep links. */
   const placeFromSearch = search => { const v = new URLSearchParams(search).get('place'); return byId.has(v) ? v : null; };
   const zoneFromSearch = search => { const v = new URLSearchParams(search).get('zone'); return zoneById.has(v) ? v : null; };
+  const insideFromSearch = search => { const v = new URLSearchParams(search).get('inside'); return interiorById.has(v) ? v : null; };
   function searchForPlace(id, extra = {}) {
     if (!byId.has(id)) return '';
     const q = new URLSearchParams(); if (id !== 'front') q.set('place', id);
     if (id === 'isles' && extra.isle && extra.isle !== 19) q.set('isle', String(extra.isle));
     if (id === 'lamps' && extra.zero && extra.zero !== 1) q.set('zero', String(extra.zero));
     if (id === 'room' && zoneById.has(extra.zone)) q.set('zone', extra.zone);
+    if (interiorById.has(extra.inside) && interiorById.get(extra.inside).place === id) q.set('inside', extra.inside);
     const s = q.toString(); return s ? `?${s}` : '';
   }
   /* `?story=0` … `?story=7` opens one scene directly. */
@@ -102,7 +112,7 @@
   const step = (id, d) => PLACES[(PLACES.findIndex(p => p.id === id) + d + PLACES.length) % PLACES.length].id;
   const nextPlace = id => { const i = STATIONS.findIndex(p => p.id === id); return i < 0 ? null : STATIONS[(i + 1) % STATIONS.length].id; };
 
-  const api = Object.freeze({ PLACES, STATIONS, ZONES, ERAS, byId: id => byId.get(id) || null, byStation: s => byStation.get(s) || null, zone: id => zoneById.get(id) || null, createPlaceState, placeFromSearch, zoneFromSearch, searchForPlace, storyFromSearch, searchForStory, placeForStory, storyOfPlace, step, nextPlace });
+  const api = Object.freeze({ PLACES, STATIONS, ZONES, ERAS, INTERIORS, byId: id => byId.get(id) || null, byStation: s => byStation.get(s) || null, zone: id => zoneById.get(id) || null, interior: id => interiorById.get(id) || null, createPlaceState, placeFromSearch, zoneFromSearch, insideFromSearch, searchForPlace, storyFromSearch, searchForStory, placeForStory, storyOfPlace, step, nextPlace });
   if (typeof window !== 'undefined') window.PlaceState = api;
   if (typeof globalThis !== 'undefined') globalThis.PlaceState = api;
 })();

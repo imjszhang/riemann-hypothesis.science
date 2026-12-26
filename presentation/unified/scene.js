@@ -35,7 +35,8 @@
     onVistaChange = () => {},
     onUserNavigate = () => {},
     onFrame = null,
-    onError = () => {}
+    onError = () => {},
+    renderer: sharedRenderer = null
   }) {
     if (!element) throw new Error('A classroom container element is required');
     const mapped = classifyClassroomResources(data);
@@ -95,6 +96,7 @@
     const boards = [], originalBoardMaterials = [], legacyExhibits = [];
     const dynamicMaterials = new Set(), interactiveGroups = [], proceduralTextures = new Set();
     let room, renderer, camera, world, observer, stageFx = null, animation = 0, lastFrame = 0;
+    const externalRenderer = Boolean(sharedRenderer);
     let hemiLight = null, sunLight = null, fillLight = null, focusSpot = null, focusSpotTarget = null;
     let nightLightsGroup = null, skyMeshes = [], westWindow = null, portalOn = false;
     const diffuserMats = [], sconceMats = [], shelfBookEntries = [];
@@ -107,6 +109,7 @@
     let boardStudy = null, boardRun = null, boardChapters = [];
     let modernRun = null, modernRulerGroup = null, modernCursor = null;
     let mediaScreenGroup = null, shelfGroup = null, legacyPlaquesGroup = null;
+    let mythCardsGroup = null, mythFocus = null;
     let legacyCursor = null, surface = null;
     let surfaceOverlayGroup = null, surfaceZone78Mesh = null;
     let surfaceWall1896Mesh = null, surfaceWall1958Mesh = null;
@@ -332,10 +335,10 @@
         fitOverview(false);
       } else if (name === 'labs') {
         overviewActive = false;
-        const pos = [-1.25, 2.24, 7.05], tgt = [-3.22, 1.05, 3.35];
-        fly(pos, tgt, 50);
-        orbit.pending = { target: tgt, pos, minR: 1.8, maxR: 5.8 };
-        setFocusSpot([-3.25, 1.0, 3.1], true);
+        const f = mythFocus || { pos: [-1.0, 2.2, 4.6], tgt: [-2.5, 1.58, 1.45], spot: [-2.5, 1.58, 1.45] };
+        fly(f.pos, f.tgt, 50);
+        orbit.pending = { target: f.tgt, pos: f.pos, minR: 1.8, maxR: 5.8 };
+        setFocusSpot(f.spot, true);
       } else if (name === 'surface-proof') {
         overviewActive = false;
         const pos = [0.75, 2.22, 3.92], tgt = [0.05, 1.44, 1.47];
@@ -1427,6 +1430,71 @@
     }
 
     // Coexisting Foreground Dual-Track Precision Comparator (clearly distinct from the back 100-zero ruler!)
+    // 实验台只留真假翻牌：三张牌桌放在原来的音阶尺位置，不留空洞或失效热点。
+    function buildMythCards() {
+      if (mythCardsGroup) { const idx = interactiveGroups.indexOf(mythCardsGroup); if (idx >= 0) interactiveGroups.splice(idx, 1); disposeGroup(mythCardsGroup); mythCardsGroup = null; }
+      if (!room) return;
+      room.updateMatrixWorld(true);
+      const bench = room.getObjectByName('Bench top');
+      const ref = room.getObjectByName('Exhibit_RulerBase') || legacyTicks.get(50) || legacyCursor;
+      if (!ref) return;
+      const box = new THREE.Box3().setFromObject(ref);
+      if (box.isEmpty()) return;
+      const benchBox = bench ? new THREE.Box3().setFromObject(bench) : null;
+      const cx = (box.min.x + box.max.x) * 0.5;
+      const topY = benchBox && !benchBox.isEmpty() ? benchBox.max.y : 1.188;
+      const cz = benchBox && !benchBox.isEmpty() ? (benchBox.min.z + benchBox.max.z) * 0.5 : 1.45;
+      const meta = { exhibitAction: { kind: 'myth-cards' }, category: 'ours', label: '真假翻牌', hint: '点击翻开三张牌：哪些直觉会骗人？' };
+      const group = new THREE.Group();
+      group.name = 'Classroom_Bench_MythCards';
+      const wood = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.62 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.055, 0.42), wood);
+      base.position.set(cx, topY + 0.028, cz); base.castShadow = base.receiveShadow = true; base.userData = meta; group.add(base);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.06, 0.04), wood);
+      rail.position.set(cx, topY + 0.12, cz - 0.19); rail.castShadow = true; rail.userData = meta; group.add(rail);
+      const labels = ['60 位验算', '7/8 无零区', '银行密码'];
+      labels.forEach((label, i) => {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 700;
+        const g = cv.getContext('2d');
+        g.fillStyle = '#f4ecd7'; g.fillRect(0, 0, 512, 700);
+        g.strokeStyle = '#1d4a3a'; g.lineWidth = 20; g.strokeRect(16, 16, 480, 668);
+        g.strokeStyle = 'rgba(212,179,112,.9)'; g.lineWidth = 5; g.strokeRect(42, 42, 428, 616);
+        g.fillStyle = '#1d4a3a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '700 230px Georgia,"Songti SC","Noto Serif SC",serif'; g.fillText('？', 256, 280);
+        g.font = '700 52px -apple-system,"PingFang SC","Noto Sans SC",sans-serif'; g.fillText(label, 256, 548);
+        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+        proceduralTextures.add(tex);
+        const card = new THREE.Group();
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.014), wood);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.348, 0.488), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.58, emissive: 0x2b2416, emissiveIntensity: 0.16 }));
+        face.position.z = 0.0085; face.userData = meta; back.userData = meta;
+        back.castShadow = true;
+        card.add(back, face);
+        card.position.set(cx + (i - 1) * 0.43, topY + 0.325, cz - 0.03);
+        card.rotation.x = -0.14;
+        group.add(card);
+      });
+      // small standing header card: the zone question in one sentence
+      const headCv = document.createElement('canvas'); headCv.width = 1024; headCv.height = 200;
+      const hg = headCv.getContext('2d');
+      hg.fillStyle = '#18392f'; hg.fillRect(0, 0, 1024, 200);
+      hg.strokeStyle = '#d4b370'; hg.lineWidth = 8; hg.strokeRect(8, 8, 1008, 184);
+      hg.fillStyle = '#f5efdb'; hg.textAlign = 'center'; hg.textBaseline = 'middle';
+      hg.font = '700 86px -apple-system,"PingFang SC","Noto Sans SC",serif'; hg.fillText('哪些直觉会骗人？', 512, 104);
+      const headTex = new THREE.CanvasTexture(headCv); headTex.colorSpace = THREE.SRGBColorSpace; proceduralTextures.add(headTex);
+      const headBack = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.19, 0.025), wood);
+      const headFace = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.165), new THREE.MeshStandardMaterial({ map: headTex, roughness: 0.56 }));
+      headFace.position.z = 0.0135; headBack.position.set(cx, topY + 0.56, cz - 0.2); headFace.position.x = cx; headFace.position.y = topY + 0.56; headFace.position.z = cz - 0.2 + 0.0135;
+      headBack.userData = meta; headFace.userData = meta; headBack.castShadow = true;
+      group.add(headBack, headFace);
+      world.add(group);
+      mythCardsGroup = group;
+      interactiveGroups.push(group);
+      mythFocus = { pos: [cx + 1.45, topY + 1.0, cz + 3.15], tgt: [cx, topY + 0.38, cz], spot: [cx, topY + 0.38, cz] };
+      if (stageFx?.state?.active) { stageFx.syncMaterials(group); stageFx.bakeShadow?.(); }
+      syncFxDiagnostics();
+    }
+
     function buildModernInstrument(study, run) {
       if (modernRulerGroup) {
         const idx = interactiveGroups.indexOf(modernRulerGroup);
@@ -1909,27 +1977,16 @@
         fly([0, 3.05, 7.6], [0, 3.05, -0.13], 52);
         setFocusSpot(null, false);
         onVistaChange('');
-      } else if (item.kind === 'experiment' && item.meta?.studyKind === 'legacy') {
+      } else if ((item.kind === 'experiment' && (item.meta?.studyKind === 'legacy' || item.meta?.studyKind === 'zero-precision')) || item.kind === 'gallery') {
+        // These exhibits moved to the observatory; in the classroom the bench now holds the myth cards.
         overviewActive = false;
-        const pos = [-3.1, 2.08, 3.85], tgt = [-3.42, 1.32, 1.48];
-        fly(pos, tgt, 50);
-        orbit.pending = { target: tgt, pos, minR: 1.6, maxR: 4.8 };
-        setFocusSpot(tgt, true);
+        const f = mythFocus;
+        if (f) {
+          fly(f.pos, f.tgt, 50);
+          orbit.pending = { target: f.tgt, pos: f.pos, minR: 1.6, maxR: 4.8 };
+          setFocusSpot(f.spot, true);
+        }
         onVistaChange('labs');
-      } else if (item.kind === 'experiment' && item.meta?.studyKind === 'zero-precision') {
-        overviewActive = false;
-        const pos = [-2.9, 1.85, 6.75], tgt = [-3.28, 1.0, 4.55];
-        fly(pos, tgt, 50);
-        orbit.pending = { target: tgt, pos, minR: 1.6, maxR: 4.8 };
-        setFocusSpot(tgt, true);
-        onVistaChange('labs');
-      } else if (item.kind === 'gallery') {
-        overviewActive = false;
-        const pos = [0.65, 2.15, 3.55], tgt = [0.05, 1.42, 1.47];
-        fly(pos, tgt, 50);
-        orbit.pending = { target: tgt, pos, minR: 1.45, maxR: 4.8 };
-        setFocusSpot(tgt, true);
-        onVistaChange('');
       } else if (item.kind === 'proof-reader' || item.kind === 'document') {
         overviewActive = false;
         const pos = [3.75, 2.02, 3.65], tgt = [3.65, 1.46, 1.47];
@@ -3190,6 +3247,8 @@
       clearBoardMaterials();
       stageFx?.dispose();
       stageFx = null;
+      westWindow?.dispose?.();
+      westWindow = null;
       if (world) {
         const geoms = new Set(), mats = new Set(), texs = new Set();
         world.traverse(node => {
@@ -3205,9 +3264,17 @@
         proceduralTextures.forEach(t => t.dispose());
         proceduralTextures.clear();
         geoms.forEach(g => g.dispose());
+        world.traverse(node => {
+          if (!node.isLight || !node.shadow) return;
+          try { node.shadow.map?.dispose?.(); } catch {}
+          node.shadow.map = null;
+          try { node.shadow.mapPass?.dispose?.(); } catch {}
+        });
       }
-      renderer?.dispose();
-      renderer?.domElement.remove();
+      if (!externalRenderer) {
+        renderer?.dispose();
+        renderer?.domElement.remove();
+      }
       diagnostics.rendererCount = 0;
     }
 
@@ -3216,12 +3283,12 @@
       world = new THREE.Scene();
       world.background = new THREE.Color(0xe7e2d7);
       camera = new THREE.PerspectiveCamera(52, 1, 0.08, 75);
-      renderer = new THREE.WebGLRenderer({
+      renderer = sharedRenderer || new THREE.WebGLRenderer({
         antialias: true,
         alpha: false,
         powerPreference: requestedQuality === 'standard' ? 'low-power' : 'default'
       });
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+      if (!externalRenderer) renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.05;
@@ -3231,6 +3298,7 @@
 
       const canvas = renderer.domElement;
       canvas.tabIndex = 0;
+      canvas.className = '';
       canvas.setAttribute('aria-label', '全屏研究教室：拖动环顾，WASD 移动，点击黑板、实验台、曲面、放映幕或文献书架打开资源');
       canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
 
@@ -3329,8 +3397,8 @@
         node.receiveShadow = true;
         node.castShadow = !/Pendant|Ceiling|ceiling|wall|Terrazzo|Diffuse|glazing|Board_|Window.light/i.test(node.name);
         if (/^(Exhibit_|Ruler post|Monitor stem)/.test(node.name)) {
-          node.visible = true; // Whole-project coexisting room: legacy exhibits remain mounted!
-          legacyExhibits.push(node);
+          // The observatory round moved these to island 43; the bench keeps only the myth cards.
+          node.visible = false;
         }
         if (/^Exhibit_Zero_\d+$/.test(node.name)) legacyTicks.set(Number(node.name.split('_').at(-1)), node);
         const mList = Array.isArray(node.material) ? node.material : [node.material];
@@ -3364,13 +3432,10 @@
       if (legacyTicks.size !== 100 || !legacyCursor || !surface) throw new Error('Historical exhibits are incomplete');
       diagnostics.legacyZeroCount = legacyTicks.size;
 
-      // Mount coexisting OpenAI precision instrument, East-wall Cinema Screen, and East-wall Reference Bookshelf!
-      const modernStudy = data.studies.find(s => s.kind === 'zero-precision');
-      if (modernStudy) {
-        const defRun = (modernStudy.runs || []).find(r => r.id === modernStudy.defaultRunId) || (modernStudy.runs || []).at(-1);
-        buildModernInstrument(modernStudy, defRun);
-      }
-      for (const build of [buildLegacyPlaques, buildTerminalDisplay, buildSurfaceOverlays, buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp]) {
+      // The observatory on island 43 now holds the ruler, the precision instrument and the ζ surface.
+      // The classroom experiment bench keeps only the truth/lie cards, standing where the ruler used to be.
+      diagnostics.dynamicZeroCount = 0;
+      for (const build of [buildMythCards, buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp]) {
         await pause();
         build();
       }
