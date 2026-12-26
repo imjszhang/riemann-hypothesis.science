@@ -17,7 +17,7 @@
 
   CL.mount = function mount({ root, THREE, zeros, computeExactPsi, residuals = null, spacings = null, store, services = {}, onState = () => {}, onError = () => {} }) {
     const canvas = root.querySelector('canvas'), hint = root.querySelector('.cl-hint'), cover = root.querySelector('.cl-cover'), tip = root.querySelector('.cl-tip'), dissolve = document.querySelector('.cl-dissolve');
-    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)'), still = () => Boolean(mq?.matches), coarse = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches), tall = () => window.innerWidth < window.innerHeight * 0.8;
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)'), still = () => Boolean(mq?.matches), coarse = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches), tall = () => window.innerWidth <= 540;
     let world = null, building = null, active = false, busy = false, isTall = null, hintTimer = 0, holdTimer = 0, tapTimer = 0, gen = 0, cv = canvas, hover = null, lastHover = 0, sync = false, dimmed = false;
     const pointers = new Map(); let gesture = null, lastTap = 0, moved = 0, lastMove = 0, multi = 0, multiAt = 0, downAt = null, keyFocus = null;
 
@@ -63,6 +63,9 @@
     }
     const fit = () => { if (!world || !active) return; if (tall() !== isTall) { const at = store.get('place'); tale()?.detach(); ensure().then(w => { w.resize(root.clientWidth, root.clientHeight); applyAll(); if (active) { tale()?.attach(w); w.start(); if (at !== 'front') w.go(at, { ...targets(), quick: true }); } }).catch(onError); return; } world.resize(root.clientWidth, root.clientHeight); };
     let fitTimer = 0; const onResize = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 90); };
+    const resizeNow = () => { if (world && active && root.clientWidth > 0 && root.clientHeight > 0) world.resize(root.clientWidth, root.clientHeight); };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resizeNow()) : null;
+    ro?.observe(root);
     const targets = () => ({ isle: store.get('isle'), zero: store.get('zero') });
 
     // ── travel ──
@@ -156,7 +159,7 @@
     root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp); root.addEventListener('pointerleave', () => { if (!pointers.size) tipOff(); }); root.addEventListener('wheel', onWheel, { passive: false }); root.addEventListener('contextmenu', e => e.preventDefault()); window.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
 
     const api = {
-      world: null, get active() { return active; }, get busy() { return busy; }, showHint, travel, back, replay, toFront, ensure, gaze, use, holdFrame, releaseFrame,
+      world: null, get active() { return active; }, get busy() { return busy; }, showHint, travel, back, replay, toFront, ensure, gaze, use, holdFrame, releaseFrame, resize: resizeNow,
       /* Opens the world. `place` says where the viewer stands; with a story playing, the world joins it in the middle of its sentence. */
       async activate({ place = 'front' } = {}) {
         active = true; dimmed = false; root.hidden = false; root.classList.remove('is-under'); await nextFrame(); const w = await ensure(); if (!active) return; w.resize(root.clientWidth, root.clientHeight);

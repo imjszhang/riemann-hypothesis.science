@@ -285,7 +285,15 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
     /* Street-level composition for any island: stand by the edge, look across the square with the sky above it. */
     function streetOf(j) {
       const i = j.info, u = i.m * j.s, floor = j.plazaW.y, gate = Boolean(j.gate), d = j.standP.distanceTo(j.standL);
-      if (gate) { const g = j.gateW, p = g.front.clone().lerp(g.mid, portrait ? 1.06 : 1.32).setY(floor + (portrait ? 11 : 7.4) * u), l = g.exit.clone().setY(floor + (portrait ? 26 : 21) * u); return { p, l, piv: p.clone().lerp(l, 0.35), np: g.avenue.clone().setY(floor + 2.6 * u), nl: g.exit.clone().setY(floor + 12 * u), d, f: portrait ? 1.29 : 1.02, floor }; }
+      if (gate) {
+        const g = j.gateW, outDir = g.front.clone().sub(g.mid).setY(0).normalize(), sideDir = new V3(-outDir.z, 0, outDir.x);
+        // Step outside, slightly lower and wider so island 19 frames the sunlit rising staircase (23, 25, 27, 29...) and the eclipse above.
+        const distOut = (portrait ? 2.55 : 2.35) * d, leftOff = (portrait ? -0.52 : -0.82) * d, liftY = (portrait ? 0.56 : 0.42) * d;
+        const p = g.front.clone().addScaledVector(outDir, distOut).addScaledVector(sideDir, leftOff).setY(floor + liftY);
+        const l = g.mid.clone().addScaledVector(sideDir, (portrait ? 0.34 : 0.52) * d).setY(floor + (portrait ? 16 : 15) * u);
+        const piv = j.plazaW.clone().setY(floor + 6 * u);
+        return { p, l, piv, np: g.avenue.clone().setY(floor + 2.6 * u), nl: g.exit.clone().setY(floor + 12 * u), d, f: portrait ? 1.18 : 0.98, floor };
+      }
       if (j.x === 43) { const k = OB.k / 1.55, W = v3(OB.toWorld([0, 6, 5.8])), n = v3(OB.dirToWorld([-1, 0, 0])), sd = v3(OB.dirToWorld([0, 0, 1])), p = W.clone().addScaledVector(n, 92 * k).addScaledVector(sd, (portrait ? 30 : 62) * k).add(new V3(0, 17 * k, 0)), l = W.clone().addScaledVector(sd, (portrait ? 0 : -9) * k).add(new V3(0, (portrait ? 0 : -7) * k, 0)); return { p, l, piv: W, np: W.clone().addScaledVector(n, 34 * k).addScaledVector(sd, 20 * k).setY(OB.floor + 7 * k), nl: W, d: 90 * k, f: portrait ? 1.1 : 0.86, floor: OB.floor - 30 }; }
       let back = Math.max(0.42, Math.min(1.5, (0.95 * i.H * j.s) / d - 0.55)); const out = j.standP.clone().sub(j.world).setY(0).normalize(), stand = () => j.standP.clone().addScaledVector(out, d * back).setY(floor + d * (0.16 + 0.34 * back) + 3 * u);
       const crowded = q => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (c.heightAt(q.x + a * d * 0.12, q.z + b * d * 0.12) > q.y - 3) return true; return false; }; let p = stand(); while (back > 0.42 && crowded(p)) { back -= 0.08; p = stand(); } // never stand inside a neighbouring island

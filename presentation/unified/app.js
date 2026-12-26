@@ -5920,6 +5920,7 @@
               play: fresh => { if (fresh === true || store.get('waves') >= 100) criticalStage.world?.setWaves(0); criticalStage.world?.playWaves(); },
               tone: playZeroTone,
               shift: (x, y) => { if (!focusOpen && !catalogOpen) criticalStage?.setShift(x, y); },
+              onSplitChange: () => { requestAnimationFrame(() => criticalStage?.resize?.()); },
               go: (id, o) => goToPlace(id, o),
               guardian: raw => goToGuardian(raw),
               tell: n => startStory(n),
@@ -6425,7 +6426,7 @@
     const open = (catalogOpen || focusOpen) && !(focusOpen && theaterMode);
     $('worldNote').classList.toggle('is-covered', catalogOpen || focusOpen);
     if (!open) { worldNotes?.layout(); return; }
-    if (window.innerWidth <= 680) { criticalStage?.setShift(0, -0.36); return; }
+    if (window.innerWidth <= 1039) { criticalStage?.setShift(0, 0); return; }
     const w = (catalogOpen ? $('catalogDrawer') : $('focusDrawer')).getBoundingClientRect().width || 432;
     criticalStage?.setShift(Math.min(0.46, (w + 18) / window.innerWidth), 0);
   }

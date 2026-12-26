@@ -898,3 +898,56 @@
   - `05 教室` 室内自由视角：右拖 `+140px` 黑板整墙向右移并露出左侧高窗；下拖 `+80px` 黑板整墙向下移并露出上方吊灯与天花板。
 
 **未做**：尚未 `git commit` / `git push`；未在真机触控、Safari/Firefox 或 Open-Science 1.4.5 原生包环境中复测。
+
+## 2026-12-26 `01 台阶` 默认视角与田野笔记重构（本地工作树，待提交）
+
+记录时间 2026-12-26 22:39 +0800。只在本地修改，未提交、未推送。
+
+**改了什么**
+
+- **门岛 `19` 外退默认机位**（`presentation/unified/world-places.js`）：`streetOf(j)` 的 `if (gate)` 分支改为退至门岛正前方外侧略偏左上方（`distOut: 2.35*d / portrait 2.55*d`、`leftOff: -0.82*d / -0.52*d`、`liftY: 0.42*d / 0.56*d`），`piv` 移至 `j.plazaW.clone().setY(floor + 6 * u)`，滚轮拉近仍沿 `np`/`nl` 平滑飞入柱廊街口。进入 `01 台阶` 即可一眼看见 `19` 号门岛、前序低岛、右排递升石阶（`23`/`25`/`27`…）与上方日食星河，且摆脱原先紧贴 `-0.12` 仰角下限无法往下拖的问题。
+- **重构 `01 台阶` 右侧卡片主线**（`presentation/unified/world-notes.js`）：
+  - 主界面聚焦 25 级素数/素数幂台阶：实时显示当前岛身份与相邻素数步距（如 `19 · 素数岛·门岛（12/25）` / `25 = 5² · 素数幂（14/25）`），主交互改为 `← 上一级` / `下一级 →` 步进及 `2 · 起点`、`19 · 门岛`、`29 · 隔 6 空档` 快捷落点，附一句极简画面图例（`石岛＝素数台阶 · 金星＝乌兰螺旋 · 扫光＝对数之钟`）。
+  - 将原「输入生日或幸运数字 → 点亮守护素数/远方灯塔」收进次级折叠 `试试你的数字：找守护素数`（保留 `灯塔的位置是艺术处理` 边界说明），并用 `guardianOpen` 标志确保点击 `2026（远方灯塔）` 飞行结束后折叠不会因重建 DOM 而自动收起。
+- **手机端防溢出精修**（`presentation/unified/page.html`）：在 `@media(max-width:680px)` 中适度收紧 `.world-note` 内部字体/间距与折叠行高并将 `max-height` 调至 `54vh`，使 `01 台阶` 全部按钮与底栏一屏完整呈现。
+- **单元测试**（`tests/world-places.test.mjs`）：新增 `01 台阶 leads with stepping along the prime staircase and keeps the birthday guardian in a fold`。
+
+**实际检查了什么**
+
+- `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,677,598 字节**，SHA-256 `20b11dd41193a3b4d2677b2691041f293c785f664134a905e034b44975e53476`（`legacyFiles: 0`）。
+- `npm test`：**154 / 154 通过**（0 失败）；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- Playwright 实测与截图目检（桌面 `1440×900` + 手机 `390×844`，`0` 控制台/页面报错）：
+  - 桌面 `19` 号门岛落地清晰呈现门岛、前序岛、右排递升石阶与上方日食，卡片无溢出；
+  - `下一级 →` 连续切至 `23`、`25 = 5² · 素数幂（14/25）`，`2 · 起点` 切至 `2 · 素数岛（1/25）`；
+  - 展开 `试试你的数字：找守护素数` 点击 `2026（远方灯塔）`，飞向 `2027` 灯塔后折叠保持打开（`foldOpen: true`），正确显示 `2026 = 2 × 1013` 与 `守护素数 2027`；
+  - 初始机位向下拖 `+90px` 已能正常下移画面（前一构建同机位验证）；
+  - 手机端 `390×844` 卡片零溢出（`noteScrollH: 418 === noteClientH: 418`，`footVisible: true`）。
+
+**未做**：尚未 `git commit` / `git push`；未在真机触控、Safari/Firefox 或 Open-Science 1.4.5 原生包环境中复测。
+
+## 2026-12-26 Agent 半屏优先重构：上下硬分屏（方向 B，本地工作树，待提交）
+
+记录时间 2026-12-26 23:37 +0800。只在本地修改，未提交、未推送。针对 Agent 半屏预览窗口（`541–1039px` 宽）重构页面布局与 3D 视口联动，完整保留 `>=1040px` 宽屏桌面浮卡体验。
+
+**改了什么**
+
+- **统一 `1039px` 断点、单行薄顶栏与上下硬分屏**（`presentation/unified/page.html`）：
+  - `541–1039px` 半屏保持**极薄单行顶栏**（`56px`，不再在 `≤900px` 折成 `112px` 两行），`05 教室` 的 `#roomZones` 上移至 `top: 56px`；仅 `≤540px` 手机竖屏折为紧凑两行（`96px`）。
+  - 新增 `body.world-split` 硬分屏机制（`--split-note-h: clamp(270px, 41vh, 355px)`，`≤540px` 为 `clamp(305px, 46vh, 395px)`）：上方 `#presentation-critical` 独立拥有 `bottom: var(--split-note-h)` 的纯净 3D 视窗，提示语与声明贴于分界线上方；下方 `#worldNote` 改为固定底栏面板，零重叠、绝不压顶栏。
+  - `541–1039px` 卡片内双折叠（如 `试试你的数字：找守护素数` 与 `再深入一点`）改为两列并排、展开时自动占满整行，并把 `#focusDrawer` 与 `#catalogDrawer` 断点统一至 `1039px`。
+- **分屏状态与零偏移联动**（`presentation/unified/world-notes.js`、`app.js`）：统一 `isSplit = () => innerWidth <= 1039` 同步 `body.world-split`；分屏模式下不再偏移相机（`shift(0, 0)`），关闭面板即恢复全屏 3D 并通过 `#worldNoteTab`（半屏显示 `展开解说`）一键恢复。
+- **避免半屏销毁重建并即时响应视口缩放**（`presentation/unified/world-stage.js`）：将 `tall` 阈值收紧至 `window.innerWidth <= 540`，新增 `ResizeObserver` 与 `resize()` 方法，在开关分屏面板或拖动窗口分隔条时实时更新画布尺寸。
+- **教室半屏/方屏视角防裁切**（`presentation/unified/scene.js`）：`fitOverview` 区分 `narrowPortrait (< 0.72)` 与 `compact (< 1.25)`，在半屏/方屏保持 `distance = 11.1` 并将 FOV 上限放宽至 `74°`，使 6 块黑板左右完整收入画面。
+- **单元测试**（`tests/world-places.test.mjs`）：新增 `half-screen viewports use a top/bottom hard split with ResizeObserver and no canvas shift`。
+
+**实际检查了什么**
+
+- `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,683,181 字节**，SHA-256 `ad5c4059131388d4611c8b4044a4e28f2fbc8f56e2c1db82e93250b80e1842e6`（`legacyFiles: 0`）。
+- `npm test`：**155 / 155 通过**（0 失败）；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- Playwright 四视口实测与截图目检（`0` 控制台/页面报错）：
+  - **`720×850`（典型 Agent 半屏）**：`front` / `01 台阶` / `02 波` 顶栏均为单行 `56px`、`stage.bottom === note.top === 502`（硬分屏零遮挡）、`01 台阶` 卡片 `noteScrollH: 348 === noteClientH: 348`（`overflow: false`、双折叠并排、底栏全显）；收起面板后恢复 `850px` 全屏 3D 且 `tabVisible: true`；`05 教室` 单行顶栏 + `#roomZones` 无重叠，6 块黑板左右完整无裁切；资料库抽屉全宽清晰可读。
+  - **`600×820`（较窄半屏）**：单行顶栏 `56px`，`stage.bottom === note.top === 484`，门岛、石阶、双折叠与底栏完整可见（`noteScrollH: 338` vs `noteClientH: 335`）。
+  - **`390×844`（手机竖屏）**：两行紧凑顶栏 `96px`，`stage.bottom === note.top === 456`，`noteScrollH: 388` vs `noteClientH: 387`（`overflow: false`）。
+  - **`1440×900`（宽屏桌面，前一构建同构）**：`worldSplit: false`，仍为右侧 `340px` 浮卡布局，零回归。
+
+**未做**：尚未 `git commit` / `git push`；未在真机触控、Safari/Firefox 或 Open-Science 1.4.5 原生包环境中复测。两处细微外观待后续按需微调：半屏 `#brandPill` 内 `.science` 后缀与 `#catalogDrawer` `top: 106px` 被旧规则较高特异性覆盖，不影响使用与功能。

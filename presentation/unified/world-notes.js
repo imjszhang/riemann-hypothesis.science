@@ -11,10 +11,10 @@
     const btn = (text, parent, fn, cls) => { const b = el('button', text, parent, cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
     const seg = (parent, label, items, pick) => { const g = el('div', null, parent, 'wn-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); const bs = items.map(([v, t]) => { const b = btn(t, g, () => pick(v)); b.dataset.value = v; return b; }); return v => bs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === String(v)))); };
     const gammas = zeros.map(z => z.gamma), xs = Array.from({ length: 240 }, (_, i) => 2.05 + i * 0.241), exact = explorable.computeExactPsi(xs, 60).psi, rms = k => { const v = explorable.computeExplicitPsi(xs, gammas, k); return explorable.computeRmse(v.approx ?? v.psi ?? v, exact); };
-    const PS = window.PlaceState, WHAT = window.RiemannStory.WHAT; let refresh = () => {}, shown = null, layoutTimer = 0, asked = null, brief = false;
+    const PS = window.PlaceState, WHAT = window.RiemannStory.WHAT, isSplit = () => innerWidth <= 1039; let refresh = () => {}, shown = null, layoutTimer = 0, asked = null, brief = false, guardianOpen = false, lastSplit = false;
 
     function sheet(no, title, question) {
-      root.replaceChildren(); const head = el('header', null, root, 'wn-head'), t = el('div', null, head); if (no) el('span', no, t, 'wn-no'); el('h2', title, t); const x = btn('×', head, () => { asked = null; brief = false; store.set({ note: false }); }, 'wn-x'); x.setAttribute('aria-label', '收起笔记');
+      root.replaceChildren(); const head = el('header', null, root, 'wn-head'), t = el('div', null, head); if (no) el('span', no, t, 'wn-no'); el('h2', title, t); const x = btn('×', head, () => { asked = null; brief = false; store.set({ note: false }); }, 'wn-x'); x.setAttribute('aria-label', '收起面板，查看全屏 3D'); x.title = '收起面板，查看全屏 3D';
       if (question) el('p', question, root, 'wn-q');
       return el('div', null, root, 'wn-body');
     }
@@ -74,16 +74,82 @@
         return s => { r.value = s.zero; find.textContent = `第 ${s.zero} 盏 · 高度 ${gammas[s.zero - 1].toFixed(2)}`; foot(s); };
       },
       isles() {
+        const STEPS = [2, 3, 4, 5, 7, 8, 9, 11, 13, 16, 17, 19, 23, 25, 27, 29, 31, 32, 37, 41, 43, 47, 49, 53, 59];
+        const POWERS = { 4: '2²', 8: '2³', 9: '3²', 16: '2⁴', 25: '5²', 27: '3³', 32: '2⁵', 49: '7²' };
+        const PRIMES = STEPS.filter(n => !POWERS[n]);
+        const stepInfo = x => {
+          const idx = STEPS.indexOf(x), rank = idx >= 0 ? `（${idx + 1}/${STEPS.length}）` : '';
+          const prevP = [...PRIMES].reverse().find(n => n < x), nextP = PRIMES.find(n => n > x);
+          if (POWERS[x]) {
+            return {
+              title: `${x} = ${POWERS[x]} · 素数幂${rank}`,
+              desc: `素数的幂也会抬高一级；夹在素数 ${prevP} 与 ${nextP} 之间（隔 ${nextP - prevP}）。`
+            };
+          }
+          const extra = x === 19 ? '门岛' : x === 43 ? '教室' : '';
+          const gap = prevP && nextP ? `前 ${prevP}（隔 ${x - prevP}），后 ${nextP}（隔 ${nextP - x}）——步距忽宽忽窄。`
+            : !prevP ? `最小素数；下一个是 ${nextP}（隔 ${nextP - x}）。`
+            : `前 ${prevP}（隔 ${x - prevP}）；再往后延伸到画面之外。`;
+          return { title: `${x} · 素数岛${extra ? `·${extra}` : ''}${rank}`, desc: gap };
+        };
         const p = PS.byId('isles'), b = sheet(p.no, p.label, p.question);
-        el('p', '素数看不出规律，每遇到一个素数，台阶就上一级。', b, 'wn-find');
-        const f = el('form', null, b, 'wn-row'), i = el('input', null, f, 'wn-num'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 12; i.placeholder = '生日或幸运数字'; i.setAttribute('aria-label', '输入生日或幸运数字'); const go = btn('点亮', f, () => {}, 'wn-main'); go.type = 'submit'; f.addEventListener('submit', e => { e.preventDefault(); services.guardian(i.value); i.blur(); });
-        const presets = el('div', null, b, 'wn-acts'); presets.style.margin = '4px 0 6px';
-        btn('17（眼前石阶）', presets, () => services.guardian('17'), 'wn-quiet');
-        btn('2026（远方灯塔）', presets, () => services.guardian('2026'), 'wn-quiet');
-        const big = el('p', '', b, 'wn-big'), say = el('p', '', b, 'wn-say'); let last = null;
+        el('p', '每遇到素数就升一级，但相邻间隔忽宽忽窄，没有固定公式。', b, 'wn-find');
+        const big = el('p', '', b, 'wn-big'), say = el('p', '', b, 'wn-say');
+        const nav = el('div', null, b, 'wn-acts'); nav.style.margin = '8px 0 4px';
+        btn('← 上一级', nav, () => {
+          const cur = Math.max(0, STEPS.indexOf(store.get('isle')));
+          services.go('isles', { isle: STEPS[(cur - 1 + STEPS.length) % STEPS.length], keepNote: true });
+        }, 'wn-main');
+        btn('下一级 →', nav, () => {
+          const cur = Math.max(0, STEPS.indexOf(store.get('isle')));
+          services.go('isles', { isle: STEPS[(cur + 1) % STEPS.length], keepNote: true });
+        }, 'wn-main');
+        const quick = el('div', null, b, 'wn-acts'); quick.style.margin = '2px 0 6px';
+        const qBtns = [[2, '2 · 起点'], [19, '19 · 门岛'], [29, '29 · 隔 6 空档']].map(([n, label]) => {
+          const qb = btn(label, quick, () => services.go('isles', { isle: n, keepNote: true }), 'wn-quiet');
+          qb.dataset.isle = String(n);
+          return qb;
+        });
+        el('p', '石岛＝素数台阶 · 金星＝乌兰螺旋 · 扫光＝对数之钟', b, 'wn-fine');
+        let luckyInput = null, luckyBig = null, luckySay = null;
+        const paintLucky = s => {
+          if (!luckyBig || !luckySay) return;
+          if (luckyInput && document.activeElement !== luckyInput) luckyInput.value = String(s.lucky);
+          const r = services.analyze(s.lucky), p2 = r.nearestPrime;
+          luckyBig.textContent = r.isPrime ? `${r.n} 是素数` : `${r.n} = ${r.factorExpr}`;
+          luckySay.textContent = p2 <= 59 ? `守护素数 ${p2}，就是城里的那座岛。` : `守护素数 ${p2}${r.delta ? `，相差 ${r.delta}` : ''}。它远在画面之外，所以在石阶延伸的方向亮起一座灯塔；灯塔的位置是艺术处理。`;
+        };
+        const guardianInner = deeper(b, '试试你的数字：找守护素数', n => {
+          const f = el('form', null, n, 'wn-row');
+          luckyInput = el('input', null, f, 'wn-num'); luckyInput.type = 'text'; luckyInput.inputMode = 'numeric'; luckyInput.maxLength = 12; luckyInput.placeholder = '生日或幸运数字'; luckyInput.setAttribute('aria-label', '输入生日或幸运数字');
+          const go = btn('点亮', f, () => {}, 'wn-main'); go.type = 'submit';
+          f.addEventListener('submit', e => { e.preventDefault(); services.guardian(luckyInput.value); luckyInput.blur(); });
+          const presets = el('div', null, n, 'wn-acts'); presets.style.margin = '4px 0 6px';
+          btn('17（眼前石阶）', presets, () => services.guardian('17'), 'wn-quiet');
+          btn('2026（远方灯塔）', presets, () => services.guardian('2026'), 'wn-quiet');
+          luckyBig = el('p', '', n, 'wn-big'); luckySay = el('p', '', n, 'wn-say');
+          paintLucky(store.snapshot());
+        });
+        const guardianDetails = guardianInner.parentElement;
+        guardianDetails.addEventListener('toggle', () => { guardianOpen = guardianDetails.open; });
+        if (guardianOpen) guardianDetails.open = true;
         deeper(b, '再深入一点', n => { el('p', '夜空是乌兰螺旋：从 1 数到 2,500，一圈圈向外绕，素数亮成金星。斜纹是真的，原因至今没有完全弄清。', n, 'wn-fine'); el('p', '城里还有一口“对数之钟”：光以 ln x 的匀速扫过石阶，每到一个素数的幂就敲一下。2、4、8、16、32 间隔完全相等，3、9、27 也是。', n, 'wn-fine'); link(n, '书与续做指南在教室书架上 →', () => services.go('room', { inside: true })); });
         const foot = footer(b, 'isles');
-        return s => { foot(s); if (s.lucky === last) return; last = s.lucky; i.value = String(s.lucky); const r = services.analyze(s.lucky), p2 = r.nearestPrime; big.textContent = r.isPrime ? `${r.n} 是素数` : `${r.n} = ${r.factorExpr}`; say.textContent = p2 <= 59 ? `守护素数 ${p2}，就是城里的那座岛。` : `守护素数 ${p2}${r.delta ? `，相差 ${r.delta}` : ''}。它远在画面之外，所以在石阶延伸的方向亮起一座灯塔；灯塔的位置是艺术处理。`; };
+        let lastIsle = null, lastLucky = null;
+        return s => {
+          foot(s);
+          if (s.isle !== lastIsle) {
+            lastIsle = s.isle;
+            const info = stepInfo(s.isle);
+            big.textContent = info.title;
+            say.textContent = info.desc;
+            qBtns.forEach(qb => qb.setAttribute('aria-pressed', String(Number(qb.dataset.isle) === s.isle)));
+          }
+          if (s.lucky !== lastLucky) {
+            lastLucky = s.lucky;
+            paintLucky(s);
+          }
+        };
       },
       room() {
         const p = PS.byId('room'), b = sheet(p.no, p.label, p.question);
@@ -112,20 +178,27 @@
     }
     function what(kind, o = {}) { if (!WHAT[kind]) return false; asked = { ...o, kind }; brief = false; store.set({ note: true }); render(true); return true; }
 
-    // ── paper on, paper off; the composition moves over so nothing important is covered ──
+    // ── paper on, paper off; in half-screen split mode the canvas already owns the top pane, so no shift is needed ──
+    function syncSplit(open) {
+      const splitOn = Boolean(open && isSplit());
+      document.body.classList.toggle('world-split', splitOn);
+      if (splitOn !== lastSplit) { lastSplit = splitOn; services.onSplitChange?.(splitOn); }
+      return splitOn;
+    }
     function layout() {
-      clearTimeout(layoutTimer); layoutTimer = setTimeout(() => { const on = !root.hidden && root.classList.contains('is-open') && store.inWorld(); if (!on) return services.shift(0, 0); const W = innerWidth, H = innerHeight, r = root.getBoundingClientRect(); if (W <= 680) services.shift(0, -Math.min(0.42, (r.height * 0.86) / H)); else services.shift(Math.min(0.42, (r.width + 24) / W), 0); }, 30);
+      clearTimeout(layoutTimer); layoutTimer = setTimeout(() => { const on = !root.hidden && root.classList.contains('is-open') && store.inWorld(); syncSplit(on); if (!on || isSplit()) return services.shift(0, 0); const W = innerWidth, r = root.getBoundingClientRect(); services.shift(Math.min(0.42, (r.width + 24) / W), 0); }, 30);
     }
     function render(force = false) {
       const s = store.snapshot(), world = s.host === 'critical' && !s.inside, id = asked ? `?${asked.kind}` : s.place, open = world && s.note && s.story < 0 && !s.travelling, p = PS.byId(s.place);
       if (open && (force || shown !== id)) { shown = id; refresh = asked ? answer() : NOTES[s.place](); root.scrollTop = 0; const more = null; }
       root.classList.remove('is-brief'); if (open) refresh(s); if (!open) shown = null;
+      syncSplit(open);
       root.hidden = false; root.classList.toggle('is-open', open); root.setAttribute('aria-hidden', String(!open)); root.inert = !open;
-      const tabOn = world && s.settled && !s.note && !s.travelling && s.story < 0; tab.hidden = !tabOn; if (tabOn) { tab.querySelector('span').textContent = s.place === 'front' ? '从这里开始' : '田野笔记'; tab.querySelector('b').textContent = s.place === 'front' ? '自己走走看' : `${p.no} ${p.label}`; } layout();
+      const tabOn = world && s.settled && !s.note && !s.travelling && s.story < 0; tab.hidden = !tabOn; if (tabOn) { tab.querySelector('span').textContent = isSplit() ? '展开解说' : (s.place === 'front' ? '从这里开始' : '田野笔记'); tab.querySelector('b').textContent = s.place === 'front' ? '自己走走看' : `${p.no} ${p.label}`; } layout();
     }
-    tab.addEventListener('click', () => { asked = null; brief = false; store.set({ note: true }); }); window.addEventListener('resize', layout);
+    tab.addEventListener('click', () => { asked = null; brief = false; store.set({ note: true }); }); window.addEventListener('resize', () => { render(); });
     // on arrival the paper opens by itself with one plain sentence; the controls unfold on request
-    store.subscribe((s, c) => { if ('place' in c) { asked = null; brief = false; } if ('note' in c && !s.note) asked = null; render(); });
+    store.subscribe((s, c) => { if ('place' in c) { asked = null; brief = false; guardianOpen = false; } if ('note' in c && !s.note) { asked = null; guardianOpen = false; } render(); });
     render();
     return { render, what, layout };
   }

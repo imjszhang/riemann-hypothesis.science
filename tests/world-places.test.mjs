@@ -130,3 +130,28 @@ test('mouse drag uses natural grab direction across world views and the classroo
   assert.match(stage, /world\.drag\(-60 \* d, 0, 0\.12\)/);
   assert.match(scene, /targetYaw -= dx \* 0\.004;/);
 });
+
+test('01 台阶 leads with stepping along the prime staircase and keeps the birthday guardian in a fold', async () => {
+  const notes = await read('presentation/unified/world-notes.js');
+  const start = notes.indexOf('      isles() {');
+  const end = notes.indexOf('\n      room() {', start);
+  assert(start > 0 && end > start);
+  const block = notes.slice(start, end);
+  assert(block.includes('← 上一级') && block.includes('下一级 →'));
+  assert(block.includes("deeper(b, '试试你的数字：找守护素数'"));
+  assert(block.includes('灯塔的位置是艺术处理'));
+  assert(block.indexOf('下一级 →') < block.indexOf('试试你的数字：找守护素数'));
+});
+
+test('half-screen viewports use a top/bottom hard split with ResizeObserver and no canvas shift', async () => {
+  const [notes, stage, page] = await Promise.all([
+    read('presentation/unified/world-notes.js'),
+    read('presentation/unified/world-stage.js'),
+    read('presentation/unified/page.html')
+  ]);
+  assert.match(notes, /isSplit = \(\) => innerWidth <= 1039/);
+  assert.match(notes, /classList\.toggle\('world-split', splitOn\)/);
+  assert.match(notes, /if \(!on \|\| isSplit\(\)\) return services\.shift\(0, 0\)/);
+  assert.match(page, /body\.world-split:not\(\.world-story\):not\(\.mode-classroom\):not\(\.has-ipad-overlay\) #presentation-critical\{bottom:var\(--split-note-h\)\}/);
+  assert.match(stage, /new ResizeObserver\(/);
+});

@@ -2505,7 +2505,7 @@ body.has-companion .world-note-tab,body.has-theater .world-note-tab,body.has-she
 .cl-note{bottom:16px;font-size:11.5px;letter-spacing:.08em;color:rgba(244,234,214,.86);text-shadow:0 1px 8px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.85);opacity:1}
 html.cl-boot #presentation-classroom{visibility:hidden}
 body.mode-critical{overflow:hidden}
-@media(max-width:680px){.world-note{top:auto;left:0;right:0;bottom:0;width:auto;max-height:50vh;border-radius:18px 18px 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));transform:translateY(28px)}.world-note .wn-head{margin-bottom:4px}.world-note .wn-q{margin:2px 0 8px;font-size:13px}.world-note .wn-find{font-size:13.5px;line-height:1.45;margin-bottom:8px}.world-note .wn-row{margin:6px 0}.world-note .wn-deep{margin:8px 0}.world-note .wn-foot{gap:6px;margin-top:8px}.world-note button.wn-main,.world-note button.wn-quiet{min-height:34px;padding:6px 12px;font-size:12px}.world-note-tab{right:50%;transform:translateX(50%);bottom:calc(44px + env(safe-area-inset-bottom));white-space:nowrap}.wn-head h2{font-size:19px}.cr-icon-pill.is-guide{padding:0 11px;font-size:12px}.cl-hint{bottom:54px;font-size:12px;line-height:1.6;white-space:normal;max-width:calc(100vw - 24px)}.cl-note{font-size:11px;letter-spacing:.04em;width:calc(100vw - 32px)}}
+@media(max-width:680px){.world-note{top:auto;left:0;right:0;bottom:0;width:auto;max-height:54vh;border-radius:18px 18px 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));transform:translateY(28px)}.world-note .wn-head{margin-bottom:4px}.world-note .wn-q{margin:2px 0 6px;font-size:13px}.world-note .wn-find{font-size:13px;line-height:1.4;margin-bottom:6px}.world-note .wn-big{font-size:16px;line-height:1.3}.world-note .wn-say{margin:4px 0 0;font-size:12.5px;line-height:1.45}.world-note .wn-fine{margin:4px 0 0;font-size:11.5px;line-height:1.4}.world-note .wn-row{margin:6px 0}.world-note .wn-deep{margin:4px 0 0}.world-note .wn-deep>summary{padding:7px 0 2px;font-size:12.5px}.world-note .wn-foot{gap:6px;margin-top:8px}.world-note button.wn-main,.world-note button.wn-quiet{min-height:32px;padding:5px 11px;font-size:12px}.world-note-tab{right:50%;transform:translateX(50%);bottom:calc(44px + env(safe-area-inset-bottom));white-space:nowrap}.wn-head h2{font-size:19px}.cr-icon-pill.is-guide{padding:0 11px;font-size:12px}.cl-hint{bottom:54px;font-size:12px;line-height:1.6;white-space:normal;max-width:calc(100vw - 24px)}.cl-note{font-size:11px;letter-spacing:.04em;width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){.world-note,.world-note.is-open,#siteChrome .hud-top{transition-duration:.15s;transform:none}.critical-stage,.cl-cover,.cl-hint{transition-duration:.15s}.cl-cover{animation:none}}
 </style>
 
@@ -2640,26 +2640,95 @@ body.has-companion .room-back-world,body.has-theater .room-back-world,body.has-s
 .dir-item .badge{font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(30,42,36,.07);color:#44524b;white-space:nowrap}
 .dir-item .badge.is-network{background:rgba(176,122,30,.14);color:#7a5510}
 
-/* 窄屏：五站名称不隐藏；顶栏排成两行 */
-@media(max-width:900px){
-  body.mode-critical .hud-top,body.mode-classroom .hud-top,body.mode-story .hud-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "dock dock";row-gap:6px}
-  #spatialRail.rail-lamps{justify-content:center;max-width:100%}
-  body:not(.has-ipad-overlay) #roomZones{top:128px}
+/* 半屏与窄屏：541–1039px 单行薄顶栏 + 上下硬分屏；≤540px 手机紧凑两行顶栏 + 上下硬分屏 */
+:root{--split-note-h:clamp(270px,41vh,355px)}
+@media(max-width:1039px){
+  body.world-split:not(.world-story):not(.mode-classroom):not(.has-ipad-overlay) #presentation-critical{bottom:var(--split-note-h)}
+  body.world-split #presentation-critical .cl-note{bottom:8px;font-size:11px;letter-spacing:.04em;width:calc(100vw - 24px)}
+  body.world-split #presentation-critical .cl-hint{bottom:28px;font-size:11.5px;padding:4px 12px;max-width:calc(100vw - 20px)}
+  .world-note{
+    top:auto;left:0;right:0;bottom:0;width:100%;height:var(--split-note-h);max-height:var(--split-note-h);
+    border-radius:0;border:0;border-top:1px solid var(--fn-line-2);
+    box-shadow:0 -10px 28px -18px rgba(0,0,0,.42);
+    padding:10px 18px calc(10px + env(safe-area-inset-bottom));
+    transform:translateY(100%);
+  }
+  .world-note.is-open{transform:translateY(0)}
+  .world-note .wn-head{margin-bottom:2px;align-items:center}
+  .world-note .wn-head>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .world-note .wn-no{margin:0;font-size:11px}
+  .world-note .wn-head h2{font-size:18px;line-height:1.25}
+  .world-note .wn-q{margin:2px 0 6px;font-size:12.5px}
+  .world-note .wn-find{font-size:13px;line-height:1.38;margin-bottom:5px}
+  .world-note .wn-big{font-size:15.5px;line-height:1.28}
+  .world-note .wn-say{margin:3px 0 0;font-size:12.5px;line-height:1.4}
+  .world-note .wn-fine{margin:4px 0 0;font-size:11.5px;line-height:1.35}
+  .world-note .wn-row{margin:5px 0}
+  .world-note .wn-deep{margin:6px 0 0}
+  .world-note .wn-deep>summary{padding:6px 0 2px;font-size:12.5px}
+  .world-note .wn-foot{gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--fn-line)}
+  .world-note button.wn-main,.world-note button.wn-quiet{min-height:30px;padding:4px 12px;font-size:12px}
+  .world-note-tab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-height:36px;padding:7px 14px;font-size:12.5px;white-space:nowrap}
+  #focusDrawer:not(.is-theater){
+    top:auto;left:0;right:0;bottom:0;
+    width:100%;max-height:58vh;height:auto;
+    border-radius:18px 18px 0 0;border-bottom:0;
+    transform:translateY(102%);
+  }
+  #focusDrawer:not(.is-theater).is-open{transform:translateY(0)}
+  body #catalogDrawer{top:62px;left:10px;right:10px;bottom:10px;width:auto}
 }
-@media(max-width:680px){
-  #spatialRail.cr-dock .rail-lbl{display:inline!important}
-  #spatialRail.rail-lamps button.rail-lamp{min-width:44px;padding:10px 4px 1px}
-  #spatialRail.rail-lamps .rail-lbl{font-size:11.5px}
-  #spatialRail.rail-lamps .rail-q{font-size:11px;white-space:normal;width:142px;text-align:center;left:50%}
-  .cr-head-btn{height:34px;padding:0 10px;font-size:12px}
+@media(max-width:1039px) and (min-width:541px){
+  /* 半屏宽卡片：按钮同行 + 双折叠并排，一屏零滚动完整呈现 */
+  .world-note .wn-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;align-items:start}
+  .world-note .wn-body>*{grid-column:1/-1}
+  .world-note .wn-body>.wn-deep{grid-column:auto;margin-top:6px}
+  .world-note .wn-body>.wn-deep[open]{grid-column:1/-1}
+  .world-note .wn-acts{display:inline-flex;flex-wrap:wrap;margin-right:8px!important}
+  .world-note .wn-body>.wn-acts.wn-foot{display:flex;margin-right:0!important}
+  body.mode-critical .hud-top,body.mode-classroom .hud-top,body.mode-story .hud-top{
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"brand dock actions";
+    padding:6px 10px;gap:6px;align-items:center;
+  }
+  #projectTitle>span{display:none!important}
+  #brandPill.cr-brand-btn{height:32px;padding:0 11px;font-size:12px}
+  #spatialRail.rail-lamps{height:44px;padding:0 2px;justify-content:center;max-width:100%}
+  #spatialRail.rail-lamps .rail-line{top:14px;left:8px;right:8px}
+  #spatialRail.rail-lamps button.rail-lamp{min-width:40px;height:42px;padding:8px 4px 1px;gap:2px}
+  #spatialRail.rail-lamps .rail-num{display:none}
+  #spatialRail.rail-lamps .rail-lbl{display:inline!important;font-size:11.5px}
+  #spatialRail.rail-lamps .rail-q{top:46px;font-size:11px}
+  .cr-head-btn{height:32px;padding:0 9px;font-size:12px}
   .cr-head-btn .guide-l{display:inline!important}
-  .room-zones{top:144px;max-width:calc(100vw - 16px)}
+  body:not(.has-ipad-overlay) #roomZones{top:56px;max-width:calc(100vw - 20px)}
   .room-zones button{padding:5px 12px;font-size:12px}
-  .room-back-world{left:10px;bottom:10px;padding:7px 12px;font-size:12px}
+  .room-back-world{left:12px;bottom:12px;padding:7px 12px;font-size:12px}
 }
-@media(max-width:560px){
-  #spatialRail.cr-dock .rail-lbl{display:inline!important}
-  #spatialRail.rail-lamps button.rail-lamp{min-width:40px}
+@media(max-width:540px){
+  :root{--split-note-h:clamp(305px,46vh,395px)}
+  body.mode-critical .hud-top,body.mode-classroom .hud-top,body.mode-story .hud-top{
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand actions" "dock dock";
+    padding:6px 8px;row-gap:4px;
+  }
+  #projectTitle>span{display:none!important}
+  #brandPill.cr-brand-btn{height:30px;padding:0 10px;font-size:12px}
+  #spatialRail.rail-lamps{height:42px;justify-content:center;max-width:100%}
+  #spatialRail.rail-lamps .rail-line{top:13px;left:10px;right:10px}
+  #spatialRail.rail-lamps button.rail-lamp{min-width:42px;height:40px;padding:7px 4px 1px;gap:2px}
+  #spatialRail.rail-lamps .rail-num{display:none}
+  #spatialRail.rail-lamps .rail-lbl{display:inline!important;font-size:11.5px}
+  #spatialRail.rail-lamps .rail-q{top:44px;font-size:11px;white-space:normal;width:142px;text-align:center;left:50%}
+  .cr-head-btn{height:30px;padding:0 9px;font-size:11.5px}
+  .cr-head-btn .guide-l{display:inline!important}
+  body:not(.has-ipad-overlay) #roomZones{top:90px;max-width:calc(100vw - 16px)}
+  .room-zones button{padding:5px 11px;font-size:12px}
+  .room-back-world{left:10px;bottom:10px;padding:7px 12px;font-size:12px}
+  body #catalogDrawer{top:90px;left:8px;right:8px;bottom:8px;width:auto}
+  .world-note-tab{right:50%;transform:translateX(50%);bottom:calc(44px + env(safe-area-inset-bottom))}
+  .cl-hint{bottom:54px;font-size:12px;line-height:1.5;white-space:normal;max-width:calc(100vw - 24px)}
+  .cl-note{font-size:11px;letter-spacing:.04em;width:calc(100vw - 24px)}
 }
 </style>
 

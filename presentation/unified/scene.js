@@ -307,15 +307,18 @@
       setFocusSpot(null, false);
       // Subtle architectural 3/4 perspective on desktop framing West sun depth, 6 boards, all benches & foreground comparator.
       // Tighter vertical framing on mobile portrait removes excess ceiling space.
-      const portrait = camera.aspect < 0.85;
-      const distance = portrait ? 8.35 : 10.65;
-      const halfWidth = size.x * 0.56;
-      const halfHeight = Math.max(portrait ? 2.35 : 2.38, size.y * 0.72);
-      const fov = portrait
-        ? Math.max(56, Math.min(66, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(size.x * 0.38 / (distance * camera.aspect), halfHeight / distance)))))
-        : Math.max(50, Math.min(65, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(halfWidth / (distance * camera.aspect), halfHeight / distance)))));
-      const target = portrait ? [center.x, center.y - 0.56, center.z + 0.60] : [center.x + 0.04, center.y - 0.54, center.z + 0.72];
-      const position = portrait ? [center.x, center.y - 0.16, center.z + distance] : [center.x - 0.42, center.y - 0.16, center.z + distance];
+      const narrowPortrait = camera.aspect < 0.72;
+      const compact = camera.aspect < 1.25;
+      const distance = narrowPortrait ? 8.35 : (compact ? 11.1 : 10.65);
+      const halfWidth = size.x * (compact ? 0.54 : 0.56);
+      const halfHeight = Math.max(narrowPortrait ? 2.35 : 2.38, size.y * 0.72);
+      const fov = narrowPortrait
+        ? Math.max(56, Math.min(68, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(size.x * 0.38 / (distance * camera.aspect), halfHeight / distance)))))
+        : compact
+          ? Math.max(52, Math.min(74, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(halfWidth / (distance * camera.aspect), halfHeight / distance)))))
+          : Math.max(50, Math.min(65, THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(halfWidth / (distance * camera.aspect), halfHeight / distance)))));
+      const target = narrowPortrait ? [center.x, center.y - 0.56, center.z + 0.60] : [center.x + 0.04, center.y - 0.54, center.z + 0.72];
+      const position = narrowPortrait ? [center.x, center.y - 0.16, center.z + distance] : [center.x - 0.42, center.y - 0.16, center.z + distance];
       if (immediate) {
         camera.fov = fov;
         applyViewOffset();
