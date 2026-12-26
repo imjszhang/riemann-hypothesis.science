@@ -754,8 +754,8 @@
       const placeId = roomHost ? 'room' : s.place;
       const hear = btn('▶', quiet, () => services.tell(PS.storyOfPlace(placeId)), 'desk-ico');
       hear.title = `听这一段 · ${PS.byId(placeId).label}`; hear.setAttribute('aria-label', hear.title);
-      const snd = btn('♪', quiet, () => { store.set({ sound: !store.get('sound') }); if (store.get('sound')) services.tone(store.get('zero')); }, 'desk-ico');
-      const sndPaint = st => { snd.setAttribute('aria-pressed', String(st.sound)); snd.classList.toggle('is-on', st.sound); snd.title = st.sound ? '声音 · 开' : '声音 · 关'; snd.setAttribute('aria-label', snd.title); };
+      const snd = btn('♪', quiet, () => { store.set({ sound: !store.get('sound') }); if (store.get('sound')) services.tone(store.get('zero')); }, 'desk-ico desk-snd');
+      const sndPaint = st => { snd.setAttribute('aria-pressed', String(st.sound)); snd.classList.toggle('is-on', st.sound); snd.title = st.sound ? '声音 · 开（点击静音）' : '声音 · 关（点击开启交互音效）'; snd.setAttribute('aria-label', st.sound ? '声音 · 开' : '声音 · 关'); };
       sndPaint(s);
       const next = PS.nextPlace(placeId);
       if (next) { const np = PS.byId(next); const go = btn(`下一站：${np.label} →`, root, () => { asked = null; services.go(next, { keepNote: true }); }, 'desk-next'); go.dataset.place = next; }

@@ -2473,7 +2473,7 @@ p.wn-big{margin:0;white-space:normal;overflow-wrap:anywhere}
 .world-note button.wn-main:hover{background:var(--fn-pine-h)}
 .world-note button.wn-quiet{min-height:38px;padding:8px 14px;border:1px solid var(--fn-line-2);border-radius:999px;background:transparent;color:var(--fn-ink);font-size:13px}
 .world-note button.wn-quiet:hover{border-color:var(--fn-ink)}
-.world-note button.wn-quiet[aria-pressed="true"]{border-color:var(--fn-brass);color:var(--fn-brass)}
+.world-note button.wn-quiet[aria-pressed="true"]{border-color:rgba(224,180,103,.85);background:rgba(224,180,103,.18);color:#fff3d8}
 .wn-body>.wn-main{margin-top:2px}.wn-say+.wn-main{margin-top:12px}.wn-body>.wn-quiet{margin-top:12px}
 .world-note button.wn-link{display:block;padding:8px 0;margin-top:6px;border:0;background:transparent;color:var(--fn-pine);font-size:13px;text-align:left}
 .world-note button.wn-link:hover{text-decoration:underline;text-underline-offset:3px;background:transparent}
@@ -2681,9 +2681,13 @@ body.is-split.world-story .world-note{display:block!important;pointer-events:non
 .desk-live:empty{display:none}
 .desk-sentence{flex-wrap:wrap}
 .desk-quiet{position:absolute;right:14px;top:11px;display:flex;gap:6px;z-index:6}
-.desk-ico{width:28px;height:28px;border-radius:50%;border:1px solid rgba(224,180,103,.38);background:rgba(20,12,8,.48);color:#e6c68c;font-size:12px;line-height:1;padding:0;display:grid;place-items:center;cursor:pointer}
-.desk-ico:hover,.desk-ico:focus-visible{background:rgba(224,180,103,.2);color:#fff3d8;border-color:rgba(246,218,160,.85)}
-.desk-ico.is-on{color:#ffe9b8;border-color:#e0b46a}
+body.is-split button.desk-ico{position:relative;width:28px;height:28px;border-radius:50%;border:1px solid rgba(224,180,103,.38);background:rgba(20,12,8,.48);color:#e6c68c;font-size:12px;line-height:1;padding:0;display:grid;place-items:center;cursor:pointer;transition:none}
+body.is-split button.desk-ico:hover:not(:disabled),body.is-split button.desk-ico:focus-visible{background:rgba(224,180,103,.2);color:#fff3d8;border-color:rgba(246,218,160,.85)}
+body.is-split button.desk-ico.is-on{color:#ffe9b8;border-color:#e0b46a}
+body.is-split button.desk-ico.desk-snd{color:rgba(230,198,140,.52);border-color:rgba(224,180,103,.28)}
+body.is-split button.desk-ico.desk-snd::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:1.5px;border-radius:2px;background:rgba(230,198,140,.72);transform:translate(-50%,-50%) rotate(-40deg);pointer-events:none}
+body.is-split button.desk-ico.desk-snd.is-on,body.is-split button.desk-ico.desk-snd.is-on:hover:not(:disabled),body.is-split button.desk-ico.desk-snd.is-on:focus-visible{background:linear-gradient(160deg,#ecc680 0%,#bd8a3f 58%,#9c6e2d 100%);color:#1c1408;border-color:rgba(255,238,190,.85);box-shadow:0 0 10px rgba(236,198,128,.45),inset 0 1px 0 rgba(255,246,214,.6)}
+body.is-split button.desk-ico.desk-snd.is-on::after{display:none}
 .desk-next{position:absolute;right:16px;bottom:11px;z-index:6;min-width:142px;text-align:center;min-height:36px;padding:7px 15px;border-radius:999px;border:1px solid rgba(224,180,103,.45);background:rgba(18,11,7,.6);color:#f5e6c4;font:500 13px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
 .desk-next:hover,.desk-next:focus-visible{background:rgba(224,180,103,.22);color:#fff6dc;border-color:rgba(246,218,160,.85)}
 .desk-controls{flex:1 0 auto;min-height:0;display:flex;align-items:center;gap:10px;min-width:0;transition:opacity .18s ease}

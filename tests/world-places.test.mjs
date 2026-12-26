@@ -258,3 +258,33 @@ test('half a screen: pointer hints first, keyboard only on focus, idle throttlin
   assert(stage.includes('fitBusy') && stage.includes('fitAgain'));
   assert(critical.includes('startBlend(0.32)'), 'camera reframes smoothly after the desk height changes');
 });
+
+test('offline Web Audio awaits resume, stays mute-gated, covers all 5 stations, and uses clear toggle states', async () => {
+  const [app, explorable, notes, page] = await Promise.all([
+    read('presentation/unified/app.js'),
+    read('presentation/unified/explorable.js'),
+    read('presentation/unified/world-notes.js'),
+    read('presentation/unified/page.html')
+  ]);
+  assert.match(app, /function withAudioCtx\(fn\)/);
+  assert.match(app, /ctx\.resume\(\)\.then\(\(\) => \{ if \(ctx\.state === 'running'\) fn\(ctx, out\); \}\)/);
+  assert.match(app, /if \(!force && !store\.get\('sound'\)\) return;/);
+  assert.match(app, /function playIpadFoley\(kind\) \{\s*if \(!store\.get\('sound'\)\) return;/);
+  for (const cue of [
+    "'isle' in c && st.place === 'isles'",
+    "'waves' in c && st.place === 'waves'",
+    "'zero' in c && st.place === 'lamps'",
+    "('detune' in c || 'detuned' in c) && st.place === 'sea'",
+    "if ('zone' in c)",
+    "else if ('board' in c)"
+  ]) {
+    assert(app.includes(cue), `missing station audio cue: ${cue}`);
+  }
+  assert.match(explorable, /ctx\.resume\(\)\.then\(\(\) => \{ if \(ctx\.state === 'running'\) schedule\(ctx\); \}\)/);
+  assert.match(explorable, /const ctx = ensurePrimeAudioCtx\(\);\s*if \(ctx\?\.state === 'suspended'\) ctx\.resume\(\)/);
+  assert(notes.includes("'desk-ico desk-snd'"));
+  assert(page.includes('body.is-split button.desk-ico.desk-snd::after'));
+  assert(page.includes('body.is-split button.desk-ico.desk-snd.is-on'));
+  const audioAssetHits = [app, explorable, notes, page].filter(src => /new Audio\(|<audio\b|\.(mp3|wav|ogg)\b/i.test(src));
+  assert.equal(audioAssetHits.length, 0, 'must remain 100% offline Web Audio with no external audio files');
+});

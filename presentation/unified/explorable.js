@@ -360,27 +360,40 @@
       if (canvas.isConnected) paint();
     }
 
-    function playChime(freq, detuneCents, gainLevel = 0.08) {
+    function ensurePrimeAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      return audioCtx;
+    }
+
+    function playChime(freq, detuneCents, gainLevel = 0.15) {
       try {
-        if (!audioCtx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          audioCtx = new AC();
+        const ctx = ensurePrimeAudioCtx();
+        if (!ctx) return;
+        const schedule = activeCtx => {
+          try {
+            const now = activeCtx.currentTime;
+            const osc = activeCtx.createOscillator();
+            const gain = activeCtx.createGain();
+            osc.type = detuneCents > 25 ? 'sawtooth' : 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            if (detuneCents > 1) osc.detune.setValueAtTime((Math.random() > 0.5 ? 1 : -1) * detuneCents, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainLevel), now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+            osc.connect(gain);
+            gain.connect(activeCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          } catch {}
+        };
+        if (ctx.state === 'running') { schedule(ctx); return; }
+        if (ctx.state === 'suspended') {
+          ctx.resume().then(() => { if (ctx.state === 'running') schedule(ctx); }).catch(() => {});
         }
-        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = detuneCents > 25 ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(freq, now);
-        if (detuneCents > 1) osc.detune.setValueAtTime((Math.random() > 0.5 ? 1 : -1) * detuneCents, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(gainLevel, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.3);
       } catch {}
     }
 
@@ -401,7 +414,7 @@
         const detune = state.sigma > 0.505 ? (state.sigma - 0.5) * 420 : 0;
         const freq = 261.63 * Math.pow(2, semi / 12);
         const kFactor = Math.max(0.35, state.k / maxK);
-        playChime(freq, detune, 0.045 + 0.055 * kFactor);
+        playChime(freq, detune, 0.11 + 0.08 * kFactor);
         audioStatus.textContent = state.sigma > 0.505
           ? (compact ? `扫到素数 ${p} · ⚠️ 零点偏离 1/2 引起走音` : `扫到素数 ${p} · ⚠️ σ = ${state.sigma.toFixed(2)} 引起跑调走音`)
           : `扫到素数 ${p} · 叠加 K=${state.k} 个真实零点`;
@@ -413,6 +426,8 @@
 
     playBtn.addEventListener('click', () => {
       if (playActive) { stopPrimeAudio(); return; }
+      const ctx = ensurePrimeAudioCtx();
+      if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
       playActive = true;
       playStart = performance.now();
       playX = 2;

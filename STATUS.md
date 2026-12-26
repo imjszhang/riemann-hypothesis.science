@@ -1013,3 +1013,28 @@
 - `presentation/unified/scene.js`：`orbit.active`（实验台、曲面证明、展品等聚焦环绕视角）原先两轴符号与教室全景和外部世界相反（`targetTheta -= dx * 0.007`、`targetPhi -= dy * 0.006`），已统一为“抓住画面跟着鼠标走”的同向手感（`targetTheta += dx * 0.007`、`targetPhi += dy * 0.006`）；第一人称视角（`targetYaw -= dx * 0.004`、`targetPitch += dy * 0.004`）与滚轮缩放（`deltaY < 0` 拉近）保持一致。
 - `tests/world-places.test.mjs`：补齐教室 `orbit` 与第一人称四个拖动轴的符号断言。
 - 实际检查：`npm run presentation:build:local`（`.local/build/presentation.html` **4,629,475 字节**，SHA-256 `18a57e6c2ea64dae597c3ea0f91209eeac5fce5c28bd752c2d381db17c03f520`）、`npm test` **155 / 155 通过**、`npm run validate` **passed**；Playwright 实测 `1200×800` `?place=room` 切到实验台并关闭侧卡后，右拖黑板与背景向右移、下拖窗沿与窗外灯排向下移（0 控制台/页面报错），与教室全景及外部五站一致。尚未提交/推送。
+
+### 补充：方案 A 离线完整交互 Web Audio 升级（2026-12-27）
+
+- **异步 `resume()` 与主限幅器**（`presentation/unified/app.js`、`presentation/unified/explorable.js`）：
+  - 新增 `getAudioGraph()`（`DynamicsCompressorNode` 软限幅 + 主 `GainNode` + 首次 `pointerdown`/`keydown` 解锁）与 `withAudioCtx(fn)`，在 `AudioContext.state === 'suspended'` 时等待 `resume()` 完成后再读取 `currentTime` 调度振荡器，修复首次点击可能丢音/截断的竞态。
+  - `playExhibitTone` 与 `playIpadFoley` 统一受 `store.get('sound')` 控制，并将默认响度从原先偏低的 `0.004–0.06` 提升至清晰可闻的 `0.10–0.18`（软限幅防破音）；保持 100% 离线 Web Audio，无任何外置音频文件。
+  - `explorable.js` 的 `renderPrimeWaveLab` 同样在点击「▶ 听素数节拍」时主动创建并 `resume()` `AudioContext`，`playChime` 改为等待 `running` 后调度并提升音量至 `0.11 + 0.08 * kFactor`。
+- **5 站全覆盖交互音效**（`presentation/unified/app.js`）：
+  - `01 台阶`：步进/拖动 `isle` 按素数（五度三角波）、素数幂（八度正弦波）、合数（低音短促正弦波）区分音色与音高；`lucky` 变更触发三和弦；提高对数钟 `playPrimeBell` 音量。
+  - `02 波`：拖动 `waves` 播放对应零点音高（节流 `80ms`），提高桥体接近低鸣音量（`0.02 + 0.065 * near²`）。
+  - `03 灯`：拖动/切换 `zero` 播放真实 $\gamma_n$ 对应音高；「往旁边看看」机械挡块回弹音效提升至 `110/62 Hz`（`gain: 0.18`）；`digits` / `spread` 开关补齐轻提示音。
+  - `04 红线`：推离红线（`detune > 0`）按偏移量播放失谐/拍频音效（`sawtooth`），放回红线（`detune === 0`）回到纯净五度（`293.66/440 Hz` 三角波）；`era` 切换补齐提示音。
+  - `05 教室`：分区（`zone`）与黑板（`board`）切换补齐柔和木质/粉笔感提示音。
+- **`♪` 与宽屏开关状态辨识度**（`presentation/unified/world-notes.js`、`presentation/unified/page.html`）：
+  - 分屏 `body.is-split button.desk-ico.desk-snd` 提高选择器优先级，静音态显示暗化斜杠（`::after`），开启态切换为暖金渐变填充 + 深墨色音符 + 微光并隐藏斜杠；宽屏 `.wn-quiet[aria-pressed="true"]` 补齐暖金边框与浅金底色。保留 `world-notes.js` 单一声音开关工厂契约。
+- **测试与构建**：
+  - `tests/world-places.test.mjs` 新增离线 Web Audio 静态契约测试（`withAudioCtx`、静音门控、5 站触发、`explorable.js` 异步 `resume()`、高优先级按钮样式及无外置音频文件）。
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,634,807 字节**，SHA-256 `3c86299459b83343c89d98fe96181deb6bea221a0657359583e76161e726218c`（`legacyFiles: 0`）。
+  - `npm test`：**156 / 156 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **Playwright 实测（无头 Chromium + SwiftShader + `AudioContext` 插桩，0 控制台/页面报错）**：
+  - 默认 `sound: false`，点击「往旁边看看」触发 `0` 个振荡器；关闭声音后再切换教室分区仍为 `0` 个。
+  - `720×850` 分屏点击 `♪` 开启后：`sound: true`，`110/220 Hz` 确认音 `peakGain: 0.15`、`stateAtStart: "running"`、`startedAfterResume: true`。目检 `desk-off.png`（暗化带斜杠）与 `desk-on.png`（暖金发光）对比清晰。
+  - 五站全部实测触发且 `peakGain >= 0.12`、`startedAfterResume: true`：`01 台阶`（`23` 素数五度 `329.6/494.4 Hz`、`25=5²` 素数幂八度 `342.6/685.1 Hz`）、`02 波`（`waves=99/98` `1494.4/2988.8`、`1484.2/2968.5 Hz` + 桥体接近低鸣 `0.0412`）、`03 灯`（`peekSide` `110/62 Hz` `0.18` + `zero=2` `159.1/318.2 Hz` `0.15`）、`04 红线`（推离 `293.7/440 Hz` sawtooth `0.155`、放回 triangle `0.16`）、`05 教室`（分区 `392/523.3 Hz` `0.13`、黑板 `440/554.4 Hz` `0.12`）。
+  - `1440×900` 宽屏开关与「再深入一点」目检正常；注意 SwiftShader 下 `1s` 内 `tickPrimeAudio` 的 `rAF` 扫描尚未到达第一个素数 `p=2`（其 `playChime` 异步 `resume()` 路径由代码与单测覆盖）。
+- **未做**：尚未 `git commit` / `git push`；未在真实扬声器、Safari/Firefox、`suspended` 初始态真机 WebKit 手势解锁、以及 Open-Science 1.4.5 原生包中复测听感。

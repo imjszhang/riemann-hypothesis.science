@@ -2022,7 +2022,7 @@
   document.addEventListener('click', e => { if (!$('moreMenu')?.hidden && !$('moreMenu')?.contains(e.target) && e.target !== $('moreMenuBtn')) setMoreMenuOpen(false); });
   $('soundToggle')?.addEventListener('click', () => {
     store.set({ sound: !store.get('sound') });
-    if (store.get('sound')) playExhibitTone({ freqs: [392, 587.3], duration: 0.3 });
+    if (store.get('sound')) playExhibitTone({ freqs: [392, 587.33], duration: 0.34, gain: 0.16 });
     syncMoreMenu();
   });
   store.subscribe((st, c) => { if ('sound' in c) syncMoreMenu(); });
@@ -2138,104 +2138,143 @@
     return card;
   }
 
-  // Lightweight offline Web Audio chime synthesizer (strictly user-triggered)
-  let sharedAudioCtx = null;
-  function playExhibitTone({ freqs = [392], detune = 0, duration = 0.34, wave = 'triangle', gain = 0.06 } = {}) {
+  // Lightweight offline Web Audio synthesizer (strictly user-triggered, async-resume safe)
+  let sharedAudioCtx = null, sharedAudioOut = null, audioUnlockBound = false;
+  function getAudioGraph() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AC();
+      const master = sharedAudioCtx.createGain();
+      master.gain.value = 0.9;
+      master.connect(sharedAudioCtx.destination);
+      if (typeof sharedAudioCtx.createDynamicsCompressor === 'function') {
+        const comp = sharedAudioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 18;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.004;
+        comp.release.value = 0.14;
+        comp.connect(master);
+        sharedAudioOut = comp;
+      } else {
+        sharedAudioOut = master;
+      }
+      if (!audioUnlockBound) {
+        audioUnlockBound = true;
+        const unlock = () => { if (sharedAudioCtx?.state === 'suspended') sharedAudioCtx.resume().catch(() => {}); };
+        document.addEventListener('pointerdown', unlock, { passive: true, once: true });
+        document.addEventListener('keydown', unlock, { passive: true, once: true });
+      }
+    }
+    return { ctx: sharedAudioCtx, out: sharedAudioOut || sharedAudioCtx.destination };
+  }
+  function withAudioCtx(fn) {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC || navigator.userActivation?.hasBeenActive === false) return; // browsers refuse sound before the first real gesture
-      if (!sharedAudioCtx) sharedAudioCtx = new AC();
-      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
-      const now = sharedAudioCtx.currentTime;
-      freqs.forEach((freq, i) => {
-        const osc = sharedAudioCtx.createOscillator();
-        const g = sharedAudioCtx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq, now + i * 0.045);
-        if (detune) osc.detune.setValueAtTime((i % 2 === 0 ? 1 : -1) * detune, now + i * 0.045);
-        g.gain.setValueAtTime(0.0001, now + i * 0.045);
-        g.gain.exponentialRampToValueAtTime(gain, now + i * 0.045 + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + duration);
-        osc.connect(g);
-        g.connect(sharedAudioCtx.destination);
-        osc.start(now + i * 0.045);
-        osc.stop(now + i * 0.045 + duration + 0.02);
-      });
+      if (navigator.userActivation?.hasBeenActive === false) return; // browsers refuse sound before the first real gesture
+      const graph = getAudioGraph();
+      if (!graph) return;
+      const { ctx, out } = graph;
+      if (ctx.state === 'running') { fn(ctx, out); return; }
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(() => { if (ctx.state === 'running') fn(ctx, out); }).catch(() => {});
+      }
     } catch {}
   }
+  function playExhibitTone({ freqs = [392], detune = 0, duration = 0.34, wave = 'triangle', gain = 0.15, force = false } = {}) {
+    if (!force && !store.get('sound')) return;
+    withAudioCtx((ctx, out) => {
+      try {
+        const now = ctx.currentTime;
+        freqs.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          const t0 = now + i * 0.045;
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (detune) osc.detune.setValueAtTime((i % 2 === 0 ? 1 : -1) * detune, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+          osc.connect(g);
+          g.connect(out);
+          osc.start(t0);
+          osc.stop(t0 + duration + 0.025);
+        });
+      } catch {}
+    });
+  }
 
-  // Subtle offline Web Audio foley for picking up / putting down the iPad (user-triggered only)
+  // Subtle offline Web Audio foley for picking up / putting down the iPad (user-triggered & respects sound toggle)
   function playIpadFoley(kind) {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC || navigator.userActivation?.hasBeenActive === false) return; // browsers refuse sound before the first real gesture
-      if (!sharedAudioCtx) sharedAudioCtx = new AC();
-      if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
-      const ctx = sharedAudioCtx;
-      const now = ctx.currentTime;
+    if (!store.get('sound')) return;
+    withAudioCtx((ctx, out) => {
+      try {
+        const now = ctx.currentTime;
 
-      // Soft filtered air-whoosh
-      const dur = 0.14;
-      const sampleCount = Math.floor(ctx.sampleRate * dur);
-      const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-      const dataArr = buffer.getChannelData(0);
-      for (let i = 0; i < sampleCount; i++) dataArr[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
-      const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.Q.setValueAtTime(1.4, now);
-      const ng = ctx.createGain();
-      if (kind === 'pickup') {
-        filter.frequency.setValueAtTime(320, now);
-        filter.frequency.exponentialRampToValueAtTime(920, now + dur);
-        ng.gain.setValueAtTime(0.0001, now);
-        ng.gain.exponentialRampToValueAtTime(0.032, now + 0.03);
-        ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      } else {
-        filter.frequency.setValueAtTime(760, now);
-        filter.frequency.exponentialRampToValueAtTime(240, now + dur);
-        ng.gain.setValueAtTime(0.0001, now);
-        ng.gain.exponentialRampToValueAtTime(0.026, now + 0.025);
-        ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      }
-      noise.connect(filter);
-      filter.connect(ng);
-      ng.connect(ctx.destination);
-      noise.start(now);
-      noise.stop(now + dur + 0.02);
+        // Soft filtered air-whoosh
+        const dur = 0.14;
+        const sampleCount = Math.floor(ctx.sampleRate * dur);
+        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+        const dataArr = buffer.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) dataArr[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.setValueAtTime(1.4, now);
+        const ng = ctx.createGain();
+        if (kind === 'pickup') {
+          filter.frequency.setValueAtTime(320, now);
+          filter.frequency.exponentialRampToValueAtTime(920, now + dur);
+          ng.gain.setValueAtTime(0.0001, now);
+          ng.gain.exponentialRampToValueAtTime(0.075, now + 0.03);
+          ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        } else {
+          filter.frequency.setValueAtTime(760, now);
+          filter.frequency.exponentialRampToValueAtTime(240, now + dur);
+          ng.gain.setValueAtTime(0.0001, now);
+          ng.gain.exponentialRampToValueAtTime(0.065, now + 0.025);
+          ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        }
+        noise.connect(filter);
+        filter.connect(ng);
+        ng.connect(out);
+        noise.start(now);
+        noise.stop(now + dur + 0.02);
 
-      if (kind === 'pickup') {
-        // Gentle screen-wake glass harmonic
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(587.33, now + 0.05);
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.19);
-        g.gain.setValueAtTime(0.0001, now + 0.05);
-        g.gain.exponentialRampToValueAtTime(0.02, now + 0.08);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(now + 0.05);
-        osc.stop(now + 0.23);
-      } else {
-        // Warm soft wooden-desk settle thud as the iPad lands
-        const thudAt = now + 0.28;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(148, thudAt);
-        osc.frequency.exponentialRampToValueAtTime(62, thudAt + 0.09);
-        g.gain.setValueAtTime(0.0001, thudAt);
-        g.gain.exponentialRampToValueAtTime(0.048, thudAt + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, thudAt + 0.11);
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(thudAt);
-        osc.stop(thudAt + 0.13);
-      }
-    } catch {}
+        if (kind === 'pickup') {
+          // Gentle screen-wake glass harmonic
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now + 0.05);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.19);
+          g.gain.setValueAtTime(0.0001, now + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.055, now + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+          osc.connect(g);
+          g.connect(out);
+          osc.start(now + 0.05);
+          osc.stop(now + 0.23);
+        } else {
+          // Warm soft wooden-desk settle thud as the iPad lands
+          const thudAt = now + 0.28;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(148, thudAt);
+          osc.frequency.exponentialRampToValueAtTime(62, thudAt + 0.09);
+          g.gain.setValueAtTime(0.0001, thudAt);
+          g.gain.exponentialRampToValueAtTime(0.095, thudAt + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, thudAt + 0.11);
+          osc.connect(g);
+          g.connect(out);
+          osc.start(thudAt);
+          osc.stop(thudAt + 0.13);
+        }
+      } catch {}
+    });
   }
 
   // Pure deterministic Birthday / Lucky-Number Prime Analyzer
@@ -2353,7 +2392,7 @@
         fb.className = 'gsc-feedback is-gold';
         fb.textContent = `${userLuckyResult.n} = ${userLuckyResult.factorExpr}；离它最近的「专属守护素数」是 ${userLuckyResult.nearestPrime}（只差 ${userLuckyResult.delta} 步）！`;
       }
-      if (play) playExhibitTone({ freqs: [523.2, 659.2, 784], duration: 0.32, gain: 0.055 });
+      if (play) playExhibitTone({ freqs: [523.2, 659.2, 784], duration: 0.34, gain: 0.14 });
     };
     button('✦ 锁定星光', inRow, () => updateLucky(inp.value, true), 'is-gold-btn').dataset.galaxyLockBtn = 'true';
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') updateLucky(inp.value, true); });
@@ -2367,7 +2406,7 @@
       const mb = button(lbl, ctrl, () => {
         mBtns.forEach(x => x.setAttribute('aria-pressed', String(x === mb)));
         classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: md, lockNumber: userLuckyResult.n });
-        playExhibitTone({ freqs: md === 'wave' ? [440, 554.4, 659.2] : [392, 493.9], duration: 0.25 });
+        playExhibitTone({ freqs: md === 'wave' ? [440, 554.4, 659.2] : [392, 493.9], duration: 0.28, gain: 0.13 });
       });
       mb.dataset.galaxyModeBtn = md;
       mb.setAttribute('aria-pressed', String(md === curMode));
@@ -3161,7 +3200,7 @@
           truthActiveCard = c.key;
           renderActiveCard();
           syncSurfaceForTruthCard(c.key);
-          playExhibitTone({ freqs: [c.key === 'openai' ? 523.2 : (c.key === 'lean' ? 587.3 : 392)], duration: 0.2, gain: 0.045 });
+          playExhibitTone({ freqs: [c.key === 'openai' ? 523.2 : (c.key === 'lean' ? 587.3 : 392)], duration: 0.24, gain: 0.13 });
         }, 'truth-hub-tab');
         tb.dataset.truthCard = c.key;
         tb.setAttribute('aria-pressed', String(c.key === truthActiveCard));
@@ -5866,25 +5905,64 @@
     return true;
   }
   /* A zero's own note: its height read as a pitch. Same offline synthesiser as the classroom, silent until asked for. */
-  function playZeroTone(n, gain = 0.05) {
+  function playZeroTone(n, gain = 0.15) {
     if (!store.get('sound')) return;
     const g = legacyZeros()[n - 1]?.gamma;
     if (!g) return;
     const f = 110 * Math.pow(g / 14.134725, 0.93);
-    playExhibitTone({ freqs: [f, f * 2], duration: 0.62, wave: 'sine', gain });
+    playExhibitTone({ freqs: [f, f * 2], duration: 0.56, wave: 'sine', gain });
   }
-  /* Among the bridges the ear follows the eye: the nearest one hums, louder as you come closer; each added wave sounds once. */
-  let lastWaveTone = 0;
-  store.subscribe((st, c) => { if (!('waves' in c) || !st.sound || st.place !== 'waves' || !st.waves || performance.now() - lastWaveTone < 90) return; lastWaveTone = performance.now(); playZeroTone(st.waves, 0.035); });
+  function primePowerBase(n) {
+    if (n < 2) return null;
+    const fs = factorizeInt(n);
+    const p = fs[0];
+    return fs.every(x => x === p) ? { prime: p, power: fs.length } : null;
+  }
+  /* Throttled offline interactive audio across all five stations; strictly silent when muted. */
+  const audioClock = { isle: 0, lucky: 0, waves: 0, zero: 0, toggle: 0, detune: 0, era: 0, room: 0 };
+  const audioReady = (key, ms) => { const now = performance.now(); if (now - audioClock[key] < ms) return false; audioClock[key] = now; return true; };
+  store.subscribe((st, c) => {
+    if (!st.sound) return;
+    if ('isle' in c && st.place === 'isles' && audioReady('isle', 75)) {
+      const f = 220 * Math.pow(2, (st.isle - 2) / 36);
+      if (isPrimeInt(st.isle)) playExhibitTone({ freqs: [f, f * 1.5], duration: 0.36, wave: 'triangle', gain: 0.16 });
+      else if (primePowerBase(st.isle)) playExhibitTone({ freqs: [f, f * 2], duration: 0.3, wave: 'sine', gain: 0.13 });
+      else playExhibitTone({ freqs: [f * 0.78], duration: 0.18, wave: 'sine', gain: 0.10 });
+    }
+    if ('lucky' in c && st.place === 'isles' && audioReady('lucky', 120)) {
+      playExhibitTone({ freqs: [523.25, 659.25, 783.99], duration: 0.38, wave: 'triangle', gain: 0.15 });
+    }
+    if ('waves' in c && st.place === 'waves' && audioReady('waves', 80)) {
+      if (st.waves > 0) playZeroTone(st.waves, 0.14);
+      else playExhibitTone({ freqs: [146.83], duration: 0.24, wave: 'sine', gain: 0.11 });
+    }
+    if ('zero' in c && st.place === 'lamps' && audioReady('zero', 75)) {
+      playZeroTone(st.zero, 0.15);
+    }
+    if (('digits' in c || 'spread' in c) && st.place === 'lamps' && audioReady('toggle', 90)) {
+      playExhibitTone({ freqs: (st.spread || st.digits === 60) ? [440, 659.25] : [392, 329.63], duration: 0.22, wave: 'sine', gain: 0.12 });
+    }
+    if (('detune' in c || 'detuned' in c) && st.place === 'sea' && audioReady('detune', 105)) {
+      if (st.detune === 0) playExhibitTone({ freqs: [293.66, 440], detune: 0, duration: 0.42, wave: 'triangle', gain: 0.16 });
+      else playExhibitTone({ freqs: [293.66, 440], detune: Math.round(14 + st.detune * 1.4), duration: 0.34, wave: st.detune > 35 ? 'sawtooth' : 'triangle', gain: 0.11 + 0.045 * (st.detune / 100) });
+    }
+    if ('era' in c && st.place === 'sea' && audioReady('era', 90)) {
+      playExhibitTone({ freqs: st.era === '2026' ? [329.63, 493.88] : [293.66, 392], duration: 0.24, wave: 'sine', gain: 0.12 });
+    }
+    if ((inRoom() || st.place === 'room') && audioReady('room', 80)) {
+      if ('zone' in c) playExhibitTone({ freqs: st.zone === 'bench' ? [392, 523.25] : (st.zone === 'shelf' ? [293.66, 440] : [329.63, 440]), duration: 0.24, wave: 'triangle', gain: 0.13 });
+      else if ('board' in c) playExhibitTone({ freqs: [440, 554.37], duration: 0.22, wave: 'sine', gain: 0.12 });
+    }
+  });
   setInterval(() => {
     if (!store.get('sound') || document.hidden || !inWorld() || store.get('place') !== 'waves' || store.get('travelling')) return;
     const b = criticalStage?.world?.places.nearestBridge();
-    if (b && b.near > 0.05) playZeroTone(b.zero, 0.004 + 0.03 * b.near * b.near);
+    if (b && b.near > 0.05) playZeroTone(b.zero, 0.02 + 0.065 * b.near * b.near);
   }, 1500);
   /* The clock of logarithms: equal ratios are equal intervals, so a prime and its powers share one pitch class. */
   function playPrimeBell(b) {
     if (!store.get('sound') || !inWorld() || store.get('place') !== 'isles') return;
-    playExhibitTone({ freqs: [1320 / Math.pow(b.prime, 0.42)], duration: 0.9 / Math.sqrt(b.power || 1), wave: 'sine', gain: 0.018 + 0.05 * Math.min(1, b.strength || 0) });
+    playExhibitTone({ freqs: [1320 / Math.pow(b.prime, 0.42)], duration: 0.9 / Math.sqrt(b.power || 1), wave: 'sine', gain: 0.065 + 0.11 * Math.min(1, b.strength || 0) });
   }
   /* The desk is mounted once and reused by both the world and the classroom (split view). */
   function ensureWorldNotes() {
@@ -5912,7 +5990,7 @@
         openStory: id => openStoryBoard(id, { mode: 'companion' }),
         peekSide: () => {
           const ok = criticalStage?.peekSide?.();
-          if (ok && store.get('sound')) setTimeout(() => playExhibitTone({ freqs: [92, 58], duration: 0.24, wave: 'triangle', gain: 0.06 }), lowMotion() ? 0 : 520);
+          if (ok && store.get('sound')) setTimeout(() => playExhibitTone({ freqs: [110, 62], duration: 0.26, wave: 'triangle', gain: 0.18 }), lowMotion() ? 0 : 520);
           return ok;
         },
         openRuns: () => { const it = itemById.get('deliverable:experiment:openai-7-8'); if (it) openItem(it.id, { mode: 'companion', focusScene: false }); else openStoryBoard('story:zero-table', { mode: 'companion' }); }
