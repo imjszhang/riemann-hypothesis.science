@@ -109,7 +109,6 @@
     let boardStudy = null, boardRun = null, boardChapters = [];
     let modernRun = null, modernRulerGroup = null, modernCursor = null;
     let mediaScreenGroup = null, shelfGroup = null, legacyPlaquesGroup = null;
-    let mythCardsGroup = null, mythFocus = null;
     let legacyCursor = null, surface = null;
     let surfaceOverlayGroup = null, surfaceZone78Mesh = null;
     let surfaceWall1896Mesh = null, surfaceWall1958Mesh = null;
@@ -338,7 +337,7 @@
         fitOverview(false);
       } else if (name === 'labs') {
         overviewActive = false;
-        const f = mythFocus || { pos: [-1.0, 2.2, 4.6], tgt: [-2.5, 1.58, 1.45], spot: [-2.5, 1.58, 1.45] };
+        const f = { pos: [-1.0, 2.2, 4.6], tgt: [-2.5, 1.58, 1.45], spot: [-2.5, 1.58, 1.45] };
         fly(f.pos, f.tgt, 50);
         orbit.pending = { target: f.tgt, pos: f.pos, minR: 1.8, maxR: 5.8 };
         setFocusSpot(f.spot, true);
@@ -1560,79 +1559,7 @@
       modernDialTex.needsUpdate = true;
     }
 
-    // Coexisting Foreground Dual-Track Precision Comparator (clearly distinct from the back 100-zero ruler!)
-    // 实验台只留真假翻牌：三张牌桌放在原来的音阶尺位置，不留空洞或失效热点。
-    function buildMythCards() {
-      if (mythCardsGroup) { const idx = interactiveGroups.indexOf(mythCardsGroup); if (idx >= 0) interactiveGroups.splice(idx, 1); disposeGroup(mythCardsGroup); mythCardsGroup = null; }
-      if (!room) return;
-      room.updateMatrixWorld(true);
-      const bench = room.getObjectByName('Bench top');
-      const ref = room.getObjectByName('Exhibit_RulerBase') || legacyTicks.get(50) || legacyCursor;
-      if (!ref) return;
-      const box = new THREE.Box3().setFromObject(ref);
-      if (box.isEmpty()) return;
-      const benchBox = bench ? new THREE.Box3().setFromObject(bench) : null;
-      const cx = (box.min.x + box.max.x) * 0.5;
-      const topY = benchBox && !benchBox.isEmpty() ? benchBox.max.y : 1.188;
-      const cz = benchBox && !benchBox.isEmpty() ? (benchBox.min.z + benchBox.max.z) * 0.5 : 1.45;
-      const meta = { exhibitAction: { kind: 'myth-cards' }, category: 'ours', label: '真假翻牌', hint: '点击翻开三张牌：哪些直觉会骗人？' };
-      const group = new THREE.Group();
-      group.name = 'Classroom_Bench_MythCards';
-      const wood = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.62 });
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.055, 0.42), wood);
-      base.position.set(cx, topY + 0.028, cz); base.castShadow = base.receiveShadow = true; base.userData = meta; group.add(base);
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.06, 0.04), wood);
-      rail.position.set(cx, topY + 0.12, cz - 0.19); rail.castShadow = true; rail.userData = meta; group.add(rail);
-      const labels = ['60 位验算', '7/8 无零区', '银行密码'];
-      labels.forEach((label, i) => {
-        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 700;
-        const g = cv.getContext('2d');
-        g.fillStyle = '#f4ecd7'; g.fillRect(0, 0, 512, 700);
-        g.strokeStyle = '#1d4a3a'; g.lineWidth = 20; g.strokeRect(16, 16, 480, 668);
-        g.strokeStyle = 'rgba(212,179,112,.9)'; g.lineWidth = 5; g.strokeRect(42, 42, 428, 616);
-        g.fillStyle = '#1d4a3a'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = '700 230px Georgia,"Songti SC","Noto Serif SC",serif'; g.fillText('？', 256, 280);
-        g.font = '700 52px -apple-system,"PingFang SC","Noto Sans SC",sans-serif'; g.fillText(label, 256, 548);
-        const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
-        proceduralTextures.add(tex);
-        const card = new THREE.Group();
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.014), wood);
-        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.348, 0.488), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.58, emissive: 0x2b2416, emissiveIntensity: 0.16 }));
-        face.position.z = 0.0085; face.userData = meta; back.userData = meta;
-        back.castShadow = true;
-        card.add(back, face);
-        card.position.set(cx + (i - 1) * 0.43, topY + 0.325, cz - 0.03);
-        card.rotation.x = -0.14;
-        group.add(card);
-      });
-      // small standing header card: the zone question in one sentence
-      const headCv = document.createElement('canvas'); headCv.width = 1024; headCv.height = 200;
-      const hg = headCv.getContext('2d');
-      hg.fillStyle = '#18392f'; hg.fillRect(0, 0, 1024, 200);
-      hg.strokeStyle = '#d4b370'; hg.lineWidth = 8; hg.strokeRect(8, 8, 1008, 184);
-      hg.fillStyle = '#f5efdb'; hg.textAlign = 'center'; hg.textBaseline = 'middle';
-      hg.font = '700 86px -apple-system,"PingFang SC","Noto Sans SC",serif'; hg.fillText('哪些直觉会骗人？', 512, 104);
-      const headTex = new THREE.CanvasTexture(headCv); headTex.colorSpace = THREE.SRGBColorSpace; proceduralTextures.add(headTex);
-      const headBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.2, 0.025), wood);
-      const headFace = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.175), new THREE.MeshStandardMaterial({ map: headTex, roughness: 0.56 }));
-      const headY = topY + 0.72;
-      headBack.position.set(cx, headY, cz - 0.19);
-      headFace.position.set(cx, headY, cz - 0.19 + 0.0135);
-      const brassPostMat = new THREE.MeshStandardMaterial({ color: 0xc9a356, metalness: 0.72, roughness: 0.28 });
-      for (const sx of [-0.32, 0.32]) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, headY - (topY + 0.12), 10), brassPostMat);
-        post.position.set(cx + sx, (headY + topY + 0.12) * 0.5, cz - 0.19);
-        group.add(post);
-      }
-      headBack.userData = meta; headFace.userData = meta; headBack.castShadow = true;
-      group.add(headBack, headFace);
-      world.add(group);
-      mythCardsGroup = group;
-      interactiveGroups.push(group);
-      mythFocus = { pos: [cx + 1.45, topY + 1.0, cz + 3.15], tgt: [cx, topY + 0.38, cz], spot: [cx, topY + 0.38, cz] };
-      if (stageFx?.state?.active) { stageFx.syncMaterials(group); stageFx.bakeShadow?.(); }
-      syncFxDiagnostics();
-    }
+    // 旧真假翻牌展台已移除：工具台与书桌接管了这些用途。
 
     function buildModernInstrument(study, run) {
       if (modernRulerGroup) {
@@ -2117,9 +2044,9 @@
         setFocusSpot(null, false);
         onVistaChange('');
       } else if ((item.kind === 'experiment' && (item.meta?.studyKind === 'legacy' || item.meta?.studyKind === 'zero-precision')) || item.kind === 'gallery') {
-        // These exhibits moved to the observatory; in the classroom the bench now holds the myth cards.
+        // Old classroom exhibits were removed; keep a neutral bench view for legacy links.
         overviewActive = false;
-        const f = mythFocus;
+        const f = { pos: [-1.0, 2.2, 4.6], tgt: [-2.5, 1.58, 1.45], spot: [-2.5, 1.58, 1.45] };
         if (f) {
           fly(f.pos, f.tgt, 50);
           orbit.pending = { target: f.tgt, pos: f.pos, minR: 1.6, maxR: 4.8 };
@@ -3577,7 +3504,7 @@
       // The observatory on island 43 now holds the ruler, the precision instrument and the ζ surface.
       // The classroom experiment bench keeps only the truth/lie cards, standing where the ruler used to be.
       diagnostics.dynamicZeroCount = 0;
-      for (const build of [buildMythCards, buildPrimeGalaxyHologram, buildReferenceShelf, buildDeskIpadProp]) {
+      for (const build of [buildPrimeGalaxyHologram, buildReferenceShelf, buildDeskIpadProp]) {
         await pause();
         build();
       }

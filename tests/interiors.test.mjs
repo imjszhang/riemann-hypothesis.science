@@ -44,7 +44,10 @@ test('PlaceState keeps 5 stations and gracefully degrades legacy observatory dee
   assert.deepEqual(JSON.parse(JSON.stringify(PlaceState.INTERIORS)), []);
   assert.equal(PlaceState.STATIONS.length, 5, 'there are strictly 5 stations');
   assert.equal(PlaceState.interior('observatory'), null);
-  assert.equal(PlaceState.ZONES.find(z => z.id === 'bench')?.question, '哪些直觉会骗人？');
+  assert.deepEqual(JSON.parse(JSON.stringify(PlaceState.ZONES.map(z => z.id))), ['wall', 'shelf', 'screen', 'bench', 'desk']);
+  assert.equal(PlaceState.ZONES.find(z => z.id === 'bench')?.question, '计算、画图、比较和导出');
+  assert.equal(PlaceState.zoneFromSearch('?place=room&zone=board'), 'wall', 'legacy board deep link maps to the research wall');
+  assert.equal(PlaceState.zoneFromSearch('?place=room&zone=board') && PlaceState.searchForPlace('room', { zone: 'wall' }), '?place=room&zone=wall');
   const s = PlaceState.createPlaceState({ host: 'critical' });
   assert(s.inWorld() && !s.inInterior());
   s.set({ place: 'lamps', inside: 'observatory' });
@@ -55,45 +58,48 @@ test('PlaceState keeps 5 stations and gracefully degrades legacy observatory dee
   assert.equal(PlaceState.searchForPlace('lamps', { inside: 'observatory' }), '?place=lamps');
 });
 
-test('key entries stay homed on 03 lamps; counts become 3 / 3 / 14 / 4 / 4 and total 28', async () => {
-  const map = await read('presentation/library-map.md'), app = await read('presentation/unified/app.js');
-  const rows = map.split('\n').filter(l => /^\| 0[1-5] /.test(l) && l.includes('`'));
-  assert.equal(rows.length, 28);
-  const homeOf = id => rows.find(l => l.includes(`\`${id}\``))?.split('|')[1].trim().slice(0, 2);
-  const counts = { '01': 0, '02': 0, '03': 0, '04': 0, '05': 0 };
-  for (const l of rows) counts[l.split('|')[1].trim().slice(0, 2)]++;
-  assert.deepEqual(counts, { '01': 3, '02': 3, '03': 14, '04': 4, '05': 4 });
-  for (const id of MOVED) assert.equal(homeOf(id), '03', `${id} belongs to 03 灯`);
-  assert.equal(homeOf('lab:zero-table'), '02', 'the 02 波 zero table stays put');
-  const block = app.slice(app.indexOf('const LIBRARY_HOME_OF ='), app.indexOf('function renderLibraryEntry('));
-  for (const id of MOVED) assert.ok(block.includes(`'${id}': 'lamps'`), `library home for ${id}`);
-  assert.ok(block.includes("'lab:zero-table': 'waves'"));
+test('library map lists every research archive, catalog item, tool and starter script once', async () => {
+  const [map, archivesRaw, catalogRaw] = await Promise.all([
+    read('presentation/library-map.md'),
+    read('presentation/research/archives.json'),
+    read('presentation/catalog.json')
+  ]);
+  const archives = JSON.parse(archivesRaw), catalog = JSON.parse(catalogRaw);
+  const catalogItems = (catalog.resources || []).filter(r => r.category === 'reference' || r.category === 'deliverable');
+  const rows = map.split('\n').filter(l => /^\| (研究档案|目录资料|工具台|代码与方法|分镜) /.test(l));
+  const ids = rows.map(l => l.match(/`([^`]+)`/)?.[1]).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length, 'every library entry has one primary home');
+  for (const a of archives.archives) assert.ok(ids.includes(a.id), `missing archive ${a.id}`);
+  for (const it of catalogItems) assert.ok(ids.includes(it.id), `missing catalog item ${it.id}`);
+  for (const tool of ['zero-calculator', 'zeta-viewer', 'prime-zero-workbench', 'spacing-stats', 'data-table']) assert.ok(ids.includes(tool), `missing tool ${tool}`);
+  for (const script of ['zero_calculator.py', 'zero_spacing.py', 'zeta_value.py', 'explore_prime_waves.py', 'explore_critical_strip_map.py', 'run_zero_precision.py']) assert.ok(map.includes(script), `missing script ${script}`);
+  for (const sb of archives.storyboards) assert.ok(ids.includes(sb.id), `missing storyboard ${sb.id}`);
+  assert.ok(map.includes('资料截至 2026-12-27'));
 });
 
-test('the classroom bench keeps only the truth/lie cards and leaves no dead hotspot where the ruler stood', async () => {
-  const [scene, app, page] = await Promise.all(['scene.js', 'app.js', 'page.html'].map(f => read(`presentation/unified/${f}`)));
-  assert.ok(scene.includes("if (/^(Exhibit_|Ruler post|Monitor stem)/.test(node.name)) {\n          // The observatory round moved these to island 43; the bench keeps only the myth cards.\n          node.visible = false;"), 'bench exhibits are hidden and never pushed into interactive targets');
-  assert.ok(!scene.includes('legacyExhibits.push(node)'), 'hidden exhibits are not raycast targets');
-  assert.ok(scene.includes('for (const build of [buildMythCards, buildPrimeGalaxyHologram, buildReferenceShelf, buildDeskIpadProp])'), 'the moved exhibits and legacy cinema screen are not built in the classroom');
-  assert.ok(!/const modernStudy = data\.studies\.find\(s => s\.kind === 'zero-precision'\);\s*if \(modernStudy\) \{/.test(scene), 'the precision instrument no longer mounts on the bench');
-  assert.ok(scene.includes("name = 'Classroom_Bench_MythCards'"), 'a myth-card display replaces the ruler');
-  assert.ok(scene.includes("exhibitAction: { kind: 'myth-cards' }") && scene.includes('哪些直觉会骗人？'), 'the new display asks the bench question');
-  assert.ok(scene.includes('mythFocus = { pos:'), 'the bench camera aims at the myth cards');
-  assert.ok(app.includes("if (action?.kind === 'myth-cards') {\n      openStoryBoard('story:limits', { mode: 'companion' });\n      return true;\n    }"), 'clicking the card table opens the truth/lie cards');
-  assert.ok(app.includes("title: '哪些直觉会骗人？', subtitle: '三张真假翻牌 · 分清观察与证明'"), 'bench hub keeps the new question');
-  assert.ok(!app.includes("id: 'pin-openai'") && !app.includes("id: 'pin-legacy-ruler'") && !app.includes("id: 'pin-surface'") && !app.includes("id: 'pin-spacing'"), 'moved bench pins are gone');
-  assert.ok(app.includes("id: 'pin-myth', zone: 'bench'"), 'a live pin stands at the old ruler position');
-  assert.ok(page.includes('data-zone="bench"'), 'zone navigation is intact');
+test('old classroom bench exhibits and myth cards are removed; five location pins replace them', async () => {
+  const [scene, app] = await Promise.all(['scene.js', 'app.js'].map(f => read(`presentation/unified/${f}`)));
+  assert.ok(!scene.includes('buildMythCards'), 'myth cards builder is removed from the 3D classroom');
+  assert.ok(!scene.includes("name = 'Classroom_Bench_MythCards'"), 'myth-card display is gone');
+  assert.ok(!scene.includes("exhibitAction: { kind: 'myth-cards' }"), 'myth-card hotspot is gone');
+  assert.ok(scene.includes('for (const build of [buildPrimeGalaxyHologram, buildReferenceShelf, buildDeskIpadProp])'), 'only the retained 3D props are built');
+  for (const id of ['pin-zone-wall', 'pin-zone-shelf', 'pin-zone-screen', 'pin-zone-bench', 'pin-zone-desk']) assert.ok(app.includes(`id: '${id}'`), `missing location pin ${id}`);
+  for (const gone of ['pin-myth', 'pin-zone-board', 'pin-desk-ipad']) assert.ok(!app.includes(`id: '${gone}'`), `old pin ${gone} must be removed`);
+  assert.ok(app.includes("if (action?.kind === 'myth-cards') { openResearchView('bench'); return true; }"), 'legacy myth-card action lands on the tool bench, not a blank page');
 });
 
-test('story:precision and story:legacy open directly as story boards without interior redirection', async () => {
+test('old story-board entries redirect to the closest research room place without blank pages', async () => {
   const app = await read('presentation/unified/app.js');
-  const start = app.indexOf('function openStoryBoard('), slice = app.slice(start, start + 1200);
+  const start = app.indexOf('function openStoryBoard('), slice = app.slice(start, start + 900);
   assert.ok(!slice.includes('interiorLink') && !slice.includes('enterInterior'), 'no interior redirect inside openStoryBoard');
-  assert.ok(slice.includes("if (ch.id === 'story:continue') { goToClassroomZone('shelf'); return true; }"), 'story:continue still goes to the shelf');
-  assert.ok(app.includes("} else if (ch.id === 'story:precision') {\n      add('p', '前 20 / 40 个零点分别按 30 位与 60 位小数求出"), 'the precision board still carries the precision experiment summary');
-  assert.ok(app.includes("button('打开 30 位与 60 位精度实验'") && app.includes("button('看前 100 个零点数据表'"), 'the precision board reaches the precision experiment and the data table');
+  assert.ok(app.includes("'story:precision': { view: 'bench', tool: 'zero-calculator' }"), 'story:precision lands on the zero calculator');
+  assert.ok(app.includes("'story:legacy': { view: 'bench', tool: 'spacing-stats' }"), 'story:legacy lands on spacing stats');
+  assert.ok(app.includes("'board:2026': { archiveId: 'archive:oai-family-384' }"), 'old 2026 board lands on the Family 384 archive');
+  assert.ok(app.includes("'story:continue': { view: 'shelf' }"), 'story:continue lands on the shelf');
+  assert.ok(app.includes("'story:limits': { view: 'shelf' }"), 'old truth/lie cards land on the shelf');
+  assert.ok(app.includes('if (!target) return false;') && app.includes("if (target.archiveId) return openResearchView('archive', { archiveId: target.archiveId });"), 'redirect never returns a blank page');
 });
+
 
 test('03 lamps folds peekSide limit beat, 30/60 precision rings, and 3D spacing beads into the shared UI', async () => {
   const [places, stage, notes] = await Promise.all([

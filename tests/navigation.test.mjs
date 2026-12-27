@@ -19,7 +19,7 @@ test('five stations and three room zones are defined once and reused', async () 
   const { PlaceState } = await load('place-state');
   assert.deepEqual(plain(PlaceState.STATIONS.map(p => p.id)), ['isles', 'waves', 'lamps', 'sea', 'room']);
   assert.deepEqual(plain(PlaceState.STATIONS.map(p => p.label)), ['台阶', '波', '灯', '红线', '教室']);
-  assert.deepEqual(plain(PlaceState.ZONES.map(z => z.label)), ['黑板', '实验台', '书架']);
+  assert.deepEqual(plain(PlaceState.ZONES.map(z => z.label)), ['研究墙', '书架', '放映角', '工具台', '书桌']);
   const [page, app, story, notes, stage] = await Promise.all(['page.html', 'app.js', 'story.js', 'world-notes.js', 'world-stage.js'].map(f => read(`presentation/unified/${f}`)));
   // The lamp buttons are built from PLACES, not written out again in the template.
   assert.ok(!/<button[^>]+class="rail-station"/.test(page), 'page.html must not hard-code station buttons');
@@ -35,7 +35,8 @@ test('five stations and three room zones are defined once and reused', async () 
     assert.ok(!page.includes(gone), `page.html must not carry old control ${gone}`);
   }
   assert.ok(!app.includes('GUIDED_STOPS'), 'the old five-act walkthrough is gone');
-  assert.ok(page.includes('id="roomZones"') && page.includes('id="backToWorld"') && page.includes('id="moreMenu"'));
+  assert.ok(page.includes('id="researchRoom"') && page.includes('id="backToWorld"') && page.includes('id="moreMenu"'));
+  assert.ok(!page.includes('id="roomZones"'), 'old three-zone classroom nav is removed');
 });
 
 test('?place=room regression: navigation prepares the world before travelling', async () => {
@@ -57,40 +58,33 @@ test('?place=room regression: navigation prepares the world before travelling', 
   assert.ok(app.includes('function goToClassroomZone(zone)'));
 });
 
-test('the classroom wall carries six timeline boards and the three zones map to real places', async () => {
+test('the six history boards are removed; the research wall carries the timeline and legacy links redirect', async () => {
   const app = await read('presentation/unified/app.js');
-  for (const id of ['board:1859', 'board:1896', 'board:1932', 'board:machine', 'board:2026', 'board:you']) assert.ok(app.includes(`id: '${id}'`), `missing ${id}`);
   const deck = app.slice(app.indexOf('function buildClassroomStoryDeck()'), app.indexOf('const classroomStoryDeck ='));
-  assert.equal((deck.match(/id: 'board:/g) || []).length, 6, 'exactly six timeline boards');
-  for (const needle of ['他留下一句“很有可能”', '坡度被证明了', '旧稿里的算法', '机器点亮更多的灯', '两项独立的成果', '你也可以接过这盏灯']) assert.ok(deck.includes(needle), needle);
-  assert.ok(app.includes("activeStation = 'labs'; activeVista = 'labs'") && app.includes('openBenchHub()'), 'bench zone focuses the bench and opens its hub');
-  assert.ok(app.includes("goToClassroomZone('shelf')") && app.includes("goToClassroomZone('bench')"));
-  // 2026: two separate attributions, both explicitly not rerun here
-  const board2026 = app.slice(app.indexOf("ch.id === 'board:2026'"), app.indexOf("ch.id === 'board:you'"));
-  assert.ok(board2026.includes('OpenAI') && board2026.includes('Alpöge') && board2026.includes('2026-11-20') && board2026.includes('2026-11-21'));
-  assert.ok(board2026.includes('Lean FRO') && board2026.includes('Mathlib Initiative'));
-  assert.equal((board2026.match(/本项目没有自行重跑/g) || []).length >= 2, true, 'each result keeps its own limit');
+  assert.ok(deck.includes('chapters: []'), 'the old six-board deck is empty');
+  for (const needle of ['他留下一句“很有可能”', '坡度被证明了', '旧稿里的算法', '机器点亮更多的灯', '你也可以接过这盏灯']) assert.ok(!app.includes(needle), `old board copy must be removed: ${needle}`);
+  assert.ok(app.includes("'board:2026': { archiveId: 'archive:oai-family-384' }"), 'old 2026 board link goes to the Family 384 archive');
+  assert.ok(app.includes("'board:1859': { view: 'wall' }") && app.includes("'board:you': { view: 'shelf' }"), 'old board links land on wall/shelf');
+  assert.ok(app.includes('if (link.board && LEGACY_BOARD_TARGETS[link.board])'), 'old ?board= deep links redirect instead of showing a blank classroom');
 });
 
-test('the library has one home for each of the 28 entries and a complete relocation table', async () => {
-  const [map, app, page] = await Promise.all([read('presentation/library-map.md'), read('presentation/unified/app.js'), read('presentation/unified/page.html')]);
-  const rows = map.split('\n').filter(l => /^\| 0[1-5] /.test(l) && l.includes('`'));
-  assert.equal(rows.length, 28, 'library table lists 23 items + 5 labs');
-  const ids = rows.map(l => l.match(/`([^`]+)`/)[1]);
-  assert.equal(new Set(ids).size, 28, 'every entry has one primary home');
-  const homes = new Set(rows.map(l => l.split('|')[1].trim().slice(0, 2)));
-  assert.deepEqual([...homes].sort(), ['01', '02', '03', '04', '05']);
-  const libraryBlock = app.slice(app.indexOf('const LIBRARY_HOME_OF ='), app.indexOf('function renderLibraryEntry('));
-  for (const id of ids) {
-    assert.ok(libraryBlock.includes(`'${id}'`) || libraryBlock.includes(`id: '${id}'`), `home missing for ${id}`);
-  }
-  assert.ok(app.includes('function libraryTotal() { return allItems.length + INTERACTIVE_LAB_ENTRIES.length; }'), 'one unified total: items + 5 labs');
-  assert.ok(page.includes('<span class="rail-lib-count">28</span>'));
+test('the library count is one unified total and the library map covers archives, catalog, tools and scripts', async () => {
+  const [map, app, page, archivesRaw, catalogRaw] = await Promise.all([
+    read('presentation/library-map.md'), read('presentation/unified/app.js'), read('presentation/unified/page.html'),
+    read('presentation/research/archives.json'), read('presentation/catalog.json')
+  ]);
+  const archives = JSON.parse(archivesRaw), catalog = JSON.parse(catalogRaw);
+  const catalogItems = (catalog.resources || []).filter(r => r.category === 'reference' || r.category === 'deliverable');
+  const rows = map.split('\n').filter(l => /^\| (研究档案|目录资料|工具台|代码与方法|分镜) /.test(l));
+  const ids = rows.map(l => l.match(/`([^`]+)`/)?.[1]).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length, 'every entry has one primary home');
+  for (const a of archives.archives) assert.ok(ids.includes(a.id), `archive home missing for ${a.id}`);
+  for (const it of catalogItems) assert.ok(ids.includes(it.id), `catalog home missing for ${it.id}`);
+  assert.ok(app.includes('function libraryTotal() { return allItems.length; }'), 'one unified total: catalog items');
+  assert.ok(page.includes('<span class="rail-lib-count">23</span>'), 'static library count matches the 23 catalog items');
   assert.ok(app.includes("dirGroupFilter !== 'all' && libraryHomeOf(e) !== dirGroupFilter") && app.includes('LIBRARY_TOP'));
-  assert.ok(app.includes("add('div', '先看这个', wrap, 'dir-subhead')") && app.includes("add('summary', `其余 ${rest.length} 项`, det)"));
-  assert.ok(app.includes("const currentHome = (inWorld() || store.get('inside')) ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"), 'opening the library from a station or interior starts at its station');
+  assert.ok(app.includes("const currentHome = (inWorld() || store.get('inside')) ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"));
   for (const kind of ['动手', '读物', '来源']) assert.ok(app.includes(`label: '${kind}'`), `type filter ${kind}`);
-  assert.ok(!app.includes("{ id: 'film', label: '短片' }"), 'old film filter is removed');
 });
 
 test('the iPad keeps the station order, opens the current zone and covers the five stations', async () => {

@@ -48,3 +48,26 @@
 ## 更新规则
 
 来源更新时记录旧提交、新提交、变化原因和受影响声明。来源失效或无法核实则标记问题并保留原记录，不猜测内容。对当下 RH 状态应引用具体机构、日期与结论；不能沿用“仍未解决”或“所有机构已接受”等无来源概括。
+
+## 2026-12-27 活的研究室：新增与重新核对的来源
+
+以下来源于 2026-12-27 实际抓取并核对（原件保存在 `.local/research-fetch-2026-12-27/`，未提交）。它们服务于 `presentation/research/archives.json` 的档案与主张；抓取原件不等于本项目编译 Lean 或运行 Comparator。
+
+| ID | 原始来源 | 用途与边界 |
+|---|---|---|
+| OAI-384-DOC | [Family 384 范围文档](https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/lean/docs/384.md) | 列出三条 Comparator 目标：经典 RH、原始 Dirichlet 特征 GRH、所有数域 Dedekind ζ 的 ERH；是作者提供的范围说明 |
+| OAI-384-PAPER | [Family 384 预印本（December 11, 2026 edition）](https://github.com/openai/math/tree/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints) | 摘要、引言、Theorem 1.1、Corollary 1.2、Section 1.2；本项目只读取部分正文（Section 2 未逐段核读） |
+| OAI-384-LEAN | [ExtendedRiemannHypothesis.lean](https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/lean/OAI/NumberTheory/DedekindZeta/ExtendedRiemannHypothesis.lean) | Comparator 目标陈述（含 sorry 占位，属于待比较模板，不是证明本体）；本项目未重跑 Lean |
+| OAI-384-HECKE-ARTIN | [HeckeArtin.lean](https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/lean/OAI/NumberTheory/DedekindZeta/HeckeArtin.lean) | 推论 1.2 相关的 Hecke/Artin 目标；同样未重跑 |
+| OAI-384-README | [openai/math README（commit 2c4c41bc）](https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/README.md) | 仓库对 Family 384 的定位与“原始研究资料”说明 |
+| OAI-HISTORY | [openai/math history.md（commit 2c4c41bc）](https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/history.md) | 记录 2026-12-12T16:59:06Z 提交 Family 384；属于作者方更新历史 |
+| MIT-SHORT | [Andrew Sutherland 的较短证明核对页](https://math.mit.edu/~drew/shortgrh/) | 页面更新 2026-12-24，记录 lsernau/grh-lean 提交 `72fead10`（2026-11-25 公布）；核对的是 Alpöge 较短证明，不是 OpenAI Family 384 |
+| ARXIV-41354 | [arXiv:2612.41354](https://arxiv.org/abs/2612.41354)（Keiju Sono，2026-12-24） | 自守 L 函数准黎曼猜想的判据与障碍分析；不证明 QRH |
+| ARXIV-39589 | [arXiv:2612.39589](https://arxiv.org/abs/2612.39589)（Conrey 等，2026-12-23） | ζ 函数 champions；结论假设 RH |
+| ARXIV-39031 | [arXiv:2612.39031](https://arxiv.org/abs/2612.39031)（Tokuhiro Eto，2026-12-23） | 通过 Alpöge 与 OpenAI 的证明看算术张量几何；综述与视角 |
+| CLAY-RH-2026-12-27 | [Clay 黎曼猜想问题页](https://www.claymath.org/millennium/riemann-hypothesis/) | 2026-12-27 抓取：页面仍写 Active，并提及已验证 10 trillion 个零点；未显示接受证明或授奖 |
+
+补充核对：
+
+- 旧视频脚本 `assets/cinematic-classroom/codevideo_stage.js` 中给 OpenAI 扩展黎曼猜想标注的“MIT 验证 ✓”在 2026-12-27 查到的 MIT 页面上没有直接证据；MIT 两个页面核对的是 Alpöge 的原证明与较短证明。见 `research/CLAIMS.md`。
+- 独立 Python 起始脚本 `research/starters/zero_calculator.py`、`zero_spacing.py`、`zeta_value.py` 只依赖 mpmath，已在全新 Python 3.13 环境（mpmath 1.4.1）实跑，输出保存在 `.local/acceptance/2026-12-27-research-room/standalone/`。

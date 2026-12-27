@@ -1,0 +1,1147 @@
+{
+  "schemaVersion": 1,
+  "snapshot": {
+    "asOf": "2026-12-27",
+    "staleAfterDays": 14,
+    "note": "内置快照：资料核对到 2026-12-27。页面是离线文件，不会自动联网；需要新内容时请用“检查更新”（仅 GitHub API）或更新程序/更新文件，候选先进入待核对。"
+  },
+  "evidenceStatuses": [
+    "author-declaration",
+    "preprint",
+    "formal-proof",
+    "external-check",
+    "published",
+    "project-run",
+    "project-not-run"
+  ],
+  "topics": [
+    { "id": "erh", "label": "扩展黎曼猜想" },
+    { "id": "qrh", "label": "准黎曼猜想 / 7/8" },
+    { "id": "zeros", "label": "零点统计" },
+    { "id": "prime-distribution", "label": "素数分布" },
+    { "id": "formalization", "label": "形式化证明" },
+    { "id": "numerical", "label": "数值计算" }
+  ],
+  "sources": [
+    {
+      "id": "src:oai-384-doc",
+      "title": "Family 384 形式化范围说明（lean/docs/384.md）",
+      "author": "OpenAI/math",
+      "date": "2026-12-12",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/lean/docs/384.md",
+      "version": "commit 2c4c41bc28c6b9ea621a8ca587988cfff55c269c",
+      "kind": "documentation",
+      "anchors": ["doc:scope", "doc:comparator"],
+      "evidenceStatus": ["author-declaration"]
+    },
+    {
+      "id": "src:oai-384-paper",
+      "title": "The extended Riemann hypothesis for Dedekind zeta functions（December 11, 2026 edition）",
+      "author": "OpenAI",
+      "date": "2026-12-11",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints/The-extended-Riemann-hypothesis-for-Dedekind-zeta-functions-December-11-2026/paper.pdf",
+      "version": "commit 2c4c41bc28c6b9ea621a8ca587988cfff55c269c",
+      "kind": "preprint",
+      "anchors": ["abstract", "section:1", "theorem:1.1", "corollary:1.2", "section:1.2", "section:2", "section:3", "section:4", "section:5", "section:6"],
+      "evidenceStatus": ["author-declaration", "preprint"]
+    },
+    {
+      "id": "src:oai-384-lean",
+      "title": "Comparator 目标陈述 ExtendedRiemannHypothesis.lean",
+      "author": "OpenAI/math",
+      "date": "2026-12-12",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/lean/ComparatorChallenges/ExtendedRiemannHypothesis.lean",
+      "version": "commit 2c4c41bc28c6b9ea621a8ca587988cfff55c269c",
+      "kind": "formal-statement",
+      "anchors": ["lean:line:58", "lean:line:81-84", "lean:line:104-105", "lean:line:110-111"],
+      "evidenceStatus": ["author-declaration", "formal-proof"]
+    },
+    {
+      "id": "src:oai-384-hecke-artin",
+      "title": "Comparator 目标陈述 HeckeArtin.lean",
+      "author": "OpenAI/math",
+      "date": "2026-12-12",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/lean/ComparatorChallenges/HeckeArtin.lean",
+      "version": "commit 2c4c41bc28c6b9ea621a8ca587988cfff55c269c",
+      "kind": "formal-statement",
+      "anchors": ["lean:line:66-69", "lean:line:102-108"],
+      "evidenceStatus": ["author-declaration", "formal-proof"]
+    },
+    {
+      "id": "src:oai-384-readme",
+      "title": "Family 384 预印本 README 与引用信息",
+      "author": "OpenAI/math",
+      "date": "2026-12-12",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints/The-extended-Riemann-hypothesis-for-Dedekind-zeta-functions-December-11-2026/README.md",
+      "version": "commit 2c4c41bc28c6b9ea621a8ca587988cfff55c269c",
+      "kind": "metadata",
+      "anchors": ["doc:abstract", "doc:citation"],
+      "evidenceStatus": ["author-declaration"]
+    },
+    {
+      "id": "src:oai-history",
+      "title": "openai/math 更新历史（history.md，December 12, 2026）",
+      "author": "OpenAI/math",
+      "date": "2026-12-12",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/history.md",
+      "version": "commit 2c4c41bc28c6b9ea621a8ca587988cfff55c269c",
+      "kind": "metadata",
+      "anchors": ["section:2026-12-12"],
+      "evidenceStatus": ["author-declaration"]
+    },
+    {
+      "id": "src:oai-003-doc",
+      "title": "Family 003 形式化范围说明（lean/docs/003.md）",
+      "author": "OpenAI/math",
+      "date": "2026-11-25",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/003.md",
+      "version": "commit 3344da59991ed94f9ba711217b29c1d760badfa6",
+      "kind": "documentation",
+      "anchors": ["doc:scope", "doc:comparator"],
+      "evidenceStatus": ["author-declaration"]
+    },
+    {
+      "id": "src:oai-003-paper",
+      "title": "The Quasi-Riemann Hypothesis（September 30, 2026）",
+      "author": "OpenAI",
+      "date": "2026-09-30",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026",
+      "version": "commit 3344da59991ed94f9ba711217b29c1d760badfa6",
+      "kind": "preprint",
+      "anchors": ["abstract", "theorem:1.1"],
+      "evidenceStatus": ["author-declaration", "preprint"]
+    },
+    {
+      "id": "src:oai-003-alt",
+      "title": "The Quasi-Riemann Hypothesis（October 5, 2026 替代证明，11/12）",
+      "author": "OpenAI",
+      "date": "2026-10-05",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-October-5-2026",
+      "version": "commit 3344da59991ed94f9ba711217b29c1d760badfa6",
+      "kind": "preprint",
+      "anchors": ["abstract"],
+      "evidenceStatus": ["author-declaration", "preprint"]
+    },
+    {
+      "id": "src:alpoge-remark",
+      "title": "Author Remark on Riemann Hypothesis（alpo.ge/remark.pdf）",
+      "author": "Levent Alpöge",
+      "date": "2026-11-20",
+      "accessedAt": "2026-12-27",
+      "url": "https://alpo.ge/remark.pdf",
+      "version": "PDF 4 pages, accessed 2026-12-27",
+      "kind": "author-statement",
+      "anchors": ["page:1", "page:2", "page:3", "page:4"],
+      "evidenceStatus": ["author-declaration"]
+    },
+    {
+      "id": "src:lean-blog",
+      "title": "Lean verification of the Riemann Hypothesis（Lean FRO / Mathlib Initiative 联合声明）",
+      "author": "Lean FRO & Mathlib Initiative",
+      "date": "2026-11-21",
+      "accessedAt": "2026-12-27",
+      "url": "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+      "version": "blog post accessed 2026-12-27",
+      "kind": "external-check",
+      "anchors": ["section:statement", "section:criteria"],
+      "evidenceStatus": ["external-check"]
+    },
+    {
+      "id": "src:mit-main",
+      "title": "Verification files for the Lean proof of the Riemann Hypothesis（Andrew V. Sutherland）",
+      "author": "Andrew V. Sutherland (MIT)",
+      "date": "2026-11-27",
+      "accessedAt": "2026-12-27",
+      "url": "https://math.mit.edu/~drew/grh/",
+      "version": "page last updated 2026-11-27 17:27 UTC",
+      "kind": "external-check",
+      "anchors": ["section:summary", "section:checks"],
+      "evidenceStatus": ["external-check"]
+    },
+    {
+      "id": "src:mit-short",
+      "title": "Verification files for the shorter Lean proof of RH and of GRH for Dirichlet L-functions",
+      "author": "Andrew V. Sutherland (MIT)",
+      "date": "2026-12-24",
+      "accessedAt": "2026-12-27",
+      "url": "https://math.mit.edu/~drew/shortgrh/",
+      "version": "page last updated 2026-12-24 20:58 UTC; source lsernau/grh-lean commit 72fead10",
+      "kind": "external-check",
+      "anchors": ["section:summary", "section:checks"],
+      "evidenceStatus": ["external-check"]
+    },
+    {
+      "id": "src:arxiv-41354",
+      "title": "Criteria for the quasi-Riemann hypothesis for automorphic L-functions",
+      "author": "Keiju Sono",
+      "date": "2026-12-24",
+      "accessedAt": "2026-12-27",
+      "url": "https://arxiv.org/abs/2612.41354",
+      "version": "arXiv:2612.41354v1 metadata (updated 2026-12-27)",
+      "kind": "preprint",
+      "anchors": ["abstract"],
+      "evidenceStatus": ["preprint"]
+    },
+    {
+      "id": "src:arxiv-39589",
+      "title": "Champions of the Riemann zeta function",
+      "author": "J. Brian Conrey, David Farmer, Ghaith Hiary, Sam Looi, Andrew Pearce-Crump, Michael Rubinstein, Anthony Stahura, Paul Stahura",
+      "date": "2026-12-23",
+      "accessedAt": "2026-12-27",
+      "url": "https://arxiv.org/abs/2612.39589",
+      "version": "arXiv:2612.39589v1 metadata",
+      "kind": "preprint",
+      "anchors": ["abstract"],
+      "evidenceStatus": ["preprint"]
+    },
+    {
+      "id": "src:arxiv-39031",
+      "title": "The Integers We Thought We Knew: Arithmetic Tensor Geometry through the Proofs of Alpöge and OpenAI",
+      "author": "Tokuhiro Eto",
+      "date": "2026-12-23",
+      "accessedAt": "2026-12-27",
+      "url": "https://arxiv.org/abs/2612.39031",
+      "version": "arXiv:2612.39031v1 metadata",
+      "kind": "preprint",
+      "anchors": ["abstract"],
+      "evidenceStatus": ["preprint"]
+    },
+    {
+      "id": "src:clay-rh",
+      "title": "Riemann Hypothesis — Clay Mathematics Institute 问题页",
+      "author": "Clay Mathematics Institute",
+      "date": "2026-12-27",
+      "accessedAt": "2026-12-27",
+      "url": "https://www.claymath.org/millennium/riemann-hypothesis/",
+      "version": "page accessed 2026-12-27",
+      "kind": "institution-page",
+      "anchors": ["section:overview", "section:status"],
+      "evidenceStatus": ["published"]
+    },
+    {
+      "id": "src:project-n40",
+      "title": "本项目 N20/N40 30 位与 60 位零点精度实验（冻结运行记录）",
+      "author": "riemann-hypothesis.science 项目",
+      "date": "2026-12-02",
+      "accessedAt": "2026-12-27",
+      "url": "data/runs/n40/run.json",
+      "version": "data/runs/n40 & data/runs/n20（冻结）",
+      "kind": "project-run",
+      "anchors": ["run:parameters", "run:rows", "report:summary"],
+      "evidenceStatus": ["project-run"]
+    },
+    {
+      "id": "src:mpmath-doc",
+      "title": "mpmath · zeta functions 文档（zetazero）",
+      "author": "mpmath",
+      "date": "2026-12-27",
+      "accessedAt": "2026-12-27",
+      "url": "https://mpmath.org/doc/current/functions/zeta.html",
+      "version": "docs accessed 2026-12-27",
+      "kind": "documentation",
+      "anchors": ["section:zetazero"],
+      "evidenceStatus": ["published"]
+    },
+    {
+      "id": "src:open-science-145",
+      "title": "Open-Science v1.4.5 发布页",
+      "author": "aipoch/open-science",
+      "date": "2026-12-20",
+      "accessedAt": "2026-12-27",
+      "url": "https://github.com/aipoch/open-science/releases/tag/v1.4.5",
+      "version": "v1.4.5（commit 82fe6d4844b3dd3b916e8c8669d7f4aab598345b）",
+      "kind": "product",
+      "anchors": ["doc:readme"],
+      "evidenceStatus": ["published"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim:oai-384-scope",
+      "statement": "OpenAI/math Family 384（2026-12-12 提交）的范围文档称：Lean 证明了所有数域 K 的 Dedekind ζ 函数在 0<Re(s)<1 内零点实部为 1/2 的扩展黎曼猜想，同时证明经典黎曼猜想、原始 Dirichlet 特征的广义黎曼猜想，以及有限阶 Hecke L 函数和 Artin L 函数的相应临界线结论。",
+      "scope": "仅适用于 Family 384 及其 2c4c41b 提交；不能套用到 Family 003 的 7/8 材料，也不能反过来把 7/8 升格为完整结论。",
+      "evidenceStatus": ["author-declaration", "preprint", "formal-proof", "project-not-run"],
+      "sourceIds": ["src:oai-384-doc", "src:oai-384-paper", "src:oai-384-lean", "src:oai-384-hecke-artin"],
+      "checkedBy": "author",
+      "projectExecution": "not-run",
+      "notes": "本项目读取了范围文档、论文摘要/引言/定理 1.1/推论 1.2 与 Comparator 目标陈述；未重跑 Lean，也未找到针对 Family 384 的外部核对页。"
+    },
+    {
+      "id": "claim:oai-003-scope",
+      "statement": "OpenAI/math Family 003 的形式化给出 ζ 函数与所有 Dirichlet L 函数（对模数与特征一致）的 Re(s)>7/8 无零半平面，以及 Q(√-3) 上有限阶 Hecke L 函数的同一界；不含 7/8 这条线本身，也不含论文后续应用。",
+      "scope": "Family 003 的 7/8 与 11/12 材料；不等于完整黎曼猜想，也不是“完成了 87.5%”。",
+      "evidenceStatus": ["author-declaration", "preprint", "formal-proof", "project-not-run"],
+      "sourceIds": ["src:oai-003-doc", "src:oai-003-paper", "src:oai-003-alt"],
+      "checkedBy": "author",
+      "projectExecution": "not-run",
+      "notes": "原 CLAIMS.md 中“不能说 OpenAI 证明了完整黎曼猜想”针对的是 7/8 材料，须保留；Family 384 是另一项较晚的声明，两者不能混用。"
+    },
+    {
+      "id": "claim:alpoge-rh",
+      "statement": "Alpöge 于 2026-11-20 公布完整黎曼猜想的 Lean 证明；Lean FRO 与 Mathlib Initiative 于 2026-11-21 联合声明陈述与证明均核验无误；MIT 的 Sutherland 页面（更新至 2026-11-27）记录内核重放与 Comparator 检查。2026-11-25 发布较短 Lean 证明（lsernau/grh-lean），MIT 单独页面（更新至 2026-12-24）记录其检查。",
+      "scope": "Alpöge 的 RH 与较短证明的 RH / Dirichlet L 函数 GRH；不把 OpenAI Family 384 的扩展黎曼猜想归到这些核对页上。",
+      "evidenceStatus": ["author-declaration", "formal-proof", "external-check", "project-not-run"],
+      "sourceIds": ["src:alpoge-remark", "src:lean-blog", "src:mit-main", "src:mit-short"],
+      "checkedBy": "external",
+      "projectExecution": "not-run",
+      "notes": "全部为外部来源声明与外部核对记录；本项目没有自行重跑。"
+    },
+    {
+      "id": "claim:mit-384-unsupported",
+      "statement": "截至 2026-12-27，查到的 MIT 核对页面（/~drew/grh/ 与 /~drew/shortgrh/）核对的是 Alpöge 的原证明与较短证明；没有直接证据显示 MIT 页面核对 OpenAI Family 384 的扩展黎曼猜想。",
+      "scope": "旧视频脚本给 OpenAI 扩展黎曼猜想标注的“MIT 验证 ✓”不得沿用；如日后找到对应页面再更新。",
+      "evidenceStatus": ["external-check", "project-not-run"],
+      "sourceIds": ["src:mit-main", "src:mit-short"],
+      "checkedBy": "project",
+      "projectExecution": "not-run",
+      "notes": "本项目实际抓取了两个页面并核对标题、摘要与来源链接；主页面写明核对的是 Alpöge 2026-11-20 公布、11-25 较短版本另页记录。"
+    },
+    {
+      "id": "claim:clay-status",
+      "statement": "Clay 数学研究所问题页在 2026-12-27 仍将黎曼猜想列为千禧年问题（Active），页面称前 10,000,000,000,000 个解已检查；页面没有声明已接受某项证明或已颁奖。",
+      "scope": "只描述该机构页面在 2026-12-27 的公开状态，不推断其他机构或奖项流程。",
+      "evidenceStatus": ["published", "project-not-run"],
+      "sourceIds": ["src:clay-rh"],
+      "checkedBy": "project",
+      "projectExecution": "not-run",
+      "notes": "不得笼统写“仍未解决”或“已被所有人认可”；引用现状时带机构、日期与来源。"
+    },
+    {
+      "id": "claim:finite-not-proof",
+      "statement": "有限个零点数值实验、mpmath.zetazero 沿 1/2 线的输出、以及 N20/N40 精度对比，只说明计算与观察，不证明黎曼猜想或 7/8 无零定理；zetazero 本身沿 1/2 线寻找，不能排除线外零点。",
+      "scope": "本项目全部数值工具与 Python 起始脚本。",
+      "evidenceStatus": ["published", "project-run"],
+      "sourceIds": ["src:mpmath-doc", "src:project-n40"],
+      "checkedBy": "project",
+      "projectExecution": "run",
+      "notes": "N20/N40 运行记录与脚本为本项目冻结数据；浏览器工具为独立重算，不替代证明。"
+    },
+    {
+      "id": "claim:project-not-run",
+      "statement": "本项目没有自行重跑任何 Lean 证明或 Comparator/内核检查；所有 Lean 结论在本项目中保持 not-run。",
+      "scope": "本项目展示层与文档。",
+      "evidenceStatus": ["project-not-run"],
+      "sourceIds": ["src:open-science-145", "src:oai-384-doc", "src:mit-main"],
+      "checkedBy": "project",
+      "projectExecution": "not-run",
+      "notes": "如需改变该状态，须新增真实运行记录（环境、命令、输出、哈希）。"
+    },
+    {
+      "id": "claim:arxiv-41354",
+      "statement": "Sono（arXiv:2612.41354）研究次数 ≥2 的自守 L 函数准黎曼猜想（存在 Re s>Θ、Θ<1 的无零半平面）的矩阵值判据；摘要明确写出不证明任何次数 ≥2 自守 L 函数的 QRH。",
+      "scope": "只依据摘要与元数据；正文未在本项目逐段核读。",
+      "evidenceStatus": ["preprint"],
+      "sourceIds": ["src:arxiv-41354"],
+      "checkedBy": "author",
+      "projectExecution": "not-run",
+      "notes": "不能写成“证明了 QRH”。"
+    },
+    {
+      "id": "claim:arxiv-39589",
+      "statement": "Conrey 等人（arXiv:2612.39589）在假设黎曼猜想成立下，计算了 t<2^59≈5.76×10^17 内全部 237 个 ζ 函数极大值 champions，最大 |ζ(1/2+it)|=1423.4498… 出现在 t≈3.78×10^17；并与 Farmer–Gonek–Hughes 猜想和独立高斯峰模型比较。",
+      "scope": "条件于 RH 的数值/统计结果；不是 RH 的证据。只依据摘要。",
+      "evidenceStatus": ["preprint"],
+      "sourceIds": ["src:arxiv-39589"],
+      "checkedBy": "author",
+      "projectExecution": "not-run",
+      "notes": "引用时必须保留“Assuming the Riemann Hypothesis”。"
+    }
+  ],
+  "archives": [
+    {
+      "id": "archive:oai-family-384",
+      "title": "OpenAI/math Family 384：Dedekind ζ 函数的扩展黎曼猜想",
+      "oneLine": "OpenAI 在 2026-12-12 提交的 Family 384 声称并形式化了扩展黎曼猜想：每个数域 K 的 Dedekind ζ 函数在 0<Re(s)<1 内的零点都在 Re(s)=1/2 上；K=Q 给出经典黎曼猜想。",
+      "date": "2026-12-12",
+      "shelfCategory": "proof",
+      "scope": "所有数域 K 的 Dedekind ζ 函数（Theorem 1.1）；有限阶 Hecke L 函数的零点与 Artin L 函数的零点/极点位于临界线（Corollary 1.2，不排除临界线上的极点）；包含经典 RH 与原始 Dirichlet 特征 GRH。",
+      "statement": "对每个数域 K，ζ_K(s) 在临界带 0<Re(s)<1 内的每个零点都满足 Re(s)=1/2。Lean 范围文档同时列出经典黎曼猜想与原始 Dirichlet 特征的广义黎曼猜想作为 Comparator 目标。",
+      "sourceIds": ["src:oai-384-doc", "src:oai-384-paper", "src:oai-384-lean", "src:oai-384-hecke-artin", "src:oai-384-readme", "src:oai-history"],
+      "evidenceStatus": ["author-declaration", "preprint", "formal-proof"],
+      "checks": [
+        { "who": "OpenAI/math（作者）", "what": "预印本 December 11, 2026 edition 与 Lean 形式化范围文档；Comparator 目标陈述文件", "date": "2026-12-12", "status": "author-declaration", "sourceIds": ["src:oai-384-paper", "src:oai-384-doc", "src:oai-384-lean"] },
+        { "who": "外部（Lean 社区 / MIT）", "what": "截至 2026-12-27 未找到针对 Family 384 的外部核对页；MIT 页面核对的是 Alpöge 的证明", "date": "2026-12-27", "status": "not-found", "sourceIds": ["src:mit-main", "src:mit-short"] },
+        { "who": "本项目", "what": "读取范围文档、论文摘要/引言/定理 1.1/推论 1.2 与 Lean 目标陈述；未重跑 Lean/Comparator", "date": "2026-12-27", "status": "project-not-run", "sourceIds": ["src:oai-384-paper", "src:oai-384-lean"] }
+      ],
+      "relations": {
+        "buildsOn": ["node:oai-78"],
+        "advances": ["node:rh-statement"],
+        "updatedBy": ["node:arxiv-39031"],
+        "comparesWith": ["node:alpoge-rh"]
+      },
+      "interpretations": {
+        "oneLine": "对每个数域 K，ζ_K(s) 在 0<Re(s)<1 内的零点都在 Re(s)=1/2 上；取 K=Q 就是经典黎曼猜想。",
+        "threeMinute": [
+          "为什么重要：它把 2026 年 9 月的 7/8 无零半平面结果往前推到整条 1/2 线，而且是对所有数域的 Dedekind ζ 函数；取有理数域就包含经典黎曼猜想。",
+          "新在哪里：论文引言说方法借用有限域上的 Stepanov/Bombieri 思路，把“重数”改写成张量泛函与乘积公式，并声称与 Alpöge 的路线不同且独立完成。",
+          "还不能说明什么：这是作者声明、预印本与作者提供的 Lean 形式化。截至 2026-12-27，本项目没有找到针对 Family 384 的外部核对记录；本项目也没有重跑 Lean。论文自己说不对优先权作声明。",
+          "怎么核对：先读 Theorem 1.1 与 Corollary 1.2，再看 lean/docs/384.md 的三条 Comparator 目标与 ExtendedRiemannHypothesis.lean 第 58、81–84、110–111 行。"
+        ],
+        "closeReading": [
+          { "ref": "src:oai-history#section:2026-12-12", "plain": "history.md 的 2026-12-12 条目记录：OpenAI/math 提交 Family 384，声称证明并形式化所有数域 Dedekind ζ 的扩展黎曼猜想；这是作者方的更新记录。", "terms": ["history.md", "提交"], "prereq": "知道 GitHub 仓库提交与作者声明不是外部核对。" },
+          { "ref": "src:mit-main#section:summary", "plain": "MIT 核对页（更新于 2026-11-27）核对的是 Alpöge 的证明，不是 OpenAI Family 384；旧视频里的“MIT 验证 ✓”不能套到 Family 384 上。", "terms": ["外部核对", "Alpöge"], "prereq": "知道核对页的标题与摘要写的是哪一份证明。" },
+          { "ref": "src:oai-384-paper#abstract", "plain": "摘要一句话：对每个数域 K，ζ_K(s) 在 0<Re(s)<1 内的每个零点实部都是 1/2。", "terms": ["数域", "Dedekind ζ 函数", "临界带"], "prereq": "知道黎曼 ζ 函数与它的非平凡零点在 0<Re(s)<1 内。" },
+          { "ref": "src:oai-384-paper#theorem:1.1", "plain": "定理 1.1 把上面的断言写成正式定理；K=Q 时 ζ_K 就是 ζ，因此得到经典黎曼猜想的一个新证明（作者语）。", "terms": ["Dedekind ζ 函数", "理想范数"], "prereq": "知道数域的整数环与素理想分解。" },
+          { "ref": "src:oai-384-paper#corollary:1.2", "plain": "推论 1.2：在开临界带内，有限阶 Hecke L 函数的零点、Artin L 函数的零点与极点都在 Re(s)=1/2 上；作者明确说没有排除临界线上的极点。", "terms": ["Hecke L 函数", "Artin L 函数", "极点"], "prereq": "知道 L 函数的欧拉乘积与解析延拓。" },
+          { "ref": "src:oai-384-paper#section:1.2", "plain": "“Earlier work” 一节说推论强化了早先 Re(s)>7/8 的无零区域（引用 QuasiRH 的 Theorem 1.1），提到 Alpöge 的公告，并声明本文不对优先权作主张、工作独立完成。", "terms": ["Quasi-Riemann Hypothesis", "无零半平面"], "prereq": "知道 7/8 结果与完整 RH 的差别。" },
+          { "ref": "src:oai-384-doc#doc:scope", "plain": "Lean 范围文档列出：所有数域 Dedekind ζ 的 ERH、经典 RH、原始 Dirichlet 特征 GRH，以及 Hecke/Artin 的临界线结论；并给出 Comparator 链接。", "terms": ["Comparator", "原始 Dirichlet 特征"], "prereq": "知道 Dirichlet L 函数与特征。" },
+          { "ref": "src:oai-384-lean#lean:line:110-111", "plain": "Comparator 目标文件里的 extended_riemann_hypothesis 用 sorry 占位；这是待比较的目标模板，不是证明本体，不能看到 sorry 就说证明有洞。", "terms": ["Comparator 目标陈述", "sorry"], "prereq": "知道 Lean 的 theorem 与 sorry 占位含义。" },
+          { "ref": "src:oai-384-lean#lean:line:58", "plain": "同一文件第 58 行是经典黎曼猜想的 Comparator 目标，使用 Mathlib 的 RiemannHypothesis 类型。", "terms": ["Mathlib", "RiemannHypothesis"], "prereq": "知道 Mathlib 对 ζ 零点的陈述。" },
+          { "ref": "src:oai-384-lean#lean:line:81-84", "plain": "第 81–84 行是原始 Dirichlet 特征的广义黎曼猜想目标。", "terms": ["DirichletCharacter", "IsPrimitive"], "prereq": "知道 Dirichlet 特征的原始性。" },
+          { "ref": "src:oai-384-paper#section:2", "plain": "第 2 节是经典 RH 的证明大纲：先试一个行列式，再换成张量；上界来自素数和，下界来自额外数字；完整论证分布在后续章节。", "terms": ["Stepanov 方法", "张量泛函", "乘积公式"], "prereq": "知道 Bombieri 对有限域曲线 RH 的简化证明。", "notFullyRead": true }
+        ],
+        "structure": {
+          "premises": [
+            "每个数域 K 的 Dedekind ζ 函数 ζ_K(s) 可亚纯延拓，仅在 s=1 有单极点（Hecke）。",
+            "Stepanov 方法 / Bombieri 对有限域曲线黎曼猜想的简化：用重数把局部消失与整体次数上界比较。",
+            "张量泛函、乘积公式与 adelic comparison（论文第 2、4 节）。"
+          ],
+          "steps": [
+            { "text": "若存在临界带内偏离 1/2 的零点，构造持续素数超额（第 3 节 Theorem 3.1，论文称 One interval of dilations）。", "verified": false },
+            { "text": "构造 placed tensors 与 tensor functionals，并建立所有数域上的 adelic comparison（第 4 节）。", "verified": false },
+            { "text": "上界：对 admissible tensor 的算术界（第 5 节 Theorem 5.1 Arithmetic bound）。", "verified": false },
+            { "text": "下界：构造使超额为正的 admissible tensor（第 5 节 Theorem 5.2 Geometric construction），与上界矛盾。", "verified": false },
+            { "text": "把论证从 Q 推广到任意数域 K，得到 Theorem 1.1 与 Corollary 1.2。", "verified": false }
+          ],
+          "conclusion": "作者声称 Theorem 1.1（所有数域 Dedekind ζ 的 ERH）与 Corollary 1.2（Hecke/Artin 临界线位置），并提供 Lean 形式化范围文档与 Comparator 目标；本项目未逐行核读完整证明，也未重跑 Lean。",
+          "unverified": [
+            "论文正文后续章节（第 3 节起，篇幅很长）未由本项目逐行核读。",
+            "Lean 证明未由本项目重跑 Comparator 或内核检查。",
+            "截至 2026-12-27 未找到针对 Family 384 的外部核对页。",
+            "论文对优先权不作主张；与 Alpöge 路线的独立比较见 arXiv:2612.39031（第三方分析，未经本项目复核）。"
+          ]
+        }
+      },
+      "storyboardId": "sb:family-384",
+      "tools": ["zero-calculator", "zeta-viewer", "prime-zero-workbench", "spacing-stats", "data-table"],
+      "data": ["presentation/assets/zeros-100.csv", "data/runs/n40/run.json"],
+      "topics": ["erh", "formalization", "prime-distribution"],
+      "level": "research",
+      "version": "2026-12-27.1",
+      "updatedAt": "2026-12-27",
+      "bibtex": { "entryType": "misc", "key": "OAI384-2026", "author": "{OpenAI}", "title": "The extended Riemann hypothesis for Dedekind zeta functions", "year": "2026", "howpublished": "OpenAI Math Release preprint, commit 2c4c41bc28c6b9ea621a8ca587988cfff55c269c" },
+      "humanReviewed": false
+    },
+    {
+      "id": "archive:oai-family-003",
+      "title": "OpenAI/math Family 003：7/8 无零半平面（准黎曼猜想）",
+      "oneLine": "OpenAI 2026 年 9 月 30 日的主稿给出 ζ 与 Dirichlet L 函数在 Re(s)>7/8 内无零点的结果，10 月 5 日另有 11/12 替代证明；7/8 这条线本身不在结论内，也不是完整黎曼猜想。",
+      "date": "2026-09-30",
+      "shelfCategory": "paper",
+      "scope": "ζ 函数与所有模数、所有特征的 Dirichlet L 函数，统一在 Re(s)>7/8 无零；Q(√-3) 上有限阶 Hecke L 函数同界；主特征在 s=1 的极点排除；论文后续应用不在形式化范围。",
+      "statement": "存在 Re(s)>7/8 的无零半平面（θ=7/8）；不包含 Re(s)=7/8 这条线，也不断言零点都在 1/2 线上。",
+      "sourceIds": ["src:oai-003-doc", "src:oai-003-paper", "src:oai-003-alt"],
+      "evidenceStatus": ["author-declaration", "preprint", "formal-proof"],
+      "checks": [
+        { "who": "OpenAI/math（作者）", "what": "主稿（2026-09-30）、替代证明（2026-10-05）与 lean/docs/003.md 范围说明", "date": "2026-11-25", "status": "author-declaration", "sourceIds": ["src:oai-003-paper", "src:oai-003-alt", "src:oai-003-doc"] },
+        { "who": "本项目", "what": "读取固定提交范围文档与论文条目；未重跑 Lean 或 Comparator", "date": "2026-12-27", "status": "project-not-run", "sourceIds": ["src:oai-003-doc"] }
+      ],
+      "relations": {
+        "buildsOn": [],
+        "advances": ["node:rh-statement"],
+        "updatedBy": ["node:oai-384"],
+        "comparesWith": ["node:oai-1112"]
+      },
+      "interpretations": {
+        "oneLine": "它证明的是 Re(s)>7/8 这个开半平面里没有零点，不是所有零点都在 1/2 线上。",
+        "threeMinute": [
+          "为什么重要：这是 167 年来把无零区域往左推得最远的公开结果之一，而且形式化覆盖 ζ、Dirichlet L 与 Q(√-3) 上的有限阶 Hecke L。",
+          "新在哪里：7/8 比经典的无零区域更靠近临界线；10 月 5 日另有 11/12 的替代证明，日期更晚不表示结论更强。",
+          "还不能说明什么：7/8 这条线本身不在结论里，1/2 线更不在；不能写成“完成了 87.5%”。它也不是后来 Family 384 的扩展黎曼猜想。",
+          "怎么核对：读 lean/docs/003.md 的 Scope 与四条 Comparator 链接；本项目的 7/8 排雷图与精度实验只是辅助理解。"
+        ],
+        "closeReading": [
+          { "ref": "src:oai-003-doc#doc:scope", "plain": "范围说明：θ=7/8，对 ζ 与所有 Dirichlet L 一致成立，并对 Q(√-3) 上有限阶 Hecke L 成立；主特征极点在 Dirichlet/Hecke 陈述中排除；论文后续应用未包含。", "terms": ["Dirichlet L 函数", "Hecke L 函数", "主特征极点"], "prereq": "知道 Dirichlet L 函数与欧拉乘积。" },
+          { "ref": "src:oai-003-doc#doc:comparator", "plain": "Comparator 链接列出四个目标：ζ 的 7/8 界、Dirichlet L 的 7/8 界、Hecke L 的 7/8 界、Landau–Siegel 实零点一致间隙。", "terms": ["Comparator", "Landau–Siegel 零点"], "prereq": "知道实数 Dirichlet 特征的实零点。" },
+          { "ref": "src:oai-003-paper#theorem:1.1", "plain": "主稿 Theorem 1.1 是 7/8 无零半平面的原始陈述；它不包含边界线 Re(s)=7/8。", "terms": ["无零半平面", "准黎曼猜想"], "prereq": "知道临界带 0<Re(s)<1。" }
+        ],
+        "structure": {
+          "premises": ["准黎曼猜想：存在 θ<1 使 Re(s)>θ 内无零点。", "ζ 与 Dirichlet/Hecke L 函数的函数方程与显式公式。"],
+          "steps": [
+            { "text": "对 ζ 与 Dirichlet L 证明 θ=7/8 的一致无零区域。", "verified": false },
+            { "text": "推广到 Q(√-3) 上有限阶 Hecke L 函数。", "verified": false },
+            { "text": "推出 Landau–Siegel 实零点的一致对数间隙（未给显式常数）。", "verified": false }
+          ],
+          "conclusion": "作者提供主稿、替代证明与形式化范围；本项目未重跑 Lean。Family 384 后来声称更强的整条 1/2 线结论，但两者归因与日期分开。",
+          "unverified": ["本项目未重跑 Lean/Comparator。", "论文后续应用不在形式化范围。" ]
+        }
+      },
+      "storyboardId": "sb:family-003",
+      "tools": ["zero-calculator", "zeta-viewer", "prime-zero-workbench", "spacing-stats", "data-table"],
+      "data": ["presentation/assets/zeros-100.csv", "data/runs/n40/run.json"],
+      "topics": ["qrh", "prime-distribution", "formalization"],
+      "level": "intermediate",
+      "version": "2026-12-27.1",
+      "updatedAt": "2026-12-27",
+      "bibtex": { "entryType": "misc", "key": "OAI003-2026", "author": "{OpenAI}", "title": "The Quasi-Riemann Hypothesis", "year": "2026", "howpublished": "OpenAI Math Release preprint, commit 3344da59991ed94f9ba711217b29c1d760badfa6" },
+      "humanReviewed": false
+    },
+    {
+      "id": "archive:alpoge-rh",
+      "title": "Alpöge 的完整黎曼猜想 Lean 证明与外部核对",
+      "oneLine": "Alpöge 于 2026-11-20 公布完整黎曼猜想的 Lean 证明；Lean FRO / Mathlib 联合声明与 MIT 核对页记录检查；11 月 25 日另有较短证明并单独核对。",
+      "date": "2026-11-20",
+      "shelfCategory": "proof",
+      "scope": "完整黎曼猜想（RH）；较短证明标题还覆盖 Dirichlet L 函数的 GRH。与 OpenAI Family 003（7/8）和 Family 384（扩展 RH）分开归因。",
+      "statement": "所有非平凡 ζ 零点实部为 1/2（Mathlib 的 RiemannHypothesis 陈述）；较短证明覆盖 RH 与 Dirichlet L 函数的 GRH。",
+      "sourceIds": ["src:alpoge-remark", "src:lean-blog", "src:mit-main", "src:mit-short"],
+      "evidenceStatus": ["author-declaration", "formal-proof", "external-check"],
+      "checks": [
+        { "who": "Levent Alpöge（作者）", "what": "公布 Lean 证明与作者说明；声明与 Claude 合作", "date": "2026-11-20", "status": "author-declaration", "sourceIds": ["src:alpoge-remark"] },
+        { "who": "Lean FRO & Mathlib Initiative", "what": "联合声明：陈述与证明均正确，四项标准满足", "date": "2026-11-21", "status": "external-check", "sourceIds": ["src:lean-blog"] },
+        { "who": "Andrew V. Sutherland (MIT)", "what": "原证明核对页（更新至 11-27）：编译、内核重放、独立内核、Comparator 等检查", "date": "2026-11-27", "status": "external-check", "sourceIds": ["src:mit-main"] },
+        { "who": "Andrew V. Sutherland (MIT)", "what": "较短证明核对页（更新至 12-24）：lsernau/grh-lean commit 72fead10，两版（readable/compact）检查", "date": "2026-12-24", "status": "external-check", "sourceIds": ["src:mit-short"] },
+        { "who": "本项目", "what": "读取页面文本；未重跑任何检查", "date": "2026-12-27", "status": "project-not-run", "sourceIds": ["src:mit-main", "src:mit-short"] }
+      ],
+      "relations": {
+        "buildsOn": [],
+        "advances": ["node:rh-statement"],
+        "updatedBy": ["node:alpoge-short", "node:arxiv-39031"],
+        "comparesWith": ["node:oai-384"]
+      },
+      "interpretations": {
+        "oneLine": "Alpöge 给出了完整黎曼猜想的 Lean 证明，Lean 社区与 MIT 的页面记录了独立核对；11 月 25 日又出了较短版本。",
+        "threeMinute": [
+          "为什么重要：这是与 OpenAI 路线独立的一条完整 RH 证明线，且经过 Lean 内核、独立内核与 Comparator 的检查记录。",
+          "新在哪里：原证明约 1700 万行；11 月 25 日发布的较短版本分成 readable 与 compact 两版，并同样通过检查。",
+          "还不能说明什么：这些核对页不是 OpenAI Family 384 的核对；本项目也没有自行重跑。作者说明里期待扩展到扩展黎曼猜想，但论文 Family 384 提到 Alpöge 后来的 ERH 公告“proofs have yet to appear”。",
+          "怎么核对：读 Lean 联合声明四项标准，再对照 MIT 主页面与较短证明页面的 Check/Result 表。"
+        ],
+        "closeReading": [
+          { "ref": "src:alpoge-remark#page:1", "plain": "作者说明：Alpöge 说与 Claude 合作发现黎曼猜想的证明，并已无假设形式化；他预计方法可延伸到 GRH 与 ERH。", "terms": ["形式化", "GRH", "ERH"], "prereq": "无；这是作者自述。" },
+          { "ref": "src:lean-blog#section:criteria", "plain": "联合声明列出四项标准：陈述正确、库能编译、证明的陈述与 Mathlib 陈述一致（comparator 与 con-leche 比对）、导出证明被多个检查器接受。", "terms": ["comparator", "con-leche", "内核"], "prereq": "知道 Lean 证明检查的基本概念。" },
+          { "ref": "src:mit-main#section:summary", "plain": "MIT 主页面：原 Lean 源码 175,187 个文件、17,374,215 行；编译无错、五个定理只依赖三条标准公理、每个模块内核重放、两个独立内核接受导出、Comparator 通过。", "terms": ["#print axioms", "nanoda", "lean4lean"], "prereq": "知道公理依赖检查。" },
+          { "ref": "src:mit-short#section:summary", "plain": "MIT 较短证明页：来源 lsernau/grh-lean commit 72fead10，2026-11-25 发布；readable 与 compact 两版证明同样五个定理，使用 Lean v4.35.0 与 Mathlib 56a00585。", "terms": ["readable/compact edition", "Schoenfeld 界"], "prereq": "知道 RH 与显式界 ψ(x)-x 的等价性。" }
+        ],
+        "structure": {
+          "premises": ["Mathlib 的 RiemannHypothesis 陈述。", "Lean 4 与 Mathlib；原证明 Lean v4.33.1，较短证明 Lean v4.35.0。"],
+          "steps": [
+            { "text": "作者发布 Lean 证明与导出文件。", "verified": true },
+            { "text": "社区编译并比对陈述，多个独立内核重放导出。", "verified": true },
+            { "text": "Comparator 在 canonical challenge 上报告通过；较短证明另页记录同样检查。", "verified": true }
+          ],
+          "conclusion": "外部声明与外部核对记录支持 Alpöge 的完整 RH 证明（以及较短版本的 RH/GRH）；本项目未自行重跑。",
+          "unverified": ["本项目未重跑任何内核或 Comparator。", "较短证明页上的 lean4lean 在 readable 版因内存不足未出结论（页面有说明）。" ]
+        }
+      },
+      "storyboardId": "sb:alpoge-rh",
+      "tools": ["zero-calculator", "zeta-viewer", "spacing-stats"],
+      "data": ["presentation/assets/zeros-100.csv"],
+      "topics": ["formalization", "zeros"],
+      "level": "research",
+      "version": "2026-12-27.1",
+      "updatedAt": "2026-12-27",
+      "bibtex": { "entryType": "misc", "key": "Alpoge2026RH", "author": "{Levent Alp{\"o}ge}", "title": "Author Remark on Riemann Hypothesis", "year": "2026", "howpublished": "\\url{https://alpo.ge/remark.pdf}" },
+      "humanReviewed": false
+    },
+    {
+      "id": "archive:arxiv-2612-41354",
+      "title": "Sono：自守 L 函数准黎曼猜想的判据",
+      "oneLine": "Keiju Sono（2026-12-24）给出次数 ≥2 的自守 L 函数准黎曼猜想的矩阵值判据；摘要明确说没有证明任何次数 ≥2 自守 L 函数的 QRH。",
+      "date": "2026-12-24",
+      "shelfCategory": "paper",
+      "scope": "次数 ≥2 的自守 L 函数；准黎曼猜想（存在 Re s>Θ、Θ<1 的无零半平面）；与 ζ 的 7/8 结果属同一 QRH 方向但对象更一般。",
+      "statement": "摘要：用 Rankin–Selberg 理论给出基于矩阵值正半定条件的 QRH 判据，并用 Landau 定理把 QRH 等价于某个最小特征值的下界；最后指出对 GL(2) 一般尖点表示的两个障碍，明确不证明 QRH。",
+      "sourceIds": ["src:arxiv-41354"],
+      "evidenceStatus": ["preprint"],
+      "checks": [
+        { "who": "作者（Keiju Sono）", "what": "arXiv:2612.41354 预印本摘要与元数据", "date": "2026-12-24", "status": "preprint", "sourceIds": ["src:arxiv-41354"] },
+        { "who": "本项目", "what": "仅核对 arXiv 元数据与摘要；正文未逐段核读", "date": "2026-12-27", "status": "project-not-run", "sourceIds": ["src:arxiv-41354"] }
+      ],
+      "relations": { "buildsOn": [], "advances": ["node:qrh-direction"], "updatedBy": [], "comparesWith": [] },
+      "interpretations": {
+        "oneLine": "它给“自守 L 函数有没有无零半平面”提供判据，但摘要自己说没有证明任何次数 ≥2 的 QRH。",
+        "threeMinute": [
+          "为什么重要：把 7/8 一类的准黎曼问题推广到自守 L 函数，并给出可检验的矩阵值判据。",
+          "新在哪里：不需要 Ramanujan 猜想就能写出 Rankin–Selberg 局部矩阵的半正定秩一性质；QRH 与一个最小特征值下界等价（在分歧与阿基米德处假设下）。",
+          "还不能说明什么：作者明确不证明任何次数 ≥2 自守 L 函数的 QRH；对 GL(2) 还列出两个障碍。它不是 RH 或 ERH 的新证明。",
+          "怎么核对：读 arXiv 摘要与正文；本项目只读了摘要，解读不超出摘要范围。"
+        ],
+        "closeReading": [
+          { "ref": "src:arxiv-41354#abstract", "plain": "摘要说明研究对象是次数 ≥2 的自守 L 函数 L(s,π) 的 QRH；主结果是矩阵值判据；最后一句明确不证明任何次数 ≥2 自守 L 函数的 QRH。", "terms": ["QRH", "自守 L 函数", "Rankin–Selberg", "Ramanujan 猜想"], "prereq": "知道自守表示与 L 函数的欧拉乘积。", "notFullyRead": true }
+        ],
+        "structure": {
+          "premises": ["Rankin–Selberg 理论；Landau 定理；对分歧与阿基米德处的假设。"],
+          "steps": [
+            { "text": "局部 Rankin–Selberg 系数构成秩一正半定矩阵。", "verified": false },
+            { "text": "QRH 等价于平滑和最小特征值的下界（含主项与幂节省误差）。", "verified": false },
+            { "text": "讨论 GL(2) 的两个障碍，不给出 QRH 证明。", "verified": false }
+          ],
+          "conclusion": "判据性论文；只依据摘要，未由本项目核读正文。",
+          "unverified": ["正文未读；证明细节未核实。"]
+        }
+      },
+      "storyboardId": null,
+      "tools": ["zeta-viewer", "prime-zero-workbench"],
+      "data": [],
+      "topics": ["qrh", "zeros"],
+      "level": "research",
+      "version": "2026-12-27.1",
+      "updatedAt": "2026-12-27",
+      "bibtex": { "entryType": "misc", "key": "Sono2026QRH", "author": "{Keiju Sono}", "title": "Criteria for the quasi-Riemann hypothesis for automorphic L-functions", "year": "2026", "howpublished": "arXiv:2612.41354" },
+      "humanReviewed": false
+    },
+    {
+      "id": "archive:arxiv-2612-39589",
+      "title": "Conrey 等：ζ 函数的 champions（假设 RH）",
+      "oneLine": "Conrey、Farmer、Hiary 等人在假设黎曼猜想下计算了 t<2^59 内全部 237 个 |ζ(1/2+it)| 极大值 champions，并和猜想与高斯峰模型比较。",
+      "date": "2026-12-23",
+      "shelfCategory": "paper",
+      "scope": "条件于 RH 的数值统计；t<2^59≈5.76×10^17；不是 RH 的证据。",
+      "statement": "摘要：在假设 RH 下，t<2^59 内共有 237 个 zeta champions，最大 |ζ(1/2+it)|=1423.4498… 位于 t≈3.78×10^17；与 Farmer–Gonek–Hughes 猜想及独立高斯峰模型比较。",
+      "sourceIds": ["src:arxiv-39589"],
+      "evidenceStatus": ["preprint"],
+      "checks": [
+        { "who": "作者（Conrey 等 8 人）", "what": "arXiv:2612.39589 预印本摘要与元数据", "date": "2026-12-23", "status": "preprint", "sourceIds": ["src:arxiv-39589"] },
+        { "who": "本项目", "what": "仅核对元数据与摘要；未复算 champions", "date": "2026-12-27", "status": "project-not-run", "sourceIds": ["src:arxiv-39589"] }
+      ],
+      "relations": { "buildsOn": ["node:rh-statement"], "advances": ["node:dir-zeros"], "updatedBy": [], "comparesWith": [] },
+      "interpretations": {
+        "oneLine": "它计算的是 ζ 在临界线上“创新高”的位置，而且整个计算以 RH 为前提。",
+        "threeMinute": [
+          "为什么重要：给出了极高高度范围内 ζ 临界线极大值的完整清单，并与随机模型和猜想比较。",
+          "新在哪里：237 个 champions、最大 1423.4498…、高度到 2^59；还观察到 champions 附近 ζ 近乎正实数。",
+          "还不能说明什么：摘要开头就是“Assuming the Riemann Hypothesis”；这是条件结果，不能当作 RH 的证据，也不是对线外零点的检查。",
+          "怎么核对：读 arXiv 摘要；本项目没有复算。"
+        ],
+        "closeReading": [
+          { "ref": "src:arxiv-39589#abstract", "plain": "摘要定义 zeta champion 为 |ζ(1/2+it)| 的局部极大且超过此前所有值；在假设 RH 下给出 t<2^59 的完整清单，并与 Farmer–Gonek–Hughes 猜想和独立高斯峰模型比较。", "terms": ["zeta champion", "Farmer–Gonek–Hughes 猜想", "临界线"], "prereq": "知道 ζ 在临界线上的大小。", "notFullyRead": true }
+        ],
+        "structure": {
+          "premises": ["假设黎曼猜想成立。"],
+          "steps": [
+            { "text": "在 t<2^59 范围内定位所有 |ζ(1/2+it)| 的局部极大并筛选创新高者。", "verified": false },
+            { "text": "与 Farmer–Gonek–Hughes 猜想和独立高斯峰模型比较。", "verified": false }
+          ],
+          "conclusion": "条件于 RH 的数值统计结果；本项目未复算。",
+          "unverified": ["算法与数值细节未读。", "未复算任何 champion。"]
+        }
+      },
+      "storyboardId": null,
+      "tools": ["zeta-viewer", "zero-calculator"],
+      "data": [],
+      "topics": ["zeros", "numerical"],
+      "level": "research",
+      "version": "2026-12-27.1",
+      "updatedAt": "2026-12-27",
+      "bibtex": { "entryType": "misc", "key": "Conrey2026Champions", "author": "{Conrey, J. Brian and Farmer, David and Hiary, Ghaith and Looi, Sam and Pearce-Crump, Andrew and Rubinstein, Michael and Stahura, Anthony and Stahura, Paul}", "title": "Champions of the Riemann zeta function", "year": "2026", "howpublished": "arXiv:2612.39589" },
+      "humanReviewed": false
+    },
+    {
+      "id": "archive:arxiv-2612-39031",
+      "title": "Eto：通过 Alpöge 与 OpenAI 的证明看算术张量几何",
+      "oneLine": "Tokuhiro Eto（2026-12-23）用算术张量几何比较 Alpöge 与 OpenAI 的证明路线，分析两者公理与估计的联系，并形式化了部分结果。",
+      "date": "2026-12-23",
+      "shelfCategory": "paper",
+      "scope": "来源比较与分析；摘要说跨证明的比较是对来源的分析，部分公理、序与平方结果在 Lean 中形式化（部分相对于 Alpöge 的发展）。",
+      "statement": "摘要：研究 placed tensors 的几何泛函与算术估计；说明 Alpöge 的 preorder 与 OpenAI 的整数张量一致，Alpöge 的泛函与 OpenAI 有限处局部泛函是同一个定义的特例；指出一个九点谱点比较问题为开放问题；在 OpenAI 对 RH、abc 等猜想的证明中，算术张量几何以乘积不等式出现，但各构造不同。",
+      "sourceIds": ["src:arxiv-39031"],
+      "evidenceStatus": ["preprint"],
+      "checks": [
+        { "who": "作者（Tokuhiro Eto）", "what": "arXiv:2612.39031 预印本摘要与元数据", "date": "2026-12-23", "status": "preprint", "sourceIds": ["src:arxiv-39031"] },
+        { "who": "本项目", "what": "仅核对元数据与摘要；未核读正文或其 Lean 形式化", "date": "2026-12-27", "status": "project-not-run", "sourceIds": ["src:arxiv-39031"] }
+      ],
+      "relations": { "buildsOn": ["node:oai-384", "node:alpoge-rh"], "advances": ["node:proof-compare"], "updatedBy": [], "comparesWith": [] },
+      "interpretations": {
+        "oneLine": "这是第三方对两条 2026 年证明路线的比较分析，不是对任一条证明的独立验证。",
+        "threeMinute": [
+          "为什么重要：它尝试把 Alpöge 与 OpenAI 的证明放进同一个算术张量几何框架比较。",
+          "新在哪里：摘要说 Alpöge 的 preorder 在整数张量上与 OpenAI 的一致，两类泛函可统一；还指出一个九点谱点的开放比较问题。",
+          "还不能说明什么：摘要明确跨证明的比较是来源分析；它不构成对 Family 384 或 Alpöge 证明的外部核对。",
+          "怎么核对：读 arXiv 摘要；本项目未读正文，也未检查其 Lean 文件。"
+        ],
+        "closeReading": [
+          { "ref": "src:arxiv-39031#abstract", "plain": "摘要：比较两条证明的几何公理与估计；说明哪些结论是形式化的，哪些比较是对来源的分析；并指出一个开放问题。", "terms": ["placed tensor", "preorder", "算术张量几何"], "prereq": "知道张量、凸几何与 L 函数证明的基本结构。", "notFullyRead": true }
+        ],
+        "structure": {
+          "premises": ["Alpöge 与 OpenAI 的公理体系（几何泛函、局部-整体乘积不等式）。"],
+          "steps": [
+            { "text": "比较两套几何公理与 preorder；给出统一泛函定义。", "verified": false },
+            { "text": "说明一个开放比较问题及跨证明的对应关系。", "verified": false }
+          ],
+          "conclusion": "来源比较分析；部分结果形式化；本项目未核实。",
+          "unverified": ["正文与 Lean 文件未读。"]
+        }
+      },
+      "storyboardId": null,
+      "tools": [],
+      "data": [],
+      "topics": ["erh", "formalization"],
+      "level": "research",
+      "version": "2026-12-27.1",
+      "updatedAt": "2026-12-27",
+      "bibtex": { "entryType": "misc", "key": "Eto2026Tensor", "author": "{Tokuhiro Eto}", "title": "The Integers We Thought We Knew: Arithmetic Tensor Geometry through the Proofs of Alp{\"o}ge and OpenAI", "year": "2026", "howpublished": "arXiv:2612.39031" },
+      "humanReviewed": false
+    },
+    {
+      "id": "archive:project-zero-precision",
+      "title": "本项目：N20/N40 零点精度实验与 100 个零点数据",
+      "oneLine": "本项目用 mpmath 在 30 位与 60 位精度下求前 20/40 个临界线零点，并在 80 位精度下代回验算；前 100 个零点与素数表作为冻结数据提供浏览与工具输入。",
+      "date": "2026-12-02",
+      "shelfCategory": "data",
+      "scope": "前 20/40 个零点（30/60 位精度）与预置前 100 个零点；只沿 1/2 线构造，不证明 RH，也不排除线外零点。",
+      "statement": "N20/N40 运行记录（冻结）与 data/legacy-classroom/results/zeros.csv 前 100 个零点；浏览器工具可独立重算前 1000 个零点并与冻结数据比对。",
+      "sourceIds": ["src:project-n40", "src:mpmath-doc"],
+      "evidenceStatus": ["project-run"],
+      "checks": [
+        { "who": "本项目（历史会话）", "what": "N20/N40 运行记录、30/60 位求根与 80 位验算", "date": "2026-12-02", "status": "project-run", "sourceIds": ["src:project-n40"] },
+        { "who": "本项目（本轮）", "what": "浏览器重算前 100 个零点并与冻结数据逐项比对；更高序号与线外 ζ 值用 mpmath 抽样核对", "date": "2026-12-27", "status": "project-run", "sourceIds": ["src:project-n40"] }
+      ],
+      "relations": { "buildsOn": [], "advances": ["node:project-n40"], "updatedBy": [], "comparesWith": [] },
+      "interpretations": {
+        "oneLine": "这是本项目的有限数值实验：算得更准、更多，但不证明黎曼猜想。",
+        "threeMinute": [
+          "为什么重要：给“零点在哪里、相邻间距怎么分布”提供可复算的数据与工具。",
+          "新在哪里：30 位到 60 位精度把最大验算误差从 10^-29 量级降到 10^-59 量级；工具台可在浏览器离线重算前 1000 个零点。",
+          "还不能说明什么：mpmath.zetazero 沿 1/2 线寻找；有限样本不覆盖无穷，也不排除线外零点。",
+          "怎么核对：用工具台的零点计算器或 research/starters/zero_calculator.py 复算并对比 presentation/assets/zeros-100.csv。"
+        ],
+        "closeReading": [
+          { "ref": "src:project-n40#report:summary", "plain": "N40 运行报告：30 位与 60 位求根后在 80 位下验算，比较最大残差；这是精度实验。", "terms": ["dps", "残差", "mpmath.zetazero"], "prereq": "知道浮点精度与零点数值求根。" },
+          { "ref": "src:mpmath-doc#section:zetazero", "plain": "mpmath 文档定义 zetazero 返回临界线上的零点近似；因此它不能独立排除线外零点。", "terms": ["zetazero"], "prereq": "无。" }
+        ],
+        "structure": {
+          "premises": ["mpmath 高精度算术与 zetazero 沿 1/2 线的零点构造。"],
+          "steps": [
+            { "text": "在 30 位与 60 位精度下求前 N 个零点。", "verified": true },
+            { "text": "在 80 位精度下代回 ζ(s) 计算残差。", "verified": true },
+            { "text": "比较误差阶并记录运行 JSON/CSV。", "verified": true }
+          ],
+          "conclusion": "有限精度实验记录；不证明任何无限范围命题。",
+          "unverified": []
+        }
+      },
+      "storyboardId": null,
+      "tools": ["zero-calculator", "zeta-viewer", "prime-zero-workbench", "spacing-stats", "data-table"],
+      "data": ["data/runs/n20/run.json", "data/runs/n40/run.json", "presentation/assets/zeros-100.csv", "presentation/assets/primes.csv"],
+      "topics": ["numerical", "zeros"],
+      "level": "intermediate",
+      "version": "2026-12-27.1",
+      "updatedAt": "2026-12-27",
+      "bibtex": { "entryType": "misc", "key": "ProjectN40-2026", "author": "{riemann-hypothesis.science}", "title": "N20/N40 zero precision experiment", "year": "2026", "howpublished": "data/runs/n40/run.json" },
+      "humanReviewed": false
+    }
+  ],
+  "storyboards": [
+    {
+      "id": "sb:family-384",
+      "archiveId": "archive:oai-family-384",
+      "title": "Family 384：从 7/8 到整条 1/2 线",
+      "targetDuration": 76,
+      "language": "zh",
+      "difficulty": "research",
+      "focus": ["statement", "scope", "evidence"],
+      "shots": [
+        {
+          "id": "s1",
+          "narration": "2026 年 12 月 12 日，OpenAI 在 math 仓库提交了 Family 384。",
+          "narrationEn": "On December 12, 2026, OpenAI committed Family 384 to its math repository.",
+          "visual": { "type": "timeline", "params": { "events": [{ "date": "1859", "label": "Riemann 论文" }, { "date": "2026-09-30", "label": "Family 003：7/8" }, { "date": "2026-11-20", "label": "Alpöge：RH" }, { "date": "2026-12-12", "label": "Family 384：ERH" }], "highlight": "2026-12-12" } },
+          "sourceRef": "src:oai-history#section:2026-12-12",
+          "data": { "commit": "2c4c41bc28c6b9ea621a8ca587988cfff55c269c" },
+          "duration": 7
+        },
+        {
+          "id": "s2",
+          "narration": "它提出的命题是扩展黎曼猜想：对每一个数域 K，Dedekind ζ 函数在 0 到 1 之间的零点，实部都等于二分之一。",
+          "narrationEn": "The claim is the Extended Riemann Hypothesis: for every number field K, every zero of its Dedekind zeta function in the strip 0 < Re(s) < 1 has real part one half.",
+          "visual": { "type": "number-line-region", "params": { "sigmaMin": 0, "sigmaMax": 1, "line": 0.5, "label": "ζ_K(s) 零点", "highlightRegion": null } },
+          "sourceRef": "src:oai-384-paper#theorem:1.1",
+          "data": { "statement": "0 < Re(s) < 1 ⇒ Re(s) = 1/2" },
+          "duration": 10
+        },
+        {
+          "id": "s3",
+          "narration": "取 K 为有理数域，Dedekind ζ 就是熟悉的黎曼 ζ。所以这条命题把经典黎曼猜想包含为特例。",
+          "narrationEn": "When K is the rational numbers, the Dedekind zeta function is the usual Riemann zeta function, so the classical Riemann Hypothesis is the special case K = Q.",
+          "visual": { "type": "zeros-on-line", "params": { "count": 20, "label": "K = Q：ζ(s) 的零点" } },
+          "sourceRef": "src:oai-384-paper#section:1",
+          "data": { "zeros": "presentation/assets/zeros-100.csv" },
+          "duration": 9
+        },
+        {
+          "id": "s4",
+          "narration": "它比早先的 7/8 结果强：7/8 只排除实部大于 7/8 的零点，不含 7/8 这条线；这里说的是整条 1/2 线。",
+          "narrationEn": "It is stronger than the earlier 7/8 result: that result only excludes zeros with real part greater than 7/8, not the line itself; here every zero lies on the 1/2 line.",
+          "visual": { "type": "claim-scope-compare", "params": { "items": [{ "label": "Family 003：Re(s) > 7/8", "kind": "half-plane", "from": 0.875, "to": 1 }, { "label": "Family 384：Re(s) = 1/2", "kind": "line", "at": 0.5 }] } },
+          "sourceRef": "src:oai-384-paper#section:1.2",
+          "data": { "boundary": 0.875 },
+          "duration": 10
+        },
+        {
+          "id": "s5",
+          "narration": "范围还不止于此：有限阶 Hecke L 函数的零点，以及 Artin L 函数的零点与极点，在开临界带内都落在临界线上。",
+          "narrationEn": "The scope goes further: zeros of finite-order Hecke L-functions and zeros and poles of Artin L-functions in the open strip all lie on the critical line.",
+          "visual": { "type": "proof-relations", "params": { "nodes": [{ "id": "zeta", "label": "Dedekind ζ_K" }, { "id": "hecke", "label": "Hecke L（有限阶）" }, { "id": "artin", "label": "Artin L（零点与极点）" }], "edges": [{ "from": "zeta", "to": "hecke", "label": "Corollary 1.2" }, { "from": "hecke", "to": "artin", "label": "临界线位置" }], "note": "不排除临界线上的极点" } },
+          "sourceRef": "src:oai-384-paper#corollary:1.2",
+          "data": { "heckeLean": "lean:line:66-69", "artinLean": "lean:line:102-108" },
+          "duration": 10
+        },
+        {
+          "id": "s6",
+          "narration": "Lean 范围文档列出三条 Comparator 目标：经典黎曼猜想、原始 Dirichlet 特征的广义黎曼猜想、所有数域的扩展黎曼猜想。",
+          "narrationEn": "The Lean scope document lists three Comparator targets: classical RH, GRH for primitive Dirichlet characters, and the Extended RH for all number fields.",
+          "visual": { "type": "proof-relations", "params": { "nodes": [{ "id": "rh", "label": "经典 RH", "status": "formal-proof" }, { "id": "grh", "label": "Dirichlet GRH", "status": "formal-proof" }, { "id": "erh", "label": "数域 ERH", "status": "formal-proof" }], "edges": [], "note": "目标文件中的 sorry 是 Comparator 模板，不是证明本体" } },
+          "sourceRef": "src:oai-384-doc#doc:scope",
+          "data": { "lines": ["lean:line:58", "lean:line:81-84", "lean:line:110-111"] },
+          "duration": 10
+        },
+        {
+          "id": "s7",
+          "narration": "但要注意证据状态：这是作者声明、预印本和作者提供的 Lean 形式化。截至 12 月 27 日，本项目没有找到针对 Family 384 的外部核对页；MIT 页面核对的是 Alpöge 的证明。",
+          "narrationEn": "Mind the evidence status: an author declaration, a preprint, and author-provided Lean formalization. As of December 27, we found no external verification page for Family 384; the MIT pages verify Alpöge's proof.",
+          "visual": { "type": "proof-relations", "params": { "nodes": [{ "id": "author", "label": "作者声明 + 预印本", "status": "author-declaration" }, { "id": "formal", "label": "Lean 形式化", "status": "formal-proof" }, { "id": "ext", "label": "外部核对：未找到", "status": "missing" }, { "id": "proj", "label": "本项目重跑：not-run", "status": "not-run" }], "edges": [{ "from": "author", "to": "formal", "label": "提供" }, { "from": "formal", "to": "ext", "label": "尚未查到", "dashed": true }] } },
+          "sourceRef": "src:mit-main#section:summary",
+          "data": { "checkedAt": "2026-12-27" },
+          "duration": 10
+        },
+        {
+          "id": "s8",
+          "narration": "它和 Alpöge 的成果是两条独立路线。比较两者、复现验证，都要回到原文和形式化陈述，不能拿旧视频里的 MIT 验证标签套过来。",
+          "narrationEn": "It is a separate route from Alpöge's result. Compare and verify through the paper and formal statements; do not transfer an old 'MIT verified' label.",
+          "visual": { "type": "claim-scope-compare", "params": { "items": [{ "label": "OpenAI Family 384：ERH", "kind": "line", "at": 0.5, "note": "作者声明 + Lean，未找到外部核对" }, { "label": "Alpöge：完整 RH", "kind": "line", "at": 0.5, "note": "Lean 联合声明 + MIT 核对页" }] } },
+          "sourceRef": "src:oai-384-paper#section:1.2",
+          "data": { "comparison": "arXiv:2612.39031" },
+          "duration": 10
+        }
+      ]
+    },
+    {
+      "id": "sb:family-003",
+      "archiveId": "archive:oai-family-003",
+      "title": "Family 003：7/8 不是 87.5%",
+      "targetDuration": 62,
+      "language": "zh",
+      "difficulty": "intermediate",
+      "focus": ["statement", "scope", "evidence"],
+      "shots": [
+        {
+          "id": "s1",
+          "narration": "2026 年 9 月 30 日，OpenAI 的准黎曼猜想主稿给出一个无零半平面。",
+          "narrationEn": "On September 30, 2026, OpenAI's Quasi-Riemann Hypothesis paper gave a zero-free half-plane.",
+          "visual": { "type": "timeline", "params": { "events": [{ "date": "1859", "label": "Riemann 论文" }, { "date": "2026-09-30", "label": "Family 003 主稿" }, { "date": "2026-10-05", "label": "11/12 替代证明" }, { "date": "2026-12-12", "label": "Family 384" }], "highlight": "2026-09-30" } },
+          "sourceRef": "src:oai-003-paper#theorem:1.1",
+          "data": { "date": "2026-09-30" },
+          "duration": 8
+        },
+        {
+          "id": "s2",
+          "narration": "它排除的是实部严格大于八分之七的零点，边界线八分之七本身不在结论里。",
+          "narrationEn": "It excludes zeros with real part strictly greater than seven eighths; the boundary line itself is not covered.",
+          "visual": { "type": "number-line-region", "params": { "sigmaMin": 0, "sigmaMax": 1, "line": 0.5, "boundary": 0.875, "label": "Re(s) > 7/8 无零点", "highlightRegion": [0.875, 1] } },
+          "sourceRef": "src:oai-003-doc#doc:scope",
+          "data": { "boundary": 0.875 },
+          "duration": 10
+        },
+        {
+          "id": "s3",
+          "narration": "它和完整黎曼猜想差得很远：猜想要求所有零点都在二分之一线上。",
+          "narrationEn": "It is far from the full Riemann Hypothesis, which asks all zeros to lie on the one-half line.",
+          "visual": { "type": "claim-scope-compare", "params": { "items": [{ "label": "7/8 结果：Re(s) > 7/8", "kind": "half-plane", "from": 0.875, "to": 1 }, { "label": "完整 RH：Re(s) = 1/2", "kind": "line", "at": 0.5 }] } },
+          "sourceRef": "src:oai-003-paper#theorem:1.1",
+          "data": { "boundary": 0.875 },
+          "duration": 9
+        },
+        {
+          "id": "s4",
+          "narration": "所以不能说完成了百分之八十七点五。离零点线还隔着一整段临界带。",
+          "narrationEn": "So it is not 87.5 percent done; a whole part of the critical strip remains.",
+          "visual": { "type": "number-line-region", "params": { "sigmaMin": 0, "sigmaMax": 1, "line": 0.5, "boundary": 0.875, "label": "未覆盖：0 到 7/8", "highlightRegion": [0, 0.875] } },
+          "sourceRef": "src:oai-003-paper#abstract",
+          "data": { "distanceToLine": 0.375 },
+          "duration": 9
+        },
+        {
+          "id": "s5",
+          "narration": "Lean 范围文档还说：论文的后续应用不在形式化范围内，主特征的极点被排除。",
+          "narrationEn": "The Lean scope document adds that later applications are not included and principal-character poles are excluded.",
+          "visual": { "type": "proof-relations", "params": { "nodes": [{ "id": "zeta", "label": "ζ：7/8" }, { "id": "dir", "label": "Dirichlet L：7/8" }, { "id": "hecke", "label": "Hecke L（Q(√-3)）" }, { "id": "apps", "label": "论文后续应用", "status": "missing" }], "edges": [{ "from": "zeta", "to": "dir", "label": "统一模数" }, { "from": "dir", "to": "hecke", "label": "有限阶" }, { "from": "zeta", "to": "apps", "label": "不在形式化范围", "dashed": true }] } },
+          "sourceRef": "src:oai-003-doc#doc:scope",
+          "data": { "targets": 4 },
+          "duration": 10
+        },
+        {
+          "id": "s6",
+          "narration": "到了十二月，Family 384 声称把结论推进到所有数域的整条二分之一线；那是另一份材料，要分开归因。",
+          "narrationEn": "In December, Family 384 claimed the full one-half line for all number fields; that is a separate item with separate attribution.",
+          "visual": { "type": "timeline", "params": { "events": [{ "date": "2026-09-30", "label": "Family 003：7/8" }, { "date": "2026-10-05", "label": "11/12 替代证明" }, { "date": "2026-12-12", "label": "Family 384：ERH" }], "highlight": "2026-12-12" } },
+          "sourceRef": "src:oai-384-paper#section:1.2",
+          "data": { "next": "archive:oai-family-384" },
+          "duration": 10
+        }
+      ]
+    },
+    {
+      "id": "sb:alpoge-rh",
+      "archiveId": "archive:alpoge-rh",
+      "title": "Alpöge：完整 RH 的 Lean 证明与核对",
+      "targetDuration": 64,
+      "language": "zh",
+      "difficulty": "intermediate",
+      "focus": ["statement", "verification"],
+      "shots": [
+        {
+          "id": "s1",
+          "narration": "2026 年 11 月 20 日，Levent Alpöge 公布完整黎曼猜想的 Lean 证明。",
+          "narrationEn": "On November 20, 2026, Levent Alpöge released a Lean proof of the full Riemann Hypothesis.",
+          "visual": { "type": "timeline", "params": { "events": [{ "date": "2026-11-20", "label": "公布证明" }, { "date": "2026-11-21", "label": "Lean 联合声明" }, { "date": "2026-11-25", "label": "较短证明" }, { "date": "2026-12-24", "label": "较短证明核对页更新" }], "highlight": "2026-11-20" } },
+          "sourceRef": "src:alpoge-remark#page:1",
+          "data": { "date": "2026-11-20" },
+          "duration": 8
+        },
+        {
+          "id": "s2",
+          "narration": "命题就是所有非平凡 ζ 零点都在二分之一线上，用的是 Mathlib 的黎曼猜想陈述。",
+          "narrationEn": "The statement is that every non-trivial zeta zero lies on the one-half line, using Mathlib's Riemann Hypothesis statement.",
+          "visual": { "type": "zeros-on-line", "params": { "count": 30, "label": "Re(s) = 1/2" } },
+          "sourceRef": "src:lean-blog#section:statement",
+          "data": { "zeros": "presentation/assets/zeros-100.csv" },
+          "duration": 9
+        },
+        {
+          "id": "s3",
+          "narration": "第二天，Lean FRO 与 Mathlib Initiative 联合声明：陈述与证明都正确，四项标准全部满足。",
+          "narrationEn": "The next day, Lean FRO and the Mathlib Initiative jointly certified that the statement and proof are correct, meeting all four criteria.",
+          "visual": { "type": "proof-relations", "params": { "nodes": [{ "id": "stmt", "label": "陈述正确" }, { "id": "build", "label": "库能编译" }, { "id": "match", "label": "陈述比对一致" }, { "id": "kernel", "label": "导出被检查器接受" }], "edges": [{ "from": "stmt", "to": "build", "label": "①" }, { "from": "build", "to": "match", "label": "②③" }, { "from": "match", "to": "kernel", "label": "④" }] } },
+          "sourceRef": "src:lean-blog#section:criteria",
+          "data": { "date": "2026-11-21" },
+          "duration": 10
+        },
+        {
+          "id": "s4",
+          "narration": "MIT 的核对主页记录：约 1700 万行的原证明编译无错，五个定理只依赖三条标准公理，多个独立内核接受，Comparator 通过。",
+          "narrationEn": "MIT's verification page records that the roughly 17-million-line proof compiles, the five theorems depend only on the three standard axioms, independent kernels accept it, and Comparator passes.",
+          "visual": { "type": "proof-relations", "params": { "nodes": [{ "id": "src", "label": "175,187 个模块" }, { "id": "ax", "label": "仅 3 条标准公理" }, { "id": "k", "label": "nanoda / leanchecker" }, { "id": "cmp", "label": "Comparator 通过", "status": "external-check" }], "edges": [{ "from": "src", "to": "ax", "label": "编译" }, { "from": "ax", "to": "k", "label": "内核重放" }, { "from": "k", "to": "cmp", "label": "端到端" }] } },
+          "sourceRef": "src:mit-main#section:summary",
+          "data": { "files": 175187, "lines": 17374215 },
+          "duration": 11
+        },
+        {
+          "id": "s5",
+          "narration": "11 月 25 日又发布了较短证明，分成可读版和紧凑版；MIT 另页记录同样五个定理通过检查。",
+          "narrationEn": "On November 25 a shorter proof appeared in readable and compact editions; MIT's separate page records the same five theorems passing checks.",
+          "visual": { "type": "claim-scope-compare", "params": { "items": [{ "label": "原证明：约 1737 万行", "kind": "bar", "value": 17374215 }, { "label": "较短·可读版：约 47.7 万行", "kind": "bar", "value": 477124 }, { "label": "较短·紧凑版：约 11.3 万行", "kind": "bar", "value": 112827 }] } },
+          "sourceRef": "src:mit-short#section:summary",
+          "data": { "readableLines": 477124, "compactLines": 112827, "commit": "72fead10" },
+          "duration": 10
+        },
+        {
+          "id": "s6",
+          "narration": "这些核对页针对的是 Alpöge 的证明。OpenAI 的 Family 384 是另一条线，要单独核对，不能借用这里的验证标记。",
+          "narrationEn": "These pages verify Alpöge's proof. OpenAI's Family 384 is a separate line and must be checked separately; do not borrow this verification label.",
+          "visual": { "type": "proof-relations", "params": { "nodes": [{ "id": "alp", "label": "Alpöge RH", "status": "external-check" }, { "id": "oai", "label": "OpenAI Family 384", "status": "author-declaration" }], "edges": [{ "from": "alp", "to": "oai", "label": "不同来源线", "dashed": true }] } },
+          "sourceRef": "src:mit-main#section:summary",
+          "data": { "checkedAt": "2026-12-27" },
+          "duration": 10
+        }
+      ]
+    }
+  ],
+  "updates": [
+    {
+      "id": "upd:oai-384",
+      "date": "2026-12-12",
+      "collectedAt": "2026-12-27",
+      "lastCheckedAt": "2026-12-27",
+      "type": "new-proof",
+      "relevance": "direct",
+      "evidenceStatus": ["author-declaration", "preprint", "formal-proof"],
+      "oneLine": "OpenAI/math 提交 Family 384，声称并形式化所有数域 Dedekind ζ 的扩展黎曼猜想（含经典 RH 与原始 Dirichlet 特征 GRH）；来源表此前停在 Family 003 的 7/8。",
+      "why": "研究地图从 7/8 半平面跳到整条 1/2 线，且涉及所有数域；但要与 Family 003 和 Alpöge 分开归因，不能沿用“MIT 验证”标签。",
+      "affectsNodes": ["node:oai-384", "node:rh-statement", "node:oai-78"],
+      "changes": [
+        "“OpenAI 最新结果为 7/8”改为“Family 003 为 7/8；Family 384（2026-12-12）另行声称 ERH”。",
+        "旧视频脚本给 OpenAI 扩展 RH 标注的“MIT 验证 ✓”无直接证据，展示层不再沿用。",
+        "“不能说 OpenAI 证明了完整黎曼猜想”保留其适用范围：针对 7/8 材料，不套到 Family 384，也不把 7/8 升格。"
+      ],
+      "archiveId": "archive:oai-family-384",
+      "sourceIds": ["src:oai-384-doc", "src:oai-384-paper", "src:oai-384-lean", "src:oai-384-hecke-artin", "src:oai-history"],
+      "topics": ["erh", "formalization", "prime-distribution"],
+      "featured": true,
+      "humanReviewed": false
+    },
+    {
+      "id": "upd:alpoge-short",
+      "date": "2026-11-25",
+      "collectedAt": "2026-12-27",
+      "lastCheckedAt": "2026-12-27",
+      "type": "revision",
+      "relevance": "direct",
+      "evidenceStatus": ["formal-proof", "external-check"],
+      "oneLine": "Alpöge 的较短 Lean 证明于 11 月 25 日发布；MIT 单独核对页（更新至 12 月 24 日）记录两版编译、内核重放与 Comparator 检查。",
+      "why": "同一成果有更短、可读的版本，并单独留下了核对记录；引用时要区分原证明与较短证明。",
+      "affectsNodes": ["node:alpoge-short", "node:alpoge-rh", "node:mit-short-check"],
+      "changes": ["区分 Alpöge 原 1700 万行证明与 11 月 25 日较短证明（lsernau/grh-lean commit 72fead10）。"],
+      "archiveId": "archive:alpoge-rh",
+      "sourceIds": ["src:mit-short"],
+      "topics": ["formalization"],
+      "featured": true,
+      "humanReviewed": false
+    },
+    {
+      "id": "upd:arxiv-41354",
+      "date": "2026-12-24",
+      "collectedAt": "2026-12-27",
+      "lastCheckedAt": "2026-12-27",
+      "type": "new-paper",
+      "relevance": "direct",
+      "evidenceStatus": ["preprint"],
+      "oneLine": "Keiju Sono 给出自守 L 函数准黎曼猜想（QRH）的矩阵值判据；摘要明确不证明任何次数 ≥2 自守 L 函数的 QRH。",
+      "why": "与 7/8/QRH 方向直接相关，但只是判据与障碍分析，不是新证明；避免把“QRH 判据”误读成“证明了 QRH”。",
+      "affectsNodes": ["node:arxiv-41354", "node:qrh-direction"],
+      "changes": ["QRH 方向新增一篇判据性预印本，状态为预印本而非证明。"],
+      "archiveId": "archive:arxiv-2612-41354",
+      "sourceIds": ["src:arxiv-41354"],
+      "topics": ["qrh", "zeros"],
+      "featured": true,
+      "humanReviewed": false
+    },
+    {
+      "id": "upd:arxiv-39589",
+      "date": "2026-12-23",
+      "collectedAt": "2026-12-27",
+      "lastCheckedAt": "2026-12-27",
+      "type": "new-paper",
+      "relevance": "related",
+      "evidenceStatus": ["preprint"],
+      "oneLine": "Conrey 等人在假设 RH 下计算 t<2^59 内全部 237 个 |ζ(1/2+it)| 极大值 champions，最大 1423.4498… 在 t≈3.78×10^17；并与猜想和高斯峰模型比较。",
+      "why": "条件于 RH 的数值统计，值得关注但绝不能当作 RH 的证据；摘要开头就是 Assuming the Riemann Hypothesis。",
+      "affectsNodes": ["node:arxiv-39589", "node:dir-zeros"],
+      "changes": ["零点统计方向新增条件数值结果，引用时保留“假设 RH”。"],
+      "archiveId": "archive:arxiv-2612-39589",
+      "sourceIds": ["src:arxiv-39589"],
+      "topics": ["zeros", "numerical"],
+      "featured": false,
+      "humanReviewed": false
+    },
+    {
+      "id": "upd:arxiv-39031",
+      "date": "2026-12-23",
+      "collectedAt": "2026-12-27",
+      "lastCheckedAt": "2026-12-27",
+      "type": "new-paper",
+      "relevance": "related",
+      "evidenceStatus": ["preprint"],
+      "oneLine": "Tokuhiro Eto 用算术张量几何比较 Alpöge 与 OpenAI 的证明路线，分析两者公理与估计的联系；部分结果在 Lean 中形式化。",
+      "why": "提供两条 2026 年证明路线的第三方比较，但属于来源分析，不是独立验证。",
+      "affectsNodes": ["node:arxiv-39031", "node:oai-384", "node:alpoge-rh", "node:proof-compare"],
+      "changes": ["证明比较方向新增第三方分析，标注为预印本、非独立验证。"],
+      "archiveId": "archive:arxiv-2612-39031",
+      "sourceIds": ["src:arxiv-39031"],
+      "topics": ["erh", "formalization"],
+      "featured": false,
+      "humanReviewed": false
+    },
+    {
+      "id": "upd:alpoge-check",
+      "date": "2026-11-27",
+      "collectedAt": "2026-12-27",
+      "lastCheckedAt": "2026-12-27",
+      "type": "external-check",
+      "relevance": "direct",
+      "evidenceStatus": ["external-check"],
+      "oneLine": "MIT 核对主页（更新至 11 月 27 日）记录 Alpöge 原 Lean 证明的完整内核重放、独立内核与 Comparator 检查全部完成。",
+      "why": "把“谁检查过 Alpöge 的证明”落到可查的外部页面与日期上。",
+      "affectsNodes": ["node:mit-check", "node:alpoge-rh"],
+      "changes": ["Alpöge 成果的证据状态加入外部核对（MIT 页面）。"],
+      "archiveId": "archive:alpoge-rh",
+      "sourceIds": ["src:mit-main"],
+      "topics": ["formalization"],
+      "featured": false,
+      "humanReviewed": false
+    },
+    {
+      "id": "upd:lean-statement",
+      "date": "2026-11-21",
+      "collectedAt": "2026-12-27",
+      "lastCheckedAt": "2026-12-27",
+      "type": "external-check",
+      "relevance": "direct",
+      "evidenceStatus": ["external-check"],
+      "oneLine": "Lean FRO 与 Mathlib Initiative 联合声明：Alpöge 的完整 RH 证明陈述与证明均核验无误。",
+      "why": "社区层面的正式核对声明，和 MIT 的逐项检查记录互相补充。",
+      "affectsNodes": ["node:lean-statement", "node:alpoge-rh"],
+      "changes": ["Alpöge 成果的证据状态加入 Lean FRO / Mathlib 联合声明。"],
+      "archiveId": "archive:alpoge-rh",
+      "sourceIds": ["src:lean-blog"],
+      "topics": ["formalization"],
+      "featured": false,
+      "humanReviewed": false
+    }
+  ],
+  "map": {
+    "nodes": [
+      { "id": "node:rh-statement", "label": "黎曼猜想完整陈述", "kind": "statement", "date": "1859", "summary": "所有非平凡 ζ 零点都在 Re(s)=1/2 上。", "archiveId": null },
+      { "id": "node:oai-78", "label": "OpenAI Family 003：7/8", "kind": "result", "date": "2026-09-30", "summary": "Re(s)>7/8 无零点（不含 7/8 线），形式化含 ζ、Dirichlet L、Q(√-3) Hecke L。", "archiveId": "archive:oai-family-003" },
+      { "id": "node:oai-1112", "label": "OpenAI 11/12 替代证明", "kind": "result", "date": "2026-10-05", "summary": "同一 7/8 方向的替代证明；日期更晚不表示结论更强。", "archiveId": "archive:oai-family-003" },
+      { "id": "node:oai-384", "label": "OpenAI Family 384：ERH", "kind": "proof", "date": "2026-12-12", "summary": "所有数域 Dedekind ζ 的扩展黎曼猜想；含经典 RH、Dirichlet GRH、Hecke/Artin。", "archiveId": "archive:oai-family-384" },
+      { "id": "node:alpoge-rh", "label": "Alpöge 完整 RH 证明", "kind": "proof", "date": "2026-11-20", "summary": "完整 RH 的 Lean 证明；经 Lean FRO/Mathlib 声明与 MIT 页面核对。", "archiveId": "archive:alpoge-rh" },
+      { "id": "node:alpoge-short", "label": "Alpöge 较短证明", "kind": "proof", "date": "2026-11-25", "summary": "readable/compact 两版，覆盖 RH 与 Dirichlet L 的 GRH；MIT 另页核对。", "archiveId": "archive:alpoge-rh" },
+      { "id": "node:lean-statement", "label": "Lean FRO / Mathlib 联合声明", "kind": "verification", "date": "2026-11-21", "summary": "Alpöge 证明的陈述与证明核验声明。", "archiveId": "archive:alpoge-rh" },
+      { "id": "node:mit-check", "label": "MIT 核对（Alpöge 原证明）", "kind": "verification", "date": "2026-11-27", "summary": "编译、内核重放、独立内核与 Comparator 检查记录。", "archiveId": "archive:alpoge-rh" },
+      { "id": "node:mit-short-check", "label": "MIT 核对（较短证明）", "kind": "verification", "date": "2026-12-24", "summary": "lsernau/grh-lean 两版证明的检查记录。", "archiveId": "archive:alpoge-rh" },
+      { "id": "node:arxiv-41354", "label": "arXiv:2612.41354", "kind": "paper", "date": "2026-12-24", "summary": "自守 L 函数 QRH 判据；不证明 QRH。", "archiveId": "archive:arxiv-2612-41354" },
+      { "id": "node:arxiv-39589", "label": "arXiv:2612.39589", "kind": "paper", "date": "2026-12-23", "summary": "假设 RH 下的 zeta champions 计算。", "archiveId": "archive:arxiv-2612-39589" },
+      { "id": "node:arxiv-39031", "label": "arXiv:2612.39031", "kind": "paper", "date": "2026-12-23", "summary": "Alpöge 与 OpenAI 证明路线的张量几何比较。", "archiveId": "archive:arxiv-2612-39031" },
+      { "id": "node:project-n40", "label": "本项目 N20/N40 精度实验", "kind": "project", "date": "2026-12-02", "summary": "30/60 位零点精度对比；有限实验不是证明。", "archiveId": "archive:project-zero-precision" },
+      { "id": "node:qrh-direction", "label": "准黎曼猜想方向", "kind": "direction", "date": null, "summary": "寻找 Re(s)>θ（θ<1）的无零半平面。", "archiveId": null },
+      { "id": "node:dir-primes", "label": "素数分布", "kind": "direction", "date": null, "summary": "零点如何控制素数计数与阶梯误差。", "archiveId": null },
+      { "id": "node:dir-zeros", "label": "零点统计", "kind": "direction", "date": null, "summary": "零点间距、排斥与极大值分布。", "archiveId": null },
+      { "id": "node:dir-compute", "label": "数值计算", "kind": "direction", "date": null, "summary": "有限高度零点计算、精度实验与工具。", "archiveId": null },
+      { "id": "node:dir-formal", "label": "形式化证明", "kind": "direction", "date": null, "summary": "Lean 陈述、Comparator 与外部内核检查。", "archiveId": null },
+      { "id": "node:proof-compare", "label": "证明路线比较", "kind": "direction", "date": null, "summary": "比较不同证明的公理、方法与非正式分析。", "archiveId": null }
+    ],
+    "edges": [
+      { "from": "node:oai-78", "to": "node:rh-statement", "kind": "partial", "label": "只覆盖 Re(s)>7/8，不含 7/8 线" },
+      { "from": "node:oai-1112", "to": "node:oai-78", "kind": "alternative", "label": "替代证明（11/12）" },
+      { "from": "node:oai-384", "to": "node:rh-statement", "kind": "advances", "label": "K=Q 时为经典 RH" },
+      { "from": "node:oai-384", "to": "node:oai-78", "kind": "extends", "label": "强化早先 7/8 区域（部分情形）" },
+      { "from": "node:alpoge-rh", "to": "node:rh-statement", "kind": "proves", "label": "完整 RH" },
+      { "from": "node:alpoge-short", "to": "node:alpoge-rh", "kind": "revision", "label": "更短、可读版" },
+      { "from": "node:lean-statement", "to": "node:alpoge-rh", "kind": "verifies", "label": "联合声明" },
+      { "from": "node:mit-check", "to": "node:alpoge-rh", "kind": "verifies", "label": "外部核对" },
+      { "from": "node:mit-short-check", "to": "node:alpoge-short", "kind": "verifies", "label": "外部核对" },
+      { "from": "node:arxiv-39031", "to": "node:oai-384", "kind": "compares", "label": "来源比较" },
+      { "from": "node:arxiv-39031", "to": "node:alpoge-rh", "kind": "compares", "label": "来源比较" },
+      { "from": "node:arxiv-41354", "to": "node:qrh-direction", "kind": "related", "label": "判据（非证明）" },
+      { "from": "node:oai-78", "to": "node:qrh-direction", "kind": "example", "label": "θ=7/8" },
+      { "from": "node:arxiv-39589", "to": "node:dir-zeros", "kind": "related", "label": "假设 RH 的 champions" },
+      { "from": "node:project-n40", "to": "node:dir-compute", "kind": "example", "label": "有限精度实验" },
+      { "from": "node:project-n40", "to": "node:dir-zeros", "kind": "related", "label": "间距统计输入" },
+      { "from": "node:oai-384", "to": "node:dir-formal", "kind": "example", "label": "Lean 形式化" },
+      { "from": "node:alpoge-rh", "to": "node:dir-formal", "kind": "example", "label": "Lean 形式化" },
+      { "from": "node:oai-78", "to": "node:dir-primes", "kind": "related", "label": "无零半平面" }
+    ],
+    "timeline": [
+      { "date": "1859", "label": "黎曼论文提出猜想", "nodeId": "node:rh-statement" },
+      { "date": "2026-09-30", "label": "OpenAI Family 003 主稿（7/8）", "nodeId": "node:oai-78" },
+      { "date": "2026-10-05", "label": "OpenAI 11/12 替代证明", "nodeId": "node:oai-1112" },
+      { "date": "2026-11-20", "label": "Alpöge 公布完整 RH 证明", "nodeId": "node:alpoge-rh" },
+      { "date": "2026-11-21", "label": "Lean FRO / Mathlib 联合声明", "nodeId": "node:lean-statement" },
+      { "date": "2026-11-25", "label": "Alpöge 较短证明发布", "nodeId": "node:alpoge-short" },
+      { "date": "2026-11-27", "label": "MIT 核对主页更新", "nodeId": "node:mit-check" },
+      { "date": "2026-12-12", "label": "OpenAI Family 384（ERH）", "nodeId": "node:oai-384" },
+      { "date": "2026-12-23", "label": "arXiv:2612.39589 / 2612.39031", "nodeId": "node:arxiv-39589" },
+      { "date": "2026-12-24", "label": "arXiv:2612.41354；MIT 较短证明核对页更新", "nodeId": "node:mit-short-check" }
+    ]
+  },
+  "counts": {
+    "sources": 20,
+    "claims": 9,
+    "archives": 7,
+    "storyboards": 3,
+    "updates": 7,
+    "mapNodes": 19,
+    "mapEdges": 19,
+    "timeline": 10
+  }
+}

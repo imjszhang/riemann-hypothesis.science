@@ -33,7 +33,9 @@ test('one store answers where the viewer is, refuses impossible values and notif
   assert.deepEqual(plain(PlaceState.PLACES.slice(1).map(p => p.label)), ['台阶', '波', '灯', '红线', '教室']);
   assert.deepEqual(plain(PlaceState.PLACES.slice(1).map(p => p.question)), ['素数为什么难捉摸？', '台阶是怎么叠出来的？', '黎曼猜了什么？', '如果有一盏灯不在线上？', '后来的人怎样接过这盏灯？']);
   assert.deepEqual(plain(PlaceState.PLACES.slice(1).map(p => p.story)), [[1, 2], [3], [4], [5], [6, 7]]);
-  assert.deepEqual(plain(PlaceState.ZONES.map(z => z.id)), ['board', 'bench', 'shelf']);
+  assert.deepEqual(plain(PlaceState.ZONES.map(z => z.id)), ['wall', 'shelf', 'screen', 'bench', 'desk']);
+  assert.equal(s.get('zone'), 'home');
+  s.set({ zone: 'board' }); assert.equal(s.get('zone'), 'home', 'old board zone is refused by the store; URL aliases map it');
   assert.equal(PlaceState.placeForStory(0), 'isles'); assert.equal(PlaceState.placeForStory(2), 'isles'); assert.equal(PlaceState.placeForStory(3), 'waves'); assert.equal(PlaceState.placeForStory(4), 'lamps'); assert.equal(PlaceState.placeForStory(5), 'sea'); assert.equal(PlaceState.placeForStory(7), 'room');
   assert.equal(PlaceState.nextPlace('isles'), 'waves'); assert.equal(PlaceState.nextPlace('room'), 'isles');
   assert(s.inWorld() && !s.inRoom() && s.onSite() && !s.onIpad());
@@ -89,7 +91,8 @@ test('science wording: the claim keeps its limits, the shift is hypothetical, in
   for (const src of [notes, places, stage]) for (const banned of ['已证明', '87.5', 'Alpöge', 'Alpoge']) assert(!src.includes(banned), banned);
   assert.match(places, /2026: \[0\.875, 0, 1, 0\]/); assert.match(places, /1896: \[1, 0,/); // the veil stands at 7/8; in 1896 only the line σ = 1 itself is excluded
   assert.match(places, /const n = 40, A = new Float32Array\(n \* 4\)/, 'graduated rings only for the forty computed zeros');
-  assert(['桥', '岛', '灯塔', '艺术处理'].every(k => app.slice(app.indexOf('那座石阶') - 1200, app.indexOf('那座石阶') + 2000).includes(k)), 'the resource layer names the artistic choices');
+  const room = await read('presentation/unified/research-room.js');
+  assert(['桥', '岛', '灯塔', '艺术处理'].every(k => room.slice(room.indexOf('关于前四站场景'), room.indexOf('关于前四站场景') + 200).includes(k)), 'the resource layer names the artistic choices');
 });
 
 test('the causeway adds the same waves as the stair, one at a time', async () => {
@@ -223,17 +226,19 @@ test('one control per station writes the same store the world reads', async () =
   assert(notes.includes('computeExplicitPsi(xs, gammas, k)'), '02 curve comes from the explicit formula');
   assert(notes.includes("store.set({ zero: n })"), '03 lamp row writes zero');
   assert(notes.includes('store.set({ detune: v })'), '04 drag writes continuous detune');
-  assert(notes.includes("store.set({ zone, board: id })"), '05 board strip writes zone and board');
-  assert(notes.includes("services.focusBoard?.(id)"), '05 moves the classroom camera to the board');
+  assert(notes.includes('services.mountRoom'), '05 split desk mounts the research room');
+  assert(notes.includes('services.openRoomView'), '05 links land in the research room');
   assert(!/openStoryBoard/.test(notes), 'the desk never pops a side card over the board');
+  assert(app.includes("mountRoom: (hostEl, extra) => window.ResearchRoom ? window.ResearchRoom.mount(hostEl, researchRoomCtx(extra)) : null"), 'app.js provides the research room mount');
+  assert(app.includes('if (window.ResearchRoom) window.ResearchRoom.navigate(raw === \'home\' ? \'home\' : raw);'), 'room zones drive the research room views');
   assert.match(stage, /if \('detune' in changed && !sync\) world\.setDetune\?\.\(s\.detune \/ 100\)/);
   assert.match(critical, /const setDetune = v =>/);
   assert.match(critical, /clamp\(st\.detTo - st\.det, -dt \/ 0\.65, dt \/ 0\.65\)/);
   assert.match(stage, /world\.setWaves\(s\.waves, \{ immediate: true \}\)/);
   assert(!/OBS_SITE|doorSign|observatoryBuilding/.test(places), 'standalone observatory tower is removed');
   assert.match(places, /function peekSide\(dir = 1\)/, '03 lamps provides sideways stop peekSide');
-  assert.match(app, /zoneNav\.hidden = !inRoom\(\) \|\| document\.body\.classList\.contains\('is-split'\)/);
-  assert(app.includes('setRoomZone') && app.includes('boards: () => classroomStoryDeck.chapters'));
+  assert(app.includes('zoneNav.hidden = true;'));
+  assert(app.includes('setRoomZone') && app.includes('boards: () => []'));
   // science wording stays in the shared file
   assert(notes.includes('假设演示'));
   assert(notes.includes('7/8 的帷幕是外部进展'));

@@ -15,17 +15,6 @@
     const extra = x === 19 ? '门岛' : x === 43 ? '教室' : '', gap = prevP && nextP ? `前 ${prevP}（隔 ${x - prevP}），后 ${nextP}（隔 ${nextP - x}）——步距忽宽忽窄。` : !prevP ? `最小素数；下一个是 ${nextP}（隔 ${nextP - x}）。` : `前 ${prevP}（隔 ${x - prevP}）；再往后延伸到画面之外。`;
     return { title: `${x} · 素数岛${extra ? `·${extra}` : ''}${rank}`, desc: gap };
   };
-  const BENCH = [
-    { id: 'story:limits', label: '真假翻牌', q: '哪些直觉会骗人？', body: '几张常见的误解卡：有限计算不是证明，坡度不是猜想，7/8 也不是完整结论。', action: '打开互动实验' },
-    { id: 'story:legacy', label: '零点互相排斥', q: '灯会不会挤在一起？', body: '相邻零点的间距实验：它们彼此排斥，但实验只覆盖有限个零点。', action: '打开互动实验' },
-    { id: 'story:precision', label: '精度实验', q: '算得更准意味着什么？', body: '前 20 / 40 个零点做过 30 位与 60 位小数精度对比；这仍不证明猜想。', action: '打开互动实验' }
-  ];
-  const SHELF = [
-    { id: 'story:continue', label: '接着做', q: '我想查证，或接着做', body: '一个马上能动手的小问题：把前 100 个零点的间距扩到 500 个，直方图会变吗？', action: '打开研究起点' },
-    { id: 'guide:beginner-start', label: '零基础入门与游览地图', q: '从哪里开始？', body: '无需高等数学：3 分钟看懂素数台阶、零点波、1/2 线与 7/8 边界。', action: '打开入门地图' },
-    { id: 'guide:resource-roadmap', label: '书目与论文路线', q: '接下来读什么？', body: '按零基础 → 进阶 → 前沿整理的学习资料总表，含原论文与专著说明。', action: '打开书目路线' }
-  ];
-
   function mount({ root, tab, store, explorable, data, zeros, precision, services, waveLab = () => ({}) }) {
     const el = (t, text, parent, cls) => { const n = document.createElement(t); if (text !== null && text !== undefined) n.textContent = text; if (cls) n.className = cls; parent?.append(n); return n; };
     const btn = (text, parent, fn, cls) => { const b = el('button', text, parent, cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
@@ -66,7 +55,7 @@
         el('p', '每盏灯送出一道波。把波一道道加上去，坡就折成了台阶。', b, 'wn-find');
         const row = el('div', null, b, 'wn-row'), r = el('input', null, row, 'wn-range'); r.type = 'range'; r.min = 0; r.max = 100; r.step = 1; r.setAttribute('aria-label', '已叠加的波浪数量'); r.addEventListener('input', () => store.set({ waves: Number(r.value) })); const out = el('output', '', row, 'wn-big');
         const acts = el('div', null, b, 'wn-acts'), play = btn('', acts, () => services.play(), 'wn-main'), say = el('p', '', b, 'wn-say'); let lastK = -1;
-        deeper(b, '再深入一点', n => { explorable.renderPrimeWaveLab(n, { data, compact: true, initialMaxX: 60, ...waveLab() }); el('p', '堤道、岛顶石块和这张图用的是同一个公式、同一组 100 个零点。桥的展开倍率统一是艺术处理，波形不变。', n, 'wn-fine'); link(n, '查看前 100 个零点与素数表 →', () => services.openItem('lab:zero-table')); });
+        deeper(b, '再深入一点', n => { explorable.renderPrimeWaveLab(n, { data, compact: true, initialMaxX: 60, ...waveLab() }); el('p', '堤道、岛顶石块和这张图用的是同一个公式、同一组 100 个零点。桥的展开倍率统一是艺术处理，波形不变。', n, 'wn-fine'); link(n, '查看前 100 个零点与素数表 →', () => (services.openRoomTool ? services.openRoomTool('data-table') : services.openItem('lab:zero-table'))); });
         const foot = footer(b, 'waves');
         return s => { r.value = s.waves; out.textContent = `${s.waves} / 100`; play.textContent = s.waves >= 100 ? '从零重新叠一遍' : '继续叠加'; foot(s); if (s.waves !== lastK) { lastK = s.waves; say.textContent = s.waves === 0 ? '还没有波：只剩一条平滑的坡道。' : `和真正的素数阶梯平均相差 ${rms(s.waves).toFixed(2)}。${s.waves >= 100 ? '差距不会到零：有限道波总会留下一点余波。' : ''}`; } };
       },
@@ -78,8 +67,8 @@
         deeper(b, '再深入一点', n => {
           el('p', '这是纯假设演示：真实的零点左右成对，所以推偏一盏，对称的另一边也会多出一盏；被推偏的那一项会按 x 的更高次方增长，所以石阶越往右变形越大。', n, 'wn-fine');
           el('p', `7/8 的帷幕是外部进展：${CLAIM}`, n, 'wn-fine');
-          link(n, '7/8 与 2026 在教室第 5 块黑板 →', () => services.openStory('board:2026'));
-          link(n, '来源与证明材料在教室里 →', () => services.openTruth());
+          link(n, '7/8 与 Family 384 在教室研究墙 →', () => (services.openRoomView ? services.openRoomView('wall') : services.openStory('board:2026')));
+          link(n, '来源与证明材料在教室书架 →', () => (services.openRoomView ? services.openRoomView('shelf') : services.openTruth()));
         });
         const foot = footer(b, 'sea');
         return s => { push.textContent = s.detuned ? '把它放回红线' : '把第一零点推离红线'; push.setAttribute('aria-pressed', String(s.detuned)); mock.textContent = s.detuned ? MOCK : ''; mock.hidden = !s.detuned; eraSeg(s.era); foot(s); };
@@ -112,8 +101,8 @@
           explorable.renderZeroSpacingLab(n, { data, compact: true });
           el('p', '100 个零点由 mpmath.zetazero 给出，它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明。光晕大小按残差的对数缩放。', n, 'wn-fine');
           el('p', '前 20 / 40 个零点做过 30 位与 60 位小数精度实验；第 41–100 盏中，这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。', n, 'wn-fine');
-          link(n, '30 位 / 60 位精度实验 →', () => services.openItem?.('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false }));
-          link(n, '完整数据表在教室里 →', () => services.openRuns());
+          link(n, '30 位 / 60 位精度实验 →', () => (services.openRoomCatalog ? services.openRoomCatalog('deliverable:experiment:openai-7-8') : services.openItem?.('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false })));
+          link(n, '完整数据表在工具台 →', () => (services.openRoomTool ? services.openRoomTool('data-table') : services.openRuns()));
         });
         const foot = footer(b, 'lamps');
         return s => {
@@ -173,7 +162,7 @@
         const guardianDetails = guardianInner.parentElement;
         guardianDetails.addEventListener('toggle', () => { guardianOpen = guardianDetails.open; });
         if (guardianOpen) guardianDetails.open = true;
-        deeper(b, '再深入一点', n => { el('p', '夜空是乌兰螺旋：从 1 数到 2,500，一圈圈向外绕，素数亮成金星。斜纹是真的，原因至今没有完全弄清。', n, 'wn-fine'); el('p', '城里还有一口“对数之钟”：光以 ln x 的匀速扫过石阶，每到一个素数的幂就敲一下。2、4、8、16、32 间隔完全相等，3、9、27 也是。', n, 'wn-fine'); link(n, '书与续做指南在教室书架上 →', () => services.go('room', { inside: true })); });
+        deeper(b, '再深入一点', n => { el('p', '夜空是乌兰螺旋：从 1 数到 2,500，一圈圈向外绕，素数亮成金星。斜纹是真的，原因至今没有完全弄清。', n, 'wn-fine'); el('p', '城里还有一口“对数之钟”：光以 ln x 的匀速扫过石阶，每到一个素数的幂就敲一下。2、4、8、16、32 间隔完全相等，3、9、27 也是。', n, 'wn-fine'); link(n, '书与续做指南在教室书架上 →', () => (services.openRoomView ? services.openRoomView('shelf') : services.go('room', { inside: true }))); });
         const foot = footer(b, 'isles');
         let lastIsle = null, lastLucky = null;
         return s => {
@@ -192,16 +181,16 @@
         const p = PS.byId('room'), b = sheet(p.no, p.label, p.question);
         el('p', '他没有等到答案。后来的人，在这样的房间里接着找。', b, 'wn-find');
         btn('从高窗飞进去', b, () => services.go('room', { inside: true }), 'wn-main');
-        el('p', '桌上还是那张书桌，窗外仍是刚才走过的世界。', b, 'wn-say');
+        el('p', '研究墙、书架、放映角、工具台和书桌都在里面；窗外仍是刚才走过的世界。', b, 'wn-say');
         const foot = footer(b, 'room');
         return s => { foot(s); };
       },
       front() {
-        const b = sheet('', '黎曼世界 · 五站总览', '按五站从头走一遍，或直接进教室看黑板与实验。');
-        el('p', '从正面看，一百盏灯合成一颗星。你可以按顺序逛完五站，也可以直接穿窗走进教室。', b, 'wn-find');
+        const b = sheet('', '黎曼世界 · 五站总览', '按五站从头走一遍，或直接进 05 研究室看前沿、书架、短片、工具和资料夹。');
+        el('p', '从正面看，一百盏灯合成一颗星。你可以按顺序逛完五站，也可以直接穿窗走进 05 研究室。', b, 'wn-find');
         const acts = el('div', null, b, 'wn-acts');
         btn('从 01 台阶开始 →', acts, () => services.go('isles'), 'wn-main');
-        btn('直接进 05 教室', acts, () => services.go('room', { inside: true, keepNote: true }), 'wn-quiet');
+        btn('直接进 05 研究室', acts, () => services.go('room', { inside: true, keepNote: true }), 'wn-quiet');
         const list = el('div', null, b, 'wn-list'); list.style.marginTop = '12px';
         PS.STATIONS.forEach(st => {
           const row = btn('', list, () => services.go(st.id));
@@ -519,7 +508,7 @@
       const { body } = deskRead(read, `02 ${p.label} · 再深入一点`, n => {
         explorable.renderPrimeWaveLab(n, { data, compact: true, initialMaxX: 60, ...waveLab() });
         el('p', '堤道、岛顶石块和这张图用的是同一个公式、同一组 100 个零点。桥的展开倍率统一是艺术处理，波形不变。', n, 'wn-fine');
-        link(n, '查看前 100 个零点与素数表 →', () => services.openItem('lab:zero-table'));
+        link(n, '查看前 100 个零点与素数表 →', () => (services.openRoomTool ? services.openRoomTool('data-table') : services.openItem('lab:zero-table')));
       });
       return s => {
         const k = s.waves;
@@ -577,8 +566,8 @@
         explorable.renderZeroSpacingLab(n, { data, compact: true });
         el('p', '100 个零点由 mpmath.zetazero 给出，它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明。光晕大小按残差的对数缩放。', n, 'wn-fine');
         el('p', '前 20 / 40 个零点做过 30 位与 60 位小数精度实验；第 41–100 盏中，这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。', n, 'wn-fine');
-        link(n, '30 位 / 60 位精度实验 →', () => services.openItem?.('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false }));
-        link(n, '完整数据表在教室里 →', () => services.openRuns());
+        link(n, '30 位 / 60 位精度实验 →', () => (services.openRoomCatalog ? services.openRoomCatalog('deliverable:experiment:openai-7-8') : services.openItem?.('deliverable:experiment:openai-7-8', { mode: 'companion', focusScene: false })));
+        link(n, '完整数据表在工具台 →', () => (services.openRoomTool ? services.openRoomTool('data-table') : services.openRuns()));
       });
       let lastZero = -1;
       return s => {
@@ -620,8 +609,8 @@
         const eraSeg = seg(n, '帷幕年代', [['1896', '1896 边界'], ['2026', '2026 · >7/8']], era => store.set({ era }));
         eraSeg(store.get('era'));
         el('p', `7/8 的帷幕是外部进展：${CLAIM}`, n, 'wn-fine');
-        link(n, '7/8 与 2026 在教室第 5 块黑板 →', () => services.openStory('board:2026'));
-        link(n, '来源与证明材料在教室里 →', () => services.openTruth());
+        link(n, '7/8 与 Family 384 在教室研究墙 →', () => (services.openRoomView ? services.openRoomView('wall') : services.openStory('board:2026')));
+        link(n, '来源与证明材料在教室书架 →', () => (services.openRoomView ? services.openRoomView('shelf') : services.openTruth()));
       });
       let lastDet = -1;
       return s => {
@@ -663,71 +652,35 @@
 
     function buildRoomDesk(main, read, roomHost) {
       const p = PS.byId('room');
-      const boards = (services.boards?.() || []).filter(c => /^board:/.test(c.id));
-      const boardById = new Map(boards.map(c => [c.id, c]));
       deskHead(main, p.no, p.label);
-      const live = deskSentence(main, '他没有等到答案。后来的人，在这样的房间里接着找。');
-      const ctl = el('div', null, main, 'desk-controls desk-room');
-      const tabs = el('div', null, ctl, 'room-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '教室分区');
-      const zoneBtns = PS.ZONES.map(z => { const b = btn(z.label, tabs, () => chooseZone(z.id), 'room-tab'); b.dataset.zone = z.id; b.setAttribute('role', 'tab'); return b; });
-      const thumbs = el('div', null, ctl, 'board-thumbs');
-      const thumbBtns = boards.map(ch => { const b = btn('', thumbs, () => chooseCard('board', ch.id), 'board-thumb'); b.dataset.card = ch.id; el('b', ch.eyebrow || '', b, 'board-thumb-no'); el('span', ch.title || '', b, 'board-thumb-t'); return b; });
-      const list = el('div', null, ctl, 'room-list');
-      const paper = el('article', null, main, 'room-paper');
-      const eye = el('span', '', paper, 'room-paper-eye'), title = el('h3', '', paper, 'room-paper-title'), bodyP = el('p', '', paper, 'room-paper-body');
-      const paperBtn = btn('', paper, () => {}, 'wn-quiet room-paper-act');
-      deskCollapsed(main, roomHost ? '看这块黑板' : '从高窗飞进去', () => { if (!roomHost) services.go('room', { inside: true, keepNote: true }); else services.setRoomZone?.(store.get('zone') || 'board'); });
-      const moreRow = deskMore(main);
-      if (!roomHost) { const enter = btn('从高窗飞进去', moreRow.row, () => services.go('room', { inside: true, keepNote: true }), 'desk-primary-inline desk-room-enter'); moreRow.row.insertBefore(enter, moreRow.more); }
-      let litems = [];
-      function chooseZone(zone) { store.set({ zone }); if (store.get('host') === 'classroom') services.setRoomZone?.(zone); }
-      function chooseCard(zone, id) {
-        const cur = store.snapshot();
-        store.set({ zone, board: id });
-        if (store.get('host') === 'classroom') {
-          if (cur.zone !== zone) services.setRoomZone?.(zone);
-          if (zone === 'board') services.focusBoard?.(id);
-        } else if (zone === 'board') services.go('room', { inside: true, keepNote: true });
+      if (!roomHost) {
+        const live = deskSentence(main, '一间活的研究室：研究墙、书架、放映角、工具台和书桌。');
+        live.textContent = '';
+        const ctl = el('div', null, main, 'desk-controls desk-room');
+        btn('从高窗飞进去', ctl, () => services.go('room', { inside: true, keepNote: true }), 'desk-step is-primary');
+        deskCollapsed(main, '进研究室', () => services.go('room', { inside: true, keepNote: true }));
+        deskMore(main);
+        const { body: readBody } = deskRead(read, `05 ${p.label} · 研究室`, n => {
+          el('p', '前四站讲清楚黎曼猜想是什么；研究室服务于想继续读论文、算数据、核对证明、写文章或备课的人。', n, 'wn-fine');
+          el('p', '五个位置：研究墙（前沿动态与研究地图）、书架（论文、原文、证明、数据和代码）、放映角（分层解读与讲解短片）、工具台（计算、画图、比较和导出）、书桌（我的资料夹、笔记和 AI 简报）。', n, 'wn-fine');
+        });
+        return () => {};
       }
-      function activeItem(s) {
-        if (s.zone === 'board') { const ch = boardById.get(s.board); return ch || boards[0] || null; }
-        const arr = s.zone === 'bench' ? BENCH : SHELF;
-        return arr.find(x => x.id === s.board) || arr[0];
-      }
-      const { body: readBody } = deskRead(read, `05 ${p.label} · 再深入一点`, n => {
-        const a = el('p', '', n, 'wn-fine'), b = el('p', '', n, 'wn-fine'), c = el('p', '', n, 'wn-fine');
-        link(n, '7/8 与 2026 在教室第 5 块黑板 →', () => services.openStory('board:2026'));
-        link(n, '来源与证明材料在教室里 →', () => services.openTruth());
-        link(n, '书与续做指南在教室书架上 →', () => { store.set({ zone: 'shelf' }); services.setRoomZone?.('shelf'); goBackFromRead(); });
-        n._sync = (s) => { const it = activeItem(s); a.textContent = it ? `${it.eyebrow ? it.eyebrow + ' · ' : ''}${it.title || it.label || ''}` : ''; b.textContent = it?.body || ''; c.textContent = it?.footer ? `${it.footer}。` : ''; };
-      });
-      let lastKey = '';
-      return s => {
-        const zone = s.zone;
-        zoneBtns.forEach(b => { const on = b.dataset.zone === zone; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-selected', String(on)); });
-        const item = activeItem(s);
-        thumbs.hidden = zone !== 'board';
-        list.hidden = zone === 'board';
-        if (zone !== 'board') {
-          const arr = zone === 'bench' ? BENCH : SHELF, sig = zone + ':' + arr.map(x => x.id).join(',');
-          if (sig !== list.dataset.sig) {
-            list.dataset.sig = sig; list.replaceChildren();
-            litems = arr.map(x => { const b = btn('', list, () => chooseCard(zone, x.id), 'room-item'); el('b', x.label, b, 'room-item-t'); el('small', x.q, b, 'room-item-q'); b.dataset.card = x.id; return b; });
-          }
-        }
-        if (zone === 'board') thumbBtns.forEach(b => b.classList.toggle('is-current', b.dataset.card === s.board));
-        else litems.forEach(b => b.classList.toggle('is-current', b.dataset.card === (item?.id || '')));
-        const key = zone + ':' + (item?.id || '');
-        if (key !== lastKey) {
-          lastKey = key;
-          eye.textContent = item?.eyebrow || (zone === 'bench' ? '实验台' : '书架');
-          title.textContent = item?.title || item?.label || '';
-          bodyP.textContent = item?.body || '';
-          if (item?.action) { paperBtn.hidden = false; paperBtn.textContent = item.action + ' ↗'; paperBtn.onclick = () => { if (item.id === 'story:continue') { store.set({ zone: 'shelf' }); services.setRoomZone?.('shelf'); } else if (item.id.startsWith('story:')) services.openStory?.(item.id); else services.openItem?.(item.id, { mode: 'companion', focusScene: false }); }; }
-          else paperBtn.hidden = true;
-        }
-        readBody._sync?.(s);
+      const host = el('div', null, main, 'room-mount research-room is-desk');
+      host.style.cssText = 'position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:0;';
+      deskCollapsed(main, '展开研究室', () => commitPanel('operate'));
+      deskMore(main); // read 模式需要 .desk-more 存在；在分屏研究室里这一行被 CSS 隐藏，仅用于让“展开工作区”进入 read 模式
+      let mounted = null;
+      const ensure = () => {
+        if (mounted || !services.mountRoom) return;
+        mounted = services.mountRoom(host, {
+          isSplit: true,
+          isExpanded: () => activePanelMode() === 'read',
+          setPanelMode: mode => { commitPanel(mode); setTimeout(() => { try { mounted?.render?.(); } catch {} }, 30); }
+        });
       };
+      ensure();
+      return () => { ensure(); };
     }
 
     function buildDeskAnswer(main, read) {
@@ -752,6 +705,7 @@
       root.replaceChildren();
       root.scrollTop = 0;
       root.classList.toggle('is-arriving', Boolean(s.travelling));
+      root.classList.toggle('is-room', Boolean(roomHost));
       const handle = el('div', null, root, 'desk-handle');
       handle.tabIndex = 0; handle.setAttribute('role', 'separator'); handle.setAttribute('aria-orientation', 'horizontal');
       handle.setAttribute('aria-label', '调整下屏高度：拖动，或在收起与操作之间切换'); handle.setAttribute('aria-valuemin', '0'); handle.setAttribute('aria-valuemax', '2');

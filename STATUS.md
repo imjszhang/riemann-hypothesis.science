@@ -1150,3 +1150,29 @@
   - 分屏 `720×850` 第 0 幕点「跳过」折叠态双按钮（「从台阶开始」/「进教室」）无重叠无裁切；展开态显示五站时间线与「直接进 05 教室 →」。
   - 分屏 `720×850` 第七幕 `T = 39.5s` 底栏按钮已变为「走进教室 →」（`.is-room-cta`），点击直接穿窗落地教室（未退回全景）。
 - **未做**：附注分屏 `720×850` 展开态五站时间线节点标题与问句之间缺少水平留白（既有样式，未改动）；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+## 2026-12-27 05 教室重构为“活的研究室”：研究档案、放映角、工具台、书桌与更新程序（本地工作树，待提交）
+
+- **改了什么**：
+  - **单一数据源**：新增 `presentation/research/archives.json`（schemaVersion 1；快照 2026-12-27；6 个主题、20 个来源、9 条主张、7 份档案、3 部 76/62/64 秒分镜、7 条前沿动态、19 节点/19 边/10 事件研究地图；计数声明 `counts` 由构建校验）与 `presentation/adapters/research-archives.mjs`（校验悬挂引用、重复 ID、缺失来源/日期、无效 sourceRef/锚点、枚举与计数）。
+  - **Family 384 全链路**：`archive:oai-family-384`（OpenAI/math 2026-12-12 提交 `2c4c41bc28c6b9ea621a8ca587988cfff55c269c`，`lean/docs/384.md`，预印本 December 11, 2026 edition）写入命题/范围/来源/检查表（外部核对 `not-found`、本项目 `project-not-run`）/11 条逐段精读/论证结构；更新 `upd:oai-384`、`upd:alpoge-short`、三条 arXiv（2612.41354、2612.39589、2612.39031）与 `claim:mit-384-unsupported`（旧“MIT 验证 ✓”无直接证据，展示层不沿用）。
+  - **研究墙**：内置快照、更新程序（`scripts/update-research.mjs`：候选 added/modified/stale、失败处理、去重、Clay 可见文本哈希、定时说明见 `presentation/research/UPDATE.md`，未启用定时）、页内 GitHub 检查/导入更新文件/AI 粘贴 → 待核对；主题关注、上次访问后新增；研究地图关系图/时间回看/并排比较（含 Family 384 vs 7/8 vs Alpöge）。
+  - **放映角**：五层深度（一句话/三分钟/逐段精读/论证结构/讲解短片）、语言/难度/时长/重点、可编辑旁白与时长、AI 分镜任务单与 JSON 导入（标“AI 草稿，待核对”并对未知锚点警告）、页内播放器（播放/暂停/进度/速度/字幕/看当前出处回逐段精读）、MP4 命令、Open-Science 影片步骤与按钮（仅在宿主声明 `openFilm` 时显示）。
+  - **书架 / 工具台 / 书桌**：书架五类 + 全文搜索 + 三份推荐 + 研究问题/主张边界/来源登记；工具台五件离线工具（零点计算器、ζ 函数查看器、素数与零点工作台、间距统计、数据表）支持自由输入、预设、前后对比、导出 CSV/PNG、方法与局限、放入资料夹、真实 Python 命令、Worker + 分段降级与取消；书桌资料夹/笔记/问题、版本变化提示（不静默替换）、导出 MD/JSON/数据与导入重开、清空、可编辑 AI 简报；本机存储不可用时退回会话内存。
+  - **代码结构**：新增 `presentation/unified/research-{archives,tools,media,dossier,update,room}.js` 与 `research-room.css`；`app.js`/`scene.js`/`world-notes.js` 只做挂载、入口与清理；`scripts/render-storyboard.mjs`（Chrome 无头截图 + macOS `say` + ffmpeg 输出横/竖 MP4 与 SRT）；新增独立脚本 `research/starters/{zero_calculator,zero_spacing,zeta_value}.py`。
+  - **清理**：旧六块黑板、旧任务台 `RESEARCH_QUESTS`、假 print 命令、真假翻牌、旧侧卡/340px 窄卡、“下一站：台阶”主按钮、过期“天文台”文案与旧 HUD 已移除或隐藏；旧链接由 `LEGACY_BOARD_TARGETS` 与 `PlaceState.ZONE_ALIASES` 重定向；测试替换与 2026 冲突清单见 `presentation/research/CLEANUP.md`；`data/` 冻结资料、历史运行、旧验收证据与 `STATUS.md` 历史未动。
+  - **文档**：重写 `presentation/library-map.md`；更新 `research/SOURCES.md`（Family 384 来源、MIT 较短证明页、三条 arXiv、Clay 状态、独立脚本）与 `research/CLAIMS.md`（C-009–C-014 与“OpenAI 证明了完整黎曼猜想”边界修正）；新增 `presentation/research/CLEANUP.md`、`presentation/research/UPDATE.md`。
+- **构建与单测**：
+  - `node scripts/local-presentation.mjs`：`.local/build/presentation.html` 为 **4,942,481 字节**，SHA-256 `a4107346261789e912bf4955157ac493df2bf8c653a514116bb967a000db66e2`；基线 `004a153` 在临时 worktree 构建为 4,676,017 字节（+266,464 字节，+5.70%）；`legacyFiles: 0`。
+  - `npm test`：**170 / 170 通过**（含新增 `tests/research-room.test.mjs`、`tests/update-research.test.mjs`）；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与证据（均在 `.local/acceptance/2026-12-27-research-room/`，未覆盖旧证据）**：
+  - **浏览器验收（Playwright + Chrome，4 个脚本，共 252 项检查全部通过）**：`browser/a-core.mjs` 96/96（Family 384 进门→研究墙→档案→比较→分层解读→短片→资料夹→AI 简报；搜索；书架；书桌持久化/版本提示/导出导入/清空；页内更新导入/去重/坏文件/AI 粘贴/待核对持久化）；`b-tools.mjs` 57/57（五工具、前 100 零点≈14.1347251417–236.5242296658、第 300–500 个与 #1000≈1419.4224809459、ζ(0.3+20i)=0.268994415754−1.288423418048i、超范围转 Python、CSV/PNG 导出、资料夹、取消、Worker 不可用时分段降级）；`c-screen-links.mjs` 53/53（放映角五深度/四参数/编辑/AI 草稿/Open-Science 按钮门控；旧链接 `zone=board/实验台/放映幕/书桌`、`?board=board:2026` 等重定向；前四站 `?place=isles/waves/lamps/sea` 与 `?view=2d` 故事可载入）；`d-resilience.mjs` 46/46（1440 宽屏铺满无侧卡、720×850 分屏展开/收回、420×900 触屏、720×560 折叠展开、存储不可用、剪贴板/下载受限、离线、无 WebGL、iframe ready 消息、减少动态效果、键盘、返回保留阅读位置/搜索/参数）。
+  - **数值核对**：浏览器前 100 个零点与冻结数据最大差 1.1368683772161603e-13；第 200/500/1000 个与 mpmath 一致；线外 ζ 48 抽样最坏相对误差 1.57e-13；间距 300–500 均值 1.001441、Poisson RMS 0.388070、GUE RMS 0.077015（与独立 Python 一致）。
+  - **全新 Python 3.13 环境**（`.local/acceptance/2026-12-27-research-room/fresh-venv`，mpmath 1.4.1 新装；numpy/matplotlib/pillow 因 PyPI 过慢从本机 uv 缓存拷入并注明）：`zero_calculator.py`（1–100、300–500）、`zero_spacing.py`（300–500）、`zeta_value.py`（0.3+20i）实跑成功；现有 `explore_prime_waves.py` 不带 `--zeros-csv` 明确报 `FileNotFoundError` 并提示参数，带 `--zeros-csv zeros-100.csv` 成功；`explore_critical_strip_map.py` 与 `run_zero_precision.py` 实跑成功（输出在 `standalone/out-prime|out-strip|out-precision`）。
+  - **MP4**：`video/family-384-landscape.mp4`（1280×720，96.03s，2,088,176 字节，16.7s 渲染）与 `video/family-384-portrait.mp4`（720×1280，96.03s，2,178,030 字节，16.6s 渲染），ffprobe 确认 h264+aac，已抽帧目检画面/中文字幕/出处行；附 `.srt` 与 JSON 摘要。
+  - **更新程序真实运行**（`update/`）：7/8 来源成功；`openai-history` 在 Node 直连 `raw.githubusercontent.com` 超时（`fetch failed`；curl 走代理可访问）→ 1 条 `stale:failed:openai-history:upd:oai-384`；快照日即当天故 `added/modified` 为 0；重复运行去重且 Clay 文本哈希稳定。页内 GitHub 检查实跑“新增候选 0，重复 0”，arXiv/MIT/Clay 标明需其他入口。
+  - **随机抽查**：7 份档案与 20 条来源逐条核对标题/作者/日期/版本/URL/锚点与证据状态；11 条 Family 384 逐段精读逐条核对原文位置。
+- **未做 / 仍待决定**：
+  - Lean/Comparator 未重跑（`not-run`）；未找到 Family 384 外部核对页（`not-found`）；未产生 Open-Science 1.4.5 原生包、未做导入/Fork/导出/影片实测（产品能力门控只验证了“未声明不显示按钮 / 声明 openFilm 才出现并调用”）。
+  - 前四站/故事/旧视频的 2026 年冲突只列出未改（见 `presentation/research/CLEANUP.md` 第三节）：`story.js` 第 2491 行“两项独立的成果”、`world-story.js` 第七幕“两项”、`scene.js` 2026 两列场景、`assets/cinematic-classroom/codevideo_stage.js:1542` 的“MIT 验证 ✓ / 约 20 万行 Lean 4 / 数学界重磅突破”。
+  - 定时任务未开启；`git commit` / `git push` 未执行（未获授权）。
