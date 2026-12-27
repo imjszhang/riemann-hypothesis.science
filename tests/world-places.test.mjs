@@ -368,3 +368,19 @@ test('live classroom interior peeks through Island 43 window with clean z-index 
   assert(app.includes('function updateWindowPeek(world, st)') && app.includes('function ensureClassroomWarm()') && app.includes('onWorldFrame: (w, st) => updateWindowPeek(w, st)'));
   assert(app.includes("if (opts?.resume) return;") && app.includes('classroomReadyForPeek = false;'));
 });
+
+test('story skip adapts at Act 7 window and front overview offers dual entry with readable sound toggle', async () => {
+  const [story, notes, app, page] = await Promise.all([
+    read('presentation/unified/world-story.js'),
+    read('presentation/unified/world-notes.js'),
+    read('presentation/unified/app.js'),
+    read('presentation/unified/page.html')
+  ]);
+  assert(story.includes("finish(n === 7 && T >= 37.0 ? 'room' : 'skip')"));
+  assert(story.includes("skip.textContent = atWin ? '走进教室 →' : '跳过'"));
+  assert(notes.includes('从 01 台阶开始 →') && notes.includes('直接进 05 教室') && notes.includes("el('div', null, b, 'wn-list')"));
+  assert(notes.includes('直接进 05 教室 →') && notes.includes('desk-collapsed-acts desk-collapsed-only'));
+  assert(page.includes('.cs .cs-t.is-room-cta'));
+  assert(page.includes('.world-note button.wn-quiet[aria-pressed="true"]{border-color:var(--fn-pine);background:rgba(30,70,58,.12);color:var(--fn-pine);font-weight:600}'));
+  assert(app.includes("if (store.get('sound') && !storyTeller?.active) { roomFlightMusic = true; syncRoomAmbient(); }"));
+});

@@ -55,8 +55,8 @@
     /* The same footer on every station: hear this part, or go on to the next lamp. */
     function footer(body, id, acts) {
       const p = PS.byId(id), next = PS.nextPlace(id), nextPlace = next ? PS.byId(next) : null, f = el('div', null, body, 'wn-acts wn-foot');
-      if (id !== 'front') { const hear = btn(`听这一段 · ${p.label}`, f, () => services.tell(PS.storyOfPlace(id)), 'wn-quiet'); hear.dataset.story = String(PS.storyOfPlace(id)); }
-      if (nextPlace) { const go = btn(`下一站：${nextPlace.label} →`, f, () => services.go(next), 'wn-quiet wn-next'); go.dataset.place = next; }
+      if (id !== 'front') { const hear = btn(`听这一段 · ${p.label}`, f, () => services.tell(PS.storyOfPlace(id)), 'wn-quiet'); hear.dataset.story = String(PS.storyOfPlace(id)); if (nextPlace) { const go = btn(`下一站：${nextPlace.label} →`, f, () => services.go(next), 'wn-quiet wn-next'); go.dataset.place = next; } }
+      else btn('从头听黎曼的故事', f, () => services.tell(0), 'wn-quiet');
       const snd = sound(f); if (acts) acts.push(snd); return snd;
     }
 
@@ -197,10 +197,17 @@
         return s => { foot(s); };
       },
       front() {
-        const p = PS.byId('front'), b = sheet('', '自己走走看', '黎曼的灯停在 01 台阶旁。');
-        el('p', '从正面看，一百盏灯合成一颗星。从这里开始，一站一站走下去。', b, 'wn-find');
-        btn('从台阶开始', b, () => services.go('isles'), 'wn-main');
-        const more = btn('从头听黎曼的故事', b, () => services.tell(0), 'wn-quiet'); more.style.marginTop = '8px';
+        const b = sheet('', '黎曼世界 · 五站总览', '按五站从头走一遍，或直接进教室看黑板与实验。');
+        el('p', '从正面看，一百盏灯合成一颗星。你可以按顺序逛完五站，也可以直接穿窗走进教室。', b, 'wn-find');
+        const acts = el('div', null, b, 'wn-acts');
+        btn('从 01 台阶开始 →', acts, () => services.go('isles'), 'wn-main');
+        btn('直接进 05 教室', acts, () => services.go('room', { inside: true, keepNote: true }), 'wn-quiet');
+        const list = el('div', null, b, 'wn-list'); list.style.marginTop = '12px';
+        PS.STATIONS.forEach(st => {
+          const row = btn('', list, () => services.go(st.id));
+          el('b', `${st.no} ${st.label}`, row);
+          el('span', st.question, row);
+        });
         const foot = footer(b, 'front');
         return s => { foot(s); };
       }
@@ -634,8 +641,8 @@
     }
 
     function deskFront(main, read) {
-      deskHead(main, '', '全景');
-      const live = deskSentence(main, '从这里开始。');
+      deskHead(main, '', '五站全景');
+      const live = deskSentence(main, '按五站从头走一遍，或直接进教室看黑板与实验。');
       live.textContent = '';
       const ctl = el('div', null, main, 'desk-controls desk-route');
       const line = el('div', null, ctl, 'route-line');
@@ -646,7 +653,11 @@
         el('b', `${st.no} ${st.label}`, t, 'route-name');
         el('small', st.question, t, 'route-q');
       });
-      const collapsed = deskCollapsed(main, '去看台阶', () => services.go('isles'));
+      const moreRow = el('div', null, main, 'desk-more-row');
+      btn('直接进 05 教室 →', moreRow, () => services.go('room', { inside: true, keepNote: true }), 'desk-primary-inline desk-room-enter');
+      const acts = el('div', null, main, 'desk-collapsed-acts desk-collapsed-only');
+      btn('从台阶开始', acts, () => services.go('isles'), 'desk-primary');
+      btn('进教室', acts, () => services.go('room', { inside: true, keepNote: true }), 'desk-step');
       return () => {};
     }
 

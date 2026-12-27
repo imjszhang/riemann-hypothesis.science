@@ -6759,6 +6759,7 @@
         classroomReadyForPeek = true;
         await worldPanorama();
         store.set({ place: 'room', travelling: true });
+        if (store.get('sound') && !storyTeller?.active) { roomFlightMusic = true; syncRoomAmbient(); }
         const ok = await criticalStage.enterRoom(roomSide);
         if (!ok) return false;
         await activatePresentation('classroom');
@@ -6807,6 +6808,7 @@
       document.body.classList.remove('is-leaving-room');
       store.set({ travelling: false });
       placeBusy = false;
+      roomFlightMusic = false;
       syncSectionChrome();
       syncRoomAmbient();
       if (placeNext) { const [id, o] = placeNext; placeNext = null; setTimeout(() => goToPlace(id, o)); }

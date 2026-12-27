@@ -1131,3 +1131,22 @@
     - 独立竖屏上下文 `390×844` 第七幕 `T=42.0s` 收尾（字幕位于窗面之上，未受遮挡）。
   - 切往 `01 台阶` 后验证 `#presentation-classroom.hidden === true`、`isPortal: false`、`clipPath: ""`（零残留渲染）。
 - **未做**：附注桌面端白底 `.world-note` 卡片左下角既有「声音 · 开」胶囊对比度偏低（未在本次范围修改）；`390×844` 竖屏收尾镜头位置略低；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：故事「跳过」自适应切换与正面全景双入口升级（2026-12-27）
+
+- **改了什么**：
+  - `presentation/unified/world-story.js`：底栏原「跳过」按钮增加 `syncSkip()` 上下文同步——第 0–6 幕及第 7 幕前半段保持「跳过」回正面全景；第 7 幕 `T >= 37.0s`（已溶出 43 号岛教室窗）自动切换为「走进教室 →」（`.is-room-cta`），点击直接执行 `finish('room')` 穿窗进教室（`Esc` 仍统一回正面全景）。
+  - `presentation/unified/world-notes.js`：
+    - 宽屏（`>=1040px`）`NOTES.front()` 升级为「黎曼世界 · 五站总览」，替换原“黎曼的灯停在 01 台阶旁”，提供零前置说明、双主次出口（「从 01 台阶开始 →」+「直接进 05 教室」）及 `.wn-list` 五站直达清单；`footer()` 在 `id === 'front'` 时显示「从头听黎曼的故事」（保留单一声音开关工厂契约）。
+    - 分屏（`<1040px`）`deskFront()` 标题更新为「五站全景」并同步文案；展开态增加「直接进 05 教室 →」，折叠态升级为双按钮「从台阶开始」+「进教室」（`.desk-collapsed-acts`）。
+  - `presentation/unified/app.js`：`passWindow('in')` 在声音开启且非故事态时提前设置 `roomFlightMusic = true; syncRoomAmbient();`（并在 `finally` 复位），使从全景直飞或从窗外飞入教室均可平滑渐入教室轻柔环境配乐。
+  - `presentation/unified/page.html`：修复宽屏白底 `.world-note button.wn-quiet[aria-pressed="true"]` 对比度（改为深松绿文字与边框 + 浅绿底）；补充 `.cs .cs-t.is-room-cta` 与折叠态 `.desk-collapsed-acts` 样式。
+  - `tests/world-places.test.mjs`：新增第七幕底栏按钮自适应、五站总览双入口、白底声音按钮对比度及直飞教室配乐契约测试。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,676,017 字节**，SHA-256 `f2aca5f123d6bbb48e5911dbd961ed6ad267c9eea59b233cb3882c9e290dd09d`（`sourceCommit: 6a253bb384ab0c20afd66d914549c2635071d149`，`legacyFiles: 0`）。
+  - `npm test`：**161 / 161 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome for Testing + Metal，0 控制台/页面报错）**：
+  - 桌面端 `1280×800` 第 0 幕点「跳过」落地 `黎曼世界 · 五站总览`（5 站齐备、双按钮清晰、「声音 · 开」松绿字对比度 `rgb(30, 70, 58)`）；点击「直接进 05 教室」顺利飞入教室并拉起轻柔环境配乐（`bus: 0.42`）。
+  - 分屏 `720×850` 第 0 幕点「跳过」折叠态双按钮（「从台阶开始」/「进教室」）无重叠无裁切；展开态显示五站时间线与「直接进 05 教室 →」。
+  - 分屏 `720×850` 第七幕 `T = 39.5s` 底栏按钮已变为「走进教室 →」（`.is-room-cta`），点击直接穿窗落地教室（未退回全景）。
+- **未做**：附注分屏 `720×850` 展开态五站时间线节点标题与问句之间缺少水平留白（既有样式，未改动）；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
