@@ -241,6 +241,9 @@
       kids.forEach((c, i) => { content += c.getBoundingClientRect().height + (i ? gap : 0); });
       if (ctl) ctl.style.flexGrow = gf || '';
       root.dataset.panel = prev;
+      if (root.classList.contains('is-room')) {
+        return Math.max(114, Math.min(144, Math.ceil(content + 10)));
+      }
       /* keep the stage at least ~68% of the window: 32% for the desk, minus the top bar's share */
       const cap = Math.max(200, Math.min(250, Math.floor(innerHeight * 0.32) - stageTopPx));
       return Math.min(cap, PS.panelHeight({ mode: 'operate', height: innerHeight, content: Math.ceil(content + 2) }));
@@ -658,6 +661,13 @@
         live.textContent = '';
         const ctl = el('div', null, main, 'desk-controls desk-room');
         btn('从高窗飞进去', ctl, () => services.go('room', { inside: true, keepNote: true }), 'desk-step is-primary');
+        const quick = el('div', null, ctl, 'desk-room-zones');
+        for (const [zid, zlabel] of [['wall', '研究墙'], ['shelf', '书架'], ['screen', '放映角'], ['bench', '工具台'], ['desk', '书桌']]) {
+          btn(zlabel, quick, () => {
+            if (services.openRoomView) services.openRoomView(zid, { expandSplit: false });
+            else services.go('room', { inside: true, keepNote: true });
+          }, 'desk-step');
+        }
         deskCollapsed(main, '进研究室', () => services.go('room', { inside: true, keepNote: true }));
         deskMore(main);
         const { body: readBody } = deskRead(read, `05 ${p.label} · 研究室`, n => {
@@ -666,21 +676,28 @@
         });
         return () => {};
       }
-      const host = el('div', null, main, 'room-mount research-room is-desk');
-      host.style.cssText = 'position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:0;';
-      deskCollapsed(main, '展开研究室', () => commitPanel('operate'));
-      deskMore(main); // read 模式需要 .desk-more 存在；在分屏研究室里这一行被 CSS 隐藏，仅用于让“展开工作区”进入 read 模式
+      const live = deskSentence(main, '点黑板或下方位置进入，点右下角 iPad 看总览。');
+      live.textContent = '';
+      const ctl = el('div', null, main, 'desk-controls desk-room');
+      const quick = el('div', null, ctl, 'desk-room-zones');
+      for (const [zid, zlabel] of [['wall', '研究墙'], ['shelf', '书架'], ['screen', '放映角'], ['bench', '工具台'], ['desk', '书桌']]) {
+        btn(zlabel, quick, () => services.openRoomView?.(zid), 'desk-step');
+      }
+      deskCollapsed(main, '拿起 iPad', () => services.openRoomView?.('home'));
       let mounted = null;
-      const ensure = () => {
-        if (mounted || !services.mountRoom) return;
-        mounted = services.mountRoom(host, {
-          isSplit: true,
-          isExpanded: () => activePanelMode() === 'read',
-          setPanelMode: mode => { commitPanel(mode); setTimeout(() => { try { mounted?.render?.(); } catch {} }, 30); }
-        });
-      };
-      ensure();
-      return () => { ensure(); };
+      deskRead(read, `05 ${p.label} · 活的研究室`, n => {
+        const host = el('div', null, n, 'room-mount research-room is-desk');
+        const ensure = () => {
+          if (mounted || !services.mountRoom) return;
+          mounted = services.mountRoom(host, {
+            isSplit: true,
+            isExpanded: () => activePanelMode() === 'read',
+            setPanelMode: mode => { commitPanel(mode); setTimeout(() => { try { mounted?.render?.(); } catch {} }, 30); }
+          });
+        };
+        ensure();
+      });
+      return () => {};
     }
 
     function buildDeskAnswer(main, read) {
@@ -723,7 +740,7 @@
       const sndPaint = st => { snd.setAttribute('aria-pressed', String(st.sound)); snd.classList.toggle('is-on', st.sound); snd.title = st.sound ? '声音 · 开（点击静音）' : '声音 · 关（点击开启交互音效）'; snd.setAttribute('aria-label', st.sound ? '声音 · 开' : '声音 · 关'); };
       sndPaint(s);
       const next = PS.nextPlace(placeId);
-      if (next) { const np = PS.byId(next); const go = btn(`下一站：${np.label} →`, root, () => { asked = null; services.go(next, { keepNote: true }); }, 'desk-next'); go.dataset.place = next; }
+      if (next && !roomHost) { const np = PS.byId(next); const go = btn(`下一站：${np.label} →`, root, () => { asked = null; services.go(next, { keepNote: true }); }, 'desk-next'); go.dataset.place = next; }
       bindHandle(handle);
       const baseRefresh = refresh;
       refresh = st => { baseRefresh(st); sndPaint(st); };
@@ -813,7 +830,7 @@
       render();
     });
     render();
-    return { render, what, layout };
+    return { render, what, layout, setPanelMode: mode => commitPanel(mode) };
   }
   window.WorldNotes = Object.freeze({ mount, CLAIM, MOCK });
 })();

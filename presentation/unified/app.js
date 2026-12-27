@@ -556,11 +556,154 @@
   const researchDossier = window.ResearchDossier?.createDossier({ storage: researchStorage, notify: msg => { try { showToast(msg); } catch {} } }) || null;
   const researchUpdater = window.ResearchUpdate?.createUpdater({ archives: researchArchives, storage: researchStorage, notify: msg => { try { showToast(msg); } catch {} } }) || null;
   let researchRoomController = null;
+  let researchRoomOpen = false;
+  let focusedBoardSlot = null;
+  function syncBoardFocusBar() {
+    const bar = $('boardFocusBar');
+    if (!bar) return;
+    if (!inRoom() || researchRoomOpen || focusedBoardSlot === null) {
+      bar.hidden = true;
+      return;
+    }
+    const list = classroomDriver?.getResearchBoards?.() || [];
+    const board = list[focusedBoardSlot];
+    if (!board) { bar.hidden = true; return; }
+    $('boardFocusLabel').textContent = `${focusedBoardSlot + 1}/${list.length} · ${board.no}`;
+    $('boardOpenIpadBtn').textContent = board.target?.cta || '在 iPad 深入查看 ›';
+    bar.hidden = false;
+  }
+  function focusClassroomBoard(slotIdx) {
+    const list = classroomDriver?.getResearchBoards?.() || [];
+    const count = list.length || 6;
+    const idx = ((Number(slotIdx) % count) + count) % count;
+    focusedBoardSlot = idx;
+    classroomDriver?.focusBoardSlot?.(idx);
+    syncBoardFocusBar();
+    return true;
+  }
+  function exitBoardFocus({ resetCamera = true } = {}) {
+    focusedBoardSlot = null;
+    syncBoardFocusBar();
+    if (resetCamera && inRoom()) classroomDriver?.focusVista?.('overview');
+  }
+  $('boardPrevBtn')?.addEventListener('click', () => { if (focusedBoardSlot !== null) focusClassroomBoard(focusedBoardSlot - 1); });
+  $('boardNextBtn')?.addEventListener('click', () => { if (focusedBoardSlot !== null) focusClassroomBoard(focusedBoardSlot + 1); });
+  $('boardOverviewBtn')?.addEventListener('click', () => exitBoardFocus({ resetCamera: true }));
+  $('boardOpenIpadBtn')?.addEventListener('click', () => {
+    const list = classroomDriver?.getResearchBoards?.() || [];
+    const board = focusedBoardSlot !== null ? list[focusedBoardSlot] : null;
+    const target = board?.target || { view: 'home' };
+    exitBoardFocus({ resetCamera: false });
+    openResearchView(target.view || 'home', target.archiveId ? { archiveId: target.archiveId } : {});
+  });
+  let rrAnimToken = 0;
+  let rrAnimCleanup = null;
+  const rrScreenEl = () => $('researchRoomScreen') || $('researchRoom');
+  function clearRrAnimClasses() {
+    if (rrAnimCleanup) { rrAnimCleanup(); rrAnimCleanup = null; }
+    const rr = $('researchRoom');
+    if (rr) rr.classList.remove('is-rr-prep-pickup', 'is-rr-picking-up', 'is-rr-putting-down');
+  }
+  function waitRrAnimDone(el, animName, fallbackMs) {
+    return new Promise(resolve => {
+      let done = false, timer = null;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        el?.removeEventListener?.('animationend', onEnd);
+        if (rrAnimCleanup === finish) rrAnimCleanup = null;
+        resolve();
+      };
+      const onEnd = e => { if (e.target === el && (!animName || e.animationName === animName)) finish(); };
+      if (rrAnimCleanup) rrAnimCleanup();
+      rrAnimCleanup = finish;
+      el?.addEventListener?.('animationend', onEnd);
+      timer = setTimeout(finish, fallbackMs);
+    });
+  }
+  function syncRoomTopVar() {
+    document.documentElement.style.setProperty('--room-top', '0px');
+  }
+  function ensureResearchRoomMounted() {
+    const hostEl = rrScreenEl();
+    if (!hostEl) return;
+    if (!researchRoomController) researchRoomController = window.ResearchRoom?.mount(hostEl, researchRoomCtx());
+    else researchRoomController.render();
+  }
+  async function animateResearchRoom(open) {
+    const rr = $('researchRoom');
+    if (!rr) return;
+    const reduce = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    const token = ++rrAnimToken;
+    if (open) {
+      exitBoardFocus({ resetCamera: false });
+      researchRoomOpen = true;
+      syncRoomTopVar();
+      ensureResearchRoomMounted();
+      if (!rr.hidden && !rr.classList.contains('is-rr-putting-down')) {
+        document.body.classList.add('room-panel-open');
+        researchRoomController?.render?.();
+        return;
+      }
+      clearRrAnimClasses();
+      rr.classList.add('is-rr-prep-pickup');
+      rr.hidden = false;
+      document.body.classList.add('room-panel-open');
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (token !== rrAnimToken) return;
+      const deviceEl = rr.querySelector('.rr-ipad-device') || rr;
+      rr.classList.remove('is-rr-prep-pickup');
+      void deviceEl.offsetWidth;
+      rr.classList.add('is-rr-picking-up');
+      playIpadFoley('pickup');
+      await waitRrAnimDone(deviceEl, reduce ? 'rrSimpleIn' : 'rrIpadPickUp', reduce ? 220 : 660);
+      if (token !== rrAnimToken) return;
+      clearRrAnimClasses();
+      classroomDriver?.setBackgroundIdle?.(true);
+    } else {
+      await closeResearchRoom();
+    }
+  }
+  async function closeResearchRoom({ immediate = false } = {}) {
+    const rr = $('researchRoom');
+    const token = ++rrAnimToken;
+    researchRoomOpen = false;
+    classroomDriver?.setBackgroundIdle?.(false);
+    const finishClosed = () => {
+      clearRrAnimClasses();
+      if (rr) rr.hidden = true;
+      document.body.classList.remove('room-panel-open');
+      const activeRoom = inRoom();
+      if (activeRoom) { requestAnimationFrame(() => updateSpatialPins()); renderDeskIpadPreview(); }
+    };
+    if (immediate || !rr || rr.hidden) {
+      finishClosed();
+      return;
+    }
+    const reduce = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    const deviceEl = rr.querySelector('.rr-ipad-device') || rr;
+    clearRrAnimClasses();
+    document.body.classList.remove('room-panel-open');
+    rr.classList.add('is-rr-putting-down');
+    playIpadFoley('putdown');
+    await waitRrAnimDone(deviceEl, reduce ? 'rrSimpleOut' : 'rrIpadPutDown', reduce ? 220 : 540);
+    if (token !== rrAnimToken) return;
+    finishClosed();
+  }
+  function toggleSiteSound() {
+    store.set({ sound: !store.get('sound') });
+    if (store.get('sound')) playExhibitTone({ freqs: [392, 587.33], duration: 0.34, gain: 0.16 });
+    syncMoreMenu();
+  }
   function researchRoomCtx(extra = {}) {
     return {
       archives: researchArchives, data, catalog,
       zeros100: legacyZeros(), primes: mathPrimes(),
       dossier: researchDossier, updater: researchUpdater,
+      soundOn: () => Boolean(store.get('sound')),
+      toggleSound: toggleSiteSound,
+      onCloseRoom: () => closeResearchRoom(),
       notify: msg => { try { showToast(msg); } catch {} },
       copy: async (text, okMsg) => {
         try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); showToast(okMsg || '已复制'); return true; } } catch {}
@@ -581,9 +724,10 @@
       else if (opts.catalogId) window.ResearchRoom.navigate('catalog', { catalogId: opts.catalogId });
       else if (opts.tool) window.ResearchRoom.navigate('bench', { tool: opts.tool });
       else window.ResearchRoom.navigate(view);
+      animateResearchRoom(true);
     };
     if (!inRoom()) {
-      goToPlace('room', { inside: true, keepNote: true }).then(() => { go(); syncResearchRoom(); }).catch(() => {});
+      goToPlace('room', { inside: true, keepNote: true }).then(() => { go(); }).catch(() => {});
       return true;
     }
     go();
@@ -592,18 +736,20 @@
   function syncResearchRoom() {
     const rr = $('researchRoom');
     const activeRoom = inRoom();
+    const panelOpen = activeRoom && researchRoomOpen;
     document.body.classList.toggle('room-active', activeRoom);
+    document.body.classList.toggle('room-panel-open', panelOpen);
+    if (activeRoom && !panelOpen) renderDeskIpadPreview();
     if (!rr) return;
-    const split = PlaceState.splitFor(innerWidth, document.body.classList.contains('is-split'));
-    const wide = activeRoom && !split;
-    rr.hidden = !wide;
-    if (!wide) return;
-    const bar = document.querySelector('#siteChrome .hud-top');
-    const b = bar && !bar.hidden ? bar.getBoundingClientRect() : null;
-    document.documentElement.style.setProperty('--room-top', Math.max(0, Math.round(b ? b.bottom : 60)) + 'px');
-    if (!researchRoomController) researchRoomController = window.ResearchRoom?.mount(rr, researchRoomCtx());
-    else researchRoomController.render();
+    if (!panelOpen) {
+      if (!rr.classList.contains('is-rr-putting-down')) rr.hidden = true;
+      return;
+    }
+    syncRoomTopVar();
+    rr.hidden = false;
+    ensureResearchRoomMounted();
   }
+  document.querySelector('#researchRoom .rr-ipad-backdrop')?.addEventListener('click', () => closeResearchRoom());
   const worldReady = () => registry.has('critical');
   const mathZeros = () => data.mathData?.zeros || data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [];
   const mathPrimes = () => data.mathData?.primes || data.studies.find(s => s.kind === 'legacy')?.legacyData?.primes || [];
@@ -1426,6 +1572,86 @@
     const ctx = cv.getContext('2d');
     const W = cv.width, H = cv.height;
     const night = mood() === 'night';
+    if (inRoom()) {
+      // Live miniature iPadOS 18 Research Room screen inside the physical desk-corner iPad
+      const bg = night ? '#000000' : '#F5F5F7';
+      const card = night ? '#1C1C1E' : '#FFFFFF';
+      const track = night ? 'rgba(118,118,128,0.28)' : 'rgba(118,118,128,0.11)';
+      const thumb = night ? '#3A3A3C' : '#FFFFFF';
+      const ink = night ? '#F5F5F7' : '#1D1D1F';
+      const muted = night ? '#98989D' : '#6E6E73';
+      const accent = night ? '#34C78A' : '#0F5C49';
+      const accentSoft = night ? 'rgba(52,199,138,0.18)' : 'rgba(15,92,73,0.11)';
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      // Subtle top frosted bar
+      ctx.fillStyle = night ? 'rgba(28,28,30,0.88)' : 'rgba(245,245,247,0.88)';
+      ctx.fillRect(0, 0, W, 38);
+      ctx.fillStyle = night ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.07)';
+      ctx.fillRect(0, 38, W, 1);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = ink;
+      ctx.font = 'bold 12px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText('05 教室', 14, 19);
+      // Centered floating segmented pill bar
+      const segW = 196, segX = (W - segW) / 2;
+      ctx.fillStyle = track;
+      ctx.beginPath(); ctx.roundRect(segX, 9, segW, 20, 10); ctx.fill();
+      ctx.fillStyle = thumb;
+      ctx.beginPath(); ctx.roundRect(segX + 2.5, 11.5, 36, 15, 7.5); ctx.fill();
+      const segLabels = ['研究', '书架', '放映', '工具', '书桌'];
+      ctx.font = '500 8.5px -apple-system, "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      segLabels.forEach((lbl, i) => {
+        ctx.fillStyle = i === 0 ? ink : muted;
+        ctx.fillText(lbl, segX + 20.5 + i * 38.5, 19);
+      });
+      // Right put-down pill
+      ctx.fillStyle = ink;
+      ctx.beginPath(); ctx.roundRect(W - 50, 10, 36, 18, 9); ctx.fill();
+      ctx.fillStyle = card;
+      ctx.font = '600 8px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText('放下', W - 32, 19);
+      // Spotlight bar
+      ctx.textAlign = 'left';
+      ctx.fillStyle = card;
+      ctx.beginPath(); ctx.roundRect(14, 52, W - 28, 26, 10); ctx.fill();
+      ctx.fillStyle = muted;
+      ctx.font = '400 9.5px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText('⌕  搜论文、作者、命题、数字…', 26, 65);
+      // Three Apple Today cards
+      const cardData = [
+        ['Family 384', 'ERH 扩展声明', '12-12'],
+        ['Alpöge 精简版', 'MIT 核对记录', '11-25'],
+        ['arXiv 41354', 'QRH 矩阵判据', '12-24']
+      ];
+      const cw = (W - 44) / 3;
+      cardData.forEach(([t, s, d], i) => {
+        const cx = 14 + i * (cw + 8), cy = 92, ch = 122;
+        ctx.fillStyle = card;
+        ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 13); ctx.fill();
+        ctx.strokeStyle = night ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)';
+        ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = muted;
+        ctx.font = '600 8.5px -apple-system, sans-serif';
+        ctx.fillText(d, cx + 10, cy + 20);
+        ctx.fillStyle = ink;
+        ctx.font = '700 11.5px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillText(t, cx + 10, cy + 44);
+        ctx.fillStyle = muted;
+        ctx.font = '400 9px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillText(s, cx + 10, cy + 66);
+        ctx.fillStyle = accentSoft;
+        ctx.beginPath(); ctx.roundRect(cx + 10, cy + 88, 56, 20, 10); ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.font = '600 8.5px -apple-system, "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('打开档案 ›', cx + 38, cy + 98);
+        ctx.textAlign = 'left';
+      });
+      return;
+    }
     const act = actForClassroomState();
 
     // Near-flat lit air + one floor light pool (matches the handheld field-note layout)
@@ -1964,15 +2190,12 @@
   $('moreMenuBtn')?.addEventListener('click', e => { e.stopPropagation(); setMoreMenuOpen($('moreMenu')?.hidden !== false); });
   document.addEventListener('click', e => { if (!$('moreMenu')?.hidden && !$('moreMenu')?.contains(e.target) && e.target !== $('moreMenuBtn')) setMoreMenuOpen(false); });
   let userMutedSound = false, storyScore = null;
-  $('soundToggle')?.addEventListener('click', () => {
-    store.set({ sound: !store.get('sound') });
-    if (store.get('sound')) playExhibitTone({ freqs: [392, 587.33], duration: 0.34, gain: 0.16 });
-    syncMoreMenu();
-  });
+  $('soundToggle')?.addEventListener('click', toggleSiteSound);
   store.subscribe((st, c) => {
     if ('sound' in c) {
       userMutedSound = !st.sound;
       syncMoreMenu();
+      if (researchRoomOpen && inRoom()) researchRoomController?.render?.();
       storyScore?.onSoundChange?.(st.sound);
     }
   });
@@ -2803,6 +3026,8 @@
       return true;
     }
     if (action?.kind === 'myth-cards') { openResearchView('bench'); return true; }
+    if (action?.kind === 'room-board' && Number.isInteger(action.slot)) { focusClassroomBoard(action.slot); return true; }
+    if (action?.kind === 'room-zone' && action.zone) { goToClassroomZone(action.zone); return true; }
     return false;
   }
 
@@ -2945,7 +3170,9 @@
       if (!el) continue;
       const meta = spatialPinById.get(p.id);
       const allowed = pinVisibleAt(meta, activeVista);
-      if (!p.visible || !allowed) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; el.classList.remove('is-right-edge'); continue; }
+      const vw = window.innerWidth || 1440, vh = window.innerHeight || 900;
+      const inBounds = p.x >= 44 && p.x <= vw - 44 && p.y >= 16 && p.y <= vh - 16;
+      if (!p.visible || !allowed || !inBounds) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; el.classList.remove('is-right-edge'); continue; }
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
       el.style.left = `${Math.round(p.x)}px`;
@@ -3168,6 +3395,7 @@
     exploreUnlocked = true; welcomeDismissed = true; userNavigatedAway = true;
     if (store.get('zone') !== raw) store.set({ zone: raw });
     const ok = setRoomZone(raw);
+    animateResearchRoom(true);
     recordPlace(true);
     emitEvent('statechange', getPublicState());
     return ok;
@@ -3177,7 +3405,7 @@
     if ('zone' in c && st.zone && st.zone !== 'home') { if (window.ResearchRoom && window.ResearchRoom.state.view !== st.zone) window.ResearchRoom.navigate(st.zone); }
     if ('place' in c || 'host' in c || 'inside' in c) syncResearchRoom();
   });
-  $('backToWorld')?.addEventListener('click', () => { closeDrawers(false); goToPlace('room', { inside: false }); });
+  $('backToWorld')?.addEventListener('click', () => { closeResearchRoom({ immediate: true }); closeDrawers(false); goToPlace('room', { inside: false }); });
   $('catalogToggle')?.addEventListener('click', e => { if (inRoom()) { e.preventDefault(); e.stopImmediatePropagation(); openResearchView('shelf'); } }, true);
   window.addEventListener('resize', () => { if (inRoom()) requestAnimationFrame(() => syncResearchRoom()); }, { passive: true });
 
@@ -5360,7 +5588,9 @@
       exitTour({ silent: true });
       updateCursorTooltip(null);
       classroomDriver?.setPanelOffset(0);
-      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater', 'room-active');
+      exitBoardFocus({ resetCamera: false });
+      closeResearchRoom({ immediate: true });
+      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater', 'room-active', 'room-panel-open');
       $('researchRoom') && ($('researchRoom').hidden = true);
       if (opts?.resume) return;
       classroomDriver?.setVisible(false);
@@ -5443,6 +5673,7 @@
                 if (inWorld()) return; // the world does not depend on the room
                 if (store.get('place') === 'room' && store.get('host') === 'classroom') {
                   // 无 WebGL 等导致 3D 教室不可用：研究室是纯 DOM，仍可直接使用
+                  researchRoomOpen = true;
                   document.body.classList.remove('mode-story');
                   document.body.classList.add('mode-classroom');
                   if ($('presentation-story')) $('presentation-story').hidden = true;
@@ -5826,6 +6057,7 @@
     if (!worldReady()) {
       if (id === 'room') {
         // 无 WebGL：3D 教室不可用，但研究室是纯 DOM，可以直接打开
+        researchRoomOpen = true;
         store.set({ host: 'classroom', place: 'room', settled: true, inside: null });
         document.body.classList.remove('mode-story');
         document.body.classList.add('mode-classroom');
@@ -5855,6 +6087,9 @@
       if (!criticalStage.world) { showToast('外面的世界还在准备，请稍后再试。'); return false; }
     }
     if (storyTeller?.active) storyTeller.finish('leave');
+    if (!(id === 'room' && opts.inside) && PlaceState.splitFor(innerWidth, document.body.classList.contains('is-split')) && store.get('panel') === 'read') {
+      worldNotes?.setPanelMode?.('operate');
+    }
     if (!opts.keepNote && !(window.PlaceState && document.body.classList.contains('is-split'))) store.set({ note: false });
     if (focusOpen || catalogOpen) closeDrawers(false);
     if (opts.zero) store.set({ zero: opts.zero });
@@ -5998,10 +6233,11 @@
         if (!ok) return false;
         await activatePresentation('classroom');
         classroomDriver.portal.end();
-        const zone = store.get('zone') || 'board';
-        if (zone === 'board') classroomDriver?.focusBoard(store.get('board') || 'board:1859');
-        else setRoomZone(zone);
+        classroomDriver?.focusVista?.('overview');
+        requestAnimationFrame(() => updateSpatialPins());
       } else {
+        exitBoardFocus({ resetCamera: false });
+        closeResearchRoom({ immediate: true });
         exitTour({ silent: true });
         updateCursorTooltip(null);
         document.body.classList.add('is-leaving-room');
@@ -6012,6 +6248,9 @@
         await criticalStage.leaveRoom(roomSide);
         await activatePresentation('critical', { resume: true });
         store.set({ place: 'room' });
+        if (PlaceState.splitFor(innerWidth, document.body.classList.contains('is-split'))) {
+          worldNotes?.setPanelMode?.('operate');
+        }
         if (classroomDriver) {
           classroomReadyForPeek = true;
           windowPeekOn = true; windowPeekKey = '';
@@ -6396,6 +6635,7 @@
       hideRoomLoadingVeil();
       if (id === 'classroom' && store.get('place') === 'room') {
         // 无 WebGL 等导致 3D 教室无法载入时，研究室本身是纯 DOM，仍可直接使用。
+        researchRoomOpen = true;
         document.body.classList.remove('mode-story');
         document.body.classList.add('mode-classroom');
         if ($('presentation-story')) $('presentation-story').hidden = true;
@@ -6415,7 +6655,10 @@
     return true;
   }
 
-  $('switchToEditorial').addEventListener('click', () => pickupIpad());
+  $('switchToEditorial').addEventListener('click', () => {
+    if (inRoom()) { openResearchView(window.ResearchRoom?.state?.view || 'home'); return; }
+    pickupIpad();
+  });
   $('welcomeStartBtn')?.addEventListener('click', () => startStory(0));
   $('welcomeFilmBtn')?.addEventListener('click', () => { unlockExploreMode(); goToStation('media'); });
   $('welcomeDismissBtn')?.addEventListener('click', () => unlockExploreMode());
@@ -6436,6 +6679,12 @@
       if (!$('vistaPopover')?.hidden) { setVistaPopoverOpen(false); return; }
       if (focusOpen || catalogOpen) { e.preventDefault(); closeDrawers(false); return; }
       if (onIpad()) { e.preventDefault(); if (!putDownIntoWorld()) activatePresentation('classroom', { transition: 'putdown' }); return; }
+      if (inRoom() && researchRoomOpen) {
+        e.preventDefault(); closeResearchRoom(); return;
+      }
+      if (inRoom() && focusedBoardSlot !== null) {
+        e.preventDefault(); exitBoardFocus({ resetCamera: true }); return;
+      }
       if (inRoom() && (userNavigatedAway || activeVista !== 'overview' || activeStation !== 'overview')) {
         goToStation('overview');
       } else if (inRoom() && worldReady()) { e.preventDefault(); goToPlace('room', { inside: false }); }
@@ -6447,12 +6696,18 @@
       if (e.key === 'ArrowRight' && activeGalleryIdx < activeGalleryEntries.items.length - 1) { activeGalleryEntries.setIndex(activeGalleryIdx + 1); return; }
     }
     if (focusOpen && theaterMode) return;
+    if (inRoom() && !researchRoomOpen && focusedBoardSlot !== null && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      focusClassroomBoard(focusedBoardSlot + (e.key === 'ArrowRight' ? 1 : -1));
+      return;
+    }
     if (inRoom() && worldReady() && (e.key === '0' || e.key === 'Home')) { goToPlace('front'); return; }
-    if (inRoom() && e.key >= '1' && e.key <= '6') {
+    if (inRoom() && !researchRoomOpen && e.key >= '1' && e.key <= '6') {
       const s = findBoardDeck(boardStudyId);
       const visibleSlice = s?.chapters?.slice(boardPage * 6, boardPage * 6 + 6) || [];
       const pickPool = s?.kind === 'section-deck' ? visibleSlice.filter(c => c.clickable !== false) : visibleSlice;
       const ch = pickPool[Number(e.key) - 1];
+      if (!ch) { focusClassroomBoard(Number(e.key) - 1); return; }
       if (ch) {
         if (s.id === 'classroom-story') { openStoryBoard(ch.id); return; }
         if (s.kind === 'section-deck') {

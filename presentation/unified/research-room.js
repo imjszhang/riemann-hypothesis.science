@@ -134,29 +134,53 @@
     requestAnimationFrame(() => { if (active) active.container.scrollTop = state.scroll[scrollKey()] || 0; });
   }
 
-  // ── header ──
+  // ── header (iPadOS 18 frosted chrome + segmented tab bar) ──
   function renderHeader(root, ctx) {
     const archives = ctx.archives;
     const head = el('header', 'rr-head', null, root);
+    const stale = daysSince(archives.snapshot.asOf) > archives.snapshot.staleAfterDays;
+    const status = el('div', 'rr-ios-status', null, head);
+    const statusLeft = el('span', 'rr-ios-status-l', null, status);
+    el('span', 'rr-ios-app', '黎曼猜想 · 离线研究室', statusLeft);
+    const snap = el('span', 'rr-snapshot', `资料截至 ${archives.snapshot.asOf}`, statusLeft);
+    if (stale) snap.classList.add('is-stale');
+    const statusRight = el('span', 'rr-ios-status-r', null, status);
+    el('span', 'rr-ios-dot', null, statusRight);
+    el('span', '', stale ? '建议更新' : '离线就绪', statusRight);
+
     const row1 = el('div', 'rr-head-row', null, head);
-    if (state.view !== 'home') btn('← 返回', row1, goBack, 'rr-back');
-    const brand = el('button', 'rr-brand', null, row1); brand.type = 'button'; brand.addEventListener('click', () => navigate('home'));
-    el('b', '', '05 教室', brand); el('span', '', ' · 活的研究室', brand);
+    const left = el('div', 'rr-head-left', null, row1);
+    if (state.view !== 'home') btn('‹ 返回', left, goBack, 'rr-back');
+    const brand = el('button', 'rr-brand', null, left); brand.type = 'button'; brand.addEventListener('click', () => navigate('home'));
+    el('b', '', '05 教室', brand);
+
     const nav = el('nav', 'rr-tabs', null, row1); nav.setAttribute('aria-label', '五个位置');
     for (const id of VIEWS.slice(1)) {
-      const b = btn(VIEW_META[id].label, nav, () => navigate(id), 'rr-tab'); b.dataset.view = id; b.setAttribute('aria-current', state.view === id || (state.view === 'archive' || state.view === 'catalog' || state.view === 'compare' || state.view === 'search' ? 'false' : 'false'));
+      const b = btn(VIEW_META[id].label, nav, () => navigate(id), 'rr-tab'); b.dataset.view = id;
+      b.setAttribute('aria-current', state.view === id ? 'page' : 'false');
       if (state.view === id) b.classList.add('is-current');
     }
     const tools = el('div', 'rr-head-tools', null, row1);
-    const snap = el('span', 'rr-snapshot', `资料截至 ${archives.snapshot.asOf}`, tools);
-    if (daysSince(archives.snapshot.asOf) > archives.snapshot.staleAfterDays) snap.classList.add('is-stale');
+    if (ctx.soundOn !== undefined && ctx.toggleSound) {
+      const on = Boolean(ctx.soundOn());
+      const snd = btn('♪', tools, () => { ctx.toggleSound(); render(); }, 'rr-btn rr-small rr-snd');
+      snd.setAttribute('aria-pressed', String(on));
+      snd.title = on ? '声音 · 开（点击静音）' : '声音 · 关（点击开启声音）';
+      snd.setAttribute('aria-label', on ? '声音 · 开' : '声音 · 关');
+    }
+    if (ctx.onCloseRoom) {
+      const putDown = btn('放下 iPad', tools, () => ctx.onCloseRoom(), 'rr-btn rr-small rr-primary rr-putdown');
+      putDown.title = '放下 iPad · 看 3D 教室';
+      putDown.setAttribute('aria-label', '放下 iPad，看 3D 教室');
+    }
     if (ctx.isSplit && ctx.setPanelMode) {
       const exp = btn(ctx.isExpanded && ctx.isExpanded() ? '收回舞台' : '展开工作区', tools, () => { const next = ctx.isExpanded && ctx.isExpanded() ? 'operate' : 'read'; ctx.setPanelMode(next); }, 'rr-btn rr-expand');
       exp.title = '分屏时把操作台展开为阅读/查表/写笔记的大面积工作区';
     }
-    // 首页只保留一个全局搜索框（进门页的大搜索框）；其他位置用页头搜索框。
+    // 首页只保留一个 Spotlight 搜索框；其他位置用页头 Spotlight 搜索条。
     if (state.view !== 'home') {
       const searchForm = el('form', 'rr-search', null, head); searchForm.setAttribute('role', 'search');
+      el('span', 'rr-search-ico', '⌕', searchForm).setAttribute('aria-hidden', 'true');
       const input = el('input', 'rr-search-input', null, searchForm); input.type = 'search'; input.value = state.query || ''; input.placeholder = '全局搜索：论文、作者、命题、动态、工具…'; input.setAttribute('aria-label', '全局搜索研究档案');
       input.addEventListener('input', () => {
         state.query = input.value;
@@ -172,7 +196,6 @@
         renderSearchOnly();
       });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); state.query = input.value; if (state.view !== 'search') { state.nav.push({ view: state.view, archiveId: state.archiveId, catalogId: state.catalogId, query: '', benchTool: state.bench.tool }); state.view = 'search'; } render(); } });
-      btn('搜索', searchForm, () => { state.query = input.value; if (state.view !== 'search') { state.nav.push({ view: state.view, archiveId: state.archiveId, catalogId: state.catalogId, query: '', benchTool: state.bench.tool }); state.view = 'search'; } render(); }, 'rr-btn');
     }
   }
   let searchOnlyUpdater = null;
@@ -184,8 +207,10 @@
     const wrap = el('div', 'rr-body rr-home', null, root);
     const hero = el('section', 'rr-hero', null, wrap);
     const stale = daysSince(archives.snapshot.asOf) > archives.snapshot.staleAfterDays;
-    const snap = el('p', 'rr-snapshot-line', `资料截至 ${archives.snapshot.asOf}`, hero);
-    if (stale) { snap.classList.add('is-stale'); el('span', '', `（距今天 ${daysSince(archives.snapshot.asOf)} 天，可能已过期；请用研究墙的“检查更新”）`, snap); }
+    if (stale) {
+      const snap = el('p', 'rr-snapshot-line is-stale', `资料截至 ${archives.snapshot.asOf}（距今天 ${daysSince(archives.snapshot.asOf)} 天，可能已过期；请用研究墙的“检查更新”）`, hero);
+      void snap;
+    }
     el('h1', 'rr-h1', '想继续研究黎曼猜想，从这里接着做', hero);
     el('p', 'rr-lead', '知道最近发生了什么 → 找到原文 → 读懂它 → 用工具验证或延伸 → 带走继续研究。五个位置随时可进，不是闯关。', hero);
     const since = updater ? updater.newSinceLastVisit() : [];
@@ -195,11 +220,13 @@
       el('span', '', '（记录只保存在本机）', banner);
       btn('全部标为已看', banner, () => { updater.markVisited(); render(); }, 'rr-btn rr-small');
     }
-    // search box (big)
-    const bigSearch = el('form', 'rr-hero-search', null, hero);
+    // Spotlight search bar
+    const bigSearch = el('form', 'rr-hero-search', null, hero); bigSearch.setAttribute('role', 'search');
+    el('span', 'rr-search-ico', '⌕', bigSearch).setAttribute('aria-hidden', 'true');
     const q = el('input', 'rr-hero-search-input', null, bigSearch); q.type = 'search'; q.value = state.query || ''; q.placeholder = '搜论文、作者、命题、数字（如 Family 384、7/8、Alpöge）'; q.setAttribute('aria-label', '全局搜索');
     q.addEventListener('input', () => { state.query = q.value; renderSearchOnly(); });
-    btn('搜索', bigSearch, () => { state.query = q.value; navigate('search'); }, 'rr-btn rr-primary');
+    bigSearch.addEventListener('submit', e => { e.preventDefault(); state.query = q.value; navigate('search'); });
+    btn('搜索', bigSearch, () => { state.query = q.value; navigate('search'); }, 'rr-btn rr-primary rr-spotlight-btn');
     const liveResults = el('div', 'rr-live-search', null, hero);
     searchOnlyUpdater = () => { liveResults.replaceChildren(); if (!state.query || state.query.trim().length < 2) return; renderSearchResults(liveResults, ctx, { compact: true }); };
     // three featured updates
@@ -207,41 +234,39 @@
     el('h2', 'rr-h2', '最值得看的三条新进展', wrap);
     const grid = el('div', 'rr-cards', null, wrap);
     for (const u of feat) renderUpdateCard(grid, u, ctx, { featured: true });
-    // five locations
-    el('h2', 'rr-h2', '五个位置', wrap);
-    const locs = el('div', 'rr-locs', null, wrap);
-    const counts = {
-      wall: `${archives.updates.length} 条动态 · 地图 ${archives.map.nodes.length} 节点`,
-      shelf: `${archives.archives.length} 份档案 · ${catalogAll(ctx.catalog).length} 项资料`,
-      screen: `${archives.storyboards.length} 部短片 · 分层解读`,
-      bench: '5 件离线工具',
-      desk: `${dossier ? dossier.count() : 0} 项资料夹`
-    };
-    for (const id of VIEWS.slice(1)) {
-      const card = el('button', 'rr-loc', null, locs); card.type = 'button'; card.dataset.view = id; card.addEventListener('click', () => navigate(id));
-      el('span', 'rr-loc-no', String(VIEWS.indexOf(id)).padStart(2, '0'), card);
-      el('strong', '', VIEW_META[id].label, card);
-      el('span', 'rr-loc-q', VIEW_META[id].q, card);
-      el('small', '', counts[id], card);
-    }
   }
 
-  // ── update card ──
+  // ── update card (Apple Today editorial card when featured) ──
+  function pickPrimaryEvidence(list) {
+    const order = ['external-check', 'formal-proof', 'project-run', 'preprint', 'author-declaration'];
+    for (const k of order) if ((list || []).includes(k)) return k;
+    return (list && list[0]) || null;
+  }
   function renderUpdateCard(parent, u, ctx, { featured = false } = {}) {
     const { archives } = ctx;
     const card = el('article', 'rr-update' + (featured ? ' is-featured' : ''), null, parent);
     const top = el('div', 'rr-update-top', null, card);
-    typeBadge(top, u.type, archives); relevanceBadge(top, u.relevance, archives); evidenceBadges(top, u.evidenceStatus, archives);
-    const dates = el('span', 'rr-dates', null, top);
-    dates.textContent = `发布 ${fmtDateLong(u.date)} · 收录 ${fmtDateLong(u.collectedAt)} · 最后核对 ${fmtDateLong(u.lastCheckedAt)} · 解读人工审阅：${u.humanReviewed ? '是' : '否'}`;
+    if (featured) {
+      el('span', 'rr-kicker', `${archives.TYPE_LABELS[u.type] || u.type} · ${fmtDateLong(u.date)}`, top);
+      const primaryEv = pickPrimaryEvidence(u.evidenceStatus);
+      if (primaryEv) badge(archives.EVIDENCE_LABELS[primaryEv] || primaryEv, top, 'ev-' + primaryEv);
+    } else {
+      typeBadge(top, u.type, archives); relevanceBadge(top, u.relevance, archives); evidenceBadges(top, u.evidenceStatus, archives);
+      const dates = el('span', 'rr-dates', null, top);
+      dates.textContent = `发布 ${fmtDateLong(u.date)} · 收录 ${fmtDateLong(u.collectedAt)} · 最后核对 ${fmtDateLong(u.lastCheckedAt)} · 解读人工审阅：${u.humanReviewed ? '是' : '否'}`;
+    }
     el('h3', 'rr-update-line', u.oneLine, card);
     el('p', 'rr-update-why', u.why, card);
-    if (u.changes && u.changes.length) { const ul = el('ul', 'rr-changes', null, card); for (const c of u.changes) el('li', '', c, ul); }
-    const nodes = el('div', 'rr-node-row', null, card); el('span', 'rr-muted', '影响地图节点：', nodes);
-    for (const nid of u.affectsNodes || []) { const n = archives.node(nid); if (!n) continue; linkBtn(n.label, nodes, () => { state.wall.node = nid; state.wall.mapMode = 'graph'; navigate('wall'); }); }
-    const acts = el('div', 'rr-actions', null, card);
-    if (u.archiveId && archives.archive(u.archiveId)) btn('打开研究档案 →', acts, () => navigate('archive', { archiveId: u.archiveId }), 'rr-btn rr-primary');
-    const srcWrap = el('details', 'rr-fold', null, card); el('summary', '', '来源（' + (u.sourceIds || []).length + '）', srcWrap);
+    if (!featured && u.changes && u.changes.length) { const ul = el('ul', 'rr-changes', null, card); for (const c of u.changes) el('li', '', c, ul); }
+    if (!featured) {
+      const nodes = el('div', 'rr-node-row', null, card); el('span', 'rr-muted', '影响地图节点：', nodes);
+      for (const nid of u.affectsNodes || []) { const n = archives.node(nid); if (!n) continue; linkBtn(n.label, nodes, () => { state.wall.node = nid; state.wall.mapMode = 'graph'; navigate('wall'); }); }
+    }
+    const foot = el('div', 'rr-card-foot', null, card);
+    const acts = el('div', 'rr-actions', null, foot);
+    if (u.archiveId && archives.archive(u.archiveId)) btn('打开研究档案 ›', acts, () => navigate('archive', { archiveId: u.archiveId }), 'rr-btn rr-accent');
+    const srcWrap = el('details', 'rr-fold', null, foot); el('summary', '', '来源（' + (u.sourceIds || []).length + '）', srcWrap);
+    if (featured) el('p', 'rr-source-line rr-muted', `收录 ${fmtDateLong(u.collectedAt)} · 最后核对 ${fmtDateLong(u.lastCheckedAt)} · 解读人工审阅：${u.humanReviewed ? '是' : '否'}`, srcWrap);
     for (const sid of u.sourceIds || []) { const s = archives.source(sid); if (!s) continue; const p = el('p', 'rr-source-line', null, srcWrap); el('b', '', s.title + ' · ' + s.author + ' · ' + s.date + ' · ' + s.version + ' ', p); const a = el('a', '', '打开原始来源 ↗', p); a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
   }
 

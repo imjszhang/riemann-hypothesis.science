@@ -476,7 +476,7 @@ test('targeted review fixes preserve responsive theater clearance, 1024px galaxy
   // m-2: iPad pickup carries the room zone along and keeps the galaxy atmosphere steady
   assert.ok(appSource.includes("const zone = storyDriver?.getRoomZone?.() || 'board';"), 'enterClassroom must return to the classroom zone the iPad was opened at');
   assert.ok(appSource.includes('if (snap) closeDrawers(false, { keepPrimeGalaxy: true });'), 'pickupIpad must not prematurely revert galaxy atmosphere');
-  assert.ok(appSource.includes("$('switchToEditorial').addEventListener('click', () => pickupIpad());"), 'the desk iPad must use the same pickup path');
+  assert.ok(appSource.includes("$('switchToEditorial').addEventListener('click', () => {") && appSource.includes('pickupIpad();'), 'the desk iPad opens the room iPad in-classroom and uses pickupIpad outside');
   assert.ok(appSource.includes('if (primeGalaxyActive) galaxyMoodManualOverride = true;'), 'iPad toggleAtmosphere must flag manual galaxy mood override');
 
   // m-5: East wall mesh film theater mode, openai-7-8 spine label, >7/8 gallery copy, no dead appendStationNav('media')

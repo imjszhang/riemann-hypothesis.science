@@ -1176,3 +1176,91 @@
   - Lean/Comparator 未重跑（`not-run`）；未找到 Family 384 外部核对页（`not-found`）；未产生 Open-Science 1.4.5 原生包、未做导入/Fork/导出/影片实测（产品能力门控只验证了“未声明不显示按钮 / 声明 openFilm 才出现并调用”）。
   - 前四站/故事/旧视频的 2026 年冲突只列出未改（见 `presentation/research/CLEANUP.md` 第三节）：`story.js` 第 2491 行“两项独立的成果”、`world-story.js` 第七幕“两项”、`scene.js` 2026 两列场景、`assets/cinematic-classroom/codevideo_stage.js:1542` 的“MIT 验证 ✓ / 约 20 万行 Lean 4 / 数学界重磅突破”。
   - 定时任务未开启；`git commit` / `git push` 未执行（未获授权）。
+
+### 补充：05 教室审计回归修复与方向 A 落地（2026-12-27）
+
+- **改了什么**：
+  - **P0（3D 镜头与北墙黑板）**：`presentation/unified/scene.js` 修复 `fitOverview()` 在章节隐藏时直接 return 的回归（回退到所有 `boards` 及保底包围盒）；`setBoardDeck()` 无章节时为 `Board_1..6` 绘制 6 块深绿建筑感研究室黑板（`researchWallBoardMaterial`，含 `exhibitAction: { kind: 'room-zone', zone }` 点击直达对应区域）。`presentation/unified/app.js` 修复 `passWindow('in')` 残留旧 `focusBoard('board:1859')` 调用（改为 `focusVista('overview')`），接入 `room-zone` 点击处理，并在 `updateSpatialPins()` 增加视口边距裁切，消除边缘半截标注。
+  - **P1（方向 A：桌面默认 3D 教室 + 可展开浮动研究室）**：`presentation/unified/page.html` 新增底部悬浮栏 `#roomDock`（5 个位置快捷入口、`打开研究室`、`#roomDockSound`）；`presentation/unified/app.js` 引入 `researchRoomOpen`（普通到达默认为 `false`，点击区域/黑板/`#roomDock`/`资料 23` 或带 `zone` 深链时打开；无 WebGL 回退时强制为 `true`；`Esc` 优先关闭浮动面板回到 3D）；`presentation/unified/research-room.js` 页头增加 `♪ 开`/`♪ 关` 与桌面端 `看 3D 教室` / `← 回到世界`；`presentation/unified/research-room.css` 将 `#researchRoom` 改为带圆角与黄铜细边的浮动工作区，`#backToWorld` 与空间标注在 3D 教室态保留、仅在 `room-panel-open` 时隐藏；`presentation/unified/app.js` 修复分屏点击 `资料 23` 自动展开为 `'read'` 模式，并在 `goToPlace()` 离开教室时将分屏 `'read'` 复位为 `'operate'`（覆盖直接 `?place=room` 启动跳过 `passWindow('out')` 的路径）。
+  - **P1/P2（文案与第七幕同步）**：`presentation/research/archives.json` 清理三条置顶进展（`upd:oai-384`、`upd:alpoge-short`、`upd:arxiv-41354`）的内部审计腔；`presentation/unified/research-room.js` 将置顶卡的“收录/核对/人工审阅”移入可折叠的「来源」中；`presentation/unified/world-stage.js` 移除过期提示「点下屏的黑板」；`presentation/unified/world-notes.js` 导出 `setPanelMode`、抬高 `is-room` 下 `measureOperatePx()`（`290–350px`），并在分屏窗外 `05 教室` 增加 5 个快捷区域入口；`presentation/unified/world-story.js` 更新第七幕 `SCENES[7]` 与 `DEEPER[7]` 纳入 **Family 384（2026-12-12）**（保持 `Alpöge` 仅出现 1 次及单句 ≤26 汉字）；同步更新 `tests/world-story.test.mjs` 并在 `tests/world-places.test.mjs` 新增回归测试。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,956,119 字节**，SHA-256 `911a946ea2cfde56f6340d976024acb4b753f5089457d16b716f8b2f7c24c63b`（`sourceCommit: b78d931c6ebc93db5fb24ecd52f339cb5d327702`，`legacyFiles: 0`）。
+  - `npm test`：**171 / 171 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome for Testing + Metal，7 张截图，0 控制台/页面报错）**：
+  - 桌面端 `1280×800`：`?place=room` 落地真实 3D 教室（6 块深绿黑板清晰、空间标注无边缘裁切、`#backToWorld` 与 `#roomDock` 可见）；点 `#roomDockOpen` 打开浮动 `#researchRoom`（`♪ 开` / `看 3D 教室` / `← 回到世界`，置顶卡日期清爽）；按 `Esc` 优先收起面板回到 3D；点 `← 回到世界` 退回窗外后透过高窗清晰可见 6 块深绿黑板。
+  - 分屏 `720×850`：`?place=room` 初始 `deskH: 350px`、`h1Visible: true`、`searchVisible: true`；点 `资料 23` 自动展开至 `panel: "read"`（书架）；点 `← 回到世界` 后复位为 `panel: "operate"`，完整显示「从高窗飞进去」与 5 个快捷区域按钮。
+  - 竖屏 `390×844`：`?place=room` 上方 3D 教室与下方研究室标题及搜索框均直接可见。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：方案 A + 实体 iPad Pro 合二为一（2026-12-27）
+
+- **改了什么**：
+  - **实体 iPad Pro 容器承载活的研究室**：`presentation/unified/page.html` 与 `presentation/unified/research-room.css` 将 `#researchRoom` 升级为 Space-Black Titanium iPad Pro 实体边框（含侧键、前置镜头、玻璃反光扫光、底部 Home bar 与虚化背景 `.rr-ipad-backdrop`），内嵌 `#researchRoomScreen` 承载“活的研究室”；新增拿起/放下 3D 动效（`rrIpadPickUp` / `rrIpadPutDown`）及 `prefers-reduced-motion` 简化淡入淡出。桌面端 `#roomDockOpen` 文案更新为「拿起 iPad · 研究室」。
+  - **桌角小 iPad 回归 + 统一拿起/放下生命周期**：`research-room.css` 在 `05 教室` 中保留右下角 `#switchToEditorial` 实体小 iPad（仅在 `room-panel-open` 拿起时隐藏；分屏下等比缩小贴右停靠在控制台上方）。`presentation/unified/app.js` 新增 `animateResearchRoom()` 与 `closeResearchRoom()`，接入 `playIpadFoley('pickup' | 'putdown')`、3D 背景虚化与降频休眠；点桌角 iPad、北墙黑板、空间标注、底部按钮或顶栏 `资料 23` 均平滑拿起 iPad 并直达对应区域，点 `放下 iPad`、虚化背景或按 `Esc`（宽屏/分屏统一）平滑放下回到 3D 教室；`renderDeskIpadPreview()` 在教室态绘制迷你研究室实时缩略图（跟随昼夜）。`presentation/unified/research-room.js` 页头统一展示 `♪ 开/关`、`放下 iPad` 与 `← 回到世界`。
+  - **分屏/手机去掉白底滚动长网页**：`presentation/unified/world-notes.js` 移除 `is-room` 下拉高覆盖并把 `roomHost === true` 恢复为与 01–04 站一致的深胡桃木/暖金无滚动操控台（`200px`：`05 教室`、`拿起 iPad · 打开研究室`、5 个位置快捷按钮、`▶`/`♪`、`下一站：台阶 →`），3D 教室获得约 72% 屏高视野；修复 `390×844` 竖屏下 `.desk-next` 背景对比度、区域按钮留白及 iPad 页头 5 个标签页/3 个按钮单行排布。
+  - **测试同步**：更新 `tests/world-places.test.mjs` 与 `tests/story-presentation.test.mjs` 断言以匹配统一的教室 iPad 生命周期。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,970,300 字节**，SHA-256 `80c4aa797ffc52519e3be9b8331a40aa7c60fdd47ee10060f0f50c25047d0198`（`sourceCommit: b78d931c6ebc93db5fb24ecd52f339cb5d327702`，`legacyFiles: 0`）。
+  - `npm test`：**171 / 171 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome for Testing + Metal，7 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：3D 教室 + 6 块深绿黑板 + `#roomDock` + `#backToWorld` + 右下角实体小 iPad 实时缩略图清晰无遮挡；点击桌角小 iPad 弹出带虚化背景的实体 iPad Pro 研究室；按 `Esc` 顺利放下回到 3D 教室。
+  - 分屏 `720×850`：`deskH: 200px` 深色无滚动控制台 + 右上角迷你小 iPad，彻底消除白底网页割裂感；点 `资料 23` 拿起 iPad 直达「书架」（占满屏高）；点 `放下 iPad` 平滑回到 3D 教室与深色控制台。
+  - 竖屏 `390×844`：深色控制台与 `下一站：台阶 →` 对比度清晰、无重叠；拿起 iPad 后 5 个位置标签页与 `♪ 开 / 放下 iPad / ← 回到世界` 均单行整齐排布。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：05 教室去重精简（每个功能只留 1 个入口，2026-12-27）
+
+- **改了什么**：
+  - **3D 教室去重**：`presentation/unified/page.html`、`presentation/unified/app.js` 与 `presentation/unified/research-room.css` 彻底移除桌面端底部 `#roomDock` 及相关逻辑（`syncRoomDockSound` 等），并在 `05 教室` 隐藏悬浮白色 `#spatialPins`（北墙 6 块深绿黑板已直接可点）。桌面 3D 教室仅保留：**6 块黑板**、**左下角 `← 回到世界`** 与 **右下角实体小 iPad**。
+  - **半屏/手机控制台极简收薄**：`presentation/unified/world-notes.js` 将教室下屏高度压至 **114–118px**，移除重复的金色「拿起 iPad · 打开研究室」按钮、`再深入一点 ↓` 与 `下一站：台阶 →`，仅保留 5 个快捷位置胶囊（研究墙 / 书架 / 放映角 / 工具台 / 书桌）与 `▶` / `♪`；桌角迷你小 iPad 贴右停靠在控制台上方（`720×850` 与 `390×844` 均不遮挡 `← 回到世界`）。
+  - **拿起 iPad 后去重**：`presentation/unified/research-room.css` 在 `body.room-panel-open` 时隐藏外层顶栏 `#siteChrome .hud-top`，iPad 机身从 `top: 0` 居中铺开；`presentation/unified/research-room.js` 移除 iPad 页头重复的 `← 回到世界`（仅留 `♪ 开/关` + `放下 iPad`），移除首页重复的 `资料截至` 行（仅在过期时提示）以及与顶栏标签重复的底部 `五个位置` 大卡片。
+  - **测试同步**：更新 `tests/world-places.test.mjs` 断言匹配精简后的单一入口结构。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,964,912 字节**，SHA-256 `c6df411cd0b16cc9bd9b5f96a13da521982c62156016290e1f48024ca9d0c5e0`（`sourceCommit: b78d931c6ebc93db5fb24ecd52f339cb5d327702`，`legacyFiles: 0`）。
+  - `npm test`：**171 / 171 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome for Testing + Metal，6 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：无 `#roomDock`、无悬浮白标；拿起 iPad 后外层顶栏隐藏，页头仅 `♪ 开 / 放下 iPad`，`资料截至` 仅 1 处，无底部重复卡片。
+  - 分屏 `720×850`：下屏控制台仅 `118px`（无金按钮、无 `再深入一点`、无 `下一站`），上方 3D 教室视野开阔；点「书架」拿起 iPad 占满全高。
+  - 竖屏 `390×844`：下屏控制台仅 `114px`，5 个位置胶囊与 `← 回到世界` 无重叠；拿起 iPad 后 5 个标签页与 `♪ 开 / 放下 iPad` 均整齐单行排布。
+- **未做**：附注 `390×844` 下右下角迷你 iPad 底部略微贴到红线分隔条（`research-room.css` 注入顺序早于 `page.html` 内联媒体规则），不影响点击；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：iPad 内部界面升级为 iPadOS 18 视觉语言（2026-12-27）
+
+- **改了什么**：
+  - **iPadOS 18 导航头、Spotlight 与 Apple Today 卡片**：`presentation/unified/research-room.js` 新增顶部极简状态条（`黎曼猜想 · 离线研究室`、`资料截至 2026-12-27`、绿色圆点 `离线就绪`），三段式导航栏（左侧无框 `‹ 返回` + `05 教室`、居中悬浮分段标签栏 `研究墙 / 书架 / 放映角 / 工具台 / 书桌`、右侧 `♪` + `放下 iPad`）；首页与子页统一改为 `⌕` Spotlight 搜索；置顶三张卡片改为 Apple Today 编辑式版面（眉题日期 + 单枚无框浅色主证据徽章，收起冗长项目符号至研究墙与档案，底部 `打开研究档案 ›` 与 `来源（N）` 水平对齐）。
+  - **日/夜双模式系统令牌**：`presentation/unified/research-room.css` 全面重排为 Apple 浅色（`#F5F5F7` 背景 / `#FFFFFF` 20px 圆角卡片 / 毛玻璃顶栏 / 悬浮分段白滑块 / 极细滚条）与 OLED 深色（`body.room-night` 下 `#000000` 背景 / `#1C1C1E` 卡片 / `#34C78A` 强调色）双模式令牌；锁定 `input` / `textarea` / `details.rr-fold` / `details.rt-fold` 背景，消除全局 `page.html` 米白背景透出。
+  - **桌角缩略图同步**：`presentation/unified/app.js` 更新 `renderDeskIpadPreview()` 教室态绘制逻辑，与真实 iPad 的 iPadOS 浅/深色卡片及分段导航一致。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,970,759 字节**，SHA-256 `394f6a14ecfc413e2681cd037d2340f674730eae42417dea1ed57aae604390c2`（`sourceCommit: b78d931c6ebc93db5fb24ecd52f339cb5d327702`，`legacyFiles: 0`）。
+  - `npm test`：**171 / 171 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome for Testing + Metal，6 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800` 浅色首页（`rgb(245,245,247)` / `rgb(255,255,255)`、`20px` 圆角、每卡 1 枚徽章、3 个 CTA 均位于 `y: 634`）、OLED 深色首页（`rgb(0,0,0)` / `rgb(28,28,30)`，零米白透出）、`书架`、`工具台`，以及 `720×850` 分屏与 `390×844` 竖屏均视觉干净清晰。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：移除 05 教室内分屏/手机底部红线控制台（2026-12-27）
+
+- **改了什么**：
+  - `presentation/unified/research-room.css`：在 `body.room-active`（进入 `05 教室` 后）隐藏 `#worldNote` 及其红色顶边分隔线（`body.room-active #worldNote{display:none!important}`），将 `#presentation-classroom` 扩至全屏（`top: 0; bottom: 0`），并将 `#backToWorld` 与右下角实体小 iPad（`#switchToEditorial`）对齐到全屏教室底角（`720×850` 与 `390×844` 均使用高优先级规则覆盖 `page.html` 内联媒体规则）。前四站与 43 号岛窗外不受影响。
+  - `tests/world-places.test.mjs`：补充 `body.room-active #worldNote{display:none!important}` 回归断言。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,971,165 字节**，SHA-256 `40e31693a58f7ae58cb83fb95b273476e6c958877c6977a1165556900b7af7a2`（`sourceCommit: b78d931c6ebc93db5fb24ecd52f339cb5d327702`，`legacyFiles: 0`）。
+  - `npm test`：**171 / 171 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome for Testing + Metal，3 张截图，0 控制台/页面报错）**：
+  - 分屏 `720×850` 教室内（`canvasRect: 720×850`，`worldNoteDisplay: "none"`）：无红线与棕底控制台，左下 `← 回到世界` 与右下实体小 iPad 清晰可见。
+  - 竖屏 `390×844` 教室内（`canvasRect: 390×844`，`worldNoteDisplay: "none"`）：无红线与棕底控制台，右下 `88×60px` 实体小 iPad 完整不裁切。
+  - 分屏 `720×850` 窗外（`worldNoteDisplay: "block"`，`panel: "operate"`）：`从高窗飞进去` 与 5 个快捷区域入口完好保留。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：立住 3D 教室与 iPad 边界（6 块真实数学/2026 板书 + 3D 拉近特写）（2026-12-27）
+
+- **改了什么**：
+  - **北墙 6 块黑板升级为真实研究板书（不再是菜单复读机）**：`presentation/unified/scene.js` 重写 `RESEARCH_WALL_BOARDS` 并新增 `drawResearchBoardDiagram()`，绘制 6 块 1440×500 高清粉笔板书及定制数学/验证图示（`01 · 1859 起点` 素数台阶 `ψ(x)`、`02 · 临界带地图` `0 | 1/2 | 7/8 | 1`、`03 · 2026.09 OpenAI Family 003` `Re(s)>7/8` 无零半平面、`04 · 2026.11 Levent Alpöge` Lean 核验链、`05 · 2026.12 OpenAI Family 384` 数域族层级图、`06 · 本项目边界` N20/N40 实算柱图）；`exhibitAction` 改为 `{ kind: 'room-board', slot: i, title, target }`；新增 `focusBoardSlot(slotIdx)`（竖屏 `aspect < 0.75` 自动采用 `fov: 66` 完整入画）与 `getResearchBoards()`。
+  - **清晰交互边界 + 极简特写浮条**：`presentation/unified/page.html` 与 `presentation/unified/research-room.css` 新增 `#boardFocusBar`（仅在拉近细看某块黑板时出现，含 `‹/›` 切换、标题、`看全景`、`在 iPad 打开对应档案 ›`）；`presentation/unified/app.js` 接通 `focusClassroomBoard()`、`exitBoardFocus()`、键盘 `1–6`/`←`/`→`/`Esc`（先退回教室全景，再按一次才离开教室）。点黑板留在 3D 拉近阅读，点桌角 iPad 或特写条桥接按钮才拿起 iPad 进入深度研究。
+  - **测试同步**：更新 `tests/world-places.test.mjs` 断言覆盖 6 块真实板书、`focusBoardSlot`、`#boardFocusBar` 及 `room-board` 交互边界。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,985,467 字节**，SHA-256 `64a66fab4eaa4d7d120a4c80aed330ebe30d2918bbbf6e72ae16fefcd2525a01`（`sourceCommit: b78d931c6ebc93db5fb24ecd52f339cb5d327702`，`legacyFiles: 0`）。
+  - `npm test`：**171 / 171 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome for Testing + Metal，5 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：全景清晰展示 6 块真实研究板书与图示；按 `5` 平滑拉近第 5 块 `OpenAI Family 384`（`#researchRoom` 保持隐藏，特写条显示 `5/6 · 05 · 2026.12`）；点 `在 iPad 打开 Family 384 档案 ›` 直接拿起 iPad 并定位到 `archive:oai-family-384`；`Esc` 依次退回 3D 全景。
+  - 分屏 `720×850`（按 `2` 看临界带地图）与竖屏 `390×844`（按 `4` 看 Alpöge 完整证明）均完整入画无左右裁切，特写浮条与 `← 回到世界`、右下实体小 iPad 无重叠。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。

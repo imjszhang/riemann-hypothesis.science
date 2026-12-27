@@ -389,3 +389,47 @@ test('story skip adapts at Act 7 window and front overview offers dual entry wit
   assert(page.includes('.world-note button.wn-quiet[aria-pressed="true"]{border-color:var(--fn-pine);background:rgba(30,70,58,.12);color:var(--fn-pine);font-weight:600}'));
   assert(app.includes("if (store.get('sound') && !storyTeller?.active) { roomFlightMusic = true; syncRoomAmbient(); }"));
 });
+
+test('classroom lands live in 3D with wall boards, floating room dock, expandable panel, and updated copy', async () => {
+  const [scene, app, page, css, rr, stage, notes, story] = await Promise.all([
+    read('presentation/unified/scene.js'),
+    read('presentation/unified/app.js'),
+    read('presentation/unified/page.html'),
+    read('presentation/unified/research-room.css'),
+    read('presentation/unified/research-room.js'),
+    read('presentation/unified/world-stage.js'),
+    read('presentation/unified/world-notes.js'),
+    read('presentation/unified/world-story.js')
+  ]);
+  assert(scene.includes('if (box.isEmpty()) boards.forEach(b => box.expandByObject(b));'));
+  assert(scene.includes('function researchWallBoardMaterial(slotIdx)'));
+  assert(scene.includes("exhibitAction = { kind: 'room-board', slot: i"));
+  assert(scene.includes('function focusBoardSlot(slotIdx)'));
+  for (const label of ['1859 起点', '临界带地图', 'OpenAI Family 003', 'Levent Alpöge', 'OpenAI Family 384', '本项目边界']) {
+    assert(scene.includes(label), `missing board: ${label}`);
+  }
+  assert(!page.includes('id="roomDock"'));
+  assert(page.includes('id="boardFocusBar"') && page.includes('id="boardOpenIpadBtn"') && page.includes('id="boardOverviewBtn"'));
+  assert(page.includes('id="researchRoomScreen"') && page.includes('class="rr-ipad-device"') && page.includes('class="rr-ipad-backdrop"'));
+  assert(app.includes('let researchRoomOpen = false;') && app.includes('async function closeResearchRoom('));
+  assert(app.includes('function focusClassroomBoard(') && app.includes('function exitBoardFocus('));
+  assert(app.includes("playIpadFoley('pickup')") && app.includes("playIpadFoley('putdown')"));
+  assert(app.includes("document.body.classList.toggle('room-panel-open', panelOpen);"));
+  assert(app.includes("if (action?.kind === 'room-board' && Number.isInteger(action.slot))"));
+  assert(app.includes("openResearchView('shelf')"));
+  assert(app.includes("classroomDriver?.focusVista?.('overview');"));
+  assert(!app.includes("focusBoard(store.get('board') || 'board:1859')"));
+  assert(css.includes('rrIpadPickUp') && css.includes('rrIpadPutDown'));
+  assert(css.includes('body.room-active #spatialPins{display:none!important}'));
+  assert(css.includes('body.room-active #worldNote{display:none!important}'));
+  assert(css.includes('body.room-panel-open #siteChrome .hud-top'));
+  assert(css.includes('body.room-panel-open #backToWorld') && css.includes('body.room-panel-open #switchToEditorial'));
+  assert(!/body\.room-active[^{]*#backToWorld/.test(css));
+  assert(!/body\.room-active[^{]*#switchToEditorial/.test(css));
+  assert(rr.includes('放下 iPad') && rr.includes('看 3D 教室') && rr.includes('rr-snd'));
+  const rrHeader = rr.slice(rr.indexOf('function renderHeader('), rr.indexOf('function renderHome('));
+  assert(!rrHeader.includes('← 回到世界'));
+  assert(!stage.includes('点下屏的黑板'));
+  assert(notes.includes('if (next && !roomHost)') && notes.includes('desk-room-zones') && notes.includes('setPanelMode: mode => commitPanel(mode)'));
+  assert(story.includes('Family 384'));
+});

@@ -3075,7 +3075,20 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   </div>
 </section>
 
-<section id="researchRoom" class="research-room" aria-label="05 教室 · 活的研究室" hidden></section>
+<section id="researchRoom" class="research-room rr-ipad-overlay" aria-label="05 教室 · 活的研究室" hidden>
+  <div class="rr-ipad-backdrop" aria-hidden="true"></div>
+  <div class="rr-ipad-device">
+    <span class="rr-ipad-hw-btn is-power" aria-hidden="true"></span>
+    <span class="rr-ipad-hw-btn is-vol-up" aria-hidden="true"></span>
+    <span class="rr-ipad-hw-btn is-vol-dn" aria-hidden="true"></span>
+    <span class="rr-ipad-cam" aria-hidden="true"></span>
+    <div class="rr-ipad-screen">
+      <div id="researchRoomScreen" class="rr-ipad-scroll"></div>
+      <div class="rr-ipad-glare" aria-hidden="true"></div>
+      <span class="rr-ipad-home-bar" aria-hidden="true"></span>
+    </div>
+  </div>
+</section>
 
 <!-- One navigation for the whole site: the world and the room share it -->
 <div id="siteChrome">
@@ -3110,6 +3123,14 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
     </div>
   </header>
   <button type="button" id="backToWorld" class="room-back-world" hidden>← 回到世界</button>
+  <div id="boardFocusBar" class="board-focus-bar" role="toolbar" aria-label="黑板特写控制" hidden>
+    <button type="button" id="boardPrevBtn" class="bf-ico" aria-label="上一块黑板">‹</button>
+    <span id="boardFocusLabel" class="bf-label"></span>
+    <button type="button" id="boardNextBtn" class="bf-ico" aria-label="下一块黑板">›</button>
+    <span class="bf-sep" aria-hidden="true"></span>
+    <button type="button" id="boardOverviewBtn" class="bf-btn">看全景</button>
+    <button type="button" id="boardOpenIpadBtn" class="bf-btn is-primary">在 iPad 深入查看 ›</button>
+  </div>
   <div id="classroomSparks" class="ipad-sparks" aria-hidden="true"></div>
 
 

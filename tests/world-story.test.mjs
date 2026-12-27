@@ -45,8 +45,8 @@ test('history is told with its limits and registered with sources', async () => 
 
 test('Alpöge appears only in the seventh act, with date, institutions and the limit of this project', async () => {
   const { SCENES, DEEPER, WHAT } = plain((await load('world-story')).RiemannStory), seven = lines(SCENES[7]).join('\n');
-  assert(seven.includes('11 月 20 日，数学家 Levent Alpöge') && seven.includes('第二天，Lean FRO 与 Mathlib Initiative 联合声明') && seven.includes('这是两项独立的成果。本项目没有自行重跑它们的证明。'));
-  assert(seven.includes('OpenAI') && DEEPER[7].includes('不含 7/8 这条线') && DEEPER[7].includes('2026 年 11 月 21 日') && DEEPER[7].includes('本项目没有自行重跑'));
+  assert(seven.includes('11 月 20 日，数学家 Levent Alpöge') && seven.includes('第二天，Lean FRO 与 Mathlib Initiative 联合声明') && seven.includes('Family 384') && seven.includes('各项成果互相独立，本项目没有自行重跑它们的证明。'));
+  assert(seven.includes('OpenAI') && DEEPER[7].includes('不含 7/8 这条线') && DEEPER[7].includes('2026 年 11 月 21 日') && DEEPER[7].includes('Family 384') && DEEPER[7].includes('本项目没有自行重跑'));
   const rest = JSON.stringify([SCENES.slice(0, 7), DEEPER.slice(0, 7), WHAT]); assert(!/Alp[öo]ge/.test(rest));
   const src = await read('presentation/unified/world-story.js'); assert.equal((src.match(/Alp[öo]ge/g) || []).length, 1);
   for (const f of ['world-cast', 'critical-line']) assert(!/Alp[öo]ge/.test(await read(`presentation/unified/${f}.js`)), f);

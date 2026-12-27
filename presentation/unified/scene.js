@@ -298,7 +298,8 @@
     function fitOverview(immediate = false) {
       const box = new THREE.Box3();
       boards.filter(b => b.visible).forEach(b => box.expandByObject(b));
-      if (box.isEmpty()) return;
+      if (box.isEmpty()) boards.forEach(b => box.expandByObject(b));
+      if (box.isEmpty()) box.set(vec(-5.4, 1.3, -0.2), vec(5.4, 4.1, 0.2));
       const size = box.getSize(vec(0, 0, 0)), center = box.getCenter(vec(0, 0, 0));
       orbit.active = false;
       orbit.pending = null;
@@ -1285,6 +1286,259 @@
       return material;
     }
 
+    const RESEARCH_WALL_BOARDS = [
+      {
+        no: '01 · 1859 起点',
+        tag: '黎曼原稿',
+        title: '一页纸与素数密码',
+        lines: [
+          'ζ(s) = ∑ n⁻ˢ = ∏ (1 - p⁻ˢ)⁻¹',
+          'ψ(x) = x - ∑ x^ρ/ρ - ln(2π) - ½ ln(1 - x⁻²)',
+          '1859 年 11 月柏林科学院：猜测非平凡零点皆在 Re(s) = 1/2'
+        ],
+        foot: '点击拉近看公式图 · 可在 iPad 查阅原稿与导读',
+        target: { view: 'shelf', cta: '在 iPad 读原稿与导读 ›' }
+      },
+      {
+        no: '02 · 临界带地图',
+        tag: '核心图景',
+        title: '0 < Re(s) < 1：红线与边界',
+        lines: [
+          'Re(s) = 1/2 临界线：所有已知非平凡零点均落在此线上',
+          'Re(s) > 7/8 区域：2026.09 声称无零点（不含 7/8 线本身）',
+          '零点实部位置直接决定素数分布误差阶的上限'
+        ],
+        foot: '点击拉近看临界带图解 · 可在 iPad 看研究地图',
+        target: { view: 'wall', cta: '在 iPad 看研究地图 ›' }
+      },
+      {
+        no: '03 · 2026.09',
+        tag: '7/8 半平面',
+        title: 'OpenAI Family 003：准黎曼猜想',
+        lines: [
+          '2026-09-30 署期 / 10-06 公开 · 针对 ζ(s) 与 Dirichlet L 函数',
+          '声明 Re(s) > 7/8 无零点，附 4 条 Lean Comparator 目标',
+          '边界：不含 Re(s) = 7/8 线本身，独立于完整黎曼猜想'
+        ],
+        foot: '点击拉近看半平面图 · 可在 iPad 打开 Family 003 档案',
+        target: { archiveId: 'archive:oai-family-003', cta: '在 iPad 打开 Family 003 档案 ›' }
+      },
+      {
+        no: '04 · 2026.11',
+        tag: '外部已核对',
+        title: 'Levent Alpöge：完整 RH Lean 证明',
+        lines: [
+          '2026-11-20 公开完整黎曼猜想的 Lean 形式化证明',
+          '2026-11-21 Lean FRO 与 Mathlib Initiative 联合声明核验无误',
+          '2026-11-25 发布更精简版；MIT 核对页记录编译与内核重放'
+        ],
+        foot: '点击拉近看核验链路 · 可在 iPad 打开 Alpöge 档案',
+        target: { archiveId: 'archive:alpoge-rh', cta: '在 iPad 打开 Alpöge 档案 ›' }
+      },
+      {
+        no: '05 · 2026.12',
+        tag: '预印本 · 作者声明',
+        title: 'OpenAI Family 384：扩展黎曼猜想',
+        lines: [
+          '2026-12-12 提交：声称并形式化所有数域 Dedekind ζ 的 ERH',
+          '涵盖经典 RH（K = ℚ）与原始 Dirichlet 特征 GRH',
+          '证据状态：作者声明与预印本，尚无独立外部核对记录'
+        ],
+        foot: '点击拉近看数域层级 · 可在 iPad 打开 Family 384 档案',
+        target: { archiveId: 'archive:oai-family-384', cta: '在 iPad 打开 Family 384 档案 ›' }
+      },
+      {
+        no: '06 · 本项目边界',
+        tag: '实算范围',
+        title: '我们做了什么，没做什么',
+        lines: [
+          '已实算：前 20 / 40 个零点 30 & 60 位求根，80 位重评估',
+          '已内建：5 件离线计算工具 + 独立 Python 复现脚本',
+          '未重跑：未在本机重跑完整 Lean 证明；有限零点不构成证明'
+        ],
+        foot: '点击拉近看精度对比 · 可在 iPad 打开离线工具台',
+        target: { view: 'bench', cta: '在 iPad 打开离线工具台 ›' }
+      }
+    ];
+
+    function drawResearchBoardDiagram(ctx, slotIdx) {
+      ctx.save();
+      const x0 = 965, y0 = 138, w = 398, h = 250;
+      ctx.strokeStyle = 'rgba(174,227,210,0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x0, y0, w, h);
+      ctx.fillStyle = 'rgba(10,34,27,0.34)';
+      ctx.fillRect(x0, y0, w, h);
+
+      if (slotIdx === 0) {
+        // Prime staircase ψ(x) vs smooth slope x
+        ctx.strokeStyle = 'rgba(232,194,119,0.52)';
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath(); ctx.moveTo(x0 + 28, y0 + 216); ctx.lineTo(x0 + 368, y0 + 48); ctx.stroke();
+        ctx.setLineDash([]);
+        const pts = [[28, 216], [68, 216], [68, 192], [112, 192], [112, 162], [164, 162], [164, 134], [218, 134], [218, 102], [278, 102], [278, 76], [340, 76], [340, 52], [368, 52]];
+        ctx.strokeStyle = '#faf6e8'; ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        pts.forEach(([dx, dy], k) => k === 0 ? ctx.moveTo(x0 + dx, y0 + dy) : ctx.lineTo(x0 + dx, y0 + dy));
+        ctx.stroke();
+        ctx.fillStyle = '#e8c277'; ctx.font = 'bold 20px ui-monospace, monospace';
+        [[68, 212, '2'], [112, 186, '3'], [164, 158, '5'], [218, 128, '7'], [278, 98, '11']].forEach(([dx, dy, lbl]) => {
+          ctx.beginPath(); ctx.arc(x0 + dx, y0 + dy, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillText(lbl, x0 + dx - 6, y0 + dy + 26);
+        });
+        ctx.fillStyle = '#aee3d2'; ctx.font = 'bold 21px ui-monospace, monospace';
+        ctx.fillText('ζ(s) ↔ ψ(x)', x0 + 26, y0 + 36);
+      } else if (slotIdx === 1) {
+        // Critical strip 0 | 1/2 | 7/8 | 1
+        const s0 = x0 + 48, s1 = x0 + 350, sHalf = (s0 + s1) / 2, s78 = s0 + (s1 - s0) * 0.875;
+        ctx.fillStyle = 'rgba(232,194,119,0.16)';
+        ctx.fillRect(s78, y0 + 40, s1 - s78, 162);
+        ctx.strokeStyle = 'rgba(250,246,232,0.5)'; ctx.lineWidth = 2;
+        ctx.strokeRect(s0, y0 + 40, s1 - s0, 162);
+        // Re(s) = 1/2 red-gold line with zero dots
+        ctx.strokeStyle = '#e47a5c'; ctx.lineWidth = 3.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(sHalf, y0 + 36); ctx.lineTo(sHalf, y0 + 206); ctx.stroke();
+        // Re(s) = 7/8 amber dashed line
+        ctx.strokeStyle = '#e8c277'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(s78, y0 + 36); ctx.lineTo(s78, y0 + 206); ctx.stroke();
+        ctx.setLineDash([]);
+        [62, 92, 122, 152, 180].forEach(dy => {
+          ctx.fillStyle = '#ffd59a';
+          ctx.beginPath(); ctx.arc(sHalf, y0 + dy, 6.5, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#faf6e8'; ctx.font = 'bold 20px ui-monospace, monospace';
+        ctx.fillText('0', s0 - 6, y0 + 230);
+        ctx.fillStyle = '#f29a80'; ctx.fillText('1/2', sHalf - 16, y0 + 230);
+        ctx.fillStyle = '#e8c277'; ctx.fillText('7/8', s78 - 18, y0 + 230);
+        ctx.fillStyle = '#faf6e8'; ctx.fillText('1', s1 - 6, y0 + 230);
+      } else if (slotIdx === 2) {
+        // OpenAI Family 003: Re(s) > 7/8 zero-free half-plane
+        const axY = y0 + 184, sHalf = x0 + 96, s78 = x0 + 208;
+        ctx.fillStyle = 'rgba(138,209,187,0.22)';
+        ctx.fillRect(s78, y0 + 34, x0 + w - 24 - s78, axY - (y0 + 34));
+        ctx.strokeStyle = '#e8c277'; ctx.lineWidth = 3;
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath(); ctx.moveTo(s78, y0 + 28); ctx.lineTo(s78, axY + 8); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#faf6e8'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x0 + 24, axY); ctx.lineTo(x0 + w - 20, axY); ctx.stroke();
+        ctx.fillStyle = '#e47a5c';
+        ctx.beginPath(); ctx.arc(sHalf, axY, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e8c277'; ctx.font = 'bold 21px ui-monospace, monospace';
+        ctx.fillText('1/2', sHalf - 16, axY + 30);
+        ctx.fillText('7/8 (不含线)', s78 - 44, axY + 30);
+        ctx.fillStyle = '#aee3d2'; ctx.font = 'bold 24px "PingFang SC", sans-serif';
+        ctx.fillText('Re(s) > 7/8', s78 + 20, y0 + 98);
+        ctx.fillText('声明无零区', s78 + 24, y0 + 134);
+      } else if (slotIdx === 3) {
+        // Alpöge + Lean FRO / Mathlib check chain
+        const rows = [['Statement', 'Lean 联合声明 ✓'], ['Proof', '完整 RH 形式化 ✓'], ['Kernel', '编译与重放 ✓']];
+        rows.forEach(([k, v], idx) => {
+          const ry = y0 + 36 + idx * 66;
+          ctx.fillStyle = 'rgba(138,209,187,0.14)';
+          ctx.strokeStyle = 'rgba(138,209,187,0.45)';
+          ctx.lineWidth = 2;
+          ctx.fillRect(x0 + 26, ry, w - 52, 48);
+          ctx.strokeRect(x0 + 26, ry, w - 52, 48);
+          ctx.fillStyle = '#e8c277'; ctx.font = 'bold 21px ui-monospace, monospace';
+          ctx.fillText(k, x0 + 44, ry + 31);
+          ctx.fillStyle = '#c8f0df'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
+          ctx.fillText(v, x0 + 186, ry + 31);
+        });
+      } else if (slotIdx === 4) {
+        // Family 384: Number field tower ℚ -> K₁, K₂, Kₙ
+        const nodes = [[x0 + 68, y0 + 125, 'ℚ (RH)'], [x0 + 198, y0 + 64, 'K₁'], [x0 + 198, y0 + 125, 'K₂'], [x0 + 198, y0 + 186, 'Kₙ']];
+        ctx.strokeStyle = 'rgba(232,194,119,0.58)'; ctx.lineWidth = 2.5;
+        nodes.slice(1).forEach(([nx, ny]) => {
+          ctx.beginPath(); ctx.moveTo(x0 + 114, y0 + 125); ctx.lineTo(nx - 24, ny); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(nx + 24, ny); ctx.lineTo(x0 + 278, y0 + 125); ctx.stroke();
+        });
+        nodes.forEach(([nx, ny, lbl], i) => {
+          ctx.fillStyle = i === 0 ? 'rgba(232,194,119,0.22)' : 'rgba(174,227,210,0.14)';
+          ctx.strokeStyle = i === 0 ? '#e8c277' : 'rgba(174,227,210,0.55)';
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(nx - 42, ny - 20, 84, 40);
+          ctx.strokeRect(nx - 42, ny - 20, 84, 40);
+          ctx.fillStyle = '#faf6e8'; ctx.font = 'bold 19px ui-monospace, monospace';
+          ctx.textAlign = 'center'; ctx.fillText(lbl, nx, ny + 7);
+        });
+        ctx.fillStyle = 'rgba(232,194,119,0.2)';
+        ctx.strokeStyle = '#e8c277';
+        ctx.fillRect(x0 + 278, y0 + 88, 96, 74);
+        ctx.strokeRect(x0 + 278, y0 + 88, 96, 74);
+        ctx.fillStyle = '#ffdca0'; ctx.font = 'bold 19px ui-monospace, monospace';
+        ctx.fillText('ERH', x0 + 326, y0 + 119);
+        ctx.fillText('ζ_K(s)', x0 + 326, y0 + 146);
+        ctx.textAlign = 'left';
+      } else {
+        // Project precision bounds: N20/N40 & 30/60/80 dps
+        const bars = [['N20 · 30 位', 142, '#aee3d2'], ['N40 · 60 位', 228, '#e8c277'], ['80 位重评估', 306, '#faf6e8']];
+        bars.forEach(([lbl, bw, col], idx) => {
+          const by = y0 + 36 + idx * 54;
+          ctx.fillStyle = '#d3dfd0'; ctx.font = '20px "PingFang SC", sans-serif';
+          ctx.fillText(lbl, x0 + 26, by + 22);
+          ctx.fillStyle = col;
+          ctx.fillRect(x0 + 26, by + 30, bw, 10);
+        });
+        ctx.fillStyle = '#f29a80'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
+        ctx.fillText('有限零点验证 ≠ 证明', x0 + 26, y0 + 222);
+      }
+      ctx.restore();
+    }
+
+    function researchWallBoardMaterial(slotIdx) {
+      const cfg = RESEARCH_WALL_BOARDS[slotIdx % RESEARCH_WALL_BOARDS.length];
+      const canvas = document.createElement('canvas');
+      canvas.width = 1440; canvas.height = 500;
+      const ctx = canvas.getContext('2d');
+      const bg = ctx.createLinearGradient(0, 0, 1440, 500);
+      bg.addColorStop(0, '#173f33'); bg.addColorStop(0.55, '#13352b'); bg.addColorStop(1, '#102c24');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 1440, 500);
+      applyChalkDust(ctx, 1440, 500);
+      ctx.strokeStyle = 'rgba(224,191,116,0.34)'; ctx.lineWidth = 4;
+      ctx.strokeRect(26, 22, 1388, 456);
+      ctx.strokeStyle = 'rgba(138,209,187,0.28)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(68, 114); ctx.lineTo(1372, 114); ctx.stroke();
+
+      ctx.fillStyle = '#e8c277';
+      ctx.font = 'bold 34px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
+      ctx.fillText(cfg.no, 68, 84);
+
+      ctx.font = '600 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const tw = ctx.measureText(cfg.tag).width;
+      ctx.fillStyle = 'rgba(138,209,187,0.14)';
+      ctx.strokeStyle = 'rgba(138,209,187,0.42)';
+      ctx.lineWidth = 2;
+      ctx.fillRect(1372 - tw - 36, 46, tw + 36, 46);
+      ctx.strokeRect(1372 - tw - 36, 46, tw + 36, 46);
+      ctx.fillStyle = '#aee3d2';
+      ctx.fillText(cfg.tag, 1372 - tw - 18, 78);
+
+      drawResearchBoardDiagram(ctx, slotIdx);
+
+      ctx.fillStyle = '#faf6e8';
+      ctx.font = 'bold 50px Georgia, "Songti SC", "Noto Serif SC", serif';
+      ctx.fillText(cfg.title, 68, 186, 868);
+
+      ctx.font = '25px -apple-system, BlinkMacSystemFont, "PingFang SC", ui-monospace, sans-serif';
+      cfg.lines.forEach((ln, idx) => {
+        ctx.fillStyle = idx === 0 && slotIdx === 0 ? '#f6d691' : '#dbe7dc';
+        ctx.fillText(`·  ${ln}`, 68, 250 + idx * 52, 868);
+      });
+
+      ctx.fillStyle = '#e8c277';
+      ctx.font = '600 21px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillText(`${cfg.foot}`, 68, 434, 1296);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, metalness: 0, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.30 });
+      dynamicMaterials.add(material);
+      return material;
+    }
+
     function setBoardDeck(study, run, slice) {
       if (disposed) return;
       clearChalk();
@@ -1295,10 +1549,23 @@
       const legacy = study.kind === 'legacy';
       for (let i = 0; i < boards.length; i++) {
         const board = boards[i], chapter = boardChapters[i];
-        board.visible = Boolean(chapter);
         delete board.userData.boardChapterId;
         delete board.userData.boardStudyId;
-        if (!chapter) continue;
+        delete board.userData.exhibitAction;
+        delete board.userData.label;
+        delete board.userData.hint;
+        delete board.userData.category;
+        if (!chapter) {
+          const cfg = RESEARCH_WALL_BOARDS[i % RESEARCH_WALL_BOARDS.length];
+          board.visible = true;
+          board.material = researchWallBoardMaterial(i);
+          board.userData.exhibitAction = { kind: 'room-board', slot: i, title: `${cfg.no} · ${cfg.title}`, target: cfg.target };
+          board.userData.category = 'ours';
+          board.userData.label = `${cfg.no} · ${cfg.title}`;
+          board.userData.hint = '点击拉近细看黑板';
+          continue;
+        }
+        board.visible = true;
         const origIdx = study.chapters.findIndex(item => item.id === chapter.id);
         board.material = legacy && origIdx >= 0 && origIdx < 6
           ? originalBoardMaterials[origIdx]
@@ -1309,11 +1576,13 @@
         }
       }
       diagnostics.boardStudyId = study.id;
-      diagnostics.boardCount = boardChapters.length;
-      diagnostics.boardMappings = boardChapters.map((c, i) => {
-        const origIdx = study.chapters.findIndex(item => item.id === c.id);
-        return { slot: i + 1, chapterId: c.id, originalTexture: legacy && origIdx >= 0 && origIdx < 6 };
-      });
+      diagnostics.boardCount = boardChapters.length || boards.length;
+      diagnostics.boardMappings = boardChapters.length
+        ? boardChapters.map((c, i) => {
+            const origIdx = study.chapters.findIndex(item => item.id === c.id);
+            return { slot: i + 1, chapterId: c.id, originalTexture: legacy && origIdx >= 0 && origIdx < 6 };
+          })
+        : boards.map((_, i) => ({ slot: i + 1, researchBoard: RESEARCH_WALL_BOARDS[i % RESEARCH_WALL_BOARDS.length].no, originalTexture: false }));
       stageFx?.syncMaterials(room);
     }
 
@@ -2033,6 +2302,29 @@
       const p = boards[idx].getWorldPosition(vec(0, 0, 0));
       fly([p.x, p.y, 4.45], [p.x, p.y, p.z], 50);
       setFocusSpot([p.x, p.y, p.z], true);
+    }
+
+    function focusBoardSlot(slotIdx) {
+      const board = boards[slotIdx];
+      if (!board) return false;
+      clearBoardPulse();
+      overviewActive = false;
+      orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
+      const b = new THREE.Box3().setFromObject(board);
+      const sz = b.getSize(vec(0, 0, 0)), ctr = b.getCenter(vec(0, 0, 0));
+      const narrow = (camera.aspect || 1.4) < 0.75;
+      const fov = narrow ? 66 : 46;
+      const tanV = Math.tan(THREE.MathUtils.degToRad(fov * 0.5));
+      const tanH = tanV * Math.max(0.42, camera.aspect || 1.4);
+      const dist = Math.max(2.6, Math.min(8.6, Math.max((sz.y * 0.72) / tanV, (sz.x * 0.56) / tanH)));
+      fly([ctr.x, ctr.y, ctr.z + dist], [ctr.x, ctr.y, ctr.z], fov);
+      setFocusSpot([ctr.x, ctr.y, ctr.z], true);
+      diagnostics.focusedBoardSlot = slotIdx;
+      return true;
+    }
+
+    function getResearchBoards() {
+      return RESEARCH_WALL_BOARDS.map((b, i) => ({ slot: i, no: b.no, title: b.title, target: b.target }));
     }
 
     function focusItem(item) {
@@ -3627,6 +3919,8 @@
         setBoardDeck,
         updateModernRun: (study, run) => buildModernInstrument(study, run),
         focusBoard,
+        focusBoardSlot,
+        getResearchBoards,
         focusItem,
         focusVista,
         focusEastWall,
