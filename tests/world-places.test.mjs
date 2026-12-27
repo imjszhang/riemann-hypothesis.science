@@ -266,7 +266,7 @@ test('offline Web Audio awaits resume, stays mute-gated, covers all 5 stations, 
     read('presentation/unified/world-notes.js'),
     read('presentation/unified/page.html')
   ]);
-  assert.match(app, /function withAudioCtx\(fn\)/);
+  assert.match(app, /function withAudioCtx\(fn,\s*\{ allowAutoplay = false \} = \{\}\)/);
   assert.match(app, /ctx\.resume\(\)\.then\(\(\) => \{ if \(ctx\.state === 'running'\) fn\(ctx, out\); \}\)/);
   assert.match(app, /if \(!force && !store\.get\('sound'\)\) return;/);
   assert.match(app, /function playIpadFoley\(kind\) \{\s*if \(!store\.get\('sound'\)\) return;/);
@@ -287,4 +287,44 @@ test('offline Web Audio awaits resume, stays mute-gated, covers all 5 stations, 
   assert(page.includes('body.is-split button.desk-ico.desk-snd.is-on'));
   const audioAssetHits = [app, explorable, notes, page].filter(src => /new Audio\(|<audio\b|\.(mp3|wav|ogg)\b/i.test(src));
   assert.equal(audioAssetHits.length, 0, 'must remain 100% offline Web Audio with no external audio files');
+});
+
+test('reducedMotion clears veil immediately and resize redraws synchronously to avoid black frames', async () => {
+  const critical = await read('presentation/unified/critical-line.js');
+  assert(critical.includes('function resize(w, h, { redraw = true } = {})'));
+  assert(critical.includes('if (had && redraw && !st.paused && !st.skipRender) { update(1e-6); render(); }'));
+  assert(critical.includes('st.veil = reducedMotion ? st.veilTo : st.veil + clamp(st.veilTo - st.veil, -dt * 1.1, dt * 1.1);'));
+  assert(critical.includes('st.veil = reducedMotion ? 0 : Math.max(0, st.veil - dt * 1.1);'));
+  assert(critical.includes('resize(w / d, h / d, { redraw: false })'));
+});
+
+test('8-scene story soundtrack stays offline, async-resume safe, mute-aware, and has a story bar toggle', async () => {
+  const [app, story, page, state] = await Promise.all([
+    read('presentation/unified/app.js'),
+    read('presentation/unified/world-story.js'),
+    read('presentation/unified/page.html'),
+    read('presentation/unified/place-state.js')
+  ]);
+  assert.match(state, /sound:\s*\[\s*true,\s*Boolean\s*\]/);
+  assert.match(page, /id="soundToggle"[^>]*aria-pressed="true">声音 · 开<\/button>/);
+  assert.match(app, /function createStoryScore\(\)/);
+  assert.match(app, /score:\s*storyScore/);
+  assert.match(app, /userMutedSound/);
+  assert.match(app, /allowAutoplay/);
+  assert.match(app, /createConvolver/);
+  assert.match(app, /function makeReverbIR\(/);
+  assert.match(app, /function playPianoNote\(/);
+  assert.match(app, /function harpCascade\(/);
+  assert.match(app, /function softPulse\(/);
+  for (const marker of ['Dm9', 'Bbmaj7', 'Dmaj9', 'sc === 0', 'sc === 1', 'sc === 2', 'sc === 3', 'sc === 4', 'sc === 5', 'sc === 6', 'dawn4', 'dawn7', 'coda7', 'PRIME_MARKS', '85 * push', 'function stop()']) {
+    assert(app.includes(marker), `story score missing ${marker}`);
+  }
+  assert(story.includes("'cs-b cs-snd'"));
+  assert(story.includes("services.score?.sync?.({ scene: n, time: T, paused, ended, q })"));
+  assert(story.includes("services.score?.stop?.()"));
+  assert(story.includes("services.score?.accent?.('guess'"));
+  assert(story.includes("services.score?.accent?.('waves'"));
+  assert(page.includes('.cs .cs-b.cs-snd::after'));
+  assert(page.includes('.cs .cs-b.cs-snd.is-on'));
+  assert(!/new Audio\(|<audio\b|\.(mp3|wav|ogg)\b/i.test(story), 'story must stay 100% offline Web Audio');
 });

@@ -1038,3 +1038,59 @@
   - 五站全部实测触发且 `peakGain >= 0.12`、`startedAfterResume: true`：`01 台阶`（`23` 素数五度 `329.6/494.4 Hz`、`25=5²` 素数幂八度 `342.6/685.1 Hz`）、`02 波`（`waves=99/98` `1494.4/2988.8`、`1484.2/2968.5 Hz` + 桥体接近低鸣 `0.0412`）、`03 灯`（`peekSide` `110/62 Hz` `0.18` + `zero=2` `159.1/318.2 Hz` `0.15`）、`04 红线`（推离 `293.7/440 Hz` sawtooth `0.155`、放回 triangle `0.16`）、`05 教室`（分区 `392/523.3 Hz` `0.13`、黑板 `440/554.4 Hz` `0.12`）。
   - `1440×900` 宽屏开关与「再深入一点」目检正常；注意 SwiftShader 下 `1s` 内 `tickPrimeAudio` 的 `rAF` 扫描尚未到达第一个素数 `p=2`（其 `playChime` 异步 `resume()` 路径由代码与单测覆盖）。
 - **未做**：尚未 `git commit` / `git push`；未在真实扬声器、Safari/Firefox、`suspended` 初始态真机 WebKit 手势解锁、以及 Open-Science 1.4.5 原生包中复测听感。
+
+### 补充：修复 `reducedMotion` `03 灯` 阅读态黑帧与羊皮纸按钮对比度 + 跨浏览器/扬声器 PCM 复测（2026-12-27）
+
+- **改了什么**：
+  - `presentation/unified/critical-line.js`：修复两处导致 `reducedMotion: 'reduce'` 下 `03 灯` 阅读态上屏黑帧的根因——(1) `st.veil` 原本无视 `reducedMotion` 固定按 `-dt * 1.1` 渐隐（落地 5 帧仍为 `0.89`、切阅读态后仍为 `0.60`），改为 `reducedMotion` 下直接归零/到位；(2) `resize(w, h, { redraw = true } = {})` 在 `setSize()` 清空画布后同步补画一帧（`captureFrom` 内部传 `{ redraw: false }` 避免重复渲染）。
+  - `presentation/unified/page.html`：修复截图目检发现的羊皮纸阅读面板内 `.wn-quiet[aria-pressed="true"]`（`精度环：60 位`）浅金底浅字对比度缺陷，提升 `.world-note .desk-read-body button.wn-quiet[aria-pressed="true"]` 优先级并改为深砖红底 `#7a2d1a` + 浅米字 `#fff4e0`。
+  - `tests/world-places.test.mjs`：新增 `reducedMotion` `st.veil` 即时清零与 `resize` 同步重绘断言。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,635,211 字节**，SHA-256 `64ecdb2fe2f8792c1681796f15e900070a971845398af90ebab59c9ff30eab85`（`legacyFiles: 0`）。
+  - `npm test`：**157 / 157 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测结果（按用户要求跳过 Open-Science 1.4.5 导入导出）**：
+  - **Firefox 162.0.2（无头 + WebDriver BiDi 真实指针点击，`prefersReducedMotion: 1`，0 控制台错误）**：初始 `AudioContext` 状态实测为 `suspended`；真实点击 `♪` 后完成 `suspended → running` 解锁并先 `resume` 后调度 `110/220 Hz` 确认音；`03 灯` `peekSide`（`110/62 Hz` 三角波）与 `04 红线` 推离（`293.7/440 Hz` 锯齿波）均 `stateAtStart: "running"`、`startedAfterResume: true`；`03 灯` 阅读态 `veilBefore: 0`、`veil: 0`。
+  - **有头 Chrome for Testing（Metal + 路由至 `MacBook Pro扬声器` + `AnalyserNode` PCM 采样，0 控制台/页面报错）**：
+    - `reducedMotion: 'reduce'` `03 灯` 阅读态：`before.veil: 0`、`after.veil: 0`、上屏 `720×267` 平均亮度 `112.5`、`maxLum: 243`、`nonDarkPct: 99.9%`；已目检修复后截图，上屏日食与红线灯排清晰正常，羊皮纸内 `精度环：60 位` 按钮深砖红底浅字对比清晰。
+    - `AnalyserNode` 真实波形幅度（无破音，peak < 1.0）：`03 灯` `peekSide` `maxRms: 0.07159` / `maxPeak: 0.18347`；`04 红线` 推离 `maxRms: 0.06099` / `maxPeak: 0.19325`；`02 波` `explorable.js`「▶ 听素数节拍」实测完整五声扫频 `261.6 → 293.7 → 329.6 → 392 → 440 → 523.3 Hz`（`maxRms: 0.03126` / `maxPeak: 0.07184`）。注：首帧 `onToggle` 的 `AnalyserNode` 因探针上下文被替换未挂到首次创建的 `sharedAudioCtx`，仅其振荡器（`110/220 Hz` `startedAfterResume: true`）被记录，未补跑。
+  - **Safari.app / Playwright WebKit（`webkit-2336`）**：
+    - `safaridriver -p` 返回 `500`：未开启 Safari 开发者菜单「允许远程自动化」（未擅自修改系统设置）。
+    - Playwright `webkit-2336` 在当前 macOS 系统 `WebKit.framework` 下因 `dyld` 符号不匹配（`Symbol not found: _OBJC_CLASS_$__WKBrowserContext`）启动崩溃，未能在自动化中运行真机 WebKit 音频解锁。
+- **未做**：按用户要求跳过 Open-Science 1.4.5 导入/导出测试；主观人耳试听、Safari 实机手势解锁与 `webkit-2336` 环境兼容仍未完成；尚未 `git commit` / `git push`。
+
+### 补充：8 幕故事阶段离线交互式配乐（2026-12-27）
+
+- **改了什么**：
+  - `presentation/unified/app.js`：新增 `createStoryScore()`（复用 `withAudioCtx` 与共享 `DynamicsCompressorNode`，100% 离线 Web Audio，无外置音频文件），由持续低音铺底（`sine` + `triangle` + 低通滤波）、温暖短混响延迟总线（`0.31s` 延迟 + `1150 Hz` 低通反馈）、毛毡钢琴/竖琴质感双振荡动机与日出长和弦构成。覆盖全部 8 幕（D Dorian → D Major/Lydian 弧线）：序幕烛光书房、第一幕素数脚步与落石钟声（`PRIME_MARKS`）、第二幕高斯斜坡、第三幕海洋与点亮百灯、第四幕「黎曼猜想」日出全和弦（`dawn4`）与回落书房、第五幕三全音与随 `push` 实时失谐（`+95 * push` cents）、第六幕马焦雷湖挽歌与火炬传递、第七幕 2026 现代脉冲与日出重现收束（`dawn7`）。
+  - **交互音效与手势联动**：`startStory()` 在有效用户手势（点击「听故事」/「听这一段」）且用户未主动静音（`!userMutedSound`）时自动开启 `sound: true`；直达 `?story=0` 无手势仍保持静音。猜素数（`guess`）与推波浪（`waves`）触发对应提示音；暂停、静音、切标签页（`visibilitychange`）、跳过或结束均平滑淡出 `bus`（`0.0001`）。
+  - `presentation/unified/world-story.js` & `presentation/unified/page.html`：在 `.cs-bar` 控制栏新增 `♪` 配乐开关（`.cs-b.cs-snd`），同步 `store.get('sound')`；静音态为暗化斜杠 `::after`，开启态为暖金渐变圆钮与微光；向 `services.score` 同步 `sync` / `accent` / `stop`。保留 `world-story.js` 无禁用数学函数契约。
+  - `tests/world-places.test.mjs`：新增 8 幕配乐、静音感知、故事栏 `♪` 按钮与离线零外置音频断言。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,649,342 字节**，SHA-256 `403f4f35e0f41a73cd5889f1f5632e68fed31512d388ad5801e8fe4dfeb49374`（`legacyFiles: 0`）。
+  - `npm test`：**158 / 158 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测结果（0 控制台/页面报错）**：
+  - **有头 Chrome for Testing（Metal + `MacBook Pro扬声器` + `AnalyserNode` PCM 采样）**：
+    - 点击 `#guideToggle`（`听故事`）自动开启 `sound: true`，序幕 `73.4/110 Hz` 铺底 + `293.7/440 Hz` 动机 `maxRms: 0.06327` / `maxPeak: 0.1414`。
+    - 跨幕跳转：`scene1_primes`（含落石钟声 `523.3/1046.5 Hz`）`maxRms: 0.06923` / `maxPeak: 0.18639`；`scene4_dawn`（日出和弦 `146.8/220/293.7/370 Hz`）`maxRms: 0.10982` / `maxPeak: 0.30598`；`scene5_pushed`（失谐 `370/523.3 Hz`）`maxRms: 0.08668` / `maxPeak: 0.23072`；`scene7_coda`（收束和弦）`maxRms: 0.10496` / `maxPeak: 0.27418`（全程无破音）。
+    - 暂停、静音、跳过均平滑把 `bus` 淡出至 `0.0001`；手动静音后再次点击「听故事」保持 `sound: false`；直达 `?story=0` 初始 `sound: false`（0 振荡器），点击 `.cs-b.cs-snd` 后立即奏响（`maxRms: 0.05326` / `maxPeak: 0.10106`）。
+  - **Firefox 162.0.2（无头 + WebDriver BiDi 真实指针点击）**：`?story=0` 初始 `sound: false`，点击 `.cs-b.cs-snd` 完成 `suspended → running` 解锁并先 `resume` 后调度 `73.4/110/293.7/587.3 Hz`，0 错误。
+  - 截图目检：`720×850` 分屏开启/静音态与 `390×844` 手机端 `.cs-bar` 布局已查看确认。
+- **未做**：主观人耳听感微调（乐句/音量/混响平衡）、Safari 实机手势解锁与 `git commit` / `git push` 待你确认。
+
+### 补充：默认开启音乐 + 参考科普视频风格升级 8 幕配乐 v2（2026-12-27）
+
+- **参考音频核对**：从本机既有黎曼猜想科普成片（`.local/deliverables/riemann-classroom-codevideo-4k-69p5s.mp4`、`riemann-classroom-4k-60s-clean.mp4`）抽取音轨并试听分析：风格为新古典科普纪录片——开场 `Dm9` 钢琴和弦与晶体竖琴上行琶音、温暖立体声弦乐长音、流动柔和的毛毡钢琴分解和弦以及明亮的大厅混响，尾声柔和落回主和弦。
+- **改了什么**：
+  - `presentation/unified/place-state.js` & `page.html`：`sound` 默认改为 `true`（`#soundToggle` 初始文案 `声音 · 开`、`aria-pressed="true"`）。
+  - `presentation/unified/app.js`：
+    - `withAudioCtx(fn, { allowAutoplay = false } = {})` 允许故事配乐在支持自动播放的环境直接出声；新增独立 `bindAudioUnlock()` 在启动即绑定 `pointerdown`/`keydown`/`touchstart`/`click` 首次手势解锁（仅在 `store.get('sound')` 为 `true` 时生效，不覆盖用户手动静音），并修复 `pendingBuild` 在 `running` 后可能未复位的隐患。
+    - 重写 `createStoryScore()` 为四层离线新古典纪录片管弦配乐：**算法立体声大厅卷积混响**（`makeReverbIR`，`2.4s` 低通阻尼 IR，降级 `DelayNode`）、**温暖低音铺底**（`subOsc1/2` 低通 `165 Hz`）、**四声部立体声弦乐合奏垫**（`±5.5 cents` 失谐 + `StereoPannerNode` 展宽 + `0.11 Hz` 呼吸 LFO 滤波）、**动态毛毡钢琴琶音**（三次谐波 + 逐音低通滤波包络 + 乐句力度起伏 + 立体声分布），叠加**晶体竖琴/钢片琴琶音**（`harpCascade`：序幕开场、素数落石、百灯点亮、第四幕日出、第七幕重现与尾声）和克制的**低频脉冲**（`softPulse`）。编排完整四和弦情绪进行（`Dm9 → Bbmaj7 → Fmaj9 → Cadd9`、第四幕日出/第七幕收束 `Dmaj9`、第五幕 `F#m7b5 → Dm(maj7) → BbMaj7#11 → A7sus4` 并随 `push` 实时失谐）。
+    - 试听后轻微抬高母线电平与混响比例（`master: 0.96`、`dry: 0.84`、`wet: 0.48`、`subGain: 0.105`、`bus: 1.0`），兼顾笔记本外放清晰度与无破音余量。
+  - `tests/world-places.test.mjs`：更新 `sound: [ true, Boolean ]`、`#soundToggle` 默认开启、`withAudioCtx` 新签名及卷积混响/钢琴/竖琴/脉冲/和弦进行断言。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,660,103 字节**，SHA-256 `8597f0a01ce6f8348c89d2ad1472d3b14441b0f38ca7337392b777d2de2531c7`（`legacyFiles: 0`）。
+  - `npm test`：**158 / 158 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与试听**：
+  - **有头 Chrome（Metal + `ScriptProcessorNode` 立体声录音 16.21s，0 报错）**：直达 `?story=0` 无点击即自动 `sound: true`、`cs-b cs-snd is-on`、`bus: 0.92`，实录序幕/第四幕日出/第五幕失谐/第七幕尾声 `rms: 0.0558`、`peak: 0.2297`（无破音）；实际用 `read_file` 聆听导出的 `preview-v2.m4a`，和弦过渡顺滑、立体声混响自然、无爆音杂音、情绪走向贴近参考科普成片。注：微调母线电平后仅重跑单测与 Firefox BiDi，未重复录制第二个 `.m4a` 样本。
+  - **Firefox 162.0.2（无头 + WebDriver BiDi，0 报错）**：`?story=0` 默认 `sound: true`、`sndOn: true`；首次点击非静音按钮（`›` 下一句）即完成 `suspended → running` 解锁并立即调度 `30 / 30` 个 `running` 振荡器。
+- **未做**：Safari 实机手势解锁、主观人耳听感最终确认、`npm run preview` 常驻服务（按需启动）以及 `git commit` / `git push`。

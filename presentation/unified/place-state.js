@@ -72,7 +72,7 @@
     era: [ '2026', v => (ERAS.includes(String(v)) ? String(v) : undefined) ],
     digits: [ 60, v => (Number(v) === 30 ? 30 : 60) ],
     spread: [ false, Boolean ],
-    sound: [ false, Boolean ],
+    sound: [ true, Boolean ],
     note: [ false, Boolean ],
     panel: [ 'auto', v => (v === 'auto' || PANEL_MODES.includes(v) ? v : undefined) ],
     panelReturn: [ 'operate', v => (v === 'collapsed' || v === 'operate' ? v : undefined) ],

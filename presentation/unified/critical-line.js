@@ -1222,7 +1222,7 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       for (let i = 0; i < 6; i++) { r.down.push(mk(W / (2 << i), H / (2 << i))); if (i < 5) r.up.push(mk(W / (2 << i), H / (2 << i))); }
       RT = r;
     }
-    function resize(w, h) { const had = Boolean(RT) && running && st.mode !== 'fly' && st.mode !== 'track' && st.mode !== 'story', prevA = cssW / cssH; cssW = Math.max(1, w); cssH = Math.max(1, h); const d = Math.min(globalThis.devicePixelRatio || 1, dprCap) * resScale; W = Math.max(2, Math.round(cssW * d)); H = Math.max(2, Math.round(cssH * d)); renderer.setPixelRatio(1); renderer.setSize(W, H, false); camera.aspect = cssW / cssH; makeTargets(); if (had && Math.abs(prevA - cssW / cssH) > 1e-4) startBlend(0.32); }
+    function resize(w, h, { redraw = true } = {}) { const had = Boolean(RT) && running && st.mode !== 'fly' && st.mode !== 'track' && st.mode !== 'story', prevA = cssW / cssH; cssW = Math.max(1, w); cssH = Math.max(1, h); const d = Math.min(globalThis.devicePixelRatio || 1, dprCap) * resScale; W = Math.max(2, Math.round(cssW * d)); H = Math.max(2, Math.round(cssH * d)); renderer.setPixelRatio(1); renderer.setSize(W, H, false); camera.aspect = cssW / cssH; makeTargets(); if (had && Math.abs(prevA - cssW / cssH) > 1e-4) startBlend(0.32); if (had && redraw && !st.paused && !st.skipRender) { update(1e-6); render(); } }
 
     // ───────────────────────────── 6. State, camera, choreography ─────────────────────────────
     const C0 = new V3(...L.C0), dirMain = new V3(Math.sin(L.lookAz), 0, -Math.cos(L.lookAz)).setY(L.lookElev).normalize(), E0 = Math.asin(dirMain.y);
@@ -1320,11 +1320,11 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
         else if (!st.dragging) { st.yaw += st.yawV * dt; st.pitch += st.pitchV * dt; const f = Math.exp(-dt * 3.4); st.yawV *= f; st.pitchV *= f; st.pitch = clamp(st.pitch, -0.5, 1.0); if (st.zoom < 0.12 && st.zoomTo < 0.12 && Math.abs(st.yaw) < 0.16 && Math.abs(st.pitch) < 0.14 && Math.abs(st.yawV) < 0.12) st.yawTo = 0; }
         st.yaw = Math.atan2(Math.sin(st.yaw), Math.cos(st.yaw)); st.zoom += (st.zoomTo - st.zoom) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 4.2)); if (Math.abs(st.zoomTo - st.zoom) < 1e-4) st.zoom = st.zoomTo;
         freePose(aspect, pose); const off = Math.max(sstep(0.10, 0.42, Math.abs(st.yaw)), sstep(0.25, 0.9, st.pitch), sstep(0.3, 1.2, st.zoom)); revealTo = Math.max(off, st.seq === 'waves' || st.seq === 'toWaves' ? 1 : 0); growTo = revealTo > 0.25 || st.seq === 'toStair' ? 1 : 0;
-        st.reveal = blend01(st.reveal, revealTo, motion); st.grow = reducedMotion ? growTo : clamp(st.grow + (growTo > st.grow ? dt / 4.2 : -dt / 1.5), 0, 1); dof = pose.ap / 5; focus = pose.focus; st.veil += clamp(st.veilTo - st.veil, -dt * 1.1, dt * 1.1);
+        st.reveal = blend01(st.reveal, revealTo, motion); st.grow = reducedMotion ? growTo : clamp(st.grow + (growTo > st.grow ? dt / 4.2 : -dt / 1.5), 0, 1); dof = pose.ap / 5; focus = pose.focus; st.veil = reducedMotion ? st.veilTo : st.veil + clamp(st.veilTo - st.veil, -dt * 1.1, dt * 1.1);
         liftY = 0;
       } else {
         if (st.mode === 'fly') places.flyStep(dt); else if (st.mode === 'track') places.trackStep(dt); else places.placeStep(dt);
-        const wt = places.wt; revealTo = wt.reveal ?? (st.seq === 'waves' ? 1 : 0); growTo = wt.grow; st.reveal = blend01(st.reveal, revealTo, motion); st.grow = reducedMotion ? growTo : clamp(st.grow + (growTo > st.grow ? dt / 1.6 : -dt / 1.4), 0, 1); st.veil = Math.max(0, st.veil - dt * 1.1); dof = pose.ap; focus = pose.focus;
+        const wt = places.wt; revealTo = wt.reveal ?? (st.seq === 'waves' ? 1 : 0); growTo = wt.grow; st.reveal = blend01(st.reveal, revealTo, motion); st.grow = reducedMotion ? growTo : clamp(st.grow + (growTo > st.grow ? dt / 1.6 : -dt / 1.4), 0, 1); st.veil = reducedMotion ? 0 : Math.max(0, st.veil - dt * 1.1); dof = pose.ap; focus = pose.focus;
       }
       {
         camera.position.copy(pose.pos); quatOf(pose.pos, pose.look, camera.quaternion);
@@ -1415,9 +1415,9 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
       captureFrom(w = 1536, h = 1024) {
         const OB = places.observatory, G = CriticalLine.places.WINDOW.gate, d = Math.min(globalThis.devicePixelRatio || 1, dprCap) * resScale, had = Boolean(RT), was = [cssW, cssH], keepMode = [st.mode, places.rig.id, st.track, st.fly, st.reveal, st.grow, st.shift, st.shiftTo, st.skipRender], tanX = 1.09, tanY = (tanX * h) / w;
         const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h; const g = cv.getContext('2d'), eye = new V3(...OB.toWorld([G[0] - 0.12, G[1], G[2]]));
-        const keepW = { ...places.w }; for (const q of Object.keys(places.w)) places.w[q] = q === 'room' ? 1 : 0; st.mode = 'place'; st.track = st.fly = null; places.rig.id = 'room'; st.reveal = st.grow = 1; st.shift = [0, 0]; st.shiftTo = [0, 0]; resize(w / d, h / d); update(1e-6); st.reveal = st.grow = 1; U.uReveal.value = U.uGrow.value = 1;
+        const keepW = { ...places.w }; for (const q of Object.keys(places.w)) places.w[q] = q === 'room' ? 1 : 0; st.mode = 'place'; st.track = st.fly = null; places.rig.id = 'room'; st.reveal = st.grow = 1; st.shift = [0, 0]; st.shiftTo = [0, 0]; resize(w / d, h / d, { redraw: false }); update(1e-6); st.reveal = st.grow = 1; U.uReveal.value = U.uGrow.value = 1;
         for (const s of [0, 1]) { const f = new V3(...OB.dirToWorld([-Math.SQRT1_2, 0, (s * 2 - 1) * Math.SQRT1_2])); camera.position.copy(eye); quatOf(eye, eye.clone().add(f), camera.quaternion); camera.fov = (Math.atan(tanY) * 360) / Math.PI; camera.near = 1.2; camera.updateMatrixWorld(true); camera.updateProjectionMatrix(); applyShift(); st.ap = 0; render(); g.drawImage(canvas, s * w, 0); }
-        [st.mode, places.rig.id, st.track, st.fly, st.reveal, st.grow, st.shift, st.shiftTo, st.skipRender] = keepMode; Object.assign(places.w, keepW); resize(was[0], was[1]); if (had && running) { update(1e-6); render(); } else freeTargets();
+        [st.mode, places.rig.id, st.track, st.fly, st.reveal, st.grow, st.shift, st.shiftTo, st.skipRender] = keepMode; Object.assign(places.w, keepW); resize(was[0], was[1], { redraw: false }); if (had && running) { update(1e-6); render(); } else freeTargets();
         return { canvas: cv, tan: [tanX, tanY] };
       },
       setNight(v, instant = false) { st.nightTo = v ? 1 : 0; if (instant) st.night = st.nightTo; },

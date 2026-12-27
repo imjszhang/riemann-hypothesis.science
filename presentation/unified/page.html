@@ -2407,6 +2407,10 @@ body.has-ipad-overlay .cl-hint,body.has-ipad-overlay .cl-note,body.has-ipad-over
 .cs .cs-b{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:400 24px/1 system-ui}
 .cs .cs-play{font-size:13px;letter-spacing:-.04em}
 .cs .cs-b:hover,.cs .cs-t:hover{background:rgba(255,240,212,.14)}
+.cs .cs-b.cs-snd{position:relative;font-size:15px;color:rgba(255,240,212,.55);border:1px solid rgba(255,240,212,.24);margin-right:4px}
+.cs .cs-b.cs-snd::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:1.5px;border-radius:2px;background:rgba(255,240,212,.75);transform:translate(-50%,-50%) rotate(-40deg);pointer-events:none}
+.cs .cs-b.cs-snd.is-on,.cs .cs-b.cs-snd.is-on:hover,.cs .cs-b.cs-snd.is-on:focus-visible{background:linear-gradient(160deg,#ecc680 0%,#bd8a3f 58%,#9c6e2d 100%);color:#1c1408;border-color:rgba(255,238,190,.88);box-shadow:0 0 10px rgba(236,198,128,.45),inset 0 1px 0 rgba(255,246,214,.6)}
+.cs .cs-b.cs-snd.is-on::after{display:none}
 .cs .cs-t{min-height:40px;padding:0 13px;border:0;border-radius:999px;background:transparent;color:inherit;font:14px/1 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.05em;white-space:nowrap}
 .cs-dots{display:flex;gap:4px;margin:0 8px}
 .cs .cs-dots button{position:relative;width:30px;height:40px;padding:0;border:0;background:transparent}
@@ -2716,6 +2720,7 @@ body.is-split button.desk-primary-inline.desk-room-enter{margin-right:0;min-heig
 .desk-read-body .wn-link{color:#7a2d1a}
 .desk-read-body .wn-quiet{border-color:rgba(90,60,25,.35);color:#2a1d12;background:transparent}
 .desk-read-body .wn-quiet:hover{border-color:#241a11;background:rgba(90,60,25,.08)}
+.world-note .desk-read-body button.wn-quiet[aria-pressed="true"],.world-note .desk-read-body button.wn-quiet[aria-pressed="true"]:hover:not(:disabled){border-color:#7a2d1a;background:#7a2d1a;color:#fff4e0}
 .desk-read-body .wn-main{background:#7a2d1a;color:#fff4e0}
 .desk-read-body .wn-main:hover{background:#8d3620}
 .desk-read-body .wn-seg{border-color:rgba(90,60,25,.32)}
@@ -3083,7 +3088,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
         <button type="button" id="moreMenuBtn" class="hud-pill cr-head-btn" aria-expanded="false" aria-controls="moreMenu" title="更多设置">更多 ▾</button>
         <div id="moreMenu" class="more-menu" hidden role="menu" aria-label="更多设置">
           <button type="button" id="moodToggle" role="menuitem" aria-pressed="false">☀ 白天</button>
-          <button type="button" id="soundToggle" role="menuitemcheckbox" aria-pressed="false">声音 · 关</button>
+          <button type="button" id="soundToggle" role="menuitemcheckbox" aria-pressed="true">声音 · 开</button>
           <button type="button" id="readingToggle" role="menuitem">阅读版</button>
         </div>
       </div>

@@ -2020,12 +2020,19 @@
   }
   $('moreMenuBtn')?.addEventListener('click', e => { e.stopPropagation(); setMoreMenuOpen($('moreMenu')?.hidden !== false); });
   document.addEventListener('click', e => { if (!$('moreMenu')?.hidden && !$('moreMenu')?.contains(e.target) && e.target !== $('moreMenuBtn')) setMoreMenuOpen(false); });
+  let userMutedSound = false, storyScore = null;
   $('soundToggle')?.addEventListener('click', () => {
     store.set({ sound: !store.get('sound') });
     if (store.get('sound')) playExhibitTone({ freqs: [392, 587.33], duration: 0.34, gain: 0.16 });
     syncMoreMenu();
   });
-  store.subscribe((st, c) => { if ('sound' in c) syncMoreMenu(); });
+  store.subscribe((st, c) => {
+    if ('sound' in c) {
+      userMutedSound = !st.sound;
+      syncMoreMenu();
+      storyScore?.onSoundChange?.(st.sound);
+    }
+  });
   $('readingToggle')?.addEventListener('click', () => { setMoreMenuOpen(false); closeDrawers(false); pickupIpad({ handoffCurrentSheet: false }); });
   function appendPitchVolumeBridge(parent) {
     const box = add('div', null, parent, 'bridge-card');
@@ -2140,13 +2147,33 @@
 
   // Lightweight offline Web Audio synthesizer (strictly user-triggered, async-resume safe)
   let sharedAudioCtx = null, sharedAudioOut = null, audioUnlockBound = false;
+  function bindAudioUnlock() {
+    if (audioUnlockBound) return;
+    audioUnlockBound = true;
+    const evs = ['pointerdown', 'keydown', 'touchstart', 'click'];
+    const detach = () => evs.forEach(ev => document.removeEventListener(ev, unlock, true));
+    const unlock = () => {
+      if (!store.get('sound')) return;
+      try {
+        const g = getAudioGraph();
+        if (!g) return;
+        if (g.ctx.state === 'running') { detach(); storyScore?.onSoundChange?.(true); return; }
+        if (g.ctx.state === 'suspended') {
+          g.ctx.resume().then(() => {
+            if (g.ctx.state === 'running') { detach(); storyScore?.onSoundChange?.(true); }
+          }).catch(() => {});
+        }
+      } catch {}
+    };
+    evs.forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+  }
   function getAudioGraph() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!sharedAudioCtx) {
       sharedAudioCtx = new AC();
       const master = sharedAudioCtx.createGain();
-      master.gain.value = 0.9;
+      master.gain.value = 0.96;
       master.connect(sharedAudioCtx.destination);
       if (typeof sharedAudioCtx.createDynamicsCompressor === 'function') {
         const comp = sharedAudioCtx.createDynamicsCompressor();
@@ -2160,18 +2187,13 @@
       } else {
         sharedAudioOut = master;
       }
-      if (!audioUnlockBound) {
-        audioUnlockBound = true;
-        const unlock = () => { if (sharedAudioCtx?.state === 'suspended') sharedAudioCtx.resume().catch(() => {}); };
-        document.addEventListener('pointerdown', unlock, { passive: true, once: true });
-        document.addEventListener('keydown', unlock, { passive: true, once: true });
-      }
+      bindAudioUnlock();
     }
     return { ctx: sharedAudioCtx, out: sharedAudioOut || sharedAudioCtx.destination };
   }
-  function withAudioCtx(fn) {
+  function withAudioCtx(fn, { allowAutoplay = false } = {}) {
     try {
-      if (navigator.userActivation?.hasBeenActive === false) return; // browsers refuse sound before the first real gesture
+      if (!allowAutoplay && navigator.userActivation?.hasBeenActive === false) return; // browsers refuse sound before the first real gesture
       const graph = getAudioGraph();
       if (!graph) return;
       const { ctx, out } = graph;
@@ -2276,6 +2298,404 @@
       } catch {}
     });
   }
+
+  // Offline neo-classical science-documentary soundtrack across all 8 story scenes
+  // Inspired by the reference Riemann Hypothesis films: warm stereo strings + deep sub-bass
+  // + dynamic felt-piano arpeggios + crystalline harp cascades + algorithmic stereo hall reverb.
+  function createStoryScore() {
+    const PRIME_MARKS = [[3.6, 2], [5.0, 3], [7.3, 5], [9.6, 7], [13.1, 11], [19.4, 13]];
+    const CHORDS = {
+      Dm9:       { b: 73.42,  pad: [146.83, 220.00, 261.63, 329.63], arp: [293.66, 349.23, 440.00, 523.25, 659.25, 523.25, 440.00, 349.23], harp: [293.66, 440.00, 523.25, 659.25, 698.46, 880.00] },
+      Bbmaj7:    { b: 58.27,  pad: [116.54, 174.61, 220.00, 293.66], arp: [233.08, 293.66, 349.23, 440.00, 587.33, 440.00, 349.23, 293.66], harp: [233.08, 349.23, 440.00, 587.33, 698.46] },
+      Fmaj9:     { b: 87.31,  pad: [174.61, 220.00, 261.63, 329.63], arp: [261.63, 329.63, 349.23, 440.00, 523.25, 440.00, 349.23, 329.63], harp: [261.63, 349.23, 440.00, 523.25, 659.25] },
+      Cadd9:     { b: 65.41,  pad: [130.81, 196.00, 293.66, 329.63], arp: [261.63, 293.66, 329.63, 392.00, 587.33, 392.00, 329.63, 293.66], harp: [261.63, 329.63, 392.00, 523.25, 587.33] },
+      C6:        { b: 65.41,  pad: [130.81, 196.00, 220.00, 329.63], arp: [261.63, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63], harp: [261.63, 329.63, 440.00, 523.25] },
+      A7sus4:    { b: 55.00,  pad: [110.00, 196.00, 220.00, 293.66], arp: [220.00, 293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66], harp: [220.00, 293.66, 392.00, 523.25] },
+      Asus4:     { b: 55.00,  pad: [110.00, 164.81, 220.00, 293.66], arp: [220.00, 293.66, 329.63, 440.00, 587.33, 440.00, 329.63, 293.66], harp: [220.00, 329.63, 440.00, 587.33] },
+      Gm9:       { b: 98.00,  pad: [146.83, 196.00, 233.08, 349.23], arp: [196.00, 293.66, 349.23, 440.00, 466.16, 440.00, 349.23, 293.66], harp: [196.00, 293.66, 440.00, 466.16, 587.33] },
+      C9:        { b: 65.41,  pad: [130.81, 233.08, 293.66, 329.63], arp: [261.63, 293.66, 329.63, 466.16, 587.33, 466.16, 329.63, 293.66], harp: [261.63, 329.63, 466.16, 587.33] },
+      Bm9:       { b: 61.74,  pad: [123.47, 185.00, 220.00, 277.18], arp: [246.94, 293.66, 369.99, 440.00, 554.37, 440.00, 369.99, 293.66], harp: [246.94, 369.99, 440.00, 554.37, 587.33] },
+      Gmaj9:     { b: 98.00,  pad: [146.83, 196.00, 246.94, 369.99], arp: [196.00, 246.94, 293.66, 369.99, 440.00, 369.99, 293.66, 246.94], harp: [196.00, 293.66, 369.99, 493.88, 587.33] },
+      Gmaj7:     { b: 98.00,  pad: [146.83, 196.00, 246.94, 369.99], arp: [196.00, 293.66, 369.99, 493.88, 369.99, 293.66], harp: [196.00, 293.66, 369.99, 493.88] },
+      Em9:       { b: 82.41,  pad: [164.81, 196.00, 246.94, 293.66], arp: [246.94, 293.66, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66], harp: [164.81, 246.94, 369.99, 493.88] },
+      Dmaj9:     { b: 73.42,  pad: [146.83, 220.00, 277.18, 369.99], arp: [293.66, 369.99, 440.00, 554.37, 659.25, 554.37, 440.00, 369.99], harp: [293.66, 369.99, 440.00, 554.37, 659.25, 739.99, 880.00] },
+      Aadd9:     { b: 55.00,  pad: [110.00, 164.81, 246.94, 277.18], arp: [220.00, 277.18, 329.63, 493.88, 554.37, 493.88, 329.63, 277.18], harp: [220.00, 329.63, 493.88, 554.37, 659.25] },
+      DFsharp:   { b: 92.50,  pad: [146.83, 220.00, 293.66, 369.99], arp: [293.66, 369.99, 440.00, 587.33, 440.00, 369.99], harp: [293.66, 369.99, 440.00, 587.33] },
+      Fsm7b5:    { b: 92.50,  pad: [185.00, 220.00, 261.63, 329.63], arp: [185.00, 261.63, 329.63, 440.00, 523.25, 440.00, 329.63, 261.63], harp: [185.00, 261.63, 329.63, 440.00] },
+      DmMaj7:    { b: 73.42,  pad: [146.83, 220.00, 277.18, 349.23], arp: [293.66, 349.23, 440.00, 554.37, 587.33, 554.37, 440.00, 349.23], harp: [293.66, 349.23, 554.37, 698.46] },
+      BbMaj7s11: { b: 58.27,  pad: [116.54, 174.61, 220.00, 329.63], arp: [233.08, 293.66, 329.63, 440.00, 587.33, 440.00, 329.63, 293.66], harp: [233.08, 329.63, 440.00, 587.33] },
+      Am9:       { b: 55.00,  pad: [110.00, 196.00, 246.94, 261.63], arp: [220.00, 261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 261.63], harp: [220.00, 329.63, 392.00, 493.88, 523.25] },
+      Cmaj9:     { b: 65.41,  pad: [130.81, 196.00, 246.94, 293.66], arp: [261.63, 293.66, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66], harp: [261.63, 329.63, 493.88, 587.33, 659.25] },
+      G6:        { b: 98.00,  pad: [146.83, 196.00, 246.94, 329.63], arp: [196.00, 246.94, 293.66, 329.63, 392.00, 329.63, 293.66, 246.94], harp: [196.00, 246.94, 329.63, 493.88] }
+    };
+
+    const cueAt = (sc, t, q) => {
+      if (sc === 0) return { key: '0',  prog: ['Dm9', 'Bbmaj7', 'Fmaj9', 'Cadd9'], barDur: 4.2, step: 0.42, padG: 0.036, cut: 620, pianoG: 0.068, pCut: 1650, pulse: false };
+      if (sc === 1) return { key: '1',  prog: ['Dm9', 'C6', 'Bbmaj7', 'A7sus4'],   barDur: 3.6, step: 0.36, padG: 0.035, cut: 690, pianoG: 0.070, pCut: 1780, pulse: false };
+      if (sc === 2) return { key: '2',  prog: ['Gm9', 'Dm9', 'Bbmaj7', 'A7sus4'],  barDur: 4.0, step: 0.40, padG: 0.040, cut: 640, pianoG: 0.068, pCut: 1600, pulse: false };
+      if (sc === 3) {
+        const lit = t > 5.2;
+        return { key: lit ? '3b' : '3a', prog: ['Dm9', 'Bbmaj7', 'Gm9', 'C9'], barDur: 3.4, step: lit ? 0.30 : 0.36, padG: lit ? 0.046 : 0.038, cut: lit ? 920 : 650, pianoG: lit ? 0.074 : 0.066, pCut: lit ? 2050 : 1650, pulse: lit };
+      }
+      if (sc === 4) {
+        if (t < 12.9) return { key: '4a', prog: ['Bm9', 'Gmaj9', 'Em9', 'A7sus4'], barDur: 3.5, step: 0.35, padG: 0.042, cut: 700, pianoG: 0.070, pCut: 1720, pulse: false };
+        if (t < 20.2) return { key: '4b', prog: ['Dmaj9', 'Aadd9', 'Bm9', 'Gmaj9'], barDur: 3.4, step: 0.29, padG: 0.056, cut: 1180, pianoG: 0.078, pCut: 2350, pulse: true };
+        return { key: '4c', prog: ['Dm9', 'Bbmaj7'], barDur: 4.8, step: 0.46, padG: 0.032, cut: 540, pianoG: 0.058, pCut: 1380, pulse: false };
+      }
+      if (sc === 5) {
+        const push = Math.min(1, Math.max(0, Number(q?.push || 0)));
+        if (q?.done) return { key: '5b', prog: ['Dmaj9', 'Gmaj9'], barDur: 3.8, step: 0.38, padG: 0.046, cut: 900, detune: 0, pianoG: 0.072, pCut: 1950, pulse: false };
+        return { key: '5a', prog: ['Fsm7b5', 'DmMaj7', 'BbMaj7s11', 'A7sus4'], barDur: 3.0, step: 0.31 - 0.04 * push, padG: 0.042 + 0.016 * push, cut: 700 + 520 * push, detune: Math.round(85 * push), pianoG: 0.068 + 0.012 * push, pCut: 1650 + 550 * push, pulse: push > 0.2 };
+      }
+      if (sc === 6) {
+        if (t < 13.0) return { key: '6a', prog: ['Bm9', 'Gmaj7', 'DFsharp', 'Asus4'], barDur: 4.4, step: 0.44, padG: 0.036, cut: 560, pianoG: 0.060, pCut: 1420, pulse: false };
+        const warm = t >= 23.4;
+        return { key: warm ? '6c' : '6b', prog: ['Gm9', 'Bbmaj7', 'C9', 'Dm9'], barDur: 3.2, step: warm ? 0.29 : 0.33, padG: warm ? 0.048 : 0.040, cut: warm ? 920 : 740, pianoG: 0.072, pCut: warm ? 2050 : 1780, pulse: true };
+      }
+      if (t < 24.6) return { key: '7a', prog: ['Am9', 'Fmaj9', 'Cmaj9', 'G6'], barDur: 3.4, step: 0.31, padG: 0.044, cut: 860, pianoG: 0.072, pCut: 1980, pulse: true };
+      if (t < 35.6) return { key: '7b', prog: ['Dmaj9', 'Gmaj9', 'Bm9', 'Aadd9'], barDur: 3.4, step: 0.32, padG: 0.052, cut: 1080, pianoG: 0.076, pCut: 2220, pulse: true };
+      return { key: '7c', prog: ['Dmaj9'], barDur: 5.0, step: 0.50, padG: 0.042, cut: 760, pianoG: 0.064, pCut: 1680, pulse: false };
+    };
+
+    function makeReverbIR(ctx, dur = 2.4, decay = 2.9) {
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      // Deterministic PRNG for clean offline hall tail
+      let seed = 185907;
+      const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed / 0xffffffff) * 2 - 1; };
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const u = i / len;
+          const env = Math.pow(1 - u, decay) * Math.min(1, i / (ctx.sampleRate * 0.018));
+          const x = rnd() * env;
+          lp = lp * 0.72 + x * 0.28;
+          d[i] = lp * 0.9;
+        }
+      }
+      return buf;
+    }
+
+    let graph = null, lastScene = -1, lastKey = '', lastChord = '', lastTime = -1;
+    let nextNoteAt = 0, noteIdx = 0, fired = new Set(), lastWaveAt = 0, lastSnap = null, pendingBuild = false;
+
+    function ensureGraph(ctx, out) {
+      if (graph && graph.ctx === ctx) return graph;
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, ctx.currentTime);
+      bus.connect(out);
+
+      const dry = ctx.createGain(); dry.gain.value = 0.84; dry.connect(bus);
+      const wet = ctx.createGain(); wet.gain.value = 0.48; wet.connect(bus);
+      let reverbIn = null;
+      if (typeof ctx.createConvolver === 'function') {
+        const conv = ctx.createConvolver();
+        conv.buffer = makeReverbIR(ctx, 2.4, 2.9);
+        const rLp = ctx.createBiquadFilter(); rLp.type = 'lowpass'; rLp.frequency.value = 2600;
+        conv.connect(rLp); rLp.connect(wet);
+        reverbIn = conv;
+      } else {
+        const dly = ctx.createDelay(0.5); dly.delayTime.value = 0.31;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200;
+        const fb = ctx.createGain(); fb.gain.value = 0.28;
+        dly.connect(lp); lp.connect(fb); fb.connect(dly); lp.connect(wet);
+        reverbIn = dly;
+      }
+
+      // Layer 1: Warm Sub-Bass
+      const subFilter = ctx.createBiquadFilter(); subFilter.type = 'lowpass'; subFilter.frequency.value = 165;
+      const subGain = ctx.createGain(); subGain.gain.value = 0.105;
+      const subOsc1 = ctx.createOscillator(); subOsc1.type = 'sine'; subOsc1.frequency.value = 73.42;
+      const subOsc2 = ctx.createOscillator(); subOsc2.type = 'triangle'; subOsc2.frequency.value = 146.83;
+      const subG2 = ctx.createGain(); subG2.gain.value = 0.28;
+      subOsc1.connect(subFilter); subOsc2.connect(subG2); subG2.connect(subFilter);
+      subFilter.connect(subGain); subGain.connect(dry);
+      subOsc1.start(); subOsc2.start();
+
+      // Layer 2: Stereo-Spread Detuned String Ensemble Pad (4 voices × stereo pair + LFO breathing filter)
+      const padFilter = ctx.createBiquadFilter(); padFilter.type = 'lowpass'; padFilter.frequency.value = 640; padFilter.Q.value = 0.75;
+      const padLfo = ctx.createOscillator(); padLfo.type = 'sine'; padLfo.frequency.value = 0.11;
+      const padLfoGain = ctx.createGain(); padLfoGain.gain.value = 75;
+      padLfo.connect(padLfoGain); padLfoGain.connect(padFilter.frequency);
+      padLfo.start();
+      const padGain = ctx.createGain(); padGain.gain.value = 0.036;
+      padFilter.connect(padGain); padGain.connect(dry); padGain.connect(reverbIn);
+
+      const pans = [-0.52, -0.18, 0.20, 0.54];
+      const padVoices = CHORDS.Dm9.pad.map((f, i) => {
+        const g = ctx.createGain(); g.gain.value = i === 0 ? 0.34 : 0.25;
+        let dest = padFilter;
+        if (typeof ctx.createStereoPanner === 'function') {
+          const p = ctx.createStereoPanner(); p.pan.value = pans[i]; p.connect(padFilter); dest = p;
+        }
+        g.connect(dest);
+        const oA = ctx.createOscillator(); oA.type = 'sawtooth'; oA.frequency.value = f; oA.detune.value = -5.5;
+        const oB = ctx.createOscillator(); oB.type = 'triangle'; oB.frequency.value = f; oB.detune.value = 5.5;
+        oA.connect(g); oB.connect(g);
+        oA.start(); oB.start();
+        return { oA, oB, baseDet: [-5.5, 5.5] };
+      });
+
+      graph = { ctx, bus, dry, reverbIn, subOsc1, subOsc2, subGain, padFilter, padGain, padVoices, on: false };
+      return graph;
+    }
+
+    function fadeBus(on, tau = 0.34) {
+      if (!graph) return;
+      try {
+        const now = graph.ctx.currentTime;
+        graph.on = Boolean(on);
+        graph.bus.gain.cancelScheduledValues(now);
+        graph.bus.gain.setTargetAtTime(on ? 1.0 : 0.0001, now, tau);
+      } catch {}
+    }
+
+    // Layer 3: Dynamic Felt-Piano Note (multi-harmonic + per-note filter envelope + stereo pan)
+    function playPianoNote(freq, vel = 0.068, dur = 1.9, cutoff = 1650, pan = 0, detuneCents = 0) {
+      if (!graph) return;
+      try {
+        const { ctx, dry, reverbIn } = graph, now = ctx.currentTime;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(cutoff, now);
+        lp.frequency.exponentialRampToValueAtTime(480, now + Math.max(0.25, dur * 0.72));
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vel), now + 0.014);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vel * 0.38), now + 0.24);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, now);
+        const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 2, now);
+        const o3 = ctx.createOscillator(); o3.type = 'sine'; o3.frequency.setValueAtTime(freq * 3, now);
+        const g2 = ctx.createGain(); g2.gain.value = 0.28;
+        const g3 = ctx.createGain(); g3.gain.value = 0.08;
+        if (detuneCents) {
+          o1.detune.setValueAtTime(detuneCents, now);
+          o2.detune.setValueAtTime(-detuneCents * 0.5, now);
+          o3.detune.setValueAtTime(detuneCents * 0.4, now);
+        }
+        o1.connect(lp); o2.connect(g2); g2.connect(lp); o3.connect(g3); g3.connect(lp);
+        lp.connect(g);
+        if (typeof ctx.createStereoPanner === 'function') {
+          const p = ctx.createStereoPanner(); p.pan.value = Math.max(-0.65, Math.min(0.65, pan));
+          g.connect(p); p.connect(dry); p.connect(reverbIn);
+        } else {
+          g.connect(dry); g.connect(reverbIn);
+        }
+        o1.start(now); o2.start(now); o3.start(now);
+        o1.stop(now + dur + 0.06); o2.stop(now + dur + 0.06); o3.stop(now + dur + 0.06);
+      } catch {}
+    }
+
+    // Layer 4a: Crystalline Harp / Celesta Cascade
+    function harpCascade(freqs, stepMs = 88, gain = 0.048, startPan = -0.35) {
+      if (!graph) return;
+      try {
+        const { ctx, dry, reverbIn } = graph, base = ctx.currentTime;
+        freqs.forEach((f, i) => {
+          const t0 = base + (i * stepMs) / 1000;
+          const dur = 2.0;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * (1 - i * 0.06)), t0 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.setValueAtTime(f, t0);
+          const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.setValueAtTime(f * 2, t0);
+          const g2 = ctx.createGain(); g2.gain.value = 0.26;
+          o1.connect(g); o2.connect(g2); g2.connect(g);
+          if (typeof ctx.createStereoPanner === 'function') {
+            const p = ctx.createStereoPanner();
+            p.pan.value = Math.max(-0.6, Math.min(0.6, startPan + (i / Math.max(1, freqs.length - 1)) * 0.7));
+            g.connect(p); p.connect(dry); p.connect(reverbIn);
+          } else {
+            g.connect(dry); g.connect(reverbIn);
+          }
+          o1.start(t0); o2.start(t0);
+          o1.stop(t0 + dur + 0.05); o2.stop(t0 + dur + 0.05);
+        });
+      } catch {}
+    }
+
+    // Layer 4b: Subtle Documentary Low Heartbeat Pulse
+    function softPulse(freq = 65, gain = 0.065) {
+      if (!graph) return;
+      try {
+        const { ctx, dry } = graph, now = ctx.currentTime;
+        const o = ctx.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(freq * 1.4, now);
+        o.frequency.exponentialRampToValueAtTime(freq * 0.85, now + 0.16);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(gain, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+        o.connect(g); g.connect(dry);
+        o.start(now); o.stop(now + 0.30);
+      } catch {}
+    }
+
+    function applyState(snap) {
+      if (!graph) return;
+      const sc = snap.scene, t = Number(snap.time || 0), cue = cueAt(sc, t, snap.q);
+      const barIdx = Math.floor(t / cue.barDur) % cue.prog.length;
+      const chordName = cue.prog[barIdx], ch = CHORDS[chordName] || CHORDS.Dm9;
+      const now = graph.ctx.currentTime;
+
+      graph.subOsc1.frequency.setTargetAtTime(ch.b, now, 0.35);
+      graph.subOsc2.frequency.setTargetAtTime(ch.b * 2, now, 0.35);
+      graph.padFilter.frequency.setTargetAtTime(cue.cut, now, 0.42);
+      graph.padGain.gain.setTargetAtTime(cue.padG, now, 0.36);
+      graph.padVoices.forEach((v, i) => {
+        const f = ch.pad[i] || ch.pad[0];
+        v.oA.frequency.setTargetAtTime(f, now, 0.38);
+        v.oB.frequency.setTargetAtTime(f, now, 0.38);
+        const det = (cue.detune && i >= 2) ? cue.detune * (i === 2 ? 1 : -0.75) : 0;
+        v.oA.detune.setTargetAtTime(v.baseDet[0] + det, now, 0.22);
+        v.oB.detune.setTargetAtTime(v.baseDet[1] - det * 0.6, now, 0.22);
+      });
+
+      const jump = sc !== lastScene || lastTime < 0 || t < lastTime - 0.5;
+      if (jump) {
+        fired.clear();
+        if (sc !== lastScene || cue.key !== lastKey) { noteIdx = 0; nextNoteAt = 0; }
+        lastScene = sc;
+        lastChord = '';
+      } else if (cue.key !== lastKey) {
+        noteIdx = 0;
+        nextNoteAt = Math.min(nextNoteAt, performance.now() + 180);
+      }
+      lastKey = cue.key;
+
+      // Subtle chord-change bloom & bass pulse
+      if (chordName !== lastChord) {
+        lastChord = chordName;
+        if (sc === 0 && !fired.has('open0')) {
+          fired.add('open0');
+          harpCascade(ch.harp, 92, 0.052, -0.35);
+        } else if (sc === 4 && cue.key === '4b' && !fired.has('dawn4')) {
+          fired.add('dawn4');
+          harpCascade(CHORDS.Dmaj9.harp, 82, 0.058, -0.45);
+        } else if (sc === 7 && cue.key === '7b' && !fired.has('dawn7')) {
+          fired.add('dawn7');
+          harpCascade(CHORDS.Dmaj9.harp, 86, 0.056, -0.42);
+        } else if (sc === 7 && cue.key === '7c' && !fired.has('coda7')) {
+          fired.add('coda7');
+          harpCascade(CHORDS.Dmaj9.harp, 118, 0.052, -0.30);
+        } else if (sc === 3 && cue.key === '3b' && !fired.has('lit3')) {
+          fired.add('lit3');
+          harpCascade(ch.harp, 86, 0.048, -0.30);
+        } else {
+          playPianoNote(ch.b * 2, cue.pianoG * 0.92, 2.6, cue.pCut * 0.85, -0.22);
+        }
+      }
+
+      // Forward-crossing prime plate bells in Scene 1
+      if (!jump && sc === 1 && t >= lastTime) {
+        for (const [mark, p] of PRIME_MARKS) {
+          const id = `p:${p}`;
+          if (!fired.has(id) && lastTime < mark && t >= mark) {
+            fired.add(id);
+            const f = 523.25 * Math.pow(p / 2, 0.42);
+            harpCascade([Math.min(1180, f), Math.min(1760, f * 1.5)], 52, 0.044, 0.18);
+          }
+        }
+      }
+      lastTime = t;
+
+      // Flowing felt-piano arpeggiator with natural phrasing dynamics
+      const wall = performance.now();
+      if (wall >= nextNoteAt) {
+        const pat = ch.arp;
+        const idx = noteIdx % pat.length;
+        const f = pat[idx];
+        const phraseVel = idx === 0 ? 1.0 : (idx === 4 ? 0.88 : (idx % 2 === 1 ? 0.64 : 0.76));
+        const pan = -0.38 + (idx / Math.max(1, pat.length - 1)) * 0.76;
+        const det = cue.detune ? Math.round((idx % 2 === 0 ? 1 : -1) * cue.detune * 0.42) : 0;
+        playPianoNote(f, cue.pianoG * phraseVel, Math.min(2.5, cue.step * 4.4), cue.pCut * (0.85 + 0.25 * phraseVel), pan, det);
+        if (cue.pulse && (idx === 0 || idx === 4)) softPulse(ch.b, idx === 0 ? 0.072 : 0.042);
+        noteIdx += 1;
+        nextNoteAt = wall + cue.step * 1000;
+      }
+    }
+
+    function sync(snap) {
+      lastSnap = snap;
+      const want = Boolean(store.get('sound') && snap && snap.scene >= 0 && !snap.paused && !snap.ended && !document.hidden);
+      if (!want) { fadeBus(false, 0.28); return; }
+      if (sharedAudioCtx?.state === 'running') {
+        pendingBuild = false;
+        ensureGraph(sharedAudioCtx, sharedAudioOut || sharedAudioCtx.destination);
+        if (!graph.on) fadeBus(true, 0.38);
+        applyState(snap);
+        return;
+      }
+      if (pendingBuild) return;
+      pendingBuild = true;
+      withAudioCtx((ctx, out) => {
+        pendingBuild = false;
+        ensureGraph(ctx, out);
+        if (lastSnap && store.get('sound') && !lastSnap.paused && !lastSnap.ended && !document.hidden) {
+          fadeBus(true, 0.38);
+          applyState(lastSnap);
+        }
+      }, { allowAutoplay: true });
+    }
+
+    function accent(kind, payload = {}) {
+      if (kind === 'scene') {
+        fired.clear();
+        lastScene = -1;
+        lastKey = '';
+        lastChord = '';
+        lastTime = -1;
+        noteIdx = 0;
+        nextNoteAt = 0;
+        return;
+      }
+      if (!store.get('sound')) return;
+      if (kind === 'guess') {
+        if (payload.correct) harpCascade([523.25, 659.25, 783.99, 1046.5], 68, 0.056, -0.2);
+        else playExhibitTone({ freqs: [293.66, 261.63], duration: 0.30, wave: 'sine', gain: 0.12 });
+        return;
+      }
+      if (kind === 'waves') {
+        const now = performance.now();
+        if (now - lastWaveAt < 95) return;
+        lastWaveAt = now;
+        const w = Math.max(1, Math.min(100, Math.round(payload.waves || 1)));
+        playZeroTone(w, 0.085);
+      }
+    }
+
+    function stop() {
+      lastSnap = null;
+      lastScene = -1;
+      lastKey = '';
+      lastChord = '';
+      lastTime = -1;
+      fired.clear();
+      fadeBus(false, 0.36);
+    }
+
+    function onSoundChange(on) {
+      if (!on) { fadeBus(false, 0.20); return; }
+      if (sharedAudioCtx?.state === 'running') pendingBuild = false;
+      if (storyTeller?.active && !storyTeller.paused && !storyTeller.ended) {
+        sync({ scene: storyTeller.scene, time: storyTeller.time, paused: false, ended: false, q: storyTeller.q });
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) fadeBus(false, 0.20);
+      else if (storyTeller?.active && !storyTeller.paused && !storyTeller.ended && store.get('sound')) {
+        sync({ scene: storyTeller.scene, time: storyTeller.time, paused: false, ended: false, q: storyTeller.q });
+      }
+    });
+
+    bindAudioUnlock();
+    return { sync, accent, stop, onSoundChange };
+  }
+  storyScore = createStoryScore();
 
   // Pure deterministic Birthday / Lucky-Number Prime Analyzer
   function isPrimeInt(n) {
@@ -5858,6 +6278,7 @@
       root: $('presentation-critical'), store, gammas: legacyZeros().map(z => z.gamma),
       services: {
         still: lowMotion,
+        score: storyScore,
         dissolve: () => { if (criticalStage) { criticalStage.holdFrame(); criticalStage.releaseFrame(); } },
         onScene: (n, soft) => { if (n > 0 || soft) markHeard(); recordStory(n); },
         onFinished: markHeard,
@@ -5878,6 +6299,7 @@
   /* Every way in — first visit, ?story=, the button, Riemann himself, the older guide entrances — comes through here. */
   async function startStory(n = 0, opts = {}) {
     const i = Math.min(7, Math.max(0, Math.round(Number(n) || 0)));
+    if (navigator.userActivation?.isActive && !userMutedSound && !store.get('sound')) store.set({ sound: true });
     if (!canTell()) {
       if (!window.RiemannStory?.mount || !$('presentation-critical')) return false;
       const t = teller();
