@@ -4,6 +4,7 @@ dist/
 coverage/
 *.science
 *.science.export.json
+*.film.json
 *.mp4
 *.zip
 .env

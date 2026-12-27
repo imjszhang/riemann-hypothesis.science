@@ -2008,7 +2008,9 @@
     // Uses exhibitAction: { kind: 'room-cinema' } so clicking plays directly in 3D without opening the iPad.
     function drawMediaScreenPoster() {
       if (!mediaScreenCtx || !mediaScreenCanvas) return;
-      const ctx = mediaScreenCtx, W = mediaScreenCanvas.width, H = mediaScreenCanvas.height;
+      const ctx = mediaScreenCtx, W = 1280, H = 720;
+      ctx.save();
+      ctx.scale(mediaScreenCanvas.width / W, mediaScreenCanvas.height / H);
       const g = ctx.createRadialGradient(900, 320, 60, 640, 360, 820);
       g.addColorStop(0, '#215444'); g.addColorStop(0.55, '#15372d'); g.addColorStop(1, '#0b1e18');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -2053,6 +2055,7 @@
 
       ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 26px "PingFang SC", sans-serif';
       ctx.fillText('▶ 点击幕布开始放映 · 无需打开 iPad', 74, 622);
+      ctx.restore();
     }
 
     function buildMediaScreen() {
@@ -2097,7 +2100,7 @@
       }
 
       mediaScreenCanvas = document.createElement('canvas');
-      mediaScreenCanvas.width = 1280; mediaScreenCanvas.height = 720;
+      mediaScreenCanvas.width = 1920; mediaScreenCanvas.height = 1080;
       mediaScreenCtx = mediaScreenCanvas.getContext('2d');
       drawMediaScreenPoster();
 
@@ -2118,12 +2121,11 @@
     function drawMediaScreenFrame(drawFn) {
       if (!mediaScreenCtx || !mediaScreenTex || !mediaScreenMat) return;
       mediaScreenCtx.save();
-      mediaScreenCtx.scale(mediaScreenCanvas.width / 960, mediaScreenCanvas.height / 540);
-      drawFn(mediaScreenCtx, 960, 540);
+      drawFn(mediaScreenCtx, mediaScreenCanvas.width, mediaScreenCanvas.height);
       mediaScreenCtx.restore();
       mediaScreenTex.needsUpdate = true;
-      mediaScreenMat.color.setHex(0x4a4a4a);
-      mediaScreenMat.emissiveIntensity = 0.84;
+      mediaScreenMat.color.setHex(0x282828);
+      mediaScreenMat.emissiveIntensity = 0.96;
       forceIdleFrame = true;
     }
 

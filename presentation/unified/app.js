@@ -759,16 +759,34 @@
   document.querySelector('#bookReader .br-backdrop')?.addEventListener('click', () => closeClassroomBook({ keepShelf: true }));
   window.addEventListener('resize', () => { if (bookReaderOpen && bookReaderCtrl) bookReaderCtrl.render(); }, { passive: true });
 
-  // ── 3D 后墙放映厅控制器：直接在后墙白墙大幕放映，绝不打开 iPad ──
-  const CINEMA_FILMS = [
+  // ── 3D 后墙放映厅控制器：直接在后墙白墙大幕放映，支持内置与 Agent 动态发布的代码电影 ──
+  const BUILTIN_CINEMA_FILMS = [
     { id: 'sb:family-003', archiveId: 'archive:oai-family-003', shortLabel: '7/8 半平面' },
     { id: 'sb:alpoge-rh', archiveId: 'archive:alpoge-rh', shortLabel: 'Alpöge 证明' },
     { id: 'sb:family-384', archiveId: 'archive:oai-family-384', shortLabel: 'Family 384' }
   ];
-  const cinema = { active: false, playing: false, filmIdx: 0, index: 0, elapsed: 0, lang: 'zh', voice: false, ended: false, raf: 0, lastTs: 0 };
+  let customCinemaFilms = [];
+  let cinemaFilmStats = { filmCount: 0, pinnedCount: 0, audioFiles: 0, audioBytes: 0 };
+  let cinemaLibraryOpen = false;
+  let renamingFilmId = null;
+  const allCinemaFilms = () => [...BUILTIN_CINEMA_FILMS, ...customCinemaFilms];
+  const CINEMA_FILMS = BUILTIN_CINEMA_FILMS;
+  const cinema = {
+    active: false, playing: false, filmIdx: 0, index: 0, elapsed: 0,
+    lang: 'zh', voice: true, ended: false, raf: 0, lastTs: 0,
+    speaking: false, speechGen: 0, speechStartTs: 0, speechHoldTimer: 0,
+    ttsAvailable: false, voiceBlocked: false, ttsSource: null,
+    voiceBackend: 'none', lastDecodedDuration: 0, lastVoicePeak: 0, lastVoiceError: null
+  };
   const cinemaFmtTime = t => { const s = Math.max(0, Math.floor(t || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function cinemaFilmMeta() {
+    const list = allCinemaFilms();
+    return list[cinema.filmIdx] || list[0];
+  }
   function cinemaStoryboard() {
-    const f = CINEMA_FILMS[cinema.filmIdx] || CINEMA_FILMS[0];
+    const f = cinemaFilmMeta();
+    if (!f) return null;
+    if (f.shots && Array.isArray(f.shots)) return f;
     return researchArchives?.storyboard?.(f.id) || null;
   }
   function cinemaDurations(sb) {
@@ -789,38 +807,488 @@
     const sBtn = $('eastShelfBtn');
     if (sBtn) sBtn.hidden = !show;
   }
+  function pickBestBrowserVoice(lang) {
+    try {
+      if (typeof speechSynthesis === 'undefined') return null;
+      const voices = speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      const isEn = lang === 'en';
+      const scored = voices
+        .filter(v => isEn ? /^en[-_]/i.test(v.lang) : /^zh[-_]/i.test(v.lang))
+        .map(v => {
+          const n = `${v.name || ''} ${v.voiceURI || ''}`;
+          let score = 0;
+          if (/natural|neural|online/i.test(n)) score += 60;
+          if (/enhanced|premium|studio/i.test(n)) score += 45;
+          if (isEn) {
+            if (/aria|jenny|guy|samantha|ava|daniel/i.test(n)) score += 30;
+            if (/google us english/i.test(n)) score += 25;
+            if (/en[-_]us/i.test(v.lang)) score += 10;
+          } else {
+            if (/xiaoxiao|yunxi|yunjian|xiaoyi/i.test(n)) score += 40;
+            if (/tingting|meijia|sinji/i.test(n)) score += 28;
+            if (/google 普通话/i.test(n)) score += 22;
+            if (/zh[-_]cn/i.test(v.lang)) score += 12;
+          }
+          if (v.localService) score += 4;
+          return { v, score };
+        })
+        .sort((a, b) => b.score - a.score);
+      return scored[0]?.v || null;
+    } catch { return null; }
+  }
+  function syncUnlockVoiceBtn() {
+    const b = $('cinemaUnlockVoiceBtn');
+    if (b) b.hidden = !(cinema.active && cinema.voice && cinema.voiceBlocked);
+  }
   function stopCinemaSpeech() {
+    cinema.speechGen++;
+    cinema.speaking = false;
+    if (cinema.speechHoldTimer) { clearTimeout(cinema.speechHoldTimer); cinema.speechHoldTimer = 0; }
+    if (cinema.ttsSource) {
+      try { cinema.ttsSource.onended = null; cinema.ttsSource.stop(0); cinema.ttsSource.disconnect(); } catch {}
+      cinema.ttsSource = null;
+    }
     try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); } catch {}
   }
-  function speakCinemaShot(shot) {
-    if (!cinema.voice || !shot) return;
+  function speakViaBrowserSpeech(text, lang, gen) {
     try {
-      if (typeof speechSynthesis === 'undefined' || !window.SpeechSynthesisUtterance) return;
+      if (typeof speechSynthesis === 'undefined' || !window.SpeechSynthesisUtterance) {
+        if (gen === cinema.speechGen) cinema.speaking = false;
+        return;
+      }
       speechSynthesis.cancel();
-      const text = (cinema.lang === 'en' && shot.narrationEn) ? shot.narrationEn : (shot.narration || '');
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = cinema.lang === 'en' ? 'en-US' : 'zh-CN';
+      u.lang = lang === 'en' ? 'en-US' : 'zh-CN';
+      u.rate = 1.02;
+      const best = pickBestBrowserVoice(lang);
+      if (best) u.voice = best;
+      cinema.speaking = true;
+      cinema.speechStartTs = performance.now();
+      const done = () => {
+        if (gen !== cinema.speechGen) return;
+        cinema.speaking = false;
+        if (cinema.speechHoldTimer) { clearTimeout(cinema.speechHoldTimer); cinema.speechHoldTimer = 0; }
+      };
+      u.onend = done;
+      u.onerror = ev => {
+        if (ev?.error === 'not-allowed' && gen === cinema.speechGen) {
+          cinema.voiceBlocked = true;
+          syncUnlockVoiceBtn();
+        }
+        done();
+      };
+      const capMs = Math.max(18000, text.length * 360);
+      cinema.speechHoldTimer = setTimeout(done, capMs);
       speechSynthesis.speak(u);
+    } catch {
+      if (gen === cinema.speechGen) cinema.speaking = false;
+    }
+  }
+  function prefetchCinemaShotTts(shot) {
+    if (!shot || !agentBridgeConnected || !cinema.ttsAvailable) return;
+    const text = (cinema.lang === 'en' && shot.narrationEn) ? shot.narrationEn : (shot.narration || '');
+    if (!text) return;
+    try {
+      fetch('/api/classroom/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, lang: cinema.lang })
+      }).catch(() => {});
     } catch {}
   }
-  function renderCinemaFilmTabs() {
-    const holder = $('cinemaFilmTabs');
-    if (!holder) return;
-    holder.replaceChildren();
-    CINEMA_FILMS.forEach((f, idx) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cm-film-tab';
-      b.textContent = f.shortLabel;
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(idx === cinema.filmIdx));
-      b.addEventListener('click', () => switchCinemaFilm(idx));
-      holder.append(b);
-    });
+  function unlockCinemaAudioSync({ enableSound = false } = {}) {
+    if (enableSound && !store.get('sound')) store.set({ sound: true });
+    if (typeof getAudioGraph !== 'function') return null;
+    try {
+      const g = getAudioGraph();
+      if (!g?.ctx) return null;
+      if (g.ctx.state === 'suspended') {
+        try { g.ctx.resume().catch(() => {}); } catch {}
+      }
+      // Prime WebKit/Chrome unlock synchronously inside the user gesture stack.
+      try {
+        const b = g.ctx.createBuffer(1, 1, 22050);
+        const s = g.ctx.createBufferSource();
+        s.buffer = b;
+        s.connect(g.ctx.destination);
+        s.start(0);
+      } catch {}
+      return g;
+    } catch {
+      return null;
+    }
   }
+  async function speakCinemaShot(shot, nextShot = null) {
+    stopCinemaSpeech();
+    if (!cinema.voice || !shot || store.get('sound') === false) return;
+    const gen = cinema.speechGen;
+    const lang = cinema.lang;
+    const text = (lang === 'en' && shot.narrationEn) ? shot.narrationEn : (shot.narration || '');
+    if (!text) return;
+
+    cinema.lastVoiceError = null;
+    const graphEarly = typeof getAudioGraph === 'function' ? getAudioGraph() : null;
+    if (graphEarly?.ctx?.state === 'suspended') {
+      try { graphEarly.ctx.resume().catch(() => {}); } catch {}
+    }
+
+    if (nextShot) prefetchCinemaShotTts(nextShot);
+
+    if (agentBridgeConnected && cinema.ttsAvailable && typeof getAudioGraph === 'function') {
+      cinema.speaking = true;
+      cinema.speechStartTs = performance.now();
+      try {
+        const resp = await fetch('/api/classroom/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, lang })
+        });
+        if (gen !== cinema.speechGen) return;
+        const dataTts = resp.ok ? await resp.json() : null;
+        if (dataTts?.ok && dataTts.available && dataTts.url) {
+          const audioResp = await fetch(dataTts.url);
+          if (!audioResp.ok || gen !== cinema.speechGen) {
+            if (gen === cinema.speechGen) speakViaBrowserSpeech(text, lang, gen);
+            return;
+          }
+          const rawBuf = await audioResp.arrayBuffer();
+          if (gen !== cinema.speechGen) return;
+          const graph = graphEarly || getAudioGraph();
+          if (!graph) { speakViaBrowserSpeech(text, lang, gen); return; }
+          const { ctx, out } = graph;
+          const done = () => {
+            if (gen !== cinema.speechGen) return;
+            cinema.speaking = false;
+            cinema.ttsSource = null;
+            if (cinema.speechHoldTimer) { clearTimeout(cinema.speechHoldTimer); cinema.speechHoldTimer = 0; }
+          };
+          if (ctx.state === 'suspended') {
+            await Promise.race([
+              ctx.resume().catch(() => {}),
+              new Promise(r => setTimeout(r, 350))
+            ]);
+            if (gen !== cinema.speechGen) return;
+          }
+          if (ctx.state !== 'running') {
+            cinema.voiceBlocked = true;
+            syncUnlockVoiceBtn();
+            paintCinemaFrame();
+            done();
+            scheduleBridgeStatePush();
+            return;
+          }
+          const decoded = await ctx.decodeAudioData(rawBuf.slice(0));
+          if (gen !== cinema.speechGen) return;
+          const ch0 = decoded.getChannelData(0);
+          let peak = 0;
+          for (let i = 0; i < ch0.length; i += 64) {
+            const v = Math.abs(ch0[i]);
+            if (v > peak) peak = v;
+          }
+          cinema.lastDecodedDuration = Number(decoded.duration.toFixed(2));
+          cinema.lastVoicePeak = Number(peak.toFixed(4));
+          cinema.voiceBackend = dataTts.backend || 'local-tts';
+          const src = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          gain.gain.value = 1.1;
+          src.buffer = decoded;
+          src.connect(gain);
+          gain.connect(out);
+          cinema.ttsSource = src;
+          cinema.voiceBlocked = false;
+          syncUnlockVoiceBtn();
+          paintCinemaFrame();
+          scheduleBridgeStatePush();
+          src.onended = () => {
+            done();
+            paintCinemaFrame();
+            scheduleBridgeStatePush();
+          };
+          cinema.speechHoldTimer = setTimeout(done, Math.max(12000, Math.ceil(decoded.duration * 1000) + 4000));
+          src.start(0);
+          return;
+        }
+      } catch (err) {
+        cinema.lastVoiceError = String(err?.message || err || 'tts-error');
+      }
+      if (gen !== cinema.speechGen) return;
+    }
+
+    speakViaBrowserSpeech(text, lang, gen);
+  }
+  function fmtBytesShort(bytes) {
+    const n = Number(bytes) || 0;
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+    return `${n} B`;
+  }
+  function exportFilmSlug(film) {
+    const raw = String(film?.id || film?.shortLabel || film?.title || 'film').toLowerCase().replace(/^custom:/, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    return `${raw || 'film'}.film.json`;
+  }
+  function downloadFilmJson(film) {
+    try {
+      const blob = new Blob([JSON.stringify(film, null, 2) + '\n'], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = exportFilmSlug(film);
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      try { showToast(`已导出：${a.download}`); } catch {}
+    } catch {
+      try { showToast('导出失败'); } catch {}
+    }
+  }
+  function setCinemaLibraryOpen(open) {
+    cinemaLibraryOpen = Boolean(open);
+    if (!cinemaLibraryOpen) renamingFilmId = null;
+    const panel = $('cinemaLibraryPanel');
+    const btn = $('cinemaLibraryBtn');
+    if (panel) panel.hidden = !cinemaLibraryOpen;
+    if (btn) btn.setAttribute('aria-expanded', String(cinemaLibraryOpen));
+    if (cinemaLibraryOpen) renderCinemaLibrary();
+  }
+  function applyFilmsResponse(data, { fallbackId = null } = {}) {
+    if (Array.isArray(data?.films)) customCinemaFilms = data.films;
+    if (data?.stats) cinemaFilmStats = data.stats;
+    const list = allCinemaFilms();
+    if (fallbackId) {
+      const hit = list.findIndex(f => f.id === fallbackId);
+      cinema.filmIdx = hit >= 0 ? hit : 0;
+    } else if (cinema.filmIdx >= list.length) {
+      cinema.filmIdx = 0;
+      cinema.index = 0;
+      cinema.elapsed = 0;
+      cinema.ended = false;
+      stopCinemaSpeech();
+    }
+    renderCinemaLibrary();
+    if (cinema.active) paintCinemaFrame();
+    scheduleBridgeStatePush();
+  }
+  async function mutateLocalFilms(payload, { onOffline } = {}) {
+    if (agentBridgeConnected) {
+      const resp = await fetch('/api/classroom/films', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.ok) throw new Error(data?.error || '操作失败');
+      return data;
+    }
+    if (typeof onOffline === 'function') return onOffline();
+    return null;
+  }
+  function renderCinemaLibrary() {
+    const list = allCinemaFilms();
+    const cur = list[cinema.filmIdx] || list[0];
+    const lblEl = $('cinemaCurrentLabel');
+    if (lblEl) lblEl.textContent = cur?.shortLabel || cur?.title || '7/8 半平面';
+    const badgeEl = $('cinemaCountBadge');
+    if (badgeEl) badgeEl.textContent = String(list.length);
+    const customHeading = $('cinemaCustomHeading');
+    if (customHeading) customHeading.textContent = `我的生成（${customCinemaFilms.length} 部 · 仅本地）`;
+    const statsEl = $('cinemaLibraryStats');
+    if (statsEl) {
+      const pinned = cinemaFilmStats?.pinnedCount ?? customCinemaFilms.filter(f => f.pinned).length;
+      statsEl.textContent = `已置顶 ${pinned} 部 · 语音缓存 ${cinemaFilmStats?.audioFiles || 0} 个（${fmtBytesShort(cinemaFilmStats?.audioBytes || 0)}）`;
+    }
+
+    const builtinHolder = $('cinemaBuiltinList');
+    if (builtinHolder) {
+      builtinHolder.replaceChildren();
+      BUILTIN_CINEMA_FILMS.forEach((f, idx) => {
+        const row = document.createElement('div');
+        row.className = 'cm-lib-item' + (idx === cinema.filmIdx ? ' is-active' : '');
+        row.setAttribute('role', 'listitem');
+        const mainBtn = document.createElement('button');
+        mainBtn.type = 'button';
+        mainBtn.className = 'cm-lib-item-main';
+        const titleLine = document.createElement('span');
+        titleLine.className = 'cm-lib-item-title';
+        titleLine.textContent = f.shortLabel || f.id;
+        const meta = document.createElement('span');
+        meta.className = 'cm-lib-item-meta';
+        meta.textContent = '随仓库内置档案 · 只读';
+        mainBtn.append(titleLine, meta);
+        mainBtn.addEventListener('click', () => {
+          unlockCinemaAudioSync();
+          switchCinemaFilm(idx);
+          setCinemaLibraryOpen(false);
+        });
+        row.append(mainBtn);
+        builtinHolder.append(row);
+      });
+    }
+
+    const customHolder = $('cinemaCustomList');
+    if (customHolder) {
+      customHolder.replaceChildren();
+      if (!customCinemaFilms.length) {
+        const empty = document.createElement('div');
+        empty.className = 'cm-lib-empty';
+        empty.textContent = '暂无本地生成短片。可让 Agent 现场生成，或点击右上角「导入 .film.json」。';
+        customHolder.append(empty);
+        return;
+      }
+      customCinemaFilms.forEach((f, cIdx) => {
+        const fullIdx = BUILTIN_CINEMA_FILMS.length + cIdx;
+        const isCurrent = fullIdx === cinema.filmIdx;
+        const row = document.createElement('div');
+        row.className = 'cm-lib-item' + (isCurrent ? ' is-active' : '');
+        row.setAttribute('role', 'listitem');
+
+        if (renamingFilmId === f.id) {
+          const wrap = document.createElement('div');
+          wrap.className = 'cm-lib-rename-row';
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'cm-lib-rename-input';
+          input.maxLength = 18;
+          input.value = f.shortLabel || f.title || '';
+          input.setAttribute('aria-label', '输入短标签');
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'cm-lib-mini-btn is-pinned';
+          saveBtn.textContent = '保存';
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'cm-lib-mini-btn';
+          cancelBtn.textContent = '取消';
+          const commitRename = async () => {
+            const nextLabel = input.value.trim();
+            if (!nextLabel) return;
+            try {
+              const res = await mutateLocalFilms(
+                { op: 'rename', id: f.id, shortLabel: nextLabel },
+                {
+                  onOffline: () => {
+                    f.shortLabel = nextLabel;
+                    return { ok: true, films: customCinemaFilms };
+                  }
+                }
+              );
+              renamingFilmId = null;
+              applyFilmsResponse(res, { fallbackId: cur?.id });
+              try { showToast(`已重命名：${nextLabel}`); } catch {}
+            } catch (err) {
+              try { showToast(String(err?.message || '重命名失败')); } catch {}
+            }
+          };
+          saveBtn.addEventListener('click', commitRename);
+          cancelBtn.addEventListener('click', () => { renamingFilmId = null; renderCinemaLibrary(); });
+          input.addEventListener('keydown', ev => {
+            if (ev.key === 'Enter') { ev.preventDefault(); commitRename(); }
+            if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); renamingFilmId = null; renderCinemaLibrary(); }
+          });
+          wrap.append(input, saveBtn, cancelBtn);
+          row.append(wrap);
+          customHolder.append(row);
+          setTimeout(() => input.focus(), 0);
+          return;
+        }
+
+        const mainBtn = document.createElement('button');
+        mainBtn.type = 'button';
+        mainBtn.className = 'cm-lib-item-main';
+        const titleLine = document.createElement('span');
+        titleLine.className = 'cm-lib-item-title';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = (f.pinned ? '📌 ' : '') + (f.title || f.shortLabel || f.id);
+        titleLine.append(nameSpan);
+        if (f.shortLabel) {
+          const tag = document.createElement('span');
+          tag.className = 'cm-lib-item-tag';
+          tag.textContent = f.shortLabel;
+          titleLine.append(tag);
+        }
+        const meta = document.createElement('span');
+        meta.className = 'cm-lib-item-meta';
+        const shotCount = Array.isArray(f.shots) ? f.shots.length : 0;
+        const durSec = Math.round((f.shots || []).reduce((a, s) => a + (Number(s.duration) || 0), 0));
+        meta.textContent = `${shotCount} 镜 · 约 ${durSec} 秒` + (f.evidenceStatus ? ` · ${f.evidenceStatus}` : '');
+        mainBtn.append(titleLine, meta);
+        mainBtn.addEventListener('click', () => {
+          unlockCinemaAudioSync();
+          switchCinemaFilm(fullIdx);
+          setCinemaLibraryOpen(false);
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'cm-lib-actions';
+        const pinBtn = document.createElement('button');
+        pinBtn.type = 'button';
+        pinBtn.className = 'cm-lib-mini-btn' + (f.pinned ? ' is-pinned' : '');
+        pinBtn.textContent = f.pinned ? '已置顶' : '置顶';
+        pinBtn.addEventListener('click', async () => {
+          try {
+            const res = await mutateLocalFilms(
+              { op: 'pin', id: f.id, pinned: !f.pinned },
+              {
+                onOffline: () => {
+                  f.pinned = !f.pinned;
+                  return { ok: true, films: customCinemaFilms };
+                }
+              }
+            );
+            applyFilmsResponse(res, { fallbackId: cur?.id });
+          } catch (err) {
+            try { showToast(String(err?.message || '置顶操作失败')); } catch {}
+          }
+        });
+
+        const renBtn = document.createElement('button');
+        renBtn.type = 'button';
+        renBtn.className = 'cm-lib-mini-btn';
+        renBtn.textContent = '改名';
+        renBtn.addEventListener('click', () => { renamingFilmId = f.id; renderCinemaLibrary(); });
+
+        const expBtn = document.createElement('button');
+        expBtn.type = 'button';
+        expBtn.className = 'cm-lib-mini-btn';
+        expBtn.textContent = '导出';
+        expBtn.addEventListener('click', () => downloadFilmJson(f));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'cm-lib-mini-btn is-danger';
+        delBtn.textContent = '删除';
+        delBtn.addEventListener('click', async () => {
+          try {
+            const wasPlayingId = cur?.id;
+            const res = await mutateLocalFilms(
+              { op: 'remove', id: f.id },
+              {
+                onOffline: () => {
+                  customCinemaFilms = customCinemaFilms.filter(x => x.id !== f.id);
+                  return { ok: true, removed: 1, films: customCinemaFilms };
+                }
+              }
+            );
+            applyFilmsResponse(res, { fallbackId: wasPlayingId === f.id ? BUILTIN_CINEMA_FILMS[0].id : wasPlayingId });
+            const freed = res?.audioPruned?.freedBytes ? `，已回收 ${fmtBytesShort(res.audioPruned.freedBytes)} 缓存` : '';
+            try { showToast(`已删除短片${freed}`); } catch {}
+          } catch (err) {
+            try { showToast(String(err?.message || '删除失败')); } catch {}
+          }
+        });
+
+        actions.append(pinBtn, renBtn, expBtn, delBtn);
+        row.append(mainBtn, actions);
+        customHolder.append(row);
+      });
+    }
+  }
+  const renderCinemaFilmTabs = renderCinemaLibrary;
   function paintCinemaFrame() {
     const sb = cinemaStoryboard();
     if (!sb || !sb.shots?.length) return;
+    const fMeta = cinemaFilmMeta();
     const durs = cinemaDurations(sb);
     const total = durs.reduce((a, b) => a + b, 0);
     cinema.elapsed = Math.max(0, Math.min(total, cinema.elapsed));
@@ -829,7 +1297,15 @@
     const shot = sb.shots[at.i];
     const prog = Math.max(0, Math.min(1, at.local / durs[at.i]));
     classroomDriver?.drawMediaScreenFrame?.((ctx, W, H) => {
-      window.ResearchMedia?.drawVisual?.(ctx, W, H, shot, prog, { zeros100: legacyZeros(), math: window.ResearchTools?.math });
+      window.ResearchMedia?.drawVisual?.(ctx, W, H, shot, prog, {
+        zeros100: legacyZeros(),
+        math: window.ResearchTools?.math,
+        playing: cinema.playing,
+        shotIndex: at.i,
+        totalShots: sb.shots.length,
+        filmTitle: sb.title || fMeta?.shortLabel || '',
+        evidenceStatus: shot.evidenceStatus || sb.evidenceStatus || ''
+      });
     });
     const subEl = $('cinemaSubtitle');
     if (subEl) subEl.textContent = (cinema.lang === 'en' && shot.narrationEn) ? shot.narrationEn : (shot.narration || '');
@@ -849,8 +1325,9 @@
     const voiceEl = $('cinemaVoiceBtn');
     if (voiceEl) {
       voiceEl.setAttribute('aria-pressed', String(cinema.voice));
-      voiceEl.textContent = cinema.voice ? '旁白 · 开' : '旁白';
+      voiceEl.textContent = !cinema.voice ? '旁白' : (cinema.voiceBlocked ? '旁白 · 待开启' : (cinema.speaking ? '旁白 · 播报中' : '旁白 · 开'));
     }
+    syncUnlockVoiceBtn();
   }
   function tickCinema(ts) {
     if (!cinema.active || !cinema.playing) return;
@@ -861,8 +1338,22 @@
     const dt = Math.min(0.1, (ts - cinema.lastTs) / 1000 || 0);
     cinema.lastTs = ts;
     const prevIdx = cinema.index;
-    cinema.elapsed += dt;
+    const curAt = cinemaShotAt(durs, cinema.elapsed);
+    const shotEnd = curAt.start + durs[curAt.i];
+    const speechAged = performance.now() - cinema.speechStartTs;
+    const shouldHoldForVoice = cinema.voice && cinema.speaking && speechAged < 18000;
+    let nextElapsed = cinema.elapsed + dt;
+    if (shouldHoldForVoice && nextElapsed >= shotEnd - 0.03) {
+      nextElapsed = Math.max(cinema.elapsed, shotEnd - 0.03);
+    }
+    cinema.elapsed = nextElapsed;
     if (cinema.elapsed >= total) {
+      if (shouldHoldForVoice) {
+        cinema.elapsed = Math.max(0, total - 0.03);
+        paintCinemaFrame();
+        cinema.raf = requestAnimationFrame(tickCinema);
+        return;
+      }
       cinema.elapsed = total;
       cinema.playing = false;
       cinema.ended = true;
@@ -871,7 +1362,10 @@
       return;
     }
     paintCinemaFrame();
-    if (cinema.voice && cinema.index !== prevIdx) speakCinemaShot(sb.shots[cinema.index]);
+    if (cinema.index !== prevIdx) {
+      if (store.get('sound')) playExhibitTone({ freqs: [329.63, 493.88], duration: 0.28, wave: 'sine', gain: 0.08 });
+      if (cinema.voice) speakCinemaShot(sb.shots[cinema.index], sb.shots[cinema.index + 1] || null);
+    }
     cinema.raf = requestAnimationFrame(tickCinema);
   }
   function openClassroomCinema({ filmIdx = cinema.filmIdx, filmId = null, shot = null, autoplay = true, lang = null } = {}) {
@@ -880,12 +1374,13 @@
     closeClassroomBook({ keepShelf: false });
     exitClassroomShelf({ resetCamera: false });
     if (researchRoomOpen) closeResearchRoom({ immediate: true });
+    const list = allCinemaFilms();
     let resolvedIdx = Number(filmIdx);
     if (filmId) {
-      const hit = CINEMA_FILMS.findIndex(f => f.id === filmId || f.archiveId === filmId || f.shortLabel === filmId);
+      const hit = list.findIndex(f => f.id === filmId || f.archiveId === filmId || f.shortLabel === filmId || f.title === filmId);
       if (hit >= 0) resolvedIdx = hit;
     }
-    const nextIdx = ((resolvedIdx % CINEMA_FILMS.length) + CINEMA_FILMS.length) % CINEMA_FILMS.length;
+    const nextIdx = ((resolvedIdx % list.length) + list.length) % list.length;
     if (lang === 'zh' || lang === 'en') cinema.lang = lang;
     cinema.active = true;
     cinema.filmIdx = nextIdx;
@@ -914,7 +1409,7 @@
     if (cinema.playing) {
       cinema.lastTs = performance.now();
       const sb = cinemaStoryboard();
-      if (cinema.voice && sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index]);
+      if (cinema.voice && sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index], sb.shots[cinema.index + 1] || null);
       cinema.raf = requestAnimationFrame(tickCinema);
     }
     scheduleBridgeStatePush();
@@ -922,6 +1417,7 @@
   }
   function exitClassroomCinema({ resetCamera = true } = {}) {
     if (!cinema.active && $('cinemaControlBar')?.hidden) return;
+    setCinemaLibraryOpen(false);
     cinema.active = false;
     cinema.playing = false;
     cancelAnimationFrame(cinema.raf);
@@ -950,7 +1446,7 @@
       cinema.lastTs = performance.now();
       paintCinemaFrame();
       const sb = cinemaStoryboard();
-      if (cinema.voice && sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index]);
+      if (cinema.voice && sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index], sb.shots[cinema.index + 1] || null);
       cancelAnimationFrame(cinema.raf);
       cinema.raf = requestAnimationFrame(tickCinema);
     }
@@ -964,7 +1460,7 @@
     cinema.index = nextIdx;
     cinema.ended = false;
     paintCinemaFrame();
-    if (cinema.voice && cinema.playing) speakCinemaShot(sb.shots[nextIdx]);
+    if (cinema.voice && cinema.playing) speakCinemaShot(sb.shots[nextIdx], sb.shots[nextIdx + 1] || null);
   }
   function seekCinemaFraction(frac) {
     const sb = cinemaStoryboard();
@@ -975,7 +1471,7 @@
     paintCinemaFrame();
   }
   function switchCinemaFilm(idx) {
-    const nextIdx = ((Number(idx) % CINEMA_FILMS.length) + CINEMA_FILMS.length) % CINEMA_FILMS.length;
+    const nextIdx = ((Number(idx) % allCinemaFilms().length) + allCinemaFilms().length) % allCinemaFilms().length;
     cinema.filmIdx = nextIdx;
     cinema.index = 0;
     cinema.elapsed = 0;
@@ -986,26 +1482,131 @@
     if (cinema.playing) {
       cinema.lastTs = performance.now();
       const sb = cinemaStoryboard();
-      if (cinema.voice && sb?.shots?.[0]) speakCinemaShot(sb.shots[0]);
+      if (cinema.voice && sb?.shots?.[0]) speakCinemaShot(sb.shots[0], sb.shots[1] || null);
       cancelAnimationFrame(cinema.raf);
       cinema.raf = requestAnimationFrame(tickCinema);
     }
   }
-  $('rearCinemaBtn')?.addEventListener('click', () => openClassroomCinema({ autoplay: true }));
-  $('cinemaPlayBtn')?.addEventListener('click', () => toggleCinemaPlay());
-  $('cinemaPrevBtn')?.addEventListener('click', () => stepCinemaShot(-1));
-  $('cinemaNextBtn')?.addEventListener('click', () => stepCinemaShot(1));
+  $('rearCinemaBtn')?.addEventListener('click', () => { unlockCinemaAudioSync(); openClassroomCinema({ autoplay: true }); });
+  $('cinemaPlayBtn')?.addEventListener('click', () => { unlockCinemaAudioSync(); toggleCinemaPlay(); });
+  $('cinemaPrevBtn')?.addEventListener('click', () => { unlockCinemaAudioSync(); stepCinemaShot(-1); });
+  $('cinemaNextBtn')?.addEventListener('click', () => { unlockCinemaAudioSync(); stepCinemaShot(1); });
   $('cinemaSeek')?.addEventListener('input', e => seekCinemaFraction(Number(e.target.value) / 1000));
-  $('cinemaLangBtn')?.addEventListener('click', () => { cinema.lang = cinema.lang === 'zh' ? 'en' : 'zh'; paintCinemaFrame(); });
-  $('cinemaVoiceBtn')?.addEventListener('click', () => {
-    const ok = typeof speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
-    if (!ok) { showToast('当前浏览器不支持离线语音旁白，字幕仍可正常观看。'); return; }
-    cinema.voice = !cinema.voice;
-    if (!cinema.voice) stopCinemaSpeech();
-    else if (cinema.playing) { const sb = cinemaStoryboard(); if (sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index]); }
+  $('cinemaLangBtn')?.addEventListener('click', () => {
+    unlockCinemaAudioSync();
+    cinema.lang = cinema.lang === 'zh' ? 'en' : 'zh';
     paintCinemaFrame();
+    if (cinema.voice && cinema.playing) {
+      const sb = cinemaStoryboard();
+      if (sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index], sb.shots[cinema.index + 1] || null);
+    }
+  });
+  $('cinemaVoiceBtn')?.addEventListener('click', () => {
+    const turningOn = !cinema.voice;
+    if (turningOn) unlockCinemaAudioSync({ enableSound: true });
+    cinema.voice = !cinema.voice;
+    cinema.voiceBlocked = false;
+    if (!cinema.voice) stopCinemaSpeech();
+    else {
+      const sb = cinemaStoryboard();
+      if (cinema.playing && sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index], sb.shots[cinema.index + 1] || null);
+    }
+    paintCinemaFrame();
+    scheduleBridgeStatePush();
+  });
+  $('cinemaUnlockVoiceBtn')?.addEventListener('click', () => {
+    unlockCinemaAudioSync({ enableSound: true });
+    cinema.voice = true;
+    cinema.voiceBlocked = false;
+    if (cinema.ended) { cinema.elapsed = 0; cinema.index = 0; cinema.ended = false; }
+    if (!cinema.playing) {
+      cinema.playing = true;
+      cinema.lastTs = performance.now();
+      cancelAnimationFrame(cinema.raf);
+      cinema.raf = requestAnimationFrame(tickCinema);
+    }
+    paintCinemaFrame();
+    const sb = cinemaStoryboard();
+    if (sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index], sb.shots[cinema.index + 1] || null);
+    syncUnlockVoiceBtn();
+    scheduleBridgeStatePush();
   });
   $('cinemaExitBtn')?.addEventListener('click', () => exitClassroomCinema({ resetCamera: true }));
+  $('cinemaLibraryBtn')?.addEventListener('click', () => {
+    unlockCinemaAudioSync();
+    setCinemaLibraryOpen(!cinemaLibraryOpen);
+  });
+  $('cinemaLibraryCloseBtn')?.addEventListener('click', () => setCinemaLibraryOpen(false));
+  $('cinemaImportBtn')?.addEventListener('click', () => { $('cinemaImportFile')?.click(); });
+  $('cinemaImportFile')?.addEventListener('change', async ev => {
+    const file = ev.target?.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      let parsed;
+      if (window.ResearchMedia?.parseStoryboardJSON) {
+        parsed = window.ResearchMedia.parseStoryboardJSON(text);
+        const raw = JSON.parse(text);
+        if (raw.shortLabel) parsed.shortLabel = String(raw.shortLabel).trim().slice(0, 18);
+        if (raw.question) parsed.question = String(raw.question).trim().slice(0, 240);
+        if (raw.evidenceStatus) parsed.evidenceStatus = String(raw.evidenceStatus).trim().slice(0, 60);
+        if (raw.pinned !== undefined) parsed.pinned = Boolean(raw.pinned);
+      } else {
+        parsed = JSON.parse(text);
+      }
+      unlockCinemaAudioSync();
+      const res = await mutateLocalFilms(
+        { op: 'publish', film: parsed, autoplay: true },
+        {
+          onOffline: () => {
+            customCinemaFilms = [parsed, ...customCinemaFilms.filter(x => x.id !== parsed.id)];
+            return { ok: true, film: parsed, films: customCinemaFilms };
+          }
+        }
+      );
+      applyFilmsResponse(res, { fallbackId: parsed.id });
+      setCinemaLibraryOpen(false);
+      openClassroomCinema({ filmId: parsed.id, shot: 1, autoplay: true });
+      try { showToast(`已导入短片：${parsed.title || parsed.shortLabel}`); } catch {}
+    } catch (err) {
+      try { showToast(`导入失败：${String(err?.message || err)}`); } catch {}
+    } finally {
+      ev.target.value = '';
+    }
+  });
+  $('cinemaPruneBtn')?.addEventListener('click', async () => {
+    try {
+      const curId = allCinemaFilms()[cinema.filmIdx]?.id;
+      const res = await mutateLocalFilms(
+        { op: 'prune', removeUnpinned: true },
+        {
+          onOffline: () => {
+            const before = customCinemaFilms.length;
+            customCinemaFilms = customCinemaFilms.filter(f => f.pinned);
+            return { ok: true, removed: before - customCinemaFilms.length, films: customCinemaFilms };
+          }
+        }
+      );
+      applyFilmsResponse(res, { fallbackId: curId });
+      const freed = res?.audioPruned?.freedBytes ? `，回收 ${fmtBytesShort(res.audioPruned.freedBytes)} 语音缓存` : '';
+      try { showToast(`已清理 ${res?.removed || 0} 部未置顶短片${freed}`); } catch {}
+    } catch (err) {
+      try { showToast(String(err?.message || '清理失败')); } catch {}
+    }
+  });
+  document.addEventListener('pointerdown', ev => {
+    if (!cinemaLibraryOpen) return;
+    const panel = $('cinemaLibraryPanel');
+    const btn = $('cinemaLibraryBtn');
+    if (panel?.contains(ev.target) || btn?.contains(ev.target)) return;
+    setCinemaLibraryOpen(false);
+  }, true);
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && cinemaLibraryOpen) {
+      ev.stopPropagation();
+      setCinemaLibraryOpen(false);
+    }
+  });
   let rrAnimToken = 0;
   let rrAnimCleanup = null;
   const rrScreenEl = () => $('researchRoomScreen') || $('researchRoom');
@@ -2758,15 +3359,27 @@
     audioUnlockBound = true;
     const evs = ['pointerdown', 'keydown', 'touchstart', 'click'];
     const detach = () => evs.forEach(ev => document.removeEventListener(ev, unlock, true));
+    const onRunning = () => {
+      detach();
+      storyScore?.onSoundChange?.(true);
+      if (cinema.active && cinema.voice && cinema.voiceBlocked) {
+        cinema.voiceBlocked = false;
+        syncUnlockVoiceBtn();
+        paintCinemaFrame();
+        const sb = cinemaStoryboard();
+        if (cinema.playing && sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index], sb.shots[cinema.index + 1] || null);
+        scheduleBridgeStatePush();
+      }
+    };
     const unlock = () => {
       if (!store.get('sound')) return;
       try {
         const g = getAudioGraph();
         if (!g) return;
-        if (g.ctx.state === 'running') { detach(); storyScore?.onSoundChange?.(true); return; }
+        if (g.ctx.state === 'running') { onRunning(); return; }
         if (g.ctx.state === 'suspended') {
           g.ctx.resume().then(() => {
-            if (g.ctx.state === 'running') { detach(); storyScore?.onSoundChange?.(true); }
+            if (g.ctx.state === 'running') onRunning();
           }).catch(() => {});
         }
       } catch {}
@@ -7309,7 +7922,7 @@
     const board = focusedBoardSlot !== null ? boards[focusedBoardSlot] : null;
     const sb = cinema.active ? cinemaStoryboard() : null;
     const shotObj = sb?.shots?.[cinema.index] || null;
-    const fMeta = CINEMA_FILMS[cinema.filmIdx] || CINEMA_FILMS[0];
+    const fMeta = cinemaFilmMeta();
     const snap = store.snapshot();
     return {
       place: snap.place,
@@ -7329,7 +7942,17 @@
         totalShots: sb?.shots?.length || 0,
         narration: cinema.active && shotObj ? (cinema.lang === 'en' && shotObj.narrationEn ? shotObj.narrationEn : (shotObj.narration || '')) : null,
         playing: cinema.playing,
-        lang: cinema.lang
+        lang: cinema.lang,
+        voice: cinema.voice,
+        speaking: cinema.speaking,
+        voiceBlocked: cinema.voiceBlocked,
+        ttsAvailable: cinema.ttsAvailable,
+        voiceBackend: cinema.voiceBackend,
+        audioState: sharedAudioCtx?.state || 'none',
+        sound: Boolean(store.get('sound')),
+        lastDecodedDuration: cinema.lastDecodedDuration,
+        lastVoicePeak: cinema.lastVoicePeak,
+        lastVoiceError: cinema.lastVoiceError
       },
       ipad: {
         open: researchRoomOpen,
@@ -7417,6 +8040,13 @@
       return agentBoardCards.length;
     },
     getBoardCards: () => agentBoardCards.slice(),
+    setCustomFilms: films => {
+      customCinemaFilms = Array.isArray(films) ? films : [];
+      renderCinemaFilmTabs();
+      scheduleBridgeStatePush();
+      return allCinemaFilms().length;
+    },
+    getCinemaFilms: () => allCinemaFilms().map(f => ({ id: f.id, shortLabel: f.shortLabel || f.title, title: f.title || f.shortLabel, custom: !BUILTIN_CINEMA_FILMS.some(b => b.id === f.id) })),
     setShared: patch => {
       store.set(patch || {});
       scheduleBridgeStatePush();
@@ -7572,6 +8202,12 @@
       try {
         const dataInit = JSON.parse(ev.data || '{}');
         agentBridgeConnected = true;
+        cinema.ttsAvailable = Boolean(dataInit.tts?.available);
+        if (dataInit.filmStats) cinemaFilmStats = dataInit.filmStats;
+        if (Array.isArray(dataInit.customFilms)) {
+          customCinemaFilms = dataInit.customFilms;
+          renderCinemaLibrary();
+        }
         applyBoard(dataInit.boardCards || [], false);
         scheduleBridgeStatePush();
       } catch {}
@@ -7580,6 +8216,32 @@
       try {
         const msg = JSON.parse(ev.data || '{}');
         applyBoard(msg.cards || [], msg.op === 'pin');
+      } catch {}
+    });
+    es.addEventListener('films', ev => {
+      try {
+        const msg = JSON.parse(ev.data || '{}');
+        if (msg.stats) cinemaFilmStats = msg.stats;
+        if (Array.isArray(msg.films)) {
+          const prevCurId = allCinemaFilms()[cinema.filmIdx]?.id;
+          customCinemaFilms = msg.films;
+          const nextList = allCinemaFilms();
+          const hitIdx = prevCurId ? nextList.findIndex(f => f.id === prevCurId) : -1;
+          if (hitIdx >= 0) cinema.filmIdx = hitIdx;
+          else if (cinema.filmIdx >= nextList.length) {
+            cinema.filmIdx = 0;
+            cinema.index = 0;
+            cinema.elapsed = 0;
+            cinema.ended = false;
+            stopCinemaSpeech();
+          }
+          renderCinemaLibrary();
+          if (cinema.active) paintCinemaFrame();
+          if (msg.op === 'publish' && msg.film?.title) {
+            try { showToast(`新短片已上线放映厅：${msg.film.title}`); } catch {}
+          }
+          scheduleBridgeStatePush();
+        }
       } catch {}
     });
     es.addEventListener('command', async ev => {

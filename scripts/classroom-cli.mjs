@@ -3,7 +3,9 @@
  * Reuses createMcpHandler() from mcp/server.mjs with autoServe: false so CLI calls never hang. */
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createMcpHandler } from '../mcp/server.mjs';
+import { exportFilmFilename } from '../mcp/film-store.mjs';
 
 const CLI_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -34,6 +36,14 @@ const HELP_TEXT = [
   '  pin --title T --summary S            Pin a research card to the iPad feed dashboard',
   '      [--kind K] [--metric k=v]... [--details D] [--source S] [--evidence E] [--id ID]',
   '  board-cards list|clear|remove <id>   Manage pinned cards on the iPad dashboard',
+  '  film list|clear|remove <id>          Manage local user films in rear cinema',
+  '  film publish|import --file F [--no-autoplay]',
+  '                                       Publish/import a .film.json into local library',
+  '  film pin|unpin <id>                  Protect/unprotect a film from pruning',
+  '  film rename <id> --label L [--title T]',
+  '                                       Rename short tab label or title',
+  '  film export <id> [--out F]           Export one film to *.film.json (gitignored)',
+  '  film prune [--audio-only]            Remove unpinned films & orphaned audio cache',
   '',
   'Global options:',
   '  --bridge-url URL                     Override bridge URL (default: http://127.0.0.1:4173)',
@@ -42,7 +52,7 @@ const HELP_TEXT = [
 
 const BOOL_FLAGS = new Set([
   'help', 'night', 'day', 'detuned', 'no-detuned', 'spread', 'no-spread',
-  'shelf', 'close', 'play', 'pause', 'open', 'h'
+  'shelf', 'close', 'play', 'pause', 'open', 'h', 'no-autoplay', 'audio-only'
 ]);
 
 const MULTI_FLAGS = new Set(['metric']);
@@ -248,6 +258,49 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
           result = await mcp.callTool('board_manage', { op: 'pin', card: buildPinCard(flags) });
         } else {
           throw new Error(`Unknown board-cards subcommand: ${sub}`);
+        }
+        break;
+      }
+      case 'film': {
+        const sub = positionals[0] || 'list';
+        if (sub === 'list') result = await mcp.callTool('cinema_manage_films', { op: 'list' });
+        else if (sub === 'clear') result = await mcp.callTool('cinema_manage_films', { op: 'clear' });
+        else if (sub === 'remove') {
+          if (!positionals[1]) throw new Error('film remove requires a film id');
+          result = await mcp.callTool('cinema_manage_films', { op: 'remove', id: positionals[1] });
+        } else if (sub === 'pin' || sub === 'unpin') {
+          if (!positionals[1]) throw new Error(`film ${sub} requires a film id`);
+          result = await mcp.callTool('cinema_manage_films', { op: sub, id: positionals[1] });
+        } else if (sub === 'rename') {
+          if (!positionals[1]) throw new Error('film rename requires a film id');
+          if (!flags.label && !flags.title) throw new Error('film rename requires --label and/or --title');
+          result = await mcp.callTool('cinema_manage_films', {
+            op: 'rename',
+            id: positionals[1],
+            ...(flags.label ? { shortLabel: flags.label } : {}),
+            ...(flags.title ? { title: flags.title } : {})
+          });
+        } else if (sub === 'prune') {
+          result = await mcp.callTool('cinema_manage_films', { op: 'prune', removeUnpinned: !flags['audio-only'] });
+        } else if (sub === 'export') {
+          if (!positionals[1]) throw new Error('film export requires a film id');
+          const listRes = await mcp.callTool('cinema_manage_films', { op: 'list' });
+          const target = (listRes?.films || []).find(f => f.id === positionals[1]);
+          if (!target) throw new Error(`Film not found: ${positionals[1]}`);
+          const filename = exportFilmFilename(target);
+          const outPath = resolve(flags.out || resolve(rootDir, '.local/user-films/exports', filename));
+          await mkdir(dirname(outPath), { recursive: true });
+          await writeFile(outPath, JSON.stringify(target, null, 2) + '\n', 'utf8');
+          result = { ok: true, id: target.id, filename, outPath };
+        } else if (sub === 'publish' || sub === 'import') {
+          let raw;
+          if (flags.file) raw = await readFile(resolve(flags.file), 'utf8');
+          else if (flags.json) raw = flags.json;
+          else throw new Error(`film ${sub} requires --file <path> or --json <string>`);
+          const film = JSON.parse(raw);
+          result = await mcp.callTool('cinema_publish_film', { film, autoplay: !flags['no-autoplay'] });
+        } else {
+          throw new Error(`Unknown film subcommand: ${sub}`);
         }
         break;
       }

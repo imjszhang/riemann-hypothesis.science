@@ -3,6 +3,8 @@ import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { createTtsService } from './tts.mjs';
+import { createUserFilmStore } from './film-store.mjs';
 
 const MAX_BOARD_CARDS = 40;
 const MAX_BODY_BYTES = 256 * 1024;
@@ -80,8 +82,19 @@ function sanitizeCard(raw) {
   return card;
 }
 
-export function createClassroomBridge({ rootDir, boardFilePath, previewUrlGetter = () => null } = {}) {
-  const boardPath = boardFilePath || resolve(rootDir || process.cwd(), '.local/research-board.json');
+export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, userFilmsDir, ttsCacheDir, previewUrlGetter = () => null } = {}) {
+  const effectiveRoot = rootDir || process.cwd();
+  const boardPath = boardFilePath || resolve(effectiveRoot, '.local/research-board.json');
+  const resolvedUserFilmsDir = userFilmsDir
+    ? resolve(userFilmsDir)
+    : (filmsFilePath
+      ? resolve(dirname(filmsFilePath), 'user-films')
+      : (process.env.RIEMANN_USER_FILMS_DIR
+        ? resolve(process.env.RIEMANN_USER_FILMS_DIR)
+        : resolve(effectiveRoot, '.local/user-films')));
+  const legacyFilmsPath = filmsFilePath || resolve(effectiveRoot, '.local/research-films.json');
+  const filmStore = createUserFilmStore({ rootDir: effectiveRoot, dir: resolvedUserFilmsDir, legacyFilmsPath });
+  const tts = createTtsService({ rootDir: effectiveRoot, cacheDir: ttsCacheDir || resolve(resolvedUserFilmsDir, 'audio') });
   const clients = new Set();
   const pending = new Map();
   let boardCards = [];
@@ -100,6 +113,34 @@ export function createClassroomBridge({ rootDir, boardFilePath, previewUrlGetter
     } catch {
       boardCards = [];
     }
+    await filmStore.list();
+  }
+
+  async function collectActiveAudioFilenames() {
+    const keep = new Set();
+    const films = await filmStore.list();
+    const sources = [...films];
+    try {
+      const archRaw = JSON.parse(await readFile(resolve(effectiveRoot, 'presentation/research/archives.json'), 'utf8'));
+      if (Array.isArray(archRaw?.storyboards)) sources.push(...archRaw.storyboards);
+    } catch {}
+    for (const f of sources) {
+      for (const shot of f?.shots || []) {
+        if (shot?.narration) {
+          const r = await tts.getCacheFilename({ text: shot.narration, lang: 'zh' });
+          if (r.filename) keep.add(r.filename);
+        }
+        if (shot?.narrationEn) {
+          const r = await tts.getCacheFilename({ text: shot.narrationEn, lang: 'en' });
+          if (r.filename) keep.add(r.filename);
+        }
+      }
+    }
+    return keep;
+  }
+
+  async function getFilmStats() {
+    return filmStore.getStats(await tts.getCacheStats());
   }
 
   async function persistBoard() {
@@ -170,6 +211,59 @@ export function createClassroomBridge({ rootDir, boardFilePath, previewUrlGetter
     return { ok: true, op: 'list', cards: boardCards };
   }
 
+  async function mutateFilms(body = {}) {
+    await ensureLoaded();
+    const op = String(body.op || 'list');
+    if (op === 'publish') {
+      const autoplay = body.autoplay !== false;
+      const { film, films, evictedCount } = await filmStore.publish(body.film);
+      const stats = await getFilmStats();
+      broadcast('films', { op: 'publish', film, films, stats, autoplay });
+      let playback = null;
+      if (autoplay && clients.size > 0) {
+        playback = await dispatchCommand('openCinema', { filmId: film.id, shot: 1, autoplay: true });
+      }
+      return { ok: true, op: 'publish', film, films, stats, evictedCount, autoplay, playback };
+    }
+    if (op === 'pin') {
+      const { film, films } = await filmStore.setPinned(body.id, body.pinned !== false);
+      const stats = await getFilmStats();
+      broadcast('films', { op: 'pin', film, films, stats });
+      return { ok: true, op: 'pin', film, films, stats };
+    }
+    if (op === 'rename') {
+      const { film, films } = await filmStore.rename(body.id, { shortLabel: body.shortLabel, title: body.title });
+      const stats = await getFilmStats();
+      broadcast('films', { op: 'rename', film, films, stats });
+      return { ok: true, op: 'rename', film, films, stats };
+    }
+    if (op === 'remove') {
+      const targetId = String(body.id || '').trim();
+      const { removed, films } = await filmStore.remove(targetId);
+      const audioPruned = await tts.pruneCache(await collectActiveAudioFilenames());
+      const stats = await getFilmStats();
+      broadcast('films', { op: 'remove', id: targetId, films, stats });
+      return { ok: true, op: 'remove', removed, audioPruned, films, stats };
+    }
+    if (op === 'prune') {
+      const { removed, films } = await filmStore.prune({ removeUnpinned: body.removeUnpinned !== false });
+      const audioPruned = await tts.pruneCache(await collectActiveAudioFilenames());
+      const stats = await getFilmStats();
+      broadcast('films', { op: 'prune', removed, films, stats });
+      return { ok: true, op: 'prune', removed, audioPruned, films, stats };
+    }
+    if (op === 'clear') {
+      const { removed, films } = await filmStore.clear();
+      const audioPruned = await tts.pruneCache(await collectActiveAudioFilenames());
+      const stats = await getFilmStats();
+      broadcast('films', { op: 'clear', removed, films, stats });
+      return { ok: true, op: 'clear', removed, audioPruned, films, stats };
+    }
+    const films = await filmStore.list();
+    const stats = await getFilmStats();
+    return { ok: true, op: 'list', films, stats };
+  }
+
   async function handleRequest(req, res) {
     const rawUrl = req.url || '/';
     const pathname = rawUrl.split('?')[0];
@@ -184,7 +278,10 @@ export function createClassroomBridge({ rootDir, boardFilePath, previewUrlGetter
           Connection: 'keep-alive',
           'X-Accel-Buffering': 'no'
         });
-        res.write(`event: init\ndata: ${JSON.stringify({ boardCards, previewUrl: previewUrlGetter() })}\n\n`);
+        const ttsStatus = await tts.getStatus();
+        const customFilms = await filmStore.list();
+        const filmStats = await getFilmStats();
+        res.write(`event: init\ndata: ${JSON.stringify({ boardCards, customFilms, filmStats, tts: ttsStatus, previewUrl: previewUrlGetter() })}\n\n`);
         clients.add(res);
         const hb = setInterval(() => {
           try { res.write(': ping\n\n'); } catch { clearInterval(hb); clients.delete(res); }
@@ -195,11 +292,17 @@ export function createClassroomBridge({ rootDir, boardFilePath, previewUrlGetter
       }
 
       if (pathname === '/api/classroom/state' && req.method === 'GET') {
+        const ttsStatus = await tts.getStatus();
+        const customFilms = await filmStore.list();
+        const filmStats = await getFilmStats();
         sendJson(res, 200, {
           connectedClients: clients.size,
           lastState,
           lastStateAt,
           boardCards,
+          customFilms,
+          filmStats,
+          tts: ttsStatus,
           previewUrl: previewUrlGetter()
         });
         return true;
@@ -257,6 +360,78 @@ export function createClassroomBridge({ rootDir, boardFilePath, previewUrlGetter
         return true;
       }
 
+      if (pathname === '/api/classroom/films' && req.method === 'GET') {
+        const films = await filmStore.list();
+        const stats = await getFilmStats();
+        sendJson(res, 200, { films, stats });
+        return true;
+      }
+
+      if (pathname.startsWith('/api/classroom/films/export/') && req.method === 'GET') {
+        const id = decodeURIComponent(pathname.slice('/api/classroom/films/export/'.length));
+        const exp = await filmStore.exportFilm(id);
+        if (!exp) {
+          sendJson(res, 404, { ok: false, error: 'Film not found' });
+          return true;
+        }
+        const body = Buffer.from(JSON.stringify(exp.film, null, 2) + '\n', 'utf8');
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Length': body.length,
+          'Content-Disposition': `attachment; filename="${exp.filename}"`,
+          'Cache-Control': 'no-store'
+        });
+        res.end(body);
+        return true;
+      }
+
+      if (pathname === '/api/classroom/films' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = await mutateFilms(body);
+        sendJson(res, 200, result);
+        return true;
+      }
+
+      if (pathname === '/api/classroom/tts/status' && req.method === 'GET') {
+        sendJson(res, 200, await tts.getStatus());
+        return true;
+      }
+
+      if (pathname === '/api/classroom/tts' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const resTts = await tts.synthesize({ text: body.text, lang: body.lang });
+        if (resTts.ok && resTts.available) {
+          sendJson(res, 200, {
+            ok: true,
+            available: true,
+            backend: resTts.backend,
+            url: `/api/classroom/tts/file/${resTts.filename}`,
+            mime: resTts.mime,
+            bytes: resTts.bytes,
+            cached: resTts.cached
+          });
+        } else {
+          sendJson(res, 200, { ok: false, available: false, backend: 'browser-speech' });
+        }
+        return true;
+      }
+
+      if (pathname.startsWith('/api/classroom/tts/file/') && req.method === 'GET') {
+        const filename = pathname.slice('/api/classroom/tts/file/'.length);
+        const fileObj = await tts.readCachedFile(filename);
+        if (!fileObj) {
+          sendJson(res, 404, { ok: false, error: 'Audio file not found' });
+          return true;
+        }
+        res.writeHead(200, {
+          'Content-Type': fileObj.mime,
+          'Content-Length': fileObj.bytes.length,
+          'Cache-Control': 'public, max-age=3600'
+        });
+        res.end(fileObj.bytes);
+        return true;
+      }
+
       sendJson(res, 404, { ok: false, error: 'Unknown bridge endpoint' });
       return true;
     } catch (err) {
@@ -281,10 +456,13 @@ export function createClassroomBridge({ rootDir, boardFilePath, previewUrlGetter
     handleRequest,
     getState: async () => {
       await ensureLoaded();
-      return { connectedClients: clients.size, lastState, lastStateAt, boardCards, previewUrl: previewUrlGetter() };
+      const customFilms = await filmStore.list();
+      const filmStats = await getFilmStats();
+      return { connectedClients: clients.size, lastState, lastStateAt, boardCards, customFilms, filmStats, previewUrl: previewUrlGetter() };
     },
     dispatchCommand,
     mutateBoard,
+    mutateFilms,
     close
   };
 }
@@ -303,11 +481,11 @@ function listenOnPort(server, port) {
   });
 }
 
-export async function startBridgeServer({ outDir, rootDir, port = 4173, boardFilePath } = {}) {
+export async function startBridgeServer({ outDir, rootDir, port = 4173, boardFilePath, filmsFilePath, userFilmsDir, ttsCacheDir } = {}) {
   const canonicalDir = resolve(outDir);
   let actualPort = port;
   const previewUrlGetter = () => `http://127.0.0.1:${actualPort}/presentation.html`;
-  const bridge = createClassroomBridge({ rootDir, boardFilePath, previewUrlGetter });
+  const bridge = createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, userFilmsDir, ttsCacheDir, previewUrlGetter });
 
   const server = createServer(async (req, res) => {
     try {

@@ -138,7 +138,7 @@ test('MCP stdio server supports handshake, tools, resources, search, board ops a
 
     const tools = await rpcCall(proc, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
     const names = tools.result.tools.map(t => t.name);
-    for (const req of ['classroom_get_state', 'classroom_go', 'classroom_focus_board', 'classroom_open_book', 'classroom_cinema', 'classroom_ipad', 'research_search', 'research_read', 'research_run_script', 'board_manage']) {
+    for (const req of ['classroom_get_state', 'classroom_go', 'classroom_focus_board', 'classroom_open_book', 'classroom_cinema', 'cinema_publish_film', 'cinema_manage_films', 'classroom_ipad', 'research_search', 'research_read', 'research_run_script', 'board_manage']) {
       assert(names.includes(req), `missing MCP tool: ${req}`);
     }
 
@@ -295,4 +295,231 @@ test('workspace Skill defines frontmatter, MCP/CLI routing, and scientific hones
   assert(skill.includes('scripts/classroom-cli.mjs'));
   assert(skill.includes('Family 003') && skill.includes('Alpöge') && skill.includes('Family 384'));
   assert(skill.includes('never prove RH'));
+});
+
+test('bridge, MCP, CLI, and Skill support dynamic code-video film publishing and auto-play', async () => {
+  const { runCli } = await import('../scripts/classroom-cli.mjs');
+  const { readFile } = await import('node:fs/promises');
+  const tmp = await mkdtemp(join(tmpdir(), 'rh-film-test-'));
+  const boardFile = join(tmp, 'board.json');
+  const filmsFile = join(tmp, 'films.json');
+  const filmJsonPath = join(tmp, 'sample-film.json');
+  await writeFile(join(tmp, 'presentation.html'), '<html>ok</html>', 'utf8');
+  const film = {
+    id: 'custom:test-gue',
+    title: '为什么零点互相排斥？',
+    shortLabel: '零点排斥',
+    evidenceStatus: '本机实算',
+    shots: [
+      { id: 's1', title: '为什么零点互相排斥？', narration: '开场抛出问题。', visual: { type: 'title-card', params: { subtitle: 'GUE vs Poisson' } }, duration: 5 },
+      { id: 's2', title: 'GUE 对比', narration: '看直方图。', visual: { type: 'spacing-gue', params: { rmsGue: 0.0926, rmsPoisson: 0.4071, mean: 1.0038 } }, duration: 6 },
+      { id: 's3', title: '总结与边界', narration: '有限样本不证明 RH。', visual: { type: 'takeaway-card', params: { points: ['排斥趋势明显'], boundary: '不构成证明' } }, duration: 5 }
+    ]
+  };
+  await writeFile(filmJsonPath, JSON.stringify(film), 'utf8');
+
+  const srv = await startBridgeServer({ outDir: tmp, rootDir: root, port: 0, boardFilePath: boardFile, filmsFilePath: filmsFile });
+  const abort = new AbortController();
+  try {
+    // Connect simulated SSE client to confirm publish triggers openCinema autoplay
+    const esRes = await fetch(`${srv.url}/api/classroom/events`, { signal: abort.signal });
+    const reader = esRes.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    while (!buf.includes('event: init')) {
+      const { value } = await reader.read();
+      buf += decoder.decode(value, { stream: true });
+    }
+
+    const pubPromise = runCli(['film', 'publish', '--file', filmJsonPath, '--bridge-url', srv.url], { rootDir: root });
+    while (!buf.includes('event: command')) {
+      const { value } = await reader.read();
+      buf += decoder.decode(value, { stream: true });
+    }
+    const blocks = buf.split('\n\n');
+    const cmdBlock = blocks.find(b => b.includes('event: command'));
+    const cmdData = JSON.parse(cmdBlock.split('\n').find(l => l.startsWith('data: ')).slice(6));
+    assert.equal(cmdData.action, 'openCinema');
+    assert.equal(cmdData.params.filmId, 'custom:test-gue');
+    assert.equal(cmdData.params.autoplay, true);
+
+    await fetch(`${srv.url}/api/classroom/ack`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: cmdData.id, ok: true, result: { active: true } })
+    });
+
+    const pubRes = await pubPromise;
+    assert.equal(pubRes.data.ok, true);
+    assert.equal(pubRes.data.films.length, 1);
+
+    const listRes = await runCli(['film', 'list', '--bridge-url', srv.url], { rootDir: root });
+    assert.equal(listRes.data.films.length, 1);
+
+    const rmRes = await runCli(['film', 'remove', 'custom:test-gue', '--bridge-url', srv.url], { rootDir: root });
+    assert.equal(rmRes.data.removed, 1);
+
+    const skill = await readFile(join(root, '.agents/skills/riemann-classroom/SKILL.md'), 'utf8');
+    assert(skill.includes('cinema_publish_film') && skill.includes('film publish'));
+  } finally {
+    abort.abort();
+    await srv.close();
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('pluggable TTS service rejects path traversal and serves cached audio via bridge when available', async () => {
+  const { createTtsService } = await import('../mcp/tts.mjs');
+  const { readFile } = await import('node:fs/promises');
+  const tmp = await mkdtemp(join(tmpdir(), 'rh-tts-test-'));
+  const cacheDir = join(tmp, 'audio');
+  await writeFile(join(tmp, 'presentation.html'), '<html>ok</html>', 'utf8');
+  const srv = await startBridgeServer({ outDir: tmp, rootDir: root, port: 0, boardFilePath: join(tmp, 'board.json'), filmsFilePath: join(tmp, 'films.json'), ttsCacheDir: cacheDir });
+  try {
+    const ttsSvc = createTtsService({ rootDir: root, cacheDir });
+    // Strict filename validation prevents path traversal
+    assert.equal(await ttsSvc.readCachedFile('../package.json'), null);
+    assert.equal(await ttsSvc.readCachedFile('not-a-hash.mp3'), null);
+
+    const status = await fetch(`${srv.url}/api/classroom/tts/status`).then(r => r.json());
+    assert.equal(typeof status.available, 'boolean');
+
+    if (status.available) {
+      const first = await fetch(`${srv.url}/api/classroom/tts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: '黎曼猜想测试语音。', lang: 'zh' })
+      }).then(r => r.json());
+      assert.equal(first.ok, true);
+      assert.equal(first.cached, false);
+      assert.match(first.url, /^\/api\/classroom\/tts\/file\/[a-f0-9]+\.(mp3|m4a|wav)$/);
+
+      const audioResp = await fetch(`${srv.url}${first.url}`);
+      assert.equal(audioResp.status, 200);
+      const buf = Buffer.from(await audioResp.arrayBuffer());
+      assert(buf.length > 1000, `expected non-trivial audio bytes, got ${buf.length}`);
+
+      const second = await fetch(`${srv.url}/api/classroom/tts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: '黎曼猜想测试语音。', lang: 'zh' })
+      }).then(r => r.json());
+      assert.equal(second.cached, true);
+    }
+
+    // Traversal over HTTP must return 404
+    const badFile = await fetch(`${srv.url}/api/classroom/tts/file/..%2Fpackage.json`);
+    assert.equal(badFile.status, 404);
+
+    // Frontend defaults cinema voice ON with smart cross-platform voice selection
+    const appSrc = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
+    assert(appSrc.includes("lang: 'zh', voice: true"));
+    assert(appSrc.includes('function pickBestBrowserVoice('));
+    assert(appSrc.includes('cinemaUnlockVoiceBtn'));
+    assert(appSrc.includes('function unlockCinemaAudioSync('));
+    assert(appSrc.includes('ctx.resume().catch(() => {})'));
+    assert(appSrc.includes('if (cinema.active && cinema.voice && cinema.voiceBlocked)'));
+
+    const ttsSrc = await readFile(join(root, 'mcp/tts.mjs'), 'utf8');
+    assert(ttsSrc.includes("'44100'"));
+  } finally {
+    await srv.close();
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('local user film store migrates legacy json, pins/renames/exports, prunes unpinned & orphaned audio', async () => {
+  const { createUserFilmStore, exportFilmFilename } = await import('../mcp/film-store.mjs');
+  const { runCli } = await import('../scripts/classroom-cli.mjs');
+  const { readdir, readFile, stat } = await import('node:fs/promises');
+  const tmp = await mkdtemp(join(tmpdir(), 'rh-film-lib-'));
+  const legacyFile = join(tmp, 'research-films.json');
+  const libDir = join(tmp, 'user-films');
+  const audioDir = join(libDir, 'audio');
+  await writeFile(join(tmp, 'presentation.html'), '<html>ok</html>', 'utf8');
+  await writeFile(legacyFile, JSON.stringify({
+    version: 1,
+    films: [
+      {
+        id: 'custom:old-migrated',
+        title: '旧片迁移测试',
+        shortLabel: '旧片',
+        shots: [{ id: 's1', narration: '这是迁移测试旁白。', visual: { type: 'title-card', params: {} }, duration: 5 }],
+        createdAt: '2026-12-20T00:00:00.000Z'
+      }
+    ]
+  }), 'utf8');
+
+  // Direct store test: legacy migration + pin ordering + rename + export filename
+  const store = createUserFilmStore({ rootDir: root, dir: libDir, legacyFilmsPath: legacyFile, maxFilms: 2 });
+  const migrated = await store.list();
+  assert.equal(migrated.length, 1);
+  assert.equal(migrated[0].id, 'custom:old-migrated');
+  const filmFiles = await readdir(join(libDir, 'films'));
+  assert.equal(filmFiles.length, 1);
+  await store.setPinned('custom:old-migrated', true);
+  await store.publish({
+    id: 'custom:second-film',
+    title: '第二部短片',
+    shortLabel: '第二部',
+    shots: [{ id: 's1', narration: '第二部旁白。', visual: { type: 'title-card', params: {} }, duration: 4 }]
+  });
+  // Publishing a third film must evict unpinned 'custom:second-film', NOT pinned 'custom:old-migrated'
+  const pub3 = await store.publish({
+    id: 'custom:third-film',
+    title: '第三部短片',
+    shortLabel: '第三部',
+    shots: [{ id: 's1', narration: '第三部旁白。', visual: { type: 'title-card', params: {} }, duration: 4 }]
+  });
+  assert.equal(pub3.evictedCount, 1);
+  const afterEvict = (await store.list()).map(f => f.id);
+  assert(afterEvict.includes('custom:old-migrated'), 'pinned film must survive eviction');
+  assert(afterEvict.includes('custom:third-film'));
+  assert(!afterEvict.includes('custom:second-film'));
+  assert.equal(exportFilmFilename(migrated[0]), 'old-migrated.film.json');
+
+  // Bridge + CLI + orphan audio pruning test
+  const srv = await startBridgeServer({ outDir: tmp, rootDir: root, port: 0, boardFilePath: join(tmp, 'board.json'), userFilmsDir: libDir, ttsCacheDir: audioDir });
+  try {
+    // Seed an orphan audio file matching FILENAME_RE
+    const { mkdir } = await import('node:fs/promises');
+    await mkdir(audioDir, { recursive: true });
+    const orphanFile = join(audioDir, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.mp3');
+    await writeFile(orphanFile, Buffer.alloc(512, 7));
+
+    // Rename & pin via CLI
+    const ren = await runCli(['film', 'rename', 'custom:third-film', '--label', '新短标', '--bridge-url', srv.url], { rootDir: root });
+    assert.equal(ren.data.film.shortLabel, '新短标');
+
+    const expOut = join(tmp, 'exported.film.json');
+    const exp = await runCli(['film', 'export', 'custom:old-migrated', '--out', expOut, '--bridge-url', srv.url], { rootDir: root });
+    assert.equal(exp.data.ok, true);
+    const expJson = JSON.parse(await readFile(expOut, 'utf8'));
+    assert.equal(expJson.id, 'custom:old-migrated');
+
+    const expHttp = await fetch(`${srv.url}/api/classroom/films/export/${encodeURIComponent('custom:old-migrated')}`);
+    assert.equal(expHttp.status, 200);
+    assert.match(expHttp.headers.get('content-disposition') || '', /old-migrated\.film\.json/);
+
+    // Prune removes unpinned 'custom:third-film' and orphaned audio, keeps pinned 'custom:old-migrated'
+    const pruned = await runCli(['film', 'prune', '--bridge-url', srv.url], { rootDir: root });
+    assert.equal(pruned.data.removed, 1);
+    assert.equal(pruned.data.films.length, 1);
+    assert.equal(pruned.data.films[0].id, 'custom:old-migrated');
+    assert.equal(pruned.data.audioPruned.removedFiles, 1);
+    await assert.rejects(() => stat(orphanFile));
+
+    // Frontend library popover wiring & Git safety
+    const [pageSrc, appSrc, gitignore] = await Promise.all([
+      readFile(join(root, 'presentation/unified/page.html'), 'utf8'),
+      readFile(join(root, 'presentation/unified/app.js'), 'utf8'),
+      readFile(join(root, '.gitignore'), 'utf8')
+    ]);
+    assert(pageSrc.includes('id="cinemaLibraryBtn"') && pageSrc.includes('id="cinemaLibraryPanel"'));
+    assert(appSrc.includes('function renderCinemaLibrary(') && appSrc.includes('downloadFilmJson('));
+    assert(gitignore.includes('*.film.json') && gitignore.includes('.local/'));
+  } finally {
+    await srv.close();
+    await rm(tmp, { recursive: true, force: true });
+  }
 });

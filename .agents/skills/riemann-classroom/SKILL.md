@@ -14,7 +14,7 @@ Use this skill to work alongside the user inside the `riemann-hypothesis.science
 
 ## 1. Entry Routing (MCP First, CLI Fallback)
 
-- **If the `riemann-hypothesis-classroom` MCP tools are connected**, prefer calling them directly (`classroom_get_state`, `classroom_go`, `classroom_focus_board`, `classroom_open_book`, `classroom_cinema`, `classroom_ipad`, `research_search`, `research_read`, `research_run_script`, `board_manage`).
+- **If the `riemann-hypothesis-classroom` MCP tools are connected**, prefer calling them directly (`classroom_get_state`, `classroom_go`, `classroom_focus_board`, `classroom_open_book`, `classroom_cinema`, `classroom_ipad`, `research_search`, `research_read`, `research_run_script`, `board_manage`, `cinema_publish_film`, `cinema_manage_films`).
 - **If the MCP server is not mounted in this session**, use the companion CLI from the repository root (zero config, shares the same backend logic):
   `node scripts/classroom-cli.mjs <command>` (or `npm run classroom -- <command>`).
   - Offline commands (`books`, `search`, `read`, `run`) work without a running server.
@@ -37,7 +37,23 @@ Use this skill to work alongside the user inside the `riemann-hypothesis.science
 - Pin **meaningful, structured findings** (not chat spam) onto the iPad `动态` dashboard via `board_manage(op="pin")` or `pin`:
   - Include `title`, `kind` (`experiment` | `check` | `note` | `paper` | `comparison`), concise `summary`, up to 8 `metrics` (`label=value`), `source`, and `evidenceStatus`.
 
-## 4. Scientific Honesty Guardrails
+## 4. On-Demand Code-Video Director (Publish & Auto-Play in Cinema)
+
+When the user asks to turn a question, proof route, or experiment into a short video inside the classroom:
+
+1. **Gather real facts first**: Call `research_search` / `research_read` and/or `research_run_script` (`run`) so every number, date, and source reference is grounded.
+2. **Compose a 5–7 shot JSON film** (pure HTML 1080p dark-curtain Canvas engine, zero MP4 overhead):
+   - Open with `title-card` (eyebrow, big headline, question subtitle).
+   - Build 3–5 middle shots using the best visual templates: `formula-spotlight`, `number-line-region`, `zeros-on-line`, `prime-staircase-waves`, `spacing-gue`, `claim-scope-compare`, `proof-relations`, `timeline`.
+   - Close with `takeaway-card` (3 numbered points + explicit `boundary` disclaimer).
+   - Keep each shot 5–10 seconds, clear `title` + `kicker` + concise Chinese `narration` (optional `narrationEn`).
+3. **Publish and auto-play on the rear-wall cinema** (stored locally under `.local/user-films/`, never committed to Git):
+   - MCP: `cinema_publish_film({ film, autoplay: true })`
+   - CLI: `node scripts/classroom-cli.mjs film publish --file <path.json>`
+   - Manage later via `cinema_manage_films` (`list`, `pin`, `unpin`, `rename`, `remove`, `prune`, `clear`) or CLI (`film list|pin|unpin|rename|export|import|prune|remove|clear`).
+   - Do **not** write exported `*.film.json` files into tracked repository directories; `.gitignore` ignores both `.local/` and `*.film.json`, and `npm run validate` enforces this.
+
+## 5. Scientific Honesty Guardrails
 
 - **Separate attributions strictly**:
   - **OpenAI/math Family 003** (`2026-09-30`): claims zero-free half-plane `Re(s) > 7/8` (excluding the `7/8` line itself), separate from full RH.
@@ -48,7 +64,7 @@ Use this skill to work alongside the user inside the `riemann-hypothesis.science
   - Do not mix up external checks, author declarations, preprints, and local numerical runs.
 - **Respect repository scope**: do not resurface removed legacy `N20/N40` project-case cards in reader-facing dashboard pins.
 
-## 5. Quick CLI Cheatsheet
+## 6. Quick CLI Cheatsheet
 
 ```bash
 node scripts/classroom-cli.mjs books
@@ -58,6 +74,12 @@ node scripts/classroom-cli.mjs state
 node scripts/classroom-cli.mjs board 4
 node scripts/classroom-cli.mjs book archive:alpoge-rh --page 3
 node scripts/classroom-cli.mjs cinema --film sb:family-384 --shot 3 --pause
+node scripts/classroom-cli.mjs film publish --file /tmp/my-film.json
+node scripts/classroom-cli.mjs film list
+node scripts/classroom-cli.mjs film pin custom:my-film
+node scripts/classroom-cli.mjs film rename custom:my-film --label "短标签"
+node scripts/classroom-cli.mjs film export custom:my-film
+node scripts/classroom-cli.mjs film prune
 node scripts/classroom-cli.mjs pin --title "标题" --kind check --summary "摘要" --metric 范围=1-100 --evidence "有限数值实验"
 node scripts/classroom-cli.mjs board-cards list
 ```

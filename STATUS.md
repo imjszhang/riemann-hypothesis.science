@@ -1476,3 +1476,83 @@
   - `pin` + `ipad --open --view feed`：把实算 `zero_spacing` 指标实时钉上 iPad `动态` 看板，随后 `board-cards remove` 验证 `1 → 0` 正常移除。
 - **单测与校验**：`node --check mcp/server.mjs` 通过；`npm test` **179 / 179 通过**；`npm run validate` **passed**（`baseline: v1.4.5`）。
 - **环境说明 / 未做**：`.local/research-venv` 含 `mpmath 1.4.1` 但无 `numpy`/`matplotlib`（2 个绘图脚本需额外安装依赖）；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：后墙放映厅升级为 1920×1080 暗幕代码电影引擎 + 动态短片热发布闭环（2026-12-28）
+
+- **改了什么**：
+  - **1080p 暗幕代码电影引擎**（`presentation/unified/research-media.js`、`presentation/unified/scene.js`）：参考 `assets/cinematic-classroom/codevideo_stage.js` 视觉语言，将后墙大幕从 `960×540` 拉伸米白底升级为 **原生 `1920×1080` 深曜石松绿暗幕**（径向聚光、细微星格、飘尘、双线黄铜画框、章节眉标 + 高反差衬线标题 + 发光 `Re(s)=1/2` 激光线与脉冲光环 + 底部出处/边界角标与渐变进度条），并将 `scene.js` 放映参数调整为 `color: 0x282828, emissiveIntensity: 0.96` 保证黑位扎实。
+  - **镜头模板扩充至 10 种**：保留并全面重绘 `number-line-region`、`zeros-on-line`、`prime-staircase-waves`、`claim-scope-compare`、`proof-relations`、`timeline`，新增 **`title-card`、`formula-spotlight`、`spacing-gue`、`takeaway-card`**；暂停在镜头开头时自动定格在 `0.88` 完整构图（绝不黑屏/半透明）；切镜触发柔和 Web Audio 转场音。
+  - **动态短片热发布通道（SSE + MCP + CLI + Skill）**：
+    - `mcp/bridge.mjs`：新增 `/api/classroom/films`（持久化 `.local/research-films.json`）、`sanitizeFilm()` 与 SSE `event: films`，发布后默认自动向已连接教室下发 `openCinema` 从第 1 镜开播。
+    - `presentation/unified/app.js`：拆出 `BUILTIN_CINEMA_FILMS` + `customCinemaFilms`，实时合并渲染放映厅底部片单标签；新增 `setCustomFilms` / `getCinemaFilms`；传递完整上下文（`playing`、`shotIndex`、`totalShots`、`filmTitle`、`evidenceStatus`）给 `drawVisual`。
+    - `mcp/server.mjs`：新增 **`cinema_publish_film`** 与 **`cinema_manage_films`**（工具总数增至 **12 个**）。
+    - `scripts/classroom-cli.mjs`：新增 `film publish --file F [--no-autoplay]`、`film list`、`film remove <id>`、`film clear`。
+    - `.agents/skills/riemann-classroom/SKILL.md` 与 `mcp/README.md`：补充「按需即兴导演代码电影」工作流与模板说明。
+  - **测试同步与新增**：更新 `tests/research-room.test.mjs`（`VISUAL_TYPES.length === 10`）；在 `tests/mcp.test.mjs` 新增动态短片发布/自动播片/列表/移除端到端单测。
+- **构建与单测**：
+  - 6 个 JS/MJS 文件 `node --check` 全部通过。
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,058,328 字节**，SHA-256 `f239cfc8dbe22a0bf8dc1c294f66b7590aabd961f547b0604787f648d60eb979`（`legacyFiles: 0`）。
+  - `npm test`：**180 / 180 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，6 张截图，0 控制台/页面报错）**：
+  - 内置 `Family 384` 第 3 镜从发灰米白变为深松暗幕 + 右侧实时零点遥测面板（`18 / 20 颗零点`、`72.067158`）。
+  - 基于实算 `mpmath 1.4.1` `zero_spacing` 数据即兴编写 6 镜短片 **`custom:gue-repulsion-demo`（为什么零点像重原子核一样互相排斥？）**，通过 CLI `film publish` 热推并自动转身播片，底部片单自动出现 **`零点排斥`** 标签，全部 6 镜（含 `title-card`、`formula-spotlight`、`spacing-gue`、`prime-staircase-waves`、`takeaway-card`）视觉清晰、排版饱满。
+  - 已重启本地预览服务（`http://127.0.0.1:4173`）并在当前打开的教室窗口自动上线开播该短片。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：跨平台双层自动降级语音解说（默认开启 + 防截断 + 可插拔 TTS）（2026-12-28）
+
+- **改了什么**：
+  - **后端可插拔 TTS 服务**（新增 `mcp/tts.mjs`，接入 `mcp/bridge.mjs`）：按跨平台通用顺序自动探测——① 任意 OpenAI 兼容 `/v1/audio/speech`（环境变量 `RIEMANN_TTS_API_BASE`、`RIEMANN_TTS_API_KEY`、`RIEMANN_TTS_MODEL`、`RIEMANN_TTS_VOICE`）；② `edge-tts` CLI（Win/Mac/Linux 通用）；③ macOS `say` + `ffmpeg`（`.mp3`）或 `afconvert`（`.m4a`）；④ 无后端则返回 `{ available: false, backend: 'browser-speech' }`。新增 `/api/classroom/tts/status`、`POST /api/classroom/tts` 与严格哈希校验的 `GET /api/classroom/tts/file/<hash>.<ext>`（缓存于 `.local/cinema-audio/`，防路径穿越）。
+  - **前端双层语音 + Web Audio 统一解码**（`presentation/unified/app.js`、`page.html`、`research-room.css`）：
+    - `cinema.voice` **默认开启**（`旁白 · 开`）；
+    - **第一层（全平台 / 离线 `file://` / 静态网页通用）**：新增 `pickBestBrowserVoice(lang)` 自动挑选最自然音色（Edge/Windows 优先 `Xiaoxiao / Yunxi Neural`，macOS 优先 `Tingting / Samantha`）；
+    - **第二层（本地预览 / MCP 增强）**：通过现有 Web Audio `AudioContext` 解码播放 `/api/classroom/tts/file/...` 并预取下一镜（零 `<audio>`/`new Audio(` 标签，保持离线 Web Audio 约束）；
+    - **防截断同步**：`tickCinema` 持帧等待当前镜语音朗读完毕（附安全上限超时）再切下一镜；
+    - **自动播放解锁**：若 `AudioContext` 处于 `suspended`（无用户手势），立即非阻塞触发 `resume()` 并亮出 **`🔊 点击开启语音`** 提示按钮，点一次立刻有声。
+  - **文档与测试**：更新 `mcp/README.md`；在 `tests/mcp.test.mjs` 新增 TTS 路径穿越防护、真实合成与缓存命中测试。
+- **构建与单测**：
+  - `node --check` 全部通过。
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,066,175 字节**，SHA-256 `d41fa2d56fe36a34c57c65a2acd7bfff0890d02f2a59d53be4d58839e493e435`（`legacyFiles: 0`）。
+  - `npm test`：**181 / 181 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，0 控制台/页面报错）**：
+  - 本机自动命中 `macos-say` + `ffmpeg`，`POST /api/classroom/tts` 合成真实 `audio/mpeg`（`43,820` 字节），二次请求命中缓存（`cached: true`）。
+  - 无手势自动开播时，控制条正确显示 `旁白 · 开` 与 **`🔊 点击开启语音`** 按钮（修复了初版 `await ctx.resume()` 在无手势时挂起导致提示按钮不显示的问题）。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未在真实 Windows/Edge/Linux 机器上实听 `edge-tts` 或 `Xiaoxiao Neural`；未执行 `git commit` / `git push`。
+
+### 补充：修复放映厅语音静音（同步解锁手势 + 44.1 kHz MP3 + 实时音频诊断）（2026-12-28）
+
+- **改了什么**：
+  - **同步用户手势解锁 Web Audio**（`presentation/unified/app.js`）：
+    - 新增 `unlockCinemaAudioSync({ enableSound })`，在点击 `#rearCinemaBtn`、`#cinemaPlayBtn`、`#cinemaPrevBtn`、`#cinemaNextBtn`、`#cinemaLangBtn`、影片标签、`#cinemaVoiceBtn` 与 `#cinemaUnlockVoiceBtn` 时**先于任何 `await`** 同步创建/恢复 `AudioContext` 并用 1 采样静音 buffer 预热解锁；
+    - 修复 `speakCinemaShot()` 在两次 `await fetch(...)` 之后同步检查 `ctx.state !== 'running'` 导致立刻中止播报的竞态，改为先获取/唤醒 `graphEarly`，解码前最多等待 `350ms` `Promise.race([ctx.resume(), ...])`；
+    - 更新 `bindAudioUnlock()`：页面任意手势把 `sharedAudioCtx` 解锁至 `running` 后，自动清除 `cinema.voiceBlocked` 并补播当前镜头语音；
+    - 更新 `#cinemaUnlockVoiceBtn`：若短片已播完或暂停，点击后自动复位并开播有声；
+    - `#cinemaVoiceBtn` 新增 `旁白 · 待开启` / `旁白 · 播报中` 实时状态文案；
+    - `getClassroomState().cinema` 新增 `voice`、`speaking`、`voiceBlocked`、`ttsAvailable`、`voiceBackend`、`audioState`、`sound`、`lastDecodedDuration`、`lastVoicePeak`、`lastVoiceError` 诊断字段；严格保留零 `<audio>` / `new Audio(` / `.mp3` 字面量离线约束。
+  - **标准 44.1 kHz MP3 编码**（`mcp/tts.mjs`）：`macos-say` 的 `ffmpeg` 参数由 `-ar 24000 -b:a 64k` 升级为 `-ar 44100 -b:a 96k`，缓存哈希纳入 `44100` 以刷新旧缓存。
+  - **回归测试**（`tests/mcp.test.mjs`）：新增 `unlockCinemaAudioSync`、`ctx.resume()`、`bindAudioUnlock` 补播与 `'44100'` 断言。
+- **构建与单测**：
+  - `node --check presentation/unified/app.js && node --check mcp/tts.mjs` 通过。
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,069,709 字节**，SHA-256 `34002b85e7ba8ea9198cfc14abe8b1e512e2010572ae8d77699b7c19abb605e0`。
+  - `npm test`：**181 / 181 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测证据（重启 `127.0.0.1:4173` 后）**：
+  - Playwright 校验（`--use-angle=metal`）：`custom:gue-repulsion-demo` 第 1 镜 `audioState: "running"`、`voiceBlocked: false`、`speaking: true`、`lastDecodedDuration: 10.4`、`lastVoicePeak: 0.6298`、`lastVoiceError: null`；切第 2 镜 `lastDecodedDuration: 15.14`、`lastVoicePeak: 0.6186`、`0` 控制台/页面报错。
+  - 实时 `agent-tab-1` 复测（截图 `final_step_30.png` + `node scripts/classroom-cli.mjs state`）：点击 `▶ 后墙放映厅` 与 `零点排斥` 后直接进入 `旁白 · 播报中`（`audioState: "running"`、`sound: true`、`speaking: true`、`voiceBlocked: false`、`lastDecodedDuration: 15.14`、`lastVoicePeak: 0.6186`、`lastVoiceError: null`），`🔊 点击开启语音` 已隐藏。
+- **未做与边界**：未实测系统外放听感（若内置预览标签页 `agent-tab-1` 本身静音了 Chromium 音轨，可在 Chrome/Safari 直接打开 `http://127.0.0.1:4173/presentation.html?place=room` 播放）；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：本地用户片库隔离架构（方案 A：`.local/user-films/` + 放映厅片库面板 + 防误提交护栏）（2026-12-28）
+
+- **改了什么**：
+  - **独立本地片库存储与平滑迁移**（新增 `mcp/film-store.mjs`）：统一归口 `.local/user-films/`（可用 `RIEMANN_USER_FILMS_DIR` 覆盖），拆分为 `index.json`（version 2 元数据）、`films/<slug>-<hash>.json`（一部片一文件）与 `audio/`（语音缓存）。首次加载自动无损迁移旧 `.local/research-films.json`；支持置顶排序、淘汰时保护置顶片、重命名、单部导出 `*.film.json` 与清理未置顶短片。
+  - **孤儿语音缓存自动回收**（`mcp/tts.mjs`、`mcp/bridge.mjs`）：`tts.mjs` 新增 `getCacheFilename()`、`getCacheStats()`、`pruneCache()`；删片 / `prune` / `clear` 自动比对内置 3 部 + 当前本地片库全部旁白哈希并回收无引用缓存文件；Bridge 新增 `pin`、`rename`、`prune` 与 `GET /api/classroom/films/export/<id>`，并在 SSE `init`、`films`、`/state`、`/films` 中返回 `filmStats`。
+  - **MCP & CLI 同步扩展**（`mcp/server.mjs`、`scripts/classroom-cli.mjs`）：`cinema_manage_films` 扩展为 `list | pin | unpin | rename | remove | prune | clear`；CLI 支持 `film list|publish|import|pin|unpin|rename|export|prune [--audio-only]|remove|clear`。
+  - **放映厅紧凑底栏与「片库」管理面板**（`presentation/unified/{page.html,research-room.css,app.js}`）：底栏内联片名标签收束为 `🎬 片库 · <当前片名> <总数> ▾`，点开上方悬浮 `#cinemaLibraryPanel` 分为「内置馆藏（3 部 · 只读）」与「我的生成（N 部 · 仅本地）」，支持 **置顶/取消置顶、行内改名、导出 `.film.json`、导入 `.film.json`、删除、一键清理未置顶 & 回收缓存**；保留零 `<audio>`/`new Audio(`/`.mp3` 离线约束，并修复了全局悬停样式导致「已置顶」按钮对比度过低的问题。
+  - **Git 防误提交护栏与文档**（`.gitignore`、`scripts/lib/project.mjs`、`.agents/skills/riemann-classroom/SKILL.md`、`mcp/README.md`）：`.gitignore` 新增 `*.film.json`；`npm run validate` 校验 `.gitignore` 含 `.local/` 与 `*.film.json` 且 `git ls-files` 中无被跟踪用户片库或 `.local/` 文件。
+- **构建与单测**：
+  - `node --check` 全部通过。
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,092,592 字节**，SHA-256 `9692fdc1ca693b1906fe2f718f6f221f4403be5be9bb22d8577d9f6e859ccbbc`。
+  - `npm test`：**182 / 182 通过**（新增 `local user film store migrates legacy json, pins/renames/exports, prunes unpinned & orphaned audio`）；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测证据（重启 `127.0.0.1:4173` 后）**：
+  - 原有 2 部短片（`custom:rh-latest-2026`、`custom:gue-repulsion-demo`）自动无损迁移至 `.local/user-films/films/`，`git status --short` 零污染。
+  - `agent-tab-1` 实测（截图 `final_step_40.png` → 修复对比度后 `final_step_48.png`）：半屏 `778×868` 下控制条紧凑无溢出，`#cinemaLibraryPanel` 清晰分栏，置顶「最新进展」后自动排至顶部且底部统计实时更新为 `已置顶 1 部 · 语音缓存 3 个（246 KB）`，「已置顶」按钮悬停态对比度清晰，无控制台报错。
+- **未做**：未清理旧 `.local/research-films.json` 与 `.local/cinema-audio/` 备份目录（留作回滚保险）；未执行 `git commit` / `git push`；未测试 Open-Science 1.4.5 导入导出。

@@ -208,6 +208,79 @@ const TOOL_DEFS = [
       },
       additionalProperties: false
     }
+  },
+  {
+    name: 'cinema_publish_film',
+    description: '发布一部纯 HTML 代码电影短片（1–16 镜声明式 JSON 剧本，1080p 暗幕渲染）到后墙放映厅，默认自动转身并从第 1 镜开始播放。',
+    inputSchema: {
+      type: 'object',
+      required: ['film'],
+      properties: {
+        autoplay: { type: 'boolean', default: true, description: '发布后是否自动切入后墙放映厅播放' },
+        film: {
+          type: 'object',
+          required: ['title', 'shots'],
+          properties: {
+            id: { type: 'string' },
+            title: { type: 'string' },
+            shortLabel: { type: 'string' },
+            question: { type: 'string' },
+            evidenceStatus: { type: 'string' },
+            shots: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 16,
+              items: {
+                type: 'object',
+                required: ['narration', 'visual'],
+                properties: {
+                  id: { type: 'string' },
+                  title: { type: 'string' },
+                  kicker: { type: 'string' },
+                  evidenceStatus: { type: 'string' },
+                  narration: { type: 'string' },
+                  narrationEn: { type: 'string' },
+                  duration: { type: 'number', minimum: 2, maximum: 30 },
+                  sourceRef: { type: 'string' },
+                  visual: {
+                    type: 'object',
+                    required: ['type'],
+                    properties: {
+                      type: {
+                        type: 'string',
+                        enum: [
+                          'title-card', 'formula-spotlight', 'number-line-region',
+                          'zeros-on-line', 'prime-staircase-waves', 'spacing-gue',
+                          'claim-scope-compare', 'proof-relations', 'timeline', 'takeaway-card'
+                        ]
+                      },
+                      params: { type: 'object' }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'cinema_manage_films',
+    description: '管理本地片库（.local/user-films/）中的用户/Agent 生成短片：列表、置顶/取消置顶、重命名、移除、清理未置顶与孤儿语音缓存、清空。',
+    inputSchema: {
+      type: 'object',
+      required: ['op'],
+      properties: {
+        op: { type: 'string', enum: ['list', 'remove', 'clear', 'pin', 'unpin', 'rename', 'prune'] },
+        id: { type: 'string', description: 'op=remove|pin|unpin|rename 时必填' },
+        shortLabel: { type: 'string', description: 'op=rename 时可选短标签（1-18 字）' },
+        title: { type: 'string', description: 'op=rename 时可选完整标题' },
+        removeUnpinned: { type: 'boolean', description: 'op=prune 时是否移除未置顶短片，默认 true' }
+      },
+      additionalProperties: false
+    }
   }
 ];
 
@@ -445,6 +518,24 @@ export async function createMcpHandler({
       }
       case 'board_manage': {
         return bridgePost('/api/classroom/board', args);
+      }
+      case 'cinema_publish_film': {
+        return bridgePost('/api/classroom/films', { op: 'publish', film: args.film, autoplay: args.autoplay !== false });
+      }
+      case 'cinema_manage_films': {
+        if (args.op === 'unpin') {
+          return bridgePost('/api/classroom/films', { op: 'pin', id: args.id, pinned: false });
+        }
+        if (args.op === 'pin') {
+          return bridgePost('/api/classroom/films', { op: 'pin', id: args.id, pinned: true });
+        }
+        return bridgePost('/api/classroom/films', {
+          op: args.op,
+          id: args.id,
+          ...(args.shortLabel !== undefined ? { shortLabel: args.shortLabel } : {}),
+          ...(args.title !== undefined ? { title: args.title } : {}),
+          ...(args.removeUnpinned !== undefined ? { removeUnpinned: args.removeUnpinned } : {})
+        });
       }
       default:
         throw new Error(`Unknown tool: ${name}`);

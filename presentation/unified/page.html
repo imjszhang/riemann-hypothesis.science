@@ -3139,12 +3139,39 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
     <button type="button" id="boardOpenIpadBtn" class="bf-btn is-primary">在 iPad 深入查看 ›</button>
   </div>
   <div id="cinemaControlBar" class="cinema-control-bar" role="region" aria-label="后墙放映厅控制" hidden>
+    <div id="cinemaLibraryPanel" class="cm-lib-panel" role="dialog" aria-label="放映厅片库" hidden>
+      <div class="cm-lib-head">
+        <div class="cm-lib-head-title">
+          <strong>放映厅片库</strong>
+          <span class="cm-lib-badge">本地片库不入 Git</span>
+        </div>
+        <div class="cm-lib-head-actions">
+          <button type="button" id="cinemaImportBtn" class="cm-lib-action-btn">导入 .film.json</button>
+          <input type="file" id="cinemaImportFile" accept=".json,application/json" hidden>
+          <button type="button" id="cinemaLibraryCloseBtn" class="cm-lib-close" aria-label="关闭片库">✕</button>
+        </div>
+      </div>
+      <div class="cm-lib-body">
+        <section class="cm-lib-section">
+          <h4 class="cm-lib-sec-title">内置馆藏（3 部 · 只读）</h4>
+          <div id="cinemaBuiltinList" class="cm-lib-list" role="list"></div>
+        </section>
+        <section class="cm-lib-section">
+          <h4 id="cinemaCustomHeading" class="cm-lib-sec-title">我的生成（0 部 · 仅本地）</h4>
+          <div id="cinemaCustomList" class="cm-lib-list" role="list"></div>
+        </section>
+      </div>
+      <div class="cm-lib-footer">
+        <span id="cinemaLibraryStats" class="cm-lib-stats">语音缓存：—</span>
+        <button type="button" id="cinemaPruneBtn" class="cm-lib-prune-btn">清理未置顶 &amp; 回收缓存</button>
+      </div>
+    </div>
     <div class="cm-caption-row">
       <p id="cinemaSubtitle" class="cm-sub" aria-live="polite"></p>
       <span id="cinemaSourceLine" class="cm-src"></span>
     </div>
     <div class="cm-ctrl-row">
-      <div id="cinemaFilmTabs" class="cm-films" role="tablist" aria-label="选择短片"></div>
+      <button type="button" id="cinemaLibraryBtn" class="bf-btn cm-lib-btn" aria-expanded="false" aria-controls="cinemaLibraryPanel">🎬 片库 · <span id="cinemaCurrentLabel">7/8 半平面</span> <span id="cinemaCountBadge" class="cm-lib-count">3</span> ▾</button>
       <span class="bf-sep" aria-hidden="true"></span>
       <button type="button" id="cinemaPlayBtn" class="bf-btn is-primary">❚❚ 暂停</button>
       <button type="button" id="cinemaPrevBtn" class="bf-ico" aria-label="上一镜">‹</button>
@@ -3152,7 +3179,8 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
       <input type="range" id="cinemaSeek" class="cm-seek" min="0" max="1000" value="0" aria-label="放映进度">
       <span id="cinemaTime" class="cm-time">0:00 / 0:00</span>
       <button type="button" id="cinemaLangBtn" class="bf-btn" aria-label="切换字幕语言">中文</button>
-      <button type="button" id="cinemaVoiceBtn" class="bf-btn" aria-pressed="false">旁白</button>
+      <button type="button" id="cinemaVoiceBtn" class="bf-btn" aria-pressed="true">旁白 · 开</button>
+      <button type="button" id="cinemaUnlockVoiceBtn" class="bf-btn cm-unlock-voice" hidden>🔊 点击开启语音</button>
       <button type="button" id="cinemaExitBtn" class="bf-btn">回黑板全景</button>
     </div>
   </div>

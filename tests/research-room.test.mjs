@@ -136,7 +136,7 @@ test('storyboard import validates format and size; AI task sheet and Open-Scienc
   assert.match(sheet, /只返回 JSON/);
   assert(ResearchMedia.openScienceFilmSteps().length >= 4);
   assert(ResearchMedia.openScienceFilmSteps().join('').includes('1.4.5'));
-  assert.equal(ResearchMedia.VISUAL_TYPES.length, 6);
+  assert.equal(ResearchMedia.VISUAL_TYPES.length, 10);
 });
 
 test('dossier keeps source/params/time/evidence, flags archive changes without silent replace, exports and survives no storage', async () => {
