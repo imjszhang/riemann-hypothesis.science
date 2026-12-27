@@ -3,6 +3,7 @@ import { readFile, rm, stat } from 'node:fs/promises';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildUnifiedPresentation } from './build-unified-presentation.mjs';
+import { createClassroomBridge } from '../mcp/bridge.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = resolve(root, '.local/build');
@@ -102,8 +103,14 @@ function listenOnPort(server, port) {
 
 async function serveDirectory(dir, preferredPort) {
   const canonicalDir = resolve(dir);
+  let actualPort = preferredPort;
+  const bridge = createClassroomBridge({
+    rootDir: root,
+    previewUrlGetter: () => `http://127.0.0.1:${actualPort}/presentation.html`
+  });
   const server = createServer(async (req, res) => {
     try {
+      if (await bridge.handleRequest(req, res)) return;
       const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
       const rel = urlPath === '/' ? 'presentation.html' : urlPath.replace(/^\/+/, '');
       const target = resolve(canonicalDir, rel);
@@ -131,7 +138,6 @@ async function serveDirectory(dir, preferredPort) {
     }
   });
 
-  let actualPort;
   try {
     actualPort = await listenOnPort(server, preferredPort);
   } catch (err) {
@@ -142,6 +148,7 @@ async function serveDirectory(dir, preferredPort) {
     }
   }
   console.log(`Preview ready at http://127.0.0.1:${actualPort}/presentation.html`);
+  console.log(`Classroom MCP bridge ready at http://127.0.0.1:${actualPort}/api/classroom/state`);
   console.log('Press Ctrl+C to stop the local server.');
 }
 

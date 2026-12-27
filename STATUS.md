@@ -1421,3 +1421,58 @@
   - 北墙 06 黑板显示 **`06 · 数值验证 ≠ 证明`** 与双框对比图；东墙 23 册书架显示 **`未解之谜与展望`** 与 **`Python 手册（5 套独立复现脚本）`**，点击金色书脊正确摊开《未解之谜与展望》双页纸书（无溢出）；iPad `总览`、`并排对比`（12 项不含旧条目）、搜索 `N20` / `Open-Science`（均返回未找到）、`实验台 → 数据表`（仅 `零点（前 100）` 与 `素数计数 π(x)` 2 标签）及 `03 灯 · 再深入一点`（无精度环/旧链接）全部通过。
   - 注：DOM 检查仅在未展示的旧 `<select id="runSelect">` 及隐藏 `<script type="application/json">` 数据块中仍保留原始冻结数据（`N20`/`N40`），未影响任何可见界面。
 - **未做**：Open-Science 1.4.5 导入导出按要求跳过；未改动底层 `data/` 与旧 `#focusDrawer` 内部逻辑；未执行 `git commit` / `git push`。
+
+### 补充：iPad 瘦身为纯研究看板 + 零依赖本地 MCP Server 与 SSE 双向联动（2026-12-28）
+
+- **改了什么**：
+  - **桌角 iPad 重构为纯研究看板**（`presentation/unified/research-room.js`、`research-room.css`、`scene.js`、`app.js`）：主导航从 `总览 / 实验台` 改为 **`总览` (`home`) / `动态` (`feed`)**（移除浏览器计算器表单与搜索框，保留核心三线进展、`并排对比 / 时间线 / 关系图` 与实时 `Agent 研究动态` 卡片流）；右上角状态栏显示 **`Agent 已连接`**（绿点）或 **`独立看板`**；桌角实体小 iPad 预览同步更新为 2 标签看板；北墙 02/06 黑板按钮分别改为跳转看板 `并排对比` 与 `Agent 实验动态`。
+  - **补全教室控制 API 与离线降级桥接**（`presentation/unified/book-reader.js`、`presentation/unified/app.js`）：`book-reader.js` 新增 `open(id, { page, chapter })`、`goToPage()`、`getState()` 与 `onStateChange`；`app.js` 新增 `getClassroomState()`、`focusBoard`、`focusShelf`、`openBook`、`closeBook`、`openCinema`、`exitCinema`、`openIpad`、`closeIpad`、`setBoardCards`、`getBoardCards`、`setShared` 并挂载本地 HTTP/SSE 桥接客户端（仅在 `http://127.0.0.1` 或 `localhost` 启动，先探测 `/api/classroom/board`，`file://` 零报错优雅降级）。
+  - **零依赖本地 SSE 桥与 stdio MCP Server**（新增 `mcp/bridge.mjs`、`mcp/server.mjs`、`mcp/README.md`，更新 `scripts/local-presentation.mjs`、`package.json`）：
+    - `npm run preview` 自动在 `/api/classroom/*` 挂载 SSE 实时桥，看板卡片持久化至 `.local/research-board.json`。
+    - `npm run mcp`（`mcp/server.mjs`）提供 3 个资源（`riemann://shelf/catalog`、`riemann://archives/summary`、`riemann://classroom/state`）与 **10 个 MCP 工具**（`classroom_get_state`、`classroom_go`、`classroom_focus_board`、`classroom_open_book`、`classroom_cinema`、`classroom_ipad`、`research_search`、`research_read`、`research_run_script`、`board_manage`）；`research_run_script` 仅允许 5 套白名单 Python 脚本并通过 `execFile` 无 shell 拼接调用；未启动预览服务时自动拉起内置 `127.0.0.1` 桥接服务。
+  - **测试同步与新增**：更新 `tests/research-room.test.mjs`、`tests/world-places.test.mjs`；新增 `tests/mcp.test.mjs` 覆盖桥接 SSE 指令/回执、卡片持久化、stdio MCP 握手/工具/资源、历史 N20/N40 过滤与白名单脚本校验。
+- **构建与单测**：
+  - 全部 7 个 JS/MJS 文件 `node --check` 通过。
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,029,162 字节**，SHA-256 `b4c85efa873a52dd6fcfc3a78f086ca60cf2efbff6eceba200e9dace8ee88cf7`（`legacyFiles: 0`）。
+  - `npm test`：**176 / 176 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **端到端实测与目检（有头 Chrome + Metal + 真实 stdio `mcp/server.mjs`，5 张截图，0 控制台/页面报错）**：
+  - `classroom_get_state` 返回 `connectedClients: 1, inRoom: true`。
+  - `classroom_focus_board(4)` 镜头直飞北墙 `04 · Levent Alpöge` 黑板；桌角小 iPad 实时显示绿点 `Agent 已连接`。
+  - `classroom_open_book('archive:alpoge-rh', { page: 3 })` 抽出《Alpöge 证明》直接摊开第 3–4 页（`逐段精读`）。
+  - `classroom_cinema({ filmId: 'sb:family-384', shot: 3, play: false })` 转身至后墙大幕并停在第 3 镜（`0:17 / 1:16`）。
+  - `board_manage('pin', ...)` + `classroom_ipad(true, 'feed')` 实时推上研究卡片并弹 toast；切回 `home` 显示 `Agent 最新研究动态` 卡片条。
+- **已知小瑕疵 / 未做**：toast 弹出时短暂停在 iPad 顶部居中 `总览 / 动态` 胶囊上方（可后续下移 `top` 位置）；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：补齐配套零依赖 CLI 与仓库级 Skill（2026-12-28）
+
+- **改了什么**：
+  - 新增 **`scripts/classroom-cli.mjs`**（已 `chmod +x`），直接复用 `mcp/server.mjs` 的 `createMcpHandler({ autoServe: false })`，无重复逻辑；支持离线命令（`books`、`search`、`read`、`run`）与实时教室联动命令（`state`、`go`、`board`、`book`、`cinema`、`ipad`、`pin`、`board-cards`）。
+  - 更新 **`package.json`**：新增 `"classroom": "node scripts/classroom-cli.mjs"` 脚本及 `bin` 入口（`riemann-classroom`、`riemann-classroom-mcp`）；`mcp/server.mjs` 同步 `chmod +x`。
+  - 新增工作区 Skill **`.agents/skills/riemann-classroom/SKILL.md`**：约定 MCP 优先 / CLI 回退的双入口路由、先读现场再联动教室的导览流、结构化上看板规范，以及严格的科学归因与数值验证边界（区分 Family 003 / Alpöge / Family 384）。
+  - 更新 **`mcp/README.md`**：补充 CLI 用法、bin 入口与 Skill 说明。
+  - 扩充 **`tests/mcp.test.mjs`**：新增 3 条测试，覆盖 CLI 离线命令、CLI 联动本地桥接 SSE 命令/回执与卡片管理，以及 Skill frontmatter 和核心规则校验。
+- **验证**：
+  - `node --check scripts/classroom-cli.mjs` 通过。
+  - `npm test`：**179 / 179 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+  - 实跑 `node scripts/classroom-cli.mjs books` 与 `node scripts/classroom-cli.mjs search Alpöge`，均输出干净 JSON。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未修改 `.local/build/presentation.html`（未涉及页面源码）；未执行 `git commit` / `git push`。
+
+### 补充：MCP/CLI/Python/Chrome 全链路实测与 venv 自动探测（2026-12-28）
+
+- **改了什么**：
+  - `mcp/server.mjs`：新增 `resolvePythonBin(rootDir)`，按 `RIEMANN_PYTHON` → `.local/research-venv/bin/python3` → `.venv/bin/python3` → `python3` 顺序探测可执行 Python（用 `fsConstants.X_OK` 检查），并在返回 JSON 中附带 `python` 路径。
+- **真实脚本实测**（命中 `.local/research-venv/bin/python3`，内置 `mpmath 1.4.1`）：
+  - CLI `run zero_calculator --first 1 --last 5 --dps 15`：返回前 5 个零点（`14.1347251417346946` 至 `32.9350615877391917`）。
+  - CLI `run zero_spacing --first 1 --last 100 --bins 15`：返回 `均值 1.003758`，`GUE RMS 0.092591`，`Poisson RMS 0.407081`。
+  - CLI `run zeta_value --sigma 0.5 --t 14.134725 --dps 25`：返回 `|ζ| = 1.124e-7`。
+  - stdio MCP `research_run_script(zeta_value, 0.5 + 21.0220396i, dps=20)`：返回 `|ζ| = 4.407702074102559809034e-8`。
+  - CLI `run explore_prime_waves`：因 `.local/research-venv` 未装 `numpy`，干净返回 `ModuleNotFoundError: No module named 'numpy'` 错误 JSON，未崩溃。
+- **全链路实测（有头 Chrome + Metal + 真实 CLI 子进程 + SSE 桥，4 张截图，0 控制台/页面报错）**：
+  - `state`：`connectedClients: 1, inRoom: true`。
+  - `go lamps --zero 10 --spread`：切至 `03 灯`、选中第 10 盏（高度 `49.77`）并排开 3D 间距珠。
+  - `board 3`：返回教室并聚焦 `03 · OpenAI Family 003`。
+  - `book archive:oai-family-384 --chapter 核对`：抽出《Family 384》直达第 9/9 页（`论证与核对`，保留 `未核实` 标签）。
+  - `cinema --film sb:alpoge-rh --shot 2 --pause --lang en`：切至后墙大幕 `Alpöge 证明` 第 2/6 镜并切英文字幕。
+  - `pin` + `ipad --open --view feed`：把实算 `zero_spacing` 指标实时钉上 iPad `动态` 看板，随后 `board-cards remove` 验证 `1 → 0` 正常移除。
+- **单测与校验**：`node --check mcp/server.mjs` 通过；`npm test` **179 / 179 通过**；`npm run validate` **passed**（`baseline: v1.4.5`）。
+- **环境说明 / 未做**：`.local/research-venv` 含 `mpmath 1.4.1` 但无 `numpy`/`matplotlib`（2 个绘图脚本需额外安装依赖）；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。

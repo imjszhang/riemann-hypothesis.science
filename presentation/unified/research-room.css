@@ -1073,3 +1073,68 @@ body.room-night .br-note-card{background:rgba(255,255,255,.03)}
   .br-cover{animation:none}
   body.room-book-open #presentation-classroom{filter:none;transform:none}
 }
+
+/* ── 纯研究看板：Agent 连接状态与实时动态卡片 ── */
+.research-room .rr-ios-dot.is-connected{background:#30D158;box-shadow:0 0 0 3px rgba(48,209,88,.20)}
+.research-room .rr-ios-dot:not(.is-connected){background:#98A29C;box-shadow:none}
+.research-room .rr-agent-strip{display:flex;flex-direction:column;gap:10px}
+.research-room .rr-agent-strip-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.research-room .rr-agent-strip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.research-room .rr-feed-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.research-room .rr-conn-pill{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+  font-size:12px;font-weight:600;white-space:nowrap;
+  background:rgba(118,118,128,.12);color:var(--rr-ink-2);
+}
+.research-room .rr-conn-pill.is-connected{background:rgba(48,209,88,.14);color:#146C2E}
+body.room-night .research-room .rr-conn-pill.is-connected{background:rgba(48,209,88,.20);color:#6EE78F}
+.research-room .rr-feed-list{display:flex;flex-direction:column;gap:12px}
+.research-room .rr-feed-card{
+  background:var(--rr-card);border:1px solid var(--rr-rule);border-radius:16px;
+  padding:16px 18px;display:flex;flex-direction:column;gap:8px;
+  box-shadow:0 2px 10px -6px rgba(0,0,0,.10);
+}
+.research-room .rr-feed-card.is-compact{padding:13px 15px;border-radius:14px}
+.research-room .rr-feed-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.research-room .rr-feed-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.research-room .rr-badge.is-kind{background:var(--rr-accent-soft);color:var(--rr-accent)}
+.research-room .rr-badge.is-ev{background:rgba(148,105,31,.12);color:#7E5611}
+body.room-night .research-room .rr-badge.is-ev{background:rgba(232,194,119,.18);color:#F3D598}
+.research-room .rr-feed-time{font:500 11.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--rr-muted)}
+.research-room .rr-feed-title{margin:0;font-size:16.5px;line-height:1.35;color:var(--rr-ink)}
+.research-room .rr-feed-card.is-compact .rr-feed-title{font-size:14.5px}
+.research-room .rr-feed-summary{margin:0;font-size:13.5px;line-height:1.55;color:var(--rr-ink-2)}
+.research-room .rr-feed-metrics{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:2px;
+}
+.research-room .rr-metric{
+  padding:8px 10px;border-radius:10px;background:var(--rr-bg-2,rgba(118,118,128,.08));
+  border:1px solid var(--rr-rule);display:flex;flex-direction:column;gap:2px;
+}
+.research-room .rr-metric-k{font-size:11px;color:var(--rr-muted)}
+.research-room .rr-metric-v{font:700 13.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--rr-ink)}
+.research-room .rr-feed-details{
+  margin:2px 0 0;padding:10px 12px;border-radius:10px;
+  background:rgba(20,30,26,.05);border:1px solid var(--rr-rule);
+  font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--rr-ink-2);
+  white-space:pre-wrap;overflow-x:auto;
+}
+body.room-night .research-room .rr-feed-details{background:rgba(255,255,255,.06);color:#DDE4DF}
+.research-room .rr-feed-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding-top:6px;border-top:1px solid var(--rr-rule);font-size:12px;color:var(--rr-muted);
+}
+.research-room .rr-feed-empty{
+  background:var(--rr-card);border:1px dashed var(--rr-rule);border-radius:18px;
+  padding:22px 24px;display:flex;flex-direction:column;gap:12px;
+}
+.research-room .rr-feed-prompts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.research-room .rr-prompt-item{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;border-radius:12px;background:var(--rr-bg-2,rgba(118,118,128,.08));
+  border:1px solid var(--rr-rule);
+}
+.research-room .rr-prompt-q{font-size:13px;line-height:1.45;color:var(--rr-ink)}
+@media (max-width:640px){
+  .research-room .rr-prompt-item{flex-direction:column;align-items:flex-start}
+}

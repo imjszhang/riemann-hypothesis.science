@@ -286,7 +286,7 @@
             const ol = el('ol', 'br-ol', null, body);
             CODE_SCRIPTS.forEach(s => el('li', '', `${s.title} — ${s.summary}`, ol));
             const acts = el('div', 'br-actions', null, body);
-            if (ctx.onOpenLab) btn('打开 iPad 实验台直接运行 ›', acts, () => ctx.onOpenLab('zero-calculator'), 'br-btn is-primary');
+            if (ctx.onOpenLab) btn('查看 Agent 研究看板 ›', acts, () => ctx.onOpenLab('feed'), 'br-btn is-primary');
           }
         });
         for (let i = 0; i < CODE_SCRIPTS.length; i += 2) {
@@ -304,7 +304,7 @@
                 el('pre', 'br-code', s.cmd, card);
                 const acts = el('div', 'br-actions', null, card);
                 btn('复制命令', acts, () => copy(s.cmd, '已复制命令：' + s.title), 'br-btn is-accent');
-                if (ctx.onOpenLab) btn('在实验台试 ›', acts, () => ctx.onOpenLab(s.tool), 'br-btn');
+                if (ctx.onOpenLab) btn('查看研究看板 ›', acts, () => ctx.onOpenLab('feed'), 'br-btn');
               }
             }
           });
@@ -345,8 +345,7 @@
             el('p', 'br-para', '想亲手体验这种直觉与边界，可以在教室桌角的 iPad 实验台直接调节零点范围和波浪个数，感受局部规律与严格证明之间的距离。', body);
             const acts = el('div', 'br-actions', null, body);
             if (ctx.onOpenLab) {
-              btn('打开 iPad 零点计算器 ›', acts, () => ctx.onOpenLab('zero-calculator'), 'br-btn is-primary');
-              btn('去间距统计实验 ›', acts, () => ctx.onOpenLab('spacing-stats'), 'br-btn is-accent');
+              btn('查看 Agent 研究看板 ›', acts, () => ctx.onOpenLab('feed'), 'br-btn is-primary');
             }
           }
         });
@@ -556,32 +555,62 @@
       btn('合上书 · 回到书架', footer, close, 'br-foot-btn is-primary');
     }
 
-    function open(bookId) {
+    function open(bookId, opts = {}) {
       const entry = findEntry(bookId);
       currentId = entry.id;
       const built = buildPages(entry);
       pages = built.pages;
       chapterStops = built.stops;
       pageIdx = 0;
+      if (opts && typeof opts.chapter === 'string' && opts.chapter.trim()) {
+        const q = opts.chapter.trim().toLowerCase();
+        const hit = chapterStops.find(s => String(s.label || '').toLowerCase().includes(q));
+        if (hit) pageIdx = Math.max(0, Math.min(pages.length - 1, hit.page));
+      } else if (opts && Number.isInteger(opts.page) && opts.page >= 1) {
+        pageIdx = Math.max(0, Math.min(pages.length - 1, opts.page - 1));
+      }
       openFlag = true;
       render();
+      ctx.onStateChange && ctx.onStateChange();
       return currentId;
+    }
+    function goToPage(page1Indexed) {
+      if (!openFlag) return false;
+      const p = Number(page1Indexed);
+      if (!Number.isFinite(p)) return false;
+      pageIdx = Math.max(0, Math.min(pages.length - 1, Math.round(p) - 1));
+      render();
+      ctx.onStateChange && ctx.onStateChange();
+      return true;
+    }
+    function getState() {
+      if (!openFlag || !currentId) return { open: false, bookId: null, title: null, page: 0, totalPages: 0, chapters: [] };
+      const entry = findEntry(currentId);
+      return {
+        open: true,
+        bookId: currentId,
+        title: entry.shortTitle || entry.coverTitle || currentId,
+        page: pageIdx + 1,
+        totalPages: pages.length,
+        chapters: chapterStops.map(s => ({ label: s.label, page: s.page + 1 }))
+      };
     }
     function close() {
       openFlag = false;
       currentId = null;
       container.replaceChildren();
       ctx.onClose && ctx.onClose();
+      ctx.onStateChange && ctx.onStateChange();
     }
     function nextPage() {
       if (!openFlag) return;
       const step = isNarrow() ? 1 : 2;
-      if (pageIdx + step < pages.length) { pageIdx += step; render(); }
+      if (pageIdx + step < pages.length) { pageIdx += step; render(); ctx.onStateChange && ctx.onStateChange(); }
     }
     function prevPage() {
       if (!openFlag) return;
       const step = isNarrow() ? 1 : 2;
-      if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - step); render(); }
+      if (pageIdx > 0) { pageIdx = Math.max(0, pageIdx - step); render(); ctx.onStateChange && ctx.onStateChange(); }
     }
     function stepBook(delta) {
       const curIdx = SHELF_CATALOG.findIndex(e => e.id === currentId);
@@ -591,7 +620,7 @@
       ctx.onBookChange && ctx.onBookChange(nextEntry.id);
     }
 
-    return { open, close, nextPage, prevPage, stepBook, render, isOpen: () => openFlag, getCurrentBookId: () => currentId };
+    return { open, close, nextPage, prevPage, goToPage, getState, stepBook, render, isOpen: () => openFlag, getCurrentBookId: () => currentId };
   }
 
   const api = Object.freeze({ TIER_LABELS, SHELF_CATALOG, CODE_SCRIPTS, createBookReader });

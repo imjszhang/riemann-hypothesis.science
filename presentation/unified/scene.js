@@ -1313,8 +1313,8 @@
           'Re(s) > 7/8 区域：2026.09 声称无零点（不含 7/8 线本身）',
           '零点实部位置直接决定素数分布误差阶的上限'
         ],
-        foot: '点击拉近看临界带图解 · 可在 iPad 动手查 ζ(s)',
-        target: { view: 'bench', tool: 'zeta-viewer', cta: '在 iPad 动手查 ζ(s) ›' }
+        foot: '点击拉近看临界带图解 · 可在 iPad 看板对比脉络',
+        target: { view: 'home', section: 'compare', cta: '在 iPad 看板对比脉络 ›' }
       },
       {
         no: '03 · 2026.09',
@@ -1361,8 +1361,8 @@
           '方法局限：沿 Re(s) = 1/2 搜寻零点，无法排除临界线外存在零点',
           '严格边界：任意有限高度的数值验证，都不构成对黎曼猜想的证明'
         ],
-        foot: '点击拉近看验证边界 · 可在 iPad 亲手算零点',
-        target: { view: 'bench', tool: 'zero-calculator', cta: '在 iPad 打开零点计算器 ›' }
+        foot: '点击拉近看验证边界 · 可在 iPad 查看 Agent 实验动态',
+        target: { view: 'feed', cta: '在 iPad 看 Agent 实验动态 ›' }
       }
     ];
 

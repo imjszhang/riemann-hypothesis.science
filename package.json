@@ -8,6 +8,10 @@
   "engines": {
     "node": ">=22.13.0"
   },
+  "bin": {
+    "riemann-classroom": "./scripts/classroom-cli.mjs",
+    "riemann-classroom-mcp": "./mcp/server.mjs"
+  },
   "scripts": {
     "status": "node scripts/status.mjs",
     "version:set": "node scripts/version.mjs",
@@ -23,7 +27,9 @@
     "presentation:build": "node scripts/build-presentation.mjs",
     "presentation:build:unified": "node scripts/build-unified-presentation.mjs",
     "presentation:build:local": "node scripts/local-presentation.mjs",
-    "preview": "node scripts/local-presentation.mjs --serve"
+    "preview": "node scripts/local-presentation.mjs --serve",
+    "mcp": "node mcp/server.mjs",
+    "classroom": "node scripts/classroom-cli.mjs"
   },
   "dependencies": {
     "ajv": "8.20.0",

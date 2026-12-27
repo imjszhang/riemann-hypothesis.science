@@ -266,14 +266,16 @@ test('research room build integration, five locations, old-link mapping and clea
   }
   assert(!/<\/script/i.test(await read('presentation/unified/research-update.js')));
   assert(css.includes('#researchRoom.research-room') && css.includes('body.room-active #roomZones'));
-  // streamlined 2-tab iPad (Option 1: 总览 / 实验台); cinema & library moved into the 3D classroom
-  for (const view of ['home', 'bench']) assert(room.includes(`'${view}'`), `room view ${view}`);
-  for (const label of ['总览', '实验台']) assert(room.includes(`label: '${label}'`), `room label ${label}`);
-  assert(room.includes("const VIEWS = ['home', 'bench'];"));
+  // streamlined 2-tab pure dashboard iPad (总览 / 动态); cinema & library live in 3D, compute lives in Agent MCP
+  for (const view of ['home', 'feed']) assert(room.includes(`'${view}'`), `room view ${view}`);
+  for (const label of ['总览', '动态']) assert(room.includes(`label: '${label}'`), `room label ${label}`);
+  assert(room.includes("const VIEWS = ['home', 'feed'];"));
   assert(room.includes('资料截至') && room.includes('核心三线进展') && room.includes('翻开纸书详读 ›'));
+  assert(room.includes('Agent 研究动态') && room.includes('Agent 已连接'));
+  assert(!room.includes('function renderBench('), 'browser calculator forms removed from pure dashboard iPad');
   assert(room.includes('展开工作区'));
   // legacy view aliases delegate or normalize safely instead of blank page
-  assert(room.includes("view === 'shelf'") && room.includes("view === 'screen'") && room.includes("view === 'wall'") && room.includes("view === 'desk'"));
+  assert(room.includes("view === 'shelf'") && room.includes("view === 'screen'") && room.includes("view === 'bench'") && room.includes("view === 'wall'") && room.includes("view === 'desk'"));
   // removed maintainer / video-director UI stays out of the reader iPad
   for (const removed of ['检查更新（联网，仅 GitHub API）', 'Open-Science 研究影片', 'render-storyboard.mjs', 'AI 分镜任务单', '导入更新文件 JSON', 'AI 草稿，待核对']) {
     assert(!room.includes(removed), `removed UI string should not appear in research-room.js: ${removed}`);

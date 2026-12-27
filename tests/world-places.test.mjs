@@ -481,4 +481,8 @@ test('east-wall bookshelf shows readable titles without hover and opens the hard
   }
   assert(reader.includes("id: 'book:open-questions'") && reader.includes('未解之谜与展望'));
   assert(!reader.includes('run_zero_precision.py'));
+  assert(reader.includes('goToPage') && reader.includes('getState'));
+  for (const fn of ['getClassroomState', 'focusBoard', 'openBook', 'openCinema', 'openIpad', 'setBoardCards', 'initLocalAgentBridge']) {
+    assert(app.includes(fn), `app.js missing MCP bridge API: ${fn}`);
+  }
 });

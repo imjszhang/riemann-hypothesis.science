@@ -561,6 +561,42 @@
   let shelfFocused = false;
   let bookReaderCtrl = null;
   let bookReaderOpen = false;
+  let agentBoardCards = [];
+  let agentBridgeConnected = false;
+  let bridgeStateTimer = null;
+  function scheduleBridgeStatePush() {
+    if (!agentBridgeConnected || location.protocol !== 'http:') return;
+    if (bridgeStateTimer) clearTimeout(bridgeStateTimer);
+    bridgeStateTimer = setTimeout(() => {
+      bridgeStateTimer = null;
+      try {
+        fetch('/api/classroom/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(getClassroomState())
+        }).catch(() => {});
+      } catch {}
+    }, 150);
+  }
+  async function removeAgentBoardCard(id) {
+    if (!id) return false;
+    try {
+      const r = await fetch('/api/classroom/board', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op: 'remove', id })
+      });
+      if (!r.ok) return false;
+      const body = await r.json();
+      if (Array.isArray(body?.cards)) {
+        agentBoardCards = body.cards;
+        researchRoomController?.render?.();
+        renderDeskIpadPreview();
+        scheduleBridgeStatePush();
+      }
+      return true;
+    } catch { return false; }
+  }
   function syncBoardFocusBar() {
     const bar = $('boardFocusBar');
     if (!bar) return;
@@ -594,12 +630,14 @@
     focusedBoardSlot = idx;
     classroomDriver?.focusBoardSlot?.(idx);
     syncBoardFocusBar();
+    scheduleBridgeStatePush();
     return true;
   }
   function exitBoardFocus({ resetCamera = true } = {}) {
     focusedBoardSlot = null;
     syncBoardFocusBar();
     if (resetCamera && inRoom()) classroomDriver?.focusVista?.('overview');
+    scheduleBridgeStatePush();
   }
   $('boardPrevBtn')?.addEventListener('click', () => { if (focusedBoardSlot !== null) focusClassroomBoard(focusedBoardSlot - 1); });
   $('boardNextBtn')?.addEventListener('click', () => { if (focusedBoardSlot !== null) focusClassroomBoard(focusedBoardSlot + 1); });
@@ -644,18 +682,20 @@
           classroomDriver?.setOpenBookId?.(null);
           classroomDriver?.setBackgroundIdle?.(false);
           syncShelfBar();
+          scheduleBridgeStatePush();
         },
-        onBookChange: id => { classroomDriver?.setOpenBookId?.(id); },
+        onBookChange: id => { classroomDriver?.setOpenBookId?.(id); scheduleBridgeStatePush(); },
+        onStateChange: () => { scheduleBridgeStatePush(); },
         onOpenCinema: archiveId => {
           closeClassroomBook({ keepShelf: false });
           exitClassroomShelf({ resetCamera: false });
           const idx = CINEMA_FILMS.findIndex(f => f.archiveId === archiveId);
           openClassroomCinema({ filmIdx: idx >= 0 ? idx : 0, autoplay: true });
         },
-        onOpenLab: tool => {
+        onOpenLab: view => {
           closeClassroomBook({ keepShelf: false });
           exitClassroomShelf({ resetCamera: false });
-          openResearchView('bench', { tool: tool || 'zero-calculator' });
+          openResearchView(view === 'feed' ? 'feed' : 'home');
         }
       });
     }
@@ -671,6 +711,7 @@
     activeVista = 'shelf';
     classroomDriver?.focusVista?.('shelf');
     syncShelfBar();
+    scheduleBridgeStatePush();
     return true;
   }
   function exitClassroomShelf({ resetCamera = true } = {}) {
@@ -681,8 +722,9 @@
       activeVista = 'overview';
       classroomDriver?.focusVista?.('overview');
     }
+    scheduleBridgeStatePush();
   }
-  function openClassroomBook(bookId) {
+  function openClassroomBook(bookId, opts = {}) {
     if (!inRoom()) return false;
     exitBoardFocus({ resetCamera: false });
     exitClassroomCinema({ resetCamera: false });
@@ -692,13 +734,14 @@
     classroomDriver?.focusVista?.('shelf');
     const reader = ensureBookReader();
     if (!reader) return false;
-    const openedId = reader.open(bookId);
+    const openedId = reader.open(bookId, opts);
     bookReaderOpen = true;
     const ov = $('bookReader');
     if (ov) ov.hidden = false;
     classroomDriver?.setOpenBookId?.(openedId);
     classroomDriver?.setBackgroundIdle?.(true);
     syncShelfBar();
+    scheduleBridgeStatePush();
     return true;
   }
   function closeClassroomBook({ keepShelf = true } = {}) {
@@ -831,17 +874,32 @@
     if (cinema.voice && cinema.index !== prevIdx) speakCinemaShot(sb.shots[cinema.index]);
     cinema.raf = requestAnimationFrame(tickCinema);
   }
-  function openClassroomCinema({ filmIdx = cinema.filmIdx, autoplay = true } = {}) {
+  function openClassroomCinema({ filmIdx = cinema.filmIdx, filmId = null, shot = null, autoplay = true, lang = null } = {}) {
     if (!inRoom()) return false;
     exitBoardFocus({ resetCamera: false });
     closeClassroomBook({ keepShelf: false });
     exitClassroomShelf({ resetCamera: false });
     if (researchRoomOpen) closeResearchRoom({ immediate: true });
-    const nextIdx = ((Number(filmIdx) % CINEMA_FILMS.length) + CINEMA_FILMS.length) % CINEMA_FILMS.length;
+    let resolvedIdx = Number(filmIdx);
+    if (filmId) {
+      const hit = CINEMA_FILMS.findIndex(f => f.id === filmId || f.archiveId === filmId || f.shortLabel === filmId);
+      if (hit >= 0) resolvedIdx = hit;
+    }
+    const nextIdx = ((resolvedIdx % CINEMA_FILMS.length) + CINEMA_FILMS.length) % CINEMA_FILMS.length;
+    if (lang === 'zh' || lang === 'en') cinema.lang = lang;
     cinema.active = true;
     cinema.filmIdx = nextIdx;
     cinema.index = 0;
     cinema.elapsed = 0;
+    if (Number.isInteger(shot) && shot >= 1) {
+      const sbSeek = cinemaStoryboard();
+      const durs = cinemaDurations(sbSeek);
+      if (durs.length) {
+        const targetShot = Math.max(0, Math.min(durs.length - 1, shot - 1));
+        cinema.index = targetShot;
+        cinema.elapsed = durs.slice(0, targetShot).reduce((a, b) => a + b, 0);
+      }
+    }
     cinema.ended = false;
     cinema.playing = Boolean(autoplay);
     document.body.classList.add('room-cinema-open');
@@ -856,9 +914,10 @@
     if (cinema.playing) {
       cinema.lastTs = performance.now();
       const sb = cinemaStoryboard();
-      if (cinema.voice && sb?.shots?.[0]) speakCinemaShot(sb.shots[0]);
+      if (cinema.voice && sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index]);
       cinema.raf = requestAnimationFrame(tickCinema);
     }
+    scheduleBridgeStatePush();
     return true;
   }
   function exitClassroomCinema({ resetCamera = true } = {}) {
@@ -876,6 +935,7 @@
       classroomDriver?.focusVista?.('overview');
     }
     syncRearCinemaBtn();
+    scheduleBridgeStatePush();
   }
   function toggleCinemaPlay() {
     if (!cinema.active) return openClassroomCinema({ autoplay: true });
@@ -1029,6 +1089,7 @@
       document.body.classList.remove('room-panel-open');
       const activeRoom = inRoom();
       if (activeRoom) { requestAnimationFrame(() => updateSpatialPins()); renderDeskIpadPreview(); }
+      scheduleBridgeStatePush();
     };
     if (immediate || !rr || rr.hidden) {
       finishClosed();
@@ -1056,6 +1117,10 @@
       dossier: researchDossier, updater: researchUpdater,
       soundOn: () => Boolean(store.get('sound')),
       toggleSound: toggleSiteSound,
+      bridgeConnected: () => agentBridgeConnected,
+      getBoardCards: () => agentBoardCards,
+      onRemoveBoardCard: id => removeAgentBoardCard(id),
+      onStateChange: () => scheduleBridgeStatePush(),
       onCloseRoom: () => closeResearchRoom(),
       onOpenShelf: () => { closeResearchRoom({ immediate: true }); focusClassroomShelf(); },
       onOpenBook: bookId => { closeResearchRoom({ immediate: true }); openClassroomBook(bookId); },
@@ -1968,8 +2033,8 @@
       ctx.fillStyle = ink;
       ctx.font = 'bold 12px -apple-system, "PingFang SC", sans-serif';
       ctx.fillText('黎曼猜想', 14, 19);
-      // Centered floating segmented pill bar (2 tabs matching the streamlined iPad: 总览 / 实验台)
-      const segW = 112, segX = (W - segW) / 2, segLabels = ['总览', '实验台'], cellW = (segW - 5) / segLabels.length;
+      // Centered floating segmented pill bar (2 tabs matching pure dashboard iPad: 总览 / 动态)
+      const segW = 112, segX = (W - segW) / 2, segLabels = ['总览', '动态'], cellW = (segW - 5) / segLabels.length;
       ctx.fillStyle = track;
       ctx.beginPath(); ctx.roundRect(segX, 9, segW, 20, 10); ctx.fill();
       ctx.fillStyle = thumb;
@@ -1986,13 +2051,15 @@
       ctx.fillStyle = card;
       ctx.font = '600 8px -apple-system, "PingFang SC", sans-serif';
       ctx.fillText('放下', W - 32, 19);
-      // Spotlight bar
+      // Dashboard status strip
       ctx.textAlign = 'left';
       ctx.fillStyle = card;
       ctx.beginPath(); ctx.roundRect(14, 52, W - 28, 26, 10); ctx.fill();
-      ctx.fillStyle = muted;
-      ctx.font = '400 9.5px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText('⌕  搜命题、论文、作者、数字…', 26, 65);
+      ctx.fillStyle = agentBridgeConnected ? '#30D158' : muted;
+      ctx.beginPath(); ctx.arc(28, 65, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ink;
+      ctx.font = '500 9.5px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText(agentBridgeConnected ? `Agent 已连接 · 动态卡片 ${agentBoardCards.length} 条` : '黎曼猜想研究看板 · 脉络与动态', 38, 65);
       // Three core cards matching North Wall boards 03 / 04 / 05
       const cardData = [
         ['Family 003', '7/8 无零半平面', '09-30'],
@@ -7237,11 +7304,52 @@
     return qs ? `${base}?${qs}` : (base || '?');
   }
 
+  function getClassroomState() {
+    const boards = classroomDriver?.getResearchBoards?.() || [];
+    const board = focusedBoardSlot !== null ? boards[focusedBoardSlot] : null;
+    const sb = cinema.active ? cinemaStoryboard() : null;
+    const shotObj = sb?.shots?.[cinema.index] || null;
+    const fMeta = CINEMA_FILMS[cinema.filmIdx] || CINEMA_FILMS[0];
+    const snap = store.snapshot();
+    return {
+      place: snap.place,
+      inside: snap.inside,
+      inRoom: inRoom(),
+      activeVista,
+      atmosphere: mood(),
+      shared: (({ zero, waves, detuned, night, isle, era, spread }) => ({ zero, waves, detuned, night, isle, era, spread }))(snap),
+      focusedBoard: board ? { slot: focusedBoardSlot + 1, no: board.no, title: board.title } : null,
+      shelfFocused,
+      book: bookReaderCtrl?.getState?.() || { open: false, bookId: null, title: null, page: 0, totalPages: 0, chapters: [] },
+      cinema: {
+        active: cinema.active,
+        filmId: cinema.active ? fMeta.id : null,
+        filmLabel: cinema.active ? fMeta.shortLabel : null,
+        shot: cinema.active ? cinema.index + 1 : 0,
+        totalShots: sb?.shots?.length || 0,
+        narration: cinema.active && shotObj ? (cinema.lang === 'en' && shotObj.narrationEn ? shotObj.narrationEn : (shotObj.narration || '')) : null,
+        playing: cinema.playing,
+        lang: cinema.lang
+      },
+      ipad: {
+        open: researchRoomOpen,
+        view: window.ResearchRoom?.state?.view || 'home',
+        overviewMode: window.ResearchRoom?.state?.overview?.mapMode || 'compare',
+        boardCardCount: agentBoardCards.length
+      },
+      bridgeConnected: agentBridgeConnected
+    };
+  }
+  async function ensureInRoomForCommand() {
+    if (!inRoom()) await goToPlace('room', { inside: true, record: false });
+  }
+
   const PresentationApp = Object.freeze({
     version: 1,
     hostId: host.id,
     capabilities: Object.freeze({ ...host.capabilities }),
     getState: getPublicState,
+    getClassroomState,
     listItems,
     openItem: (id, opts = {}) => openItem(id, { focusScene: true, ...opts }),
     closePanel: (opts = {}) => { closeDrawers(Boolean(opts.easeCameraHome)); return true; },
@@ -7252,6 +7360,68 @@
       return getPublicState();
     },
     focusVista,
+    focusBoard: async slot => {
+      await ensureInRoomForCommand();
+      const s = Number(slot);
+      if (!s || s <= 0) exitBoardFocus({ resetCamera: true });
+      else focusClassroomBoard(s - 1);
+      return getClassroomState();
+    },
+    focusShelf: async () => {
+      await ensureInRoomForCommand();
+      focusClassroomShelf();
+      return getClassroomState();
+    },
+    openBook: async (bookId, opts = {}) => {
+      await ensureInRoomForCommand();
+      openClassroomBook(bookId, opts);
+      return getClassroomState();
+    },
+    closeBook: (opts = {}) => {
+      closeClassroomBook(opts);
+      return getClassroomState();
+    },
+    openCinema: async (opts = {}) => {
+      await ensureInRoomForCommand();
+      openClassroomCinema(opts || {});
+      return getClassroomState();
+    },
+    exitCinema: (opts = {}) => {
+      exitClassroomCinema(opts);
+      return getClassroomState();
+    },
+    openIpad: async (view = 'home', opts = {}) => {
+      await ensureInRoomForCommand();
+      if (opts.mapMode && window.ResearchRoom?.state?.overview) {
+        window.ResearchRoom.state.overview.mapMode = opts.mapMode;
+      }
+      if (window.ResearchRoom) {
+        window.ResearchRoom.navigate(view === 'feed' ? 'feed' : 'home', {
+          section: opts.mapMode || opts.section,
+          push: false
+        });
+      }
+      await animateResearchRoom(true);
+      scheduleBridgeStatePush();
+      return getClassroomState();
+    },
+    closeIpad: async (opts = {}) => {
+      await closeResearchRoom(opts);
+      return getClassroomState();
+    },
+    setBoardCards: cards => {
+      agentBoardCards = Array.isArray(cards) ? cards : [];
+      researchRoomController?.render?.();
+      renderDeskIpadPreview();
+      scheduleBridgeStatePush();
+      return agentBoardCards.length;
+    },
+    getBoardCards: () => agentBoardCards.slice(),
+    setShared: patch => {
+      store.set(patch || {});
+      scheduleBridgeStatePush();
+      return getClassroomState();
+    },
     goToStation: name => goToStation(name),
     goToPlace: (id, opts = {}) => goToPlace(id, opts),
     startWorldGuide: (i = 0) => startStory(i),
@@ -7376,6 +7546,94 @@
     return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory, place: story === null ? place : null, inside, zone, isle, zero, story };
   }
 
+  async function initLocalAgentBridge() {
+    if (location.protocol !== 'http:') return;
+    if (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') return;
+    if (typeof EventSource === 'undefined' || typeof fetch === 'undefined') return;
+    try {
+      const probe = await fetch('/api/classroom/board', { cache: 'no-store' });
+      if (!probe.ok) return;
+      const initial = await probe.json();
+      if (!initial || !Array.isArray(initial.cards)) return;
+    } catch { return; }
+
+    const es = new EventSource('/api/classroom/events');
+    const applyBoard = (cards, toast = false) => {
+      const prevLen = agentBoardCards.length;
+      agentBoardCards = Array.isArray(cards) ? cards : [];
+      researchRoomController?.render?.();
+      renderDeskIpadPreview();
+      if (toast && agentBoardCards.length > prevLen) {
+        try { showToast(`Agent 已更新看板：${agentBoardCards[0]?.title || '新卡片'}`); } catch {}
+      }
+      scheduleBridgeStatePush();
+    };
+    es.addEventListener('init', ev => {
+      try {
+        const dataInit = JSON.parse(ev.data || '{}');
+        agentBridgeConnected = true;
+        applyBoard(dataInit.boardCards || [], false);
+        scheduleBridgeStatePush();
+      } catch {}
+    });
+    es.addEventListener('board', ev => {
+      try {
+        const msg = JSON.parse(ev.data || '{}');
+        applyBoard(msg.cards || [], msg.op === 'pin');
+      } catch {}
+    });
+    es.addEventListener('command', async ev => {
+      let cmd;
+      try { cmd = JSON.parse(ev.data || '{}'); } catch { return; }
+      const id = cmd.id;
+      const action = cmd.action;
+      const params = cmd.params || {};
+      let ok = true, result = null, error = null;
+      try {
+        if (action === 'getState') result = getClassroomState();
+        else if (action === 'goToPlace') { await goToPlace(params.place || 'room', { inside: params.inside !== false }); result = getClassroomState(); }
+        else if (action === 'focusBoard') result = await PresentationApp.focusBoard(params.slot ?? 0);
+        else if (action === 'focusShelf') result = await PresentationApp.focusShelf();
+        else if (action === 'openBook') result = await PresentationApp.openBook(params.bookId, { page: params.page, chapter: params.chapter });
+        else if (action === 'closeBook') result = PresentationApp.closeBook({ keepShelf: params.keepShelf !== false });
+        else if (action === 'openCinema') result = await PresentationApp.openCinema(params);
+        else if (action === 'exitCinema') result = PresentationApp.exitCinema({ resetCamera: params.resetCamera !== false });
+        else if (action === 'openIpad') result = await PresentationApp.openIpad(params.view || 'home', params);
+        else if (action === 'closeIpad') result = await PresentationApp.closeIpad({ immediate: Boolean(params.immediate) });
+        else if (action === 'setAtmosphere') { setAtmosphere(params.mode || 'day'); result = getClassroomState(); }
+        else if (action === 'setShared') result = PresentationApp.setShared(params);
+        else { ok = false; error = `Unknown action: ${String(action)}`; }
+      } catch (err) {
+        ok = false;
+        error = String(err?.message ?? err);
+      }
+      await new Promise(r => requestAnimationFrame(() => r()));
+      try {
+        await fetch('/api/classroom/ack', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, ok, result, error, state: getClassroomState() })
+        });
+      } catch {}
+    });
+    es.onerror = () => {
+      if (agentBridgeConnected) {
+        agentBridgeConnected = false;
+        researchRoomController?.render?.();
+        renderDeskIpadPreview();
+      }
+    };
+    es.onopen = () => {
+      if (!agentBridgeConnected) {
+        agentBridgeConnected = true;
+        researchRoomController?.render?.();
+        renderDeskIpadPreview();
+        scheduleBridgeStatePush();
+      }
+    };
+    try { store.on(() => scheduleBridgeStatePush()); } catch {}
+  }
+
   async function boot() {
     await openLink(parseDeepLink(location.search), true);
     if (window.parent && window.parent !== window) {
@@ -7386,6 +7644,7 @@
       }
     }
     watchHistory();
+    initLocalAgentBridge();
   }
 
   async function openLink(link, first = false) {
