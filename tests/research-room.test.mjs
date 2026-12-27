@@ -252,25 +252,32 @@ test('research room build integration, five locations, old-link mapping and clea
     read('presentation/unified/world-notes.js'), read('presentation/unified/scene.js'),
     read('presentation/unified/research-room.js'), read('presentation/unified/research-room.css')
   ]);
-  for (const f of ['research-archives.js', 'research-tools.js', 'research-media.js', 'research-dossier.js', 'research-update.js', 'research-room.js', 'research-room.css', 'presentation/research/archives.json']) {
+  for (const f of ['research-archives.js', 'research-tools.js', 'research-media.js', 'research-dossier.js', 'research-update.js', 'book-reader.js', 'research-room.js', 'research-room.css', 'presentation/research/archives.json']) {
     assert(paths.includes(f.startsWith('presentation/') ? f : 'presentation/unified/' + f), `${f} registered in build`);
   }
-  for (const slot of ['ARCHIVES', 'RESEARCHARCHIVES', 'RESEARCHTOOLS', 'RESEARCHMEDIA', 'RESEARCHDOSSIER', 'RESEARCHUPDATE', 'RESEARCHROOM', 'RESEARCHCSS']) {
+  for (const slot of ['ARCHIVES', 'RESEARCHARCHIVES', 'RESEARCHTOOLS', 'RESEARCHMEDIA', 'RESEARCHDOSSIER', 'RESEARCHUPDATE', 'BOOKREADER', 'RESEARCHROOM', 'RESEARCHCSS']) {
     assert.equal(page.split(`/*${slot}*/`).length, 2, `single slot ${slot}`);
   }
-  assert(page.includes('id="researchRoom"') && page.includes('id="research-archives"'));
+  assert(page.includes('id="researchRoom"') && page.includes('id="bookReader"') && page.includes('id="research-archives"'));
   // inline-safe offline modules (research-update may fetch only on explicit user click)
-  for (const [name, src] of [['research-archives', await read('presentation/unified/research-archives.js')], ['research-tools', await read('presentation/unified/research-tools.js')], ['research-media', await read('presentation/unified/research-media.js')], ['research-dossier', await read('presentation/unified/research-dossier.js')], ['research-room', room]]) {
+  for (const [name, src] of [['research-archives', await read('presentation/unified/research-archives.js')], ['research-tools', await read('presentation/unified/research-tools.js')], ['research-media', await read('presentation/unified/research-media.js')], ['research-dossier', await read('presentation/unified/research-dossier.js')], ['book-reader', await read('presentation/unified/book-reader.js')], ['research-room', room]]) {
     assert(!/<\/script/i.test(src), `${name} must stay inline-safe`);
     assert(!/fetch\(|new Image\(|TextureLoader/.test(src), `${name} must stay offline`);
   }
   assert(!/<\/script/i.test(await read('presentation/unified/research-update.js')));
   assert(css.includes('#researchRoom.research-room') && css.includes('body.room-active #roomZones'));
-  // five room views and entrance
-  for (const view of ['home', 'wall', 'shelf', 'screen', 'bench', 'desk']) assert(room.includes(`'${view}'`), `room view ${view}`);
-  assert(room.includes('资料截至') && room.includes('最值得看的三条新进展') && room.includes('全局搜索'));
-  assert(room.includes('放入资料夹') && room.includes('交给 AI 继续'));
-  assert(room.includes('展开工作区') && room.includes('AI 草稿，待核对'));
+  // streamlined 2-tab iPad (Option 1: 总览 / 实验台); cinema & library moved into the 3D classroom
+  for (const view of ['home', 'bench']) assert(room.includes(`'${view}'`), `room view ${view}`);
+  for (const label of ['总览', '实验台']) assert(room.includes(`label: '${label}'`), `room label ${label}`);
+  assert(room.includes("const VIEWS = ['home', 'bench'];"));
+  assert(room.includes('资料截至') && room.includes('核心三线进展') && room.includes('翻开纸书详读 ›'));
+  assert(room.includes('展开工作区'));
+  // legacy view aliases delegate or normalize safely instead of blank page
+  assert(room.includes("view === 'shelf'") && room.includes("view === 'screen'") && room.includes("view === 'wall'") && room.includes("view === 'desk'"));
+  // removed maintainer / video-director UI stays out of the reader iPad
+  for (const removed of ['检查更新（联网，仅 GitHub API）', 'Open-Science 研究影片', 'render-storyboard.mjs', 'AI 分镜任务单', '导入更新文件 JSON', 'AI 草稿，待核对']) {
+    assert(!room.includes(removed), `removed UI string should not appear in research-room.js: ${removed}`);
+  }
   // cleanup: old classroom content removed
   assert(!app.includes('const RESEARCH_QUESTS ='));
   assert(!app.includes('const OPENAI_78_BOARD_ZH ='));

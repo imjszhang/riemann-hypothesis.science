@@ -85,14 +85,15 @@ test('science wording: the claim keeps its limits, the shift is hypothetical, in
   const [notes, places, stage, app] = await Promise.all(['world-notes', 'world-places', 'world-stage', 'app'].map(f => read(`presentation/unified/${f}.js`)));
   assert(notes.includes('OpenAI/math 2026 年声明：Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。'));
   assert(notes.includes('纯假设演示：真实的第一零点没有离开过 1/2 线。'));
-  assert(notes.includes('这一盏来自预置零点表，所以没有刻度环。本项目没有对它做过同样的精度实验。'));
+  assert(notes.includes('这 100 盏灯均来自预置零点表'));
+  assert(!notes.includes('前 20 / 40 个零点') && !notes.includes('30 位 / 60 位精度实验'));
   assert(notes.includes('它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明'));
   assert(notes.includes('灯塔的位置是艺术处理'));
   for (const src of [notes, places, stage]) for (const banned of ['已证明', '87.5', 'Alpöge', 'Alpoge']) assert(!src.includes(banned), banned);
   assert.match(places, /2026: \[0\.875, 0, 1, 0\]/); assert.match(places, /1896: \[1, 0,/); // the veil stands at 7/8; in 1896 only the line σ = 1 itself is excluded
   assert.match(places, /const n = 40, A = new Float32Array\(n \* 4\)/, 'graduated rings only for the forty computed zeros');
-  const room = await read('presentation/unified/research-room.js');
-  assert(['桥', '岛', '灯塔', '艺术处理'].every(k => room.slice(room.indexOf('关于前四站场景'), room.indexOf('关于前四站场景') + 200).includes(k)), 'the resource layer names the artistic choices');
+  const reader = await read('presentation/unified/book-reader.js');
+  assert(['桥', '岛', '灯塔', '艺术处理'].every(k => reader.slice(reader.indexOf('前四站场景中'), reader.indexOf('前四站场景中') + 200).includes(k)), 'the claims book names the artistic choices');
 });
 
 test('the causeway adds the same waves as the stair, one at a time', async () => {
@@ -131,10 +132,10 @@ test('mouse drag uses natural grab direction across world views and the classroo
   assert.match(world, /const a = -dx \* k \* mix\(1, 1\.2, z\), b = -dy \* k \* 0\.62;/);
   assert.match(places, /a = -dx \* k, b = \(rig\.id === 'sea' \? dy : -dy\) \* k \* 0\.7;/);
   assert.match(stage, /world\.drag\(-60 \* d, 0, 0\.12\)/);
-  assert.match(scene, /orbit\.targetTheta \+= dx \* 0\.007;/);
-  assert.match(scene, /orbit\.targetPhi = THREE\.MathUtils\.clamp\(orbit\.targetPhi \+ dy \* 0\.006, 0\.18, 1\.44\);/);
-  assert.match(scene, /targetYaw -= dx \* 0\.004;/);
-  assert.match(scene, /targetPitch = THREE\.MathUtils\.clamp\(targetPitch \+ dy \* 0\.004, -1\.05, 1\.05\);/);
+  assert.match(scene, /orbit\.targetTheta -= dx \* 0\.007;/);
+  assert.match(scene, /orbit\.targetPhi = THREE\.MathUtils\.clamp\(orbit\.targetPhi - dy \* 0\.006, 0\.18, 1\.44\);/);
+  assert.match(scene, /targetYaw \+= dx \* 0\.004;/);
+  assert.match(scene, /targetPitch = THREE\.MathUtils\.clamp\(targetPitch - dy \* 0\.004, -1\.05, 1\.05\);/);
 });
 
 test('01 台阶 leads with stepping along the prime staircase and keeps the birthday guardian in a fold', async () => {
@@ -405,7 +406,7 @@ test('classroom lands live in 3D with wall boards, floating room dock, expandabl
   assert(scene.includes('function researchWallBoardMaterial(slotIdx)'));
   assert(scene.includes("exhibitAction = { kind: 'room-board', slot: i"));
   assert(scene.includes('function focusBoardSlot(slotIdx)'));
-  for (const label of ['1859 起点', '临界带地图', 'OpenAI Family 003', 'Levent Alpöge', 'OpenAI Family 384', '本项目边界']) {
+  for (const label of ['1859 起点', '临界带地图', 'OpenAI Family 003', 'Levent Alpöge', 'OpenAI Family 384', '数值验证 ≠ 证明']) {
     assert(scene.includes(label), `missing board: ${label}`);
   }
   assert(!page.includes('id="roomDock"'));
@@ -432,4 +433,52 @@ test('classroom lands live in 3D with wall boards, floating room dock, expandabl
   assert(!stage.includes('点下屏的黑板'));
   assert(notes.includes('if (next && !roomHost)') && notes.includes('desk-room-zones') && notes.includes('setPanelMode: mode => commitPanel(mode)'));
   assert(story.includes('Family 384'));
+});
+
+test('rear white-wall cinema plays directly in 3D without opening the iPad', async () => {
+  const [scene, page, css, app] = await Promise.all([
+    read('presentation/unified/scene.js'),
+    read('presentation/unified/page.html'),
+    read('presentation/unified/research-room.css'),
+    read('presentation/unified/app.js')
+  ]);
+  assert(scene.includes("mediaScreenGroup.name = 'Classroom_RearWall_MediaScreen'"));
+  assert(scene.includes('mediaScreenGroup.position.set(0, 3.22, 12.30)'));
+  assert(scene.includes("exhibitAction: { kind: 'room-cinema' }"));
+  assert(scene.includes('function drawMediaScreenFrame(') && scene.includes('function resetMediaScreen('));
+  assert(page.includes('id="rearCinemaBtn"') && page.includes('id="cinemaControlBar"'));
+  assert(css.includes('#cinemaControlBar.cinema-control-bar') && css.includes('body.room-cinema-open #backToWorld'));
+  assert(app.includes('function openClassroomCinema(') && app.includes('function exitClassroomCinema('));
+  assert(app.includes("if (action?.kind === 'room-cinema')"));
+  const cinemaAction = app.slice(app.indexOf("if (action?.kind === 'room-cinema')"), app.indexOf("if (action?.kind === 'room-board'"));
+  assert(!cinemaAction.includes('openResearchView'), 'clicking rear-wall cinema must stay in 3D instead of opening the iPad');
+});
+
+test('east-wall bookshelf shows readable titles without hover and opens the hardcover double-page book reader', async () => {
+  const [scene, page, css, app, reader] = await Promise.all([
+    read('presentation/unified/scene.js'),
+    read('presentation/unified/page.html'),
+    read('presentation/unified/research-room.css'),
+    read('presentation/unified/app.js'),
+    read('presentation/unified/book-reader.js')
+  ]);
+  assert(reader.includes('SHELF_CATALOG') && reader.includes('createBookReader'));
+  assert(scene.includes('function makeBookCoverTexture(') && scene.includes('function makeBookSpineTexture('));
+  assert(scene.includes('function makeTierPlaqueTexture(') && scene.includes('function setOpenBookId('));
+  assert(scene.includes("exhibitAction: { kind: 'room-book', bookId: entry.id }"));
+  assert(page.includes('id="eastShelfBtn"') && page.includes('id="shelfFocusBar"') && page.includes('id="bookReader"'));
+  assert(css.includes('#bookReader.book-reader-overlay') && css.includes('.br-spread') && css.includes('.br-gutter'));
+  assert(app.includes('function focusClassroomShelf(') && app.includes('function openClassroomBook('));
+  const bookAction = app.slice(app.indexOf("if (action?.kind === 'room-shelf')"), app.indexOf("if (action?.kind === 'room-board'"));
+  assert(!bookAction.includes('openResearchView'), 'clicking bookshelf or a book must stay in 3D/book reader without opening the iPad');
+  const [room, tools, notes] = await Promise.all([
+    read('presentation/unified/research-room.js'),
+    read('presentation/unified/research-tools.js'),
+    read('presentation/unified/world-notes.js')
+  ]);
+  for (const [name, src] of [['scene.js', scene], ['book-reader.js', reader], ['research-room.js', room], ['research-tools.js', tools], ['world-notes.js', notes]]) {
+    assert(!src.includes('本项目 N20/N40') && !src.includes('N20 / N40') && !src.includes('30 位 / 60 位精度实验'), `${name} must not expose legacy N20/N40 project copy`);
+  }
+  assert(reader.includes("id: 'book:open-questions'") && reader.includes('未解之谜与展望'));
+  assert(!reader.includes('run_zero_precision.py'));
 });

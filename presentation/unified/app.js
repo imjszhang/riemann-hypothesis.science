@@ -558,21 +558,36 @@
   let researchRoomController = null;
   let researchRoomOpen = false;
   let focusedBoardSlot = null;
+  let shelfFocused = false;
+  let bookReaderCtrl = null;
+  let bookReaderOpen = false;
   function syncBoardFocusBar() {
     const bar = $('boardFocusBar');
     if (!bar) return;
     if (!inRoom() || researchRoomOpen || focusedBoardSlot === null) {
       bar.hidden = true;
+      document.body.classList.remove('room-board-focus');
+      syncRearCinemaBtn();
       return;
     }
     const list = classroomDriver?.getResearchBoards?.() || [];
     const board = list[focusedBoardSlot];
-    if (!board) { bar.hidden = true; return; }
+    if (!board) {
+      bar.hidden = true;
+      document.body.classList.remove('room-board-focus');
+      syncRearCinemaBtn();
+      return;
+    }
     $('boardFocusLabel').textContent = `${focusedBoardSlot + 1}/${list.length} · ${board.no}`;
     $('boardOpenIpadBtn').textContent = board.target?.cta || '在 iPad 深入查看 ›';
     bar.hidden = false;
+    document.body.classList.add('room-board-focus');
+    syncRearCinemaBtn();
   }
   function focusClassroomBoard(slotIdx) {
+    exitClassroomCinema({ resetCamera: false });
+    exitClassroomShelf({ resetCamera: false });
+    closeClassroomBook({ keepShelf: false });
     const list = classroomDriver?.getResearchBoards?.() || [];
     const count = list.length || 6;
     const idx = ((Number(slotIdx) % count) + count) % count;
@@ -594,8 +609,343 @@
     const board = focusedBoardSlot !== null ? list[focusedBoardSlot] : null;
     const target = board?.target || { view: 'home' };
     exitBoardFocus({ resetCamera: false });
-    openResearchView(target.view || 'home', target.archiveId ? { archiveId: target.archiveId } : {});
+    if (target.bookId) { openClassroomBook(target.bookId); return; }
+    const opts = {};
+    if (target.archiveId) opts.archiveId = target.archiveId;
+    if (target.tool) opts.tool = target.tool;
+    if (target.section) opts.section = target.section;
+    openResearchView(target.view || 'home', opts);
   });
+
+  // ── 东墙实木大书架 & 实体双页纸书阅读器（完全在 3D 书架空间完成，绝不打开 iPad） ──
+  function syncShelfBar() {
+    const bar = $('shelfFocusBar');
+    const active = inRoom() && shelfFocused && !bookReaderOpen && !researchRoomOpen && !cinema.active;
+    if (bar) bar.hidden = !active;
+    document.body.classList.toggle('room-shelf-open', inRoom() && shelfFocused);
+    document.body.classList.toggle('room-book-open', inRoom() && bookReaderOpen);
+    syncRearCinemaBtn();
+  }
+  function ensureBookReader() {
+    const mount = $('bookReaderMount');
+    if (!mount || !window.BookReader) return null;
+    if (!bookReaderCtrl) {
+      bookReaderCtrl = window.BookReader.createBookReader(mount, {
+        archives: researchArchives, data, catalog,
+        notify: msg => { try { showToast(msg); } catch {} },
+        copy: async (text, okMsg) => {
+          try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); showToast(okMsg || '已复制'); return true; } } catch {}
+          try { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.append(ta); ta.select(); const ok = document.execCommand && document.execCommand('copy'); ta.remove(); showToast(ok ? (okMsg || '已复制') : '剪贴板受限：请手动选择复制。'); return ok; } catch { showToast('剪贴板受限：请手动选择复制。'); return false; }
+        },
+        onClose: () => {
+          bookReaderOpen = false;
+          const ov = $('bookReader');
+          if (ov) ov.hidden = true;
+          classroomDriver?.setOpenBookId?.(null);
+          classroomDriver?.setBackgroundIdle?.(false);
+          syncShelfBar();
+        },
+        onBookChange: id => { classroomDriver?.setOpenBookId?.(id); },
+        onOpenCinema: archiveId => {
+          closeClassroomBook({ keepShelf: false });
+          exitClassroomShelf({ resetCamera: false });
+          const idx = CINEMA_FILMS.findIndex(f => f.archiveId === archiveId);
+          openClassroomCinema({ filmIdx: idx >= 0 ? idx : 0, autoplay: true });
+        },
+        onOpenLab: tool => {
+          closeClassroomBook({ keepShelf: false });
+          exitClassroomShelf({ resetCamera: false });
+          openResearchView('bench', { tool: tool || 'zero-calculator' });
+        }
+      });
+    }
+    return bookReaderCtrl;
+  }
+  function focusClassroomShelf() {
+    if (!inRoom()) return false;
+    exitBoardFocus({ resetCamera: false });
+    exitClassroomCinema({ resetCamera: false });
+    if (researchRoomOpen) closeResearchRoom({ immediate: true });
+    if (bookReaderOpen) closeClassroomBook({ keepShelf: true });
+    shelfFocused = true;
+    activeVista = 'shelf';
+    classroomDriver?.focusVista?.('shelf');
+    syncShelfBar();
+    return true;
+  }
+  function exitClassroomShelf({ resetCamera = true } = {}) {
+    if (!shelfFocused && !bookReaderOpen) return;
+    shelfFocused = false;
+    syncShelfBar();
+    if (resetCamera && inRoom()) {
+      activeVista = 'overview';
+      classroomDriver?.focusVista?.('overview');
+    }
+  }
+  function openClassroomBook(bookId) {
+    if (!inRoom()) return false;
+    exitBoardFocus({ resetCamera: false });
+    exitClassroomCinema({ resetCamera: false });
+    if (researchRoomOpen) closeResearchRoom({ immediate: true });
+    shelfFocused = true;
+    activeVista = 'shelf';
+    classroomDriver?.focusVista?.('shelf');
+    const reader = ensureBookReader();
+    if (!reader) return false;
+    const openedId = reader.open(bookId);
+    bookReaderOpen = true;
+    const ov = $('bookReader');
+    if (ov) ov.hidden = false;
+    classroomDriver?.setOpenBookId?.(openedId);
+    classroomDriver?.setBackgroundIdle?.(true);
+    syncShelfBar();
+    return true;
+  }
+  function closeClassroomBook({ keepShelf = true } = {}) {
+    if (!bookReaderOpen && !bookReaderCtrl?.isOpen?.()) return;
+    bookReaderOpen = false;
+    const ov = $('bookReader');
+    if (ov) ov.hidden = true;
+    classroomDriver?.setOpenBookId?.(null);
+    classroomDriver?.setBackgroundIdle?.(false);
+    if (!keepShelf) shelfFocused = false;
+    syncShelfBar();
+  }
+  $('eastShelfBtn')?.addEventListener('click', () => focusClassroomShelf());
+  $('shelfOverviewBtn')?.addEventListener('click', () => exitClassroomShelf({ resetCamera: true }));
+  document.querySelector('#bookReader .br-backdrop')?.addEventListener('click', () => closeClassroomBook({ keepShelf: true }));
+  window.addEventListener('resize', () => { if (bookReaderOpen && bookReaderCtrl) bookReaderCtrl.render(); }, { passive: true });
+
+  // ── 3D 后墙放映厅控制器：直接在后墙白墙大幕放映，绝不打开 iPad ──
+  const CINEMA_FILMS = [
+    { id: 'sb:family-003', archiveId: 'archive:oai-family-003', shortLabel: '7/8 半平面' },
+    { id: 'sb:alpoge-rh', archiveId: 'archive:alpoge-rh', shortLabel: 'Alpöge 证明' },
+    { id: 'sb:family-384', archiveId: 'archive:oai-family-384', shortLabel: 'Family 384' }
+  ];
+  const cinema = { active: false, playing: false, filmIdx: 0, index: 0, elapsed: 0, lang: 'zh', voice: false, ended: false, raf: 0, lastTs: 0 };
+  const cinemaFmtTime = t => { const s = Math.max(0, Math.floor(t || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function cinemaStoryboard() {
+    const f = CINEMA_FILMS[cinema.filmIdx] || CINEMA_FILMS[0];
+    return researchArchives?.storyboard?.(f.id) || null;
+  }
+  function cinemaDurations(sb) {
+    return (sb?.shots || []).map(s => Math.max(0.5, Number(s.duration) || 5));
+  }
+  function cinemaShotAt(durs, t) {
+    let acc = 0;
+    for (let i = 0; i < durs.length; i++) {
+      if (t < acc + durs[i] || i === durs.length - 1) return { i, local: Math.max(0, Math.min(durs[i], t - acc)), start: acc };
+      acc += durs[i];
+    }
+    return { i: 0, local: 0, start: 0 };
+  }
+  function syncRearCinemaBtn() {
+    const show = inRoom() && !researchRoomOpen && !cinema.active && !shelfFocused && !bookReaderOpen && focusedBoardSlot === null;
+    const btn = $('rearCinemaBtn');
+    if (btn) btn.hidden = !show;
+    const sBtn = $('eastShelfBtn');
+    if (sBtn) sBtn.hidden = !show;
+  }
+  function stopCinemaSpeech() {
+    try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); } catch {}
+  }
+  function speakCinemaShot(shot) {
+    if (!cinema.voice || !shot) return;
+    try {
+      if (typeof speechSynthesis === 'undefined' || !window.SpeechSynthesisUtterance) return;
+      speechSynthesis.cancel();
+      const text = (cinema.lang === 'en' && shot.narrationEn) ? shot.narrationEn : (shot.narration || '');
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = cinema.lang === 'en' ? 'en-US' : 'zh-CN';
+      speechSynthesis.speak(u);
+    } catch {}
+  }
+  function renderCinemaFilmTabs() {
+    const holder = $('cinemaFilmTabs');
+    if (!holder) return;
+    holder.replaceChildren();
+    CINEMA_FILMS.forEach((f, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cm-film-tab';
+      b.textContent = f.shortLabel;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(idx === cinema.filmIdx));
+      b.addEventListener('click', () => switchCinemaFilm(idx));
+      holder.append(b);
+    });
+  }
+  function paintCinemaFrame() {
+    const sb = cinemaStoryboard();
+    if (!sb || !sb.shots?.length) return;
+    const durs = cinemaDurations(sb);
+    const total = durs.reduce((a, b) => a + b, 0);
+    cinema.elapsed = Math.max(0, Math.min(total, cinema.elapsed));
+    const at = cinemaShotAt(durs, cinema.elapsed);
+    cinema.index = at.i;
+    const shot = sb.shots[at.i];
+    const prog = Math.max(0, Math.min(1, at.local / durs[at.i]));
+    classroomDriver?.drawMediaScreenFrame?.((ctx, W, H) => {
+      window.ResearchMedia?.drawVisual?.(ctx, W, H, shot, prog, { zeros100: legacyZeros(), math: window.ResearchTools?.math });
+    });
+    const subEl = $('cinemaSubtitle');
+    if (subEl) subEl.textContent = (cinema.lang === 'en' && shot.narrationEn) ? shot.narrationEn : (shot.narration || '');
+    const srcEl = $('cinemaSourceLine');
+    if (srcEl) {
+      const ref = researchArchives?.refInfo?.(shot.sourceRef);
+      srcEl.textContent = ref?.source ? `出处：${ref.source.title}${ref.anchorLabel ? ' · ' + ref.anchorLabel : ''}` : `出处：${shot.sourceRef || ''}`;
+    }
+    const seekEl = $('cinemaSeek');
+    if (seekEl) seekEl.value = String(Math.round((cinema.elapsed / Math.max(0.1, total)) * 1000));
+    const timeEl = $('cinemaTime');
+    if (timeEl) timeEl.textContent = `${cinemaFmtTime(cinema.elapsed)} / ${cinemaFmtTime(total)}`;
+    const playEl = $('cinemaPlayBtn');
+    if (playEl) playEl.textContent = cinema.playing ? '❚❚ 暂停' : (cinema.ended ? '↻ 重播' : '▶ 播放');
+    const langEl = $('cinemaLangBtn');
+    if (langEl) langEl.textContent = cinema.lang === 'en' ? 'EN' : '中文';
+    const voiceEl = $('cinemaVoiceBtn');
+    if (voiceEl) {
+      voiceEl.setAttribute('aria-pressed', String(cinema.voice));
+      voiceEl.textContent = cinema.voice ? '旁白 · 开' : '旁白';
+    }
+  }
+  function tickCinema(ts) {
+    if (!cinema.active || !cinema.playing) return;
+    const sb = cinemaStoryboard();
+    if (!sb || !sb.shots?.length) { cinema.playing = false; return; }
+    const durs = cinemaDurations(sb);
+    const total = durs.reduce((a, b) => a + b, 0);
+    const dt = Math.min(0.1, (ts - cinema.lastTs) / 1000 || 0);
+    cinema.lastTs = ts;
+    const prevIdx = cinema.index;
+    cinema.elapsed += dt;
+    if (cinema.elapsed >= total) {
+      cinema.elapsed = total;
+      cinema.playing = false;
+      cinema.ended = true;
+      stopCinemaSpeech();
+      paintCinemaFrame();
+      return;
+    }
+    paintCinemaFrame();
+    if (cinema.voice && cinema.index !== prevIdx) speakCinemaShot(sb.shots[cinema.index]);
+    cinema.raf = requestAnimationFrame(tickCinema);
+  }
+  function openClassroomCinema({ filmIdx = cinema.filmIdx, autoplay = true } = {}) {
+    if (!inRoom()) return false;
+    exitBoardFocus({ resetCamera: false });
+    closeClassroomBook({ keepShelf: false });
+    exitClassroomShelf({ resetCamera: false });
+    if (researchRoomOpen) closeResearchRoom({ immediate: true });
+    const nextIdx = ((Number(filmIdx) % CINEMA_FILMS.length) + CINEMA_FILMS.length) % CINEMA_FILMS.length;
+    cinema.active = true;
+    cinema.filmIdx = nextIdx;
+    cinema.index = 0;
+    cinema.elapsed = 0;
+    cinema.ended = false;
+    cinema.playing = Boolean(autoplay);
+    document.body.classList.add('room-cinema-open');
+    const bar = $('cinemaControlBar');
+    if (bar) bar.hidden = false;
+    renderCinemaFilmTabs();
+    syncRearCinemaBtn();
+    activeVista = 'media';
+    classroomDriver?.focusVista?.('media');
+    paintCinemaFrame();
+    cancelAnimationFrame(cinema.raf);
+    if (cinema.playing) {
+      cinema.lastTs = performance.now();
+      const sb = cinemaStoryboard();
+      if (cinema.voice && sb?.shots?.[0]) speakCinemaShot(sb.shots[0]);
+      cinema.raf = requestAnimationFrame(tickCinema);
+    }
+    return true;
+  }
+  function exitClassroomCinema({ resetCamera = true } = {}) {
+    if (!cinema.active && $('cinemaControlBar')?.hidden) return;
+    cinema.active = false;
+    cinema.playing = false;
+    cancelAnimationFrame(cinema.raf);
+    stopCinemaSpeech();
+    document.body.classList.remove('room-cinema-open');
+    const bar = $('cinemaControlBar');
+    if (bar) bar.hidden = true;
+    classroomDriver?.resetMediaScreen?.();
+    if (resetCamera && inRoom()) {
+      activeVista = 'overview';
+      classroomDriver?.focusVista?.('overview');
+    }
+    syncRearCinemaBtn();
+  }
+  function toggleCinemaPlay() {
+    if (!cinema.active) return openClassroomCinema({ autoplay: true });
+    if (cinema.playing) {
+      cinema.playing = false;
+      cancelAnimationFrame(cinema.raf);
+      stopCinemaSpeech();
+      paintCinemaFrame();
+    } else {
+      if (cinema.ended) { cinema.elapsed = 0; cinema.index = 0; cinema.ended = false; }
+      cinema.playing = true;
+      cinema.lastTs = performance.now();
+      paintCinemaFrame();
+      const sb = cinemaStoryboard();
+      if (cinema.voice && sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index]);
+      cancelAnimationFrame(cinema.raf);
+      cinema.raf = requestAnimationFrame(tickCinema);
+    }
+  }
+  function stepCinemaShot(delta) {
+    const sb = cinemaStoryboard();
+    if (!sb || !sb.shots?.length) return;
+    const durs = cinemaDurations(sb);
+    const nextIdx = Math.max(0, Math.min(sb.shots.length - 1, cinema.index + delta));
+    cinema.elapsed = durs.slice(0, nextIdx).reduce((a, b) => a + b, 0);
+    cinema.index = nextIdx;
+    cinema.ended = false;
+    paintCinemaFrame();
+    if (cinema.voice && cinema.playing) speakCinemaShot(sb.shots[nextIdx]);
+  }
+  function seekCinemaFraction(frac) {
+    const sb = cinemaStoryboard();
+    if (!sb || !sb.shots?.length) return;
+    const total = cinemaDurations(sb).reduce((a, b) => a + b, 0);
+    cinema.elapsed = Math.max(0, Math.min(total, Number(frac) * total));
+    cinema.ended = false;
+    paintCinemaFrame();
+  }
+  function switchCinemaFilm(idx) {
+    const nextIdx = ((Number(idx) % CINEMA_FILMS.length) + CINEMA_FILMS.length) % CINEMA_FILMS.length;
+    cinema.filmIdx = nextIdx;
+    cinema.index = 0;
+    cinema.elapsed = 0;
+    cinema.ended = false;
+    stopCinemaSpeech();
+    renderCinemaFilmTabs();
+    paintCinemaFrame();
+    if (cinema.playing) {
+      cinema.lastTs = performance.now();
+      const sb = cinemaStoryboard();
+      if (cinema.voice && sb?.shots?.[0]) speakCinemaShot(sb.shots[0]);
+      cancelAnimationFrame(cinema.raf);
+      cinema.raf = requestAnimationFrame(tickCinema);
+    }
+  }
+  $('rearCinemaBtn')?.addEventListener('click', () => openClassroomCinema({ autoplay: true }));
+  $('cinemaPlayBtn')?.addEventListener('click', () => toggleCinemaPlay());
+  $('cinemaPrevBtn')?.addEventListener('click', () => stepCinemaShot(-1));
+  $('cinemaNextBtn')?.addEventListener('click', () => stepCinemaShot(1));
+  $('cinemaSeek')?.addEventListener('input', e => seekCinemaFraction(Number(e.target.value) / 1000));
+  $('cinemaLangBtn')?.addEventListener('click', () => { cinema.lang = cinema.lang === 'zh' ? 'en' : 'zh'; paintCinemaFrame(); });
+  $('cinemaVoiceBtn')?.addEventListener('click', () => {
+    const ok = typeof speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+    if (!ok) { showToast('当前浏览器不支持离线语音旁白，字幕仍可正常观看。'); return; }
+    cinema.voice = !cinema.voice;
+    if (!cinema.voice) stopCinemaSpeech();
+    else if (cinema.playing) { const sb = cinemaStoryboard(); if (sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index]); }
+    paintCinemaFrame();
+  });
+  $('cinemaExitBtn')?.addEventListener('click', () => exitClassroomCinema({ resetCamera: true }));
   let rrAnimToken = 0;
   let rrAnimCleanup = null;
   const rrScreenEl = () => $('researchRoomScreen') || $('researchRoom');
@@ -638,6 +988,9 @@
     const token = ++rrAnimToken;
     if (open) {
       exitBoardFocus({ resetCamera: false });
+      exitClassroomCinema({ resetCamera: false });
+      closeClassroomBook({ keepShelf: false });
+      exitClassroomShelf({ resetCamera: false });
       researchRoomOpen = true;
       syncRoomTopVar();
       ensureResearchRoomMounted();
@@ -704,6 +1057,13 @@
       soundOn: () => Boolean(store.get('sound')),
       toggleSound: toggleSiteSound,
       onCloseRoom: () => closeResearchRoom(),
+      onOpenShelf: () => { closeResearchRoom({ immediate: true }); focusClassroomShelf(); },
+      onOpenBook: bookId => { closeResearchRoom({ immediate: true }); openClassroomBook(bookId); },
+      onOpenCinema: archiveId => {
+        closeResearchRoom({ immediate: true });
+        const idx = CINEMA_FILMS.findIndex(f => f.archiveId === archiveId);
+        openClassroomCinema({ filmIdx: idx >= 0 ? idx : 0, autoplay: true });
+      },
       notify: msg => { try { showToast(msg); } catch {} },
       copy: async (text, okMsg) => {
         try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); showToast(okMsg || '已复制'); return true; } } catch {}
@@ -718,12 +1078,23 @@
     };
   }
   function openResearchView(view, opts = {}) {
+    if (inRoom()) {
+      if (opts.bookId) { openClassroomBook(opts.bookId); return true; }
+      if (view === 'shelf' && !opts.archiveId && !opts.catalogId) { focusClassroomShelf(); return true; }
+      if (view === 'screen') {
+        const idx = CINEMA_FILMS.findIndex(f => f.archiveId === opts.archiveId);
+        openClassroomCinema({ filmIdx: idx >= 0 ? idx : 0, autoplay: true });
+        return true;
+      }
+      if (opts.archiveId) { openClassroomBook(opts.archiveId); return true; }
+      if (opts.catalogId) { openClassroomBook(opts.catalogId); return true; }
+    }
     if (!window.ResearchRoom) return false;
     const go = () => {
-      if (opts.archiveId) window.ResearchRoom.navigate('archive', { archiveId: opts.archiveId });
-      else if (opts.catalogId) window.ResearchRoom.navigate('catalog', { catalogId: opts.catalogId });
-      else if (opts.tool) window.ResearchRoom.navigate('bench', { tool: opts.tool });
-      else window.ResearchRoom.navigate(view);
+      if (opts.archiveId) window.ResearchRoom.navigate('archive', { ...opts, archiveId: opts.archiveId });
+      else if (opts.catalogId) window.ResearchRoom.navigate('catalog', { ...opts, catalogId: opts.catalogId });
+      else if (opts.tool) window.ResearchRoom.navigate('bench', { ...opts, tool: opts.tool });
+      else window.ResearchRoom.navigate(view, opts);
       animateResearchRoom(true);
     };
     if (!inRoom()) {
@@ -737,8 +1108,11 @@
     const rr = $('researchRoom');
     const activeRoom = inRoom();
     const panelOpen = activeRoom && researchRoomOpen;
+    if (!activeRoom && cinema.active) exitClassroomCinema({ resetCamera: false });
+    if (!activeRoom && (shelfFocused || bookReaderOpen)) { closeClassroomBook({ keepShelf: false }); exitClassroomShelf({ resetCamera: false }); }
     document.body.classList.toggle('room-active', activeRoom);
     document.body.classList.toggle('room-panel-open', panelOpen);
+    syncShelfBar();
     if (activeRoom && !panelOpen) renderDeskIpadPreview();
     if (!rr) return;
     if (!panelOpen) {
@@ -1593,19 +1967,18 @@
       ctx.textAlign = 'left';
       ctx.fillStyle = ink;
       ctx.font = 'bold 12px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText('05 教室', 14, 19);
-      // Centered floating segmented pill bar
-      const segW = 196, segX = (W - segW) / 2;
+      ctx.fillText('黎曼猜想', 14, 19);
+      // Centered floating segmented pill bar (2 tabs matching the streamlined iPad: 总览 / 实验台)
+      const segW = 112, segX = (W - segW) / 2, segLabels = ['总览', '实验台'], cellW = (segW - 5) / segLabels.length;
       ctx.fillStyle = track;
       ctx.beginPath(); ctx.roundRect(segX, 9, segW, 20, 10); ctx.fill();
       ctx.fillStyle = thumb;
-      ctx.beginPath(); ctx.roundRect(segX + 2.5, 11.5, 36, 15, 7.5); ctx.fill();
-      const segLabels = ['研究', '书架', '放映', '工具', '书桌'];
+      ctx.beginPath(); ctx.roundRect(segX + 2.5, 11.5, cellW, 15, 7.5); ctx.fill();
       ctx.font = '500 8.5px -apple-system, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       segLabels.forEach((lbl, i) => {
         ctx.fillStyle = i === 0 ? ink : muted;
-        ctx.fillText(lbl, segX + 20.5 + i * 38.5, 19);
+        ctx.fillText(lbl, segX + 2.5 + cellW * (i + 0.5), 19);
       });
       // Right put-down pill
       ctx.fillStyle = ink;
@@ -1619,12 +1992,12 @@
       ctx.beginPath(); ctx.roundRect(14, 52, W - 28, 26, 10); ctx.fill();
       ctx.fillStyle = muted;
       ctx.font = '400 9.5px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText('⌕  搜论文、作者、命题、数字…', 26, 65);
-      // Three Apple Today cards
+      ctx.fillText('⌕  搜命题、论文、作者、数字…', 26, 65);
+      // Three core cards matching North Wall boards 03 / 04 / 05
       const cardData = [
-        ['Family 384', 'ERH 扩展声明', '12-12'],
-        ['Alpöge 精简版', 'MIT 核对记录', '11-25'],
-        ['arXiv 41354', 'QRH 矩阵判据', '12-24']
+        ['Family 003', '7/8 无零半平面', '09-30'],
+        ['Alpöge 证明', '完整 RH 已核对', '11-20'],
+        ['Family 384', '扩展 RH 预印本', '12-12']
       ];
       const cw = (W - 44) / 3;
       cardData.forEach(([t, s, d], i) => {
@@ -2133,8 +2506,8 @@
   const mood = () => (store.get('night') ? 'night' : 'day');
   const SPATIAL_PINS = [
     { id: 'pin-zone-wall', zone: 'wall', kind: 'ours', label: '研究墙', pos: [0, 1.38, 1.47], action: () => goToClassroomZone('wall') },
-    { id: 'pin-zone-shelf', zone: 'shelf', kind: 'ours', label: '书架', pos: [6.8, 2.25, 4.9], action: () => goToClassroomZone('shelf') },
-    { id: 'pin-zone-screen', zone: 'screen', kind: 'ours', label: '放映角', pos: [7.4, 2.8, 1.32], action: () => goToClassroomZone('screen') },
+    { id: 'pin-zone-shelf', zone: 'shelf', kind: 'ours', label: '书架', pos: [6.8, 2.25, 4.9], action: () => focusClassroomShelf() },
+    { id: 'pin-zone-screen', zone: 'screen', kind: 'ours', label: '放映厅', pos: [0, 3.22, 12.30], action: () => openClassroomCinema({ autoplay: true }) },
     { id: 'pin-zone-bench', zone: 'bench', kind: 'ours', label: '工具台', pos: [-2.55, 1.72, 4.55], action: () => goToClassroomZone('bench') },
     { id: 'pin-zone-desk', zone: 'desk', kind: 'ours', label: '书桌', pos: [2.68, 1.15, 4.56], action: () => goToClassroomZone('desk') }
   ];
@@ -3026,6 +3399,13 @@
       return true;
     }
     if (action?.kind === 'myth-cards') { openResearchView('bench'); return true; }
+    if (action?.kind === 'room-cinema') {
+      if (cinema.active) toggleCinemaPlay();
+      else openClassroomCinema({ autoplay: true });
+      return true;
+    }
+    if (action?.kind === 'room-shelf') { focusClassroomShelf(); return true; }
+    if (action?.kind === 'room-book' && action.bookId) { openClassroomBook(action.bookId); return true; }
     if (action?.kind === 'room-board' && Number.isInteger(action.slot)) { focusClassroomBoard(action.slot); return true; }
     if (action?.kind === 'room-zone' && action.zone) { goToClassroomZone(action.zone); return true; }
     return false;
@@ -3405,7 +3785,7 @@
     if ('zone' in c && st.zone && st.zone !== 'home') { if (window.ResearchRoom && window.ResearchRoom.state.view !== st.zone) window.ResearchRoom.navigate(st.zone); }
     if ('place' in c || 'host' in c || 'inside' in c) syncResearchRoom();
   });
-  $('backToWorld')?.addEventListener('click', () => { closeResearchRoom({ immediate: true }); closeDrawers(false); goToPlace('room', { inside: false }); });
+  $('backToWorld')?.addEventListener('click', () => { closeClassroomBook({ keepShelf: false }); exitClassroomShelf({ resetCamera: false }); exitClassroomCinema({ resetCamera: false }); closeResearchRoom({ immediate: true }); closeDrawers(false); goToPlace('room', { inside: false }); });
   $('catalogToggle')?.addEventListener('click', e => { if (inRoom()) { e.preventDefault(); e.stopImmediatePropagation(); openResearchView('shelf'); } }, true);
   window.addEventListener('resize', () => { if (inRoom()) requestAnimationFrame(() => syncResearchRoom()); }, { passive: true });
 
@@ -3477,7 +3857,7 @@
   const LIBRARY_TOP = {
     isles: ['guide:beginner-start', 'book:mazur-stein-primes-rh', 'course:quanta-rh-explained'],
     waves: ['lab:prime-wave', 'lab:zero-table', 'course:3b1b-zeta-analytic'],
-    lamps: ['deliverable:experiment:openai-7-8', 'lit:riemann-1859-wilkins', 'book:derbyshire-prime-obsession'],
+    lamps: ['lab:zero-repulsion', 'lit:riemann-1859-wilkins', 'book:derbyshire-prime-obsession'],
     sea: ['lab:strip-78', 'kb:source-guide', 'lit:openai-quasi-rh-2026'],
     room: ['lab:myth-cards', 'guide:resource-roadmap', 'lit:alpoge-remark-2026']
   };
@@ -3537,11 +3917,11 @@
       id: 'lab:myth-cards',
       chapterId: 'story:limits',
       title: '别踩坑：3 张真假直觉翻牌',
-      subtitle: '猜一猜 60 位验算、7/8 与银行密码的常见误区，分清观察与证明',
+      subtitle: '猜一猜有限数值验算、7/8 与银行密码的常见误区，分清观察与证明',
       provLabel: '互动自测',
       provKind: 'ours',
       flags: ['难度偏高'],
-      keywords: '真假翻牌 翻牌 辟谣 踩坑 误区 银行密码 60 位 观察 证明 互动自测 myth quiz'
+      keywords: '真假翻牌 翻牌 辟谣 踩坑 误区 银行密码 有限数值验算 观察 证明 互动自测 myth quiz'
     }
   ];
   function libraryEntries() {
@@ -3549,7 +3929,7 @@
       id: lab.id, kind: 'lab', title: lab.title, subtitle: lab.subtitle, lab,
       prov: { kind: lab.provKind, label: lab.provLabel }
     }));
-    const items = allItems.map(item => {
+    const items = allItems.filter(item => item.id !== 'deliverable:experiment:openai-7-8').map(item => {
       const disp = readerLabel(item);
       return { id: item.id, kind: item.kind, category: item.category, title: disp.title, subtitle: disp.subtitle || item.summary || '', item, prov: provenanceOf(item) };
     });
@@ -6679,8 +7059,17 @@
       if (!$('vistaPopover')?.hidden) { setVistaPopoverOpen(false); return; }
       if (focusOpen || catalogOpen) { e.preventDefault(); closeDrawers(false); return; }
       if (onIpad()) { e.preventDefault(); if (!putDownIntoWorld()) activatePresentation('classroom', { transition: 'putdown' }); return; }
+      if (inRoom() && bookReaderOpen) {
+        e.preventDefault(); closeClassroomBook({ keepShelf: true }); return;
+      }
+      if (inRoom() && shelfFocused) {
+        e.preventDefault(); exitClassroomShelf({ resetCamera: true }); return;
+      }
       if (inRoom() && researchRoomOpen) {
         e.preventDefault(); closeResearchRoom(); return;
+      }
+      if (inRoom() && cinema.active) {
+        e.preventDefault(); exitClassroomCinema({ resetCamera: true }); return;
       }
       if (inRoom() && focusedBoardSlot !== null) {
         e.preventDefault(); exitBoardFocus({ resetCamera: true }); return;
@@ -6696,6 +7085,14 @@
       if (e.key === 'ArrowRight' && activeGalleryIdx < activeGalleryEntries.items.length - 1) { activeGalleryEntries.setIndex(activeGalleryIdx + 1); return; }
     }
     if (focusOpen && theaterMode) return;
+    if (inRoom() && bookReaderOpen && bookReaderCtrl) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); bookReaderCtrl.prevPage(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); bookReaderCtrl.nextPage(); return; }
+    }
+    if (inRoom() && !researchRoomOpen && cinema.active) {
+      if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); toggleCinemaPlay(); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); stepCinemaShot(e.key === 'ArrowRight' ? 1 : -1); return; }
+    }
     if (inRoom() && !researchRoomOpen && focusedBoardSlot !== null && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       focusClassroomBoard(focusedBoardSlot + (e.key === 'ArrowRight' ? 1 : -1));

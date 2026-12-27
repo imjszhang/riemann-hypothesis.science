@@ -156,8 +156,8 @@ test('first-layer beginner copy stays free of repo and packaging jargon', async 
 
   // Old RESEARCH_QUESTS task cards were removed with the old classroom; the tool bench and desk use research-level labels.
   assert.ok(!appSource.includes('const RESEARCH_QUESTS ='), 'old RESEARCH_QUESTS task cards are deleted');
-  const roomSource = await readFile(join(root, 'presentation/unified/research-room.js'), 'utf8');
-  assert.ok(roomSource.includes("['oneLine', '一句话']") && roomSource.includes("['threeMinute', '三分钟']") && roomSource.includes("['closeReading', '逐段精读']") && roomSource.includes("['structure', '论证结构']") && roomSource.includes("['film', '讲解短片']"), 'research room offers the five interpretation depths');
+  const bookSource = await readFile(join(root, 'presentation/unified/book-reader.js'), 'utf8');
+  assert.ok(bookSource.includes('扉页') && bookSource.includes('三分钟通读') && bookSource.includes('逐段精读') && bookSource.includes('论证结构') && bookSource.includes('去后墙大幕看短片'), 'book reader offers layered archive pages plus rear-wall cinema link');
 });
 
 test('3D classroom aesthetics upgrade preserves budgets, Chinese cinema/terminal screens, mood toggle and orbit inspect', async () => {
@@ -190,10 +190,10 @@ test('beginner-first opened panels use progressive disclosure and Chinese galler
   assert.ok(appSource.includes("initialK: store.get('waves')"), 'the shared lab starts from the site-wide wave count');
   const stateSource = await readFile(join(root, 'presentation/unified/place-state.js'), 'utf8');
   assert.ok(Number(/waves: \[ (\d+)/.exec(stateSource)?.[1]) >= 10, 'the shared default must show prime steps immediately');
-  const roomSource = await readFile(join(root, 'presentation/unified/research-room.js'), 'utf8');
+  const bookSource = await readFile(join(root, 'presentation/unified/book-reader.js'), 'utf8');
   const toolsSource = await readFile(join(root, 'presentation/unified/research-tools.js'), 'utf8');
   assert.ok(toolsSource.includes("rt-fold") && toolsSource.includes("'方法与局限'"), 'tool methods and limits stay tucked in a fold');
-  assert.ok(roomSource.includes('先读：'), 'shelf recommendations say which part to read first');
+  assert.ok(bookSource.includes('为什么放在这层书架'), 'book reader explains why each classic book sits on its shelf tier');
 });
 
 test('handheld iPad trigger uses a 3D miniature component and mounts a sculptural 3D stage', async () => {

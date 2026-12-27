@@ -201,9 +201,9 @@
       limits: '零点由浏览器沿 1/2 线计算（或使用冻结前 100 个）；有限样本、有限范围，只能看趋势，不证明任何渐近分布或 RH。'
     },
     'data-table': {
-      title: '数据表', question: '浏览零点、素数计数与 N20/N40 记录，并送入其他工具。',
-      method: '直接读取页面内置的冻结数据：前 100 个零点、素数计数 π(x)、本项目 N20/N40 运行记录。',
-      limits: '冻结数据原样展示，不在表格里改写；N20/N40 是有限精度实验，不证明定理。'
+      title: '数据表', question: '浏览前 100 个零点与素数计数表，并一键送入其他工具。',
+      method: '直接读取页面内置的参考数据：前 100 个临界线零点与素数计数 π(x) / ψ(x)。',
+      limits: '参考数据原样展示，不在表格里改写；有限零点列表只沿 1/2 线，不证明定理。'
     }
   });
 
@@ -365,7 +365,7 @@
     if (toolId === 'zeta-viewer') return `python3 research/starters/zeta_value.py --sigma ${params.sigma} --t ${params.t} --dps 30`;
     if (toolId === 'prime-zero-workbench') return `python3 research/starters/explore_prime_waves.py --zeros-csv presentation/assets/zeros-100.csv --max-x ${params.maxX} --ks 0,${Math.max(1, Math.round(params.zeroCount / 2))},${params.zeroCount} --out-dir explore-prime-waves-out`;
     if (toolId === 'spacing-stats') return `python3 research/starters/zero_spacing.py --first ${params.first} --last ${params.last} --bins ${params.bins} --dps 15`;
-    if (toolId === 'data-table') return 'python3 research/experiment/run_zero_precision.py --n 40 --out-dir n40-recheck --precisions 30,60 --evaluation-dps 80 --operator local';
+    if (toolId === 'data-table') return 'python3 research/starters/zero_calculator.py --first 1 --last 100 --dps 15';
     return '';
   }
 
@@ -517,7 +517,8 @@
         actionsRow(card, [
           { label: '导出 CSV', fn: () => download(ctx, `zeros-${r.rows[0].index}-${r.rows[r.rows.length - 1].index}.csv`, 'index,height,gap\n' + r.rows.map(x => `${x.index},${x.height.toPrecision(17)},${x.gap === null ? '' : x.gap.toPrecision(17)}`).join('\n') + '\n', 'text/csv') },
           { label: '导出图片', fn: () => downloadCanvas(ctx, 'zeros-plot.png', canvas) },
-          { label: '放入资料夹', fn: () => ctx.dossier && ctx.dossier.add({ type: 'result', title: `零点计算：${r.rows[0].index}–${r.rows[r.rows.length - 1].index}`, source: '工具台 · 零点计算器', params: r.params, summary: `${r.rows.length} 个零点，首个 ${fmt(r.rows[0].height, 10)}，末个 ${fmt(r.rows[r.rows.length - 1].height, 10)}`, evidenceStatus: ['project-run'], data: r.rows.map(x => ({ index: x.index, height: x.height, gap: x.gap })) }) }
+          { label: '复制结果给 AI', fn: () => ctx.copy && ctx.copy(`【零点计算器】范围：第 ${r.rows[0].index}–${r.rows[r.rows.length - 1].index} 个（共 ${r.rows.length} 个零点）；首个 γ=${fmt(r.rows[0].height, 10)}，末个 γ=${fmt(r.rows[r.rows.length - 1].height, 10)}。\n边界说明：这是浏览器离线有限数值计算，不构成黎曼猜想的证明。\n请帮我解释这个结果：`, '已复制结果给 AI') },
+          ...(ctx.dossier ? [{ label: '放入资料夹', fn: () => ctx.dossier.add({ type: 'result', title: `零点计算：${r.rows[0].index}–${r.rows[r.rows.length - 1].index}`, source: '工具台 · 零点计算器', params: r.params, summary: `${r.rows.length} 个零点，首个 ${fmt(r.rows[0].height, 10)}，末个 ${fmt(r.rows[r.rows.length - 1].height, 10)}`, evidenceStatus: ['project-run'], data: r.rows.map(x => ({ index: x.index, height: x.height, gap: x.gap })) }) }] : [])
         ]);
       } else {
         el('p', 'rt-muted', '该范围没有找到零点；请调整序号或高度范围。', card);
@@ -603,7 +604,8 @@
       actionsRow(card, [
         { label: '导出地形数据 CSV', fn: () => { const lines = ['sigma,t,abs_zeta']; for (let j = 0; j < r.rows; j++) for (let i = 0; i < r.cols; i++) lines.push(`${(r.grid.s0 + (r.grid.s1 - r.grid.s0) * (i / (r.cols - 1))).toFixed(6)},${(r.grid.t0 + (r.grid.t1 - r.grid.t0) * (j / (r.rows - 1))).toFixed(6)},${r.vals[j * r.cols + i].toPrecision(10)}`); download(ctx, 'zeta-terrain.csv', lines.join('\n') + '\n', 'text/csv'); } },
         { label: '导出图片', fn: () => downloadCanvas(ctx, 'zeta-terrain.png', canvas) },
-        { label: '放入资料夹', fn: () => ctx.dossier && ctx.dossier.add({ type: 'result', title: `ζ(${r.sigma}+${r.t}i)`, source: '工具台 · ζ 函数查看器', params: { sigma: r.sigma, t: r.t }, summary: `ζ = ${fmt(r.re, 10)} ${r.im >= 0 ? '+' : '−'} ${fmt(Math.abs(r.im), 10)}i，|ζ| = ${fmt(r.abs, 10)}`, evidenceStatus: ['project-run'], data: { sigma: r.sigma, t: r.t, re: r.re, im: r.im } }) }
+        { label: '复制结果给 AI', fn: () => ctx.copy && ctx.copy(`【ζ 函数查看器】s = ${r.sigma} + ${r.t}i；ζ(s) = ${fmt(r.re, 10)} ${r.im >= 0 ? '+' : '−'} ${fmt(Math.abs(r.im), 10)}i，|ζ(s)| = ${fmt(r.abs, 10)}。\n边界说明：这是浏览器离线有限数值计算，不构成证明。\n请帮我理解这个数值位置在临界带里的意义：`, '已复制结果给 AI') },
+        ...(ctx.dossier ? [{ label: '放入资料夹', fn: () => ctx.dossier.add({ type: 'result', title: `ζ(${r.sigma}+${r.t}i)`, source: '工具台 · ζ 函数查看器', params: { sigma: r.sigma, t: r.t }, summary: `ζ = ${fmt(r.re, 10)} ${r.im >= 0 ? '+' : '−'} ${fmt(Math.abs(r.im), 10)}i，|ζ| = ${fmt(r.abs, 10)}`, evidenceStatus: ['project-run'], data: { sigma: r.sigma, t: r.t, re: r.re, im: r.im } }) }] : [])
       ]);
     } else el('p', 'rt-hint', '输入 σ + it 后点“计算”。超出已核对范围时会明确提示并给出 Python 命令。', out);
     function render(c, context) { c.replaceChildren(); renderZetaViewer(c, context); }
@@ -664,7 +666,8 @@
       actionsRow(card, [
         { label: '导出 CSV', fn: () => download(ctx, `psi-max${r.maxX}-k${r.zeroCount}.csv`, 'x,psi_exact,psi_explicit,error\n' + r.xs.map((x, i) => `${x.toFixed(4)},${r.psi[i].toPrecision(12)},${r.approx[i].toPrecision(12)},${r.err[i].toPrecision(12)}`).join('\n') + '\n', 'text/csv') },
         { label: '导出图片', fn: () => downloadCanvas(ctx, `psi-plot-max${r.maxX}.png`, canvas) },
-        { label: '放入资料夹', fn: () => ctx.dossier && ctx.dossier.add({ type: 'chart', title: `ψ(x) 对比：x≤${r.maxX}, K=${r.zeroCount}`, source: '工具台 · 素数与零点工作台', params: { maxX: r.maxX, zeroCount: r.zeroCount }, summary: `RMSE ${fmt(r.errRmse, 6)}，最大误差 ${fmt(r.errMax, 6)}`, evidenceStatus: ['project-run'], data: { maxX: r.maxX, zeroCount: r.zeroCount, rmse: r.errRmse, maxError: r.errMax } }) }
+        { label: '复制结果给 AI', fn: () => ctx.copy && ctx.copy(`【素数与零点工作台】最大 x=${r.maxX}，叠加前 K=${r.zeroCount} 个零点波；与精确 ψ(x) 的 RMSE=${fmt(r.errRmse, 6)}，最大误差=${fmt(r.errMax, 6)}。\n边界说明：这是有限截断的显式公式数值对比，不构成黎曼猜想的证明。\n请帮我解释误差和 K 的关系：`, '已复制结果给 AI') },
+        ...(ctx.dossier ? [{ label: '放入资料夹', fn: () => ctx.dossier.add({ type: 'chart', title: `ψ(x) 对比：x≤${r.maxX}, K=${r.zeroCount}`, source: '工具台 · 素数与零点工作台', params: { maxX: r.maxX, zeroCount: r.zeroCount }, summary: `RMSE ${fmt(r.errRmse, 6)}，最大误差 ${fmt(r.errMax, 6)}`, evidenceStatus: ['project-run'], data: { maxX: r.maxX, zeroCount: r.zeroCount, rmse: r.errRmse, maxError: r.errMax } }) }] : [])
       ]);
     } else el('p', 'rt-hint', '选择范围与零点数后点“计算”；比较素数阶梯、显式公式曲线和误差。', out);
     function render(c, context) { c.replaceChildren(); renderPrimeWorkbench(c, context); }
@@ -744,7 +747,8 @@
       actionsRow(card, [
         { label: '导出间距 CSV', fn: () => download(ctx, `spacings-${r.first}-${r.last}.csv`, 'n,normalized_spacing\n' + r.spacings.map((v, i) => `${r.first + i},${v.toPrecision(12)}`).join('\n') + '\n', 'text/csv') },
         { label: '导出图片', fn: () => downloadCanvas(ctx, `spacings-${r.first}-${r.last}.png`, canvas) },
-        { label: '放入资料夹', fn: () => ctx.dossier && ctx.dossier.add({ type: 'chart', title: `零点间距：第 ${r.first}–${r.last} 个`, source: '工具台 · 间距统计', params: { first: r.first, last: r.last, bins: r.bins }, summary: `${r.spacingCount} 个间距；均值 ${fmt(r.mean, 4)}；对 GUE RMS ${fmt(r.rmsGue, 4)}，对 Poisson RMS ${fmt(r.rmsPoisson, 4)}`, evidenceStatus: ['project-run'], data: { first: r.first, last: r.last, spacings: r.spacings } }) }
+        { label: '复制结果给 AI', fn: () => ctx.copy && ctx.copy(`【零点间距统计】第 ${r.first}–${r.last} 个零点（${r.spacingCount} 个标准化间距，均值 ${fmt(r.mean, 4)}）；与 GUE 近似曲线 RMS=${fmt(r.rmsGue, 4)}，与 Poisson RMS=${fmt(r.rmsPoisson, 4)}。\n边界说明：有限样本与 Wigner 近似曲线对比，不构成渐近定理或黎曼猜想证明。\n请帮我解释这个现象：`, '已复制结果给 AI') },
+        ...(ctx.dossier ? [{ label: '放入资料夹', fn: () => ctx.dossier.add({ type: 'chart', title: `零点间距：第 ${r.first}–${r.last} 个`, source: '工具台 · 间距统计', params: { first: r.first, last: r.last, bins: r.bins }, summary: `${r.spacingCount} 个间距；均值 ${fmt(r.mean, 4)}；对 GUE RMS ${fmt(r.rmsGue, 4)}，对 Poisson RMS ${fmt(r.rmsPoisson, 4)}`, evidenceStatus: ['project-run'], data: { first: r.first, last: r.last, spacings: r.spacings } }) }] : [])
       ]);
     } else el('p', 'rt-hint', '选择零点范围与分组后点“计算”。范围 1–100 直接使用冻结数据；其他范围在浏览器重算。', out);
     function render(c, context) { c.replaceChildren(); renderSpacingStats(c, context); }
@@ -753,9 +757,10 @@
   // ── 5. data table ──
   function renderDataTable(container, ctx) {
     const st = state['data-table'];
+    if (st.tab === 'runs') st.tab = 'zeros';
     toolHeader(container, 'data-table', ctx);
     const tabs = el('div', 'rt-tabs', null, container); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '数据表类型');
-    for (const [id, label] of [['zeros', '零点（前 100）'], ['primes', '素数计数 π(x)'], ['runs', 'N20 / N40 记录']]) {
+    for (const [id, label] of [['zeros', '零点（前 100）'], ['primes', '素数计数 π(x)']]) {
       const b = btn(label, tabs, () => { st.tab = id; render(container, ctx); }, 'rt-tab'); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(st.tab === id));
     }
     const filterWrap = el('div', 'rt-form', null, container);
@@ -781,7 +786,7 @@
         btn('送入零点计算器', actRow, () => { const first = currentRows[0]?.[0] || 1, last = currentRows[currentRows.length - 1]?.[0] || 100; setParams('zero-calculator', { mode: 'index', first, last }); ctx.openTool && ctx.openTool('zero-calculator'); }, 'rt-btn');
         btn('送入间距统计', actRow, () => { const first = currentRows[0]?.[0] || 1, last = currentRows[currentRows.length - 1]?.[0] || 100; setParams('spacing-stats', { first, last: Math.max(first + 1, last) }); ctx.openTool && ctx.openTool('spacing-stats'); }, 'rt-btn');
         btn('导出当前表 CSV', actRow, () => download(ctx, 'zeros-table.csv', 'index,height\n' + currentRows.map(r => `${r[0]},${Number(r[1]).toPrecision(17)}`).join('\n') + '\n', 'text/csv'), 'rt-btn');
-      } else if (st.tab === 'primes') {
+      } else {
         ['x', 'π(x)', 'ψ(x)'].forEach(h => el('th', '', h, trh));
         currentRows = (ctx.primes || []).map(p => Array.isArray(p) ? p : [p.x, p.pi, p.psi]).filter(match);
         const tb = el('tbody', '', null, tbl);
@@ -790,18 +795,6 @@
         info.textContent = `共 ${currentRows.length} 行（表内按步长显示，导出含全部）。`;
         btn('送入素数与零点工作台', actRow, () => { const mx = Math.max(10, Math.min(LIMITS.primeMaxX, Math.round(Number(currentRows[currentRows.length - 1]?.[0]) || 100))); setParams('prime-zero-workbench', { maxX: mx }); ctx.openTool && ctx.openTool('prime-zero-workbench'); }, 'rt-btn');
         btn('导出当前表 CSV', actRow, () => download(ctx, 'primes-table.csv', 'x,pi,psi\n' + currentRows.map(r => r.map(v => typeof v === 'number' ? v.toPrecision(12) : v).join(',')).join('\n') + '\n', 'text/csv'), 'rt-btn');
-      } else {
-        ['运行', '零点数 n', '精度 dps', '序号', '求根残差', '复算残差'].forEach(h => el('th', '', h, trh));
-        const rows = [];
-        for (const run of ctx.runs || []) {
-          for (const row of run.rows || []) rows.push([run.label || run.n, run.n, row.rootDps, row.index, row.workingResidual, row.evaluationResidual]);
-        }
-        currentRows = rows.filter(match);
-        const tb = el('tbody', '', null, tbl);
-        for (const r of currentRows.slice(0, 300)) { const tr = el('tr', '', null, tb); r.forEach(v => el('td', '', typeof v === 'number' ? (Number.isInteger(v) ? v : Number(v).toExponential(3)) : v, tr)); }
-        info.textContent = `共 ${currentRows.length} 行（本项目冻结运行记录；不证明定理）。`;
-        btn('送入零点计算器', actRow, () => { setParams('zero-calculator', { mode: 'index', first: 1, last: 40 }); ctx.openTool && ctx.openTool('zero-calculator'); }, 'rt-btn');
-        btn('导出当前表 CSV', actRow, () => download(ctx, 'precision-runs.csv', 'run,n,rootDps,index,workingResidual,evaluationResidual\n' + currentRows.map(r => r.join(',')).join('\n') + '\n', 'text/csv'), 'rt-btn');
       }
     }
     paintRows();

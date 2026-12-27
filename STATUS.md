@@ -1192,6 +1192,21 @@
   - 竖屏 `390×844`：`?place=room` 上方 3D 教室与下方研究室标题及搜索框均直接可见。
 - **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
 
+
+- **改了什么**：
+  - **新增实体双页纸书阅读器**：创建离线模块 `presentation/unified/book-reader.js`（已注册进 `scripts/build-unified-presentation.mjs` 与 `page.html` 的 `/*BOOKREADER*/` 槽位），导出 3 层共 23 册 `SHELF_CATALOG`、`TIER_LABELS`、`CODE_SCRIPTS` 与 `createBookReader()`。宽屏对开双页（中缝折痕阴影 + 丝带书签 + 天头地脚页码 + 章节跳转胶囊），窄屏自动切单页；亮色象牙纸 / `body.room-night` 暖烛羊皮纸双模式；完整支持核心档案（扉页 / 三分钟 / 逐段精读 / 论证与核对）、离线全文导读、外部经典名著/论文、Python 复现脚本集与主张边界登记册 5 类书页。
+  - **升级东墙 3 层大书架（免悬停读清标题）**：`presentation/unified/scene.js` 将东墙书架扩为 `3.44×3.38×0.40m`（Bay 2 正中），配顶部深绿铭牌 `黎曼猜想图书馆 · 23 册藏书`（两侧 2 盏暖金壁灯对称避让）、每层分类铜牌、6 册正面斜立精装封面（`512×640` 定制线描插画 + 大号衬线标题）与 17 册宽书脊（`256×720` 高清竖排中文 + 水平紧凑英文短词）。点击书本直接走 `exhibitAction: { kind: 'room-book', bookId }` 抽出并摊开实体纸书，绝不打开 iPad；北墙 03/04/05 黑板桥接按钮也改为直接翻开对应档案书。
+  - **转身入口、特写浮条与 iPad 2 标签（选项 1）**：`page.html`、`research-room.css`、`app.js` 与 `world-notes.js` 新增左下角 `📖 东墙书架`（`#eastShelfBtn`）、`#shelfFocusBar` 与 `#bookReader`；支持 `Esc` 分层退出（合书回书架 → 回黑板全景）与 `←` / `→` 翻页；`openResearchView('shelf' | 'screen')` 在教室内自动分流至 3D 书架 / 后墙放映厅；`presentation/unified/research-room.js` 与桌角小 iPad 预览同步精简为 **`总览` + `实验台`** 2 个标签（点核心卡 `翻开纸书详读 ›` 直接放下 iPad 并摊开对应纸书）。
+  - **四面空间 0 重叠闭环**：北墙 6 块黑板（研究脉络板书） / 后墙白墙放映厅（3D 大幕投影） / 东墙实木大书架（直印书名 + 双页纸书） / 桌角 iPad（全局搜索对比 + 5 件离线实验工具）。
+  - **测试同步**：更新 `tests/research-room.test.mjs`、`tests/story-presentation.test.mjs` 与 `tests/world-places.test.mjs`（新增东墙书架与双页纸书回归测试，并将艺术处理说明检查迁至 `book-reader.js`）。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,013,474 字节**，SHA-256 `fefef67c0ef6fa64970512fe766247ddc7e1a30bf54ec3d9acd3f491c4b313dc`（`legacyFiles: 0`）。
+  - `npm test`：**173 / 173 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，10 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：左下 `← 回到世界` / `▶ 后墙放映厅` / `📖 东墙书架` 整齐无重叠，桌角小 iPad 同步为 2 标签；东墙 3 层 23 册封面与竖排书脊无需悬停清晰可读，顶部铭牌两侧壁灯完全避让；打开 `Family 003` 双页精装纸书（亮/暗双模式）无 `← 回到世界` 遮挡、丝带书签避开页眉、翻页与合书回书架均正常；2 标签 iPad 点 `翻开纸书详读 ›` 正确放下 iPad 并摊开实体书。
+  - 半屏 `720×850` 与手机 `390×844`：东墙书架完整入画，单页纸书阅读器 `mobBookOverflow: 0`，底部控制栏整洁无重叠。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
 ### 补充：方案 A + 实体 iPad Pro 合二为一（2026-12-27）
 
 - **改了什么**：
@@ -1206,6 +1221,21 @@
   - 桌面 `1280×800`：3D 教室 + 6 块深绿黑板 + `#roomDock` + `#backToWorld` + 右下角实体小 iPad 实时缩略图清晰无遮挡；点击桌角小 iPad 弹出带虚化背景的实体 iPad Pro 研究室；按 `Esc` 顺利放下回到 3D 教室。
   - 分屏 `720×850`：`deskH: 200px` 深色无滚动控制台 + 右上角迷你小 iPad，彻底消除白底网页割裂感；点 `资料 23` 拿起 iPad 直达「书架」（占满屏高）；点 `放下 iPad` 平滑回到 3D 教室与深色控制台。
   - 竖屏 `390×844`：深色控制台与 `下一站：台阶 →` 对比度清晰、无重叠；拿起 iPad 后 5 个位置标签页与 `♪ 开 / 放下 iPad / ← 回到世界` 均单行整齐排布。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+
+- **改了什么**：
+  - **新增实体双页纸书阅读器**：创建离线模块 `presentation/unified/book-reader.js`（已注册进 `scripts/build-unified-presentation.mjs` 与 `page.html` 的 `/*BOOKREADER*/` 槽位），导出 3 层共 23 册 `SHELF_CATALOG`、`TIER_LABELS`、`CODE_SCRIPTS` 与 `createBookReader()`。宽屏对开双页（中缝折痕阴影 + 丝带书签 + 天头地脚页码 + 章节跳转胶囊），窄屏自动切单页；亮色象牙纸 / `body.room-night` 暖烛羊皮纸双模式；完整支持核心档案（扉页 / 三分钟 / 逐段精读 / 论证与核对）、离线全文导读、外部经典名著/论文、Python 复现脚本集与主张边界登记册 5 类书页。
+  - **升级东墙 3 层大书架（免悬停读清标题）**：`presentation/unified/scene.js` 将东墙书架扩为 `3.44×3.38×0.40m`（Bay 2 正中），配顶部深绿铭牌 `黎曼猜想图书馆 · 23 册藏书`（两侧 2 盏暖金壁灯对称避让）、每层分类铜牌、6 册正面斜立精装封面（`512×640` 定制线描插画 + 大号衬线标题）与 17 册宽书脊（`256×720` 高清竖排中文 + 水平紧凑英文短词）。点击书本直接走 `exhibitAction: { kind: 'room-book', bookId }` 抽出并摊开实体纸书，绝不打开 iPad；北墙 03/04/05 黑板桥接按钮也改为直接翻开对应档案书。
+  - **转身入口、特写浮条与 iPad 2 标签（选项 1）**：`page.html`、`research-room.css`、`app.js` 与 `world-notes.js` 新增左下角 `📖 东墙书架`（`#eastShelfBtn`）、`#shelfFocusBar` 与 `#bookReader`；支持 `Esc` 分层退出（合书回书架 → 回黑板全景）与 `←` / `→` 翻页；`openResearchView('shelf' | 'screen')` 在教室内自动分流至 3D 书架 / 后墙放映厅；`presentation/unified/research-room.js` 与桌角小 iPad 预览同步精简为 **`总览` + `实验台`** 2 个标签（点核心卡 `翻开纸书详读 ›` 直接放下 iPad 并摊开对应纸书）。
+  - **四面空间 0 重叠闭环**：北墙 6 块黑板（研究脉络板书） / 后墙白墙放映厅（3D 大幕投影） / 东墙实木大书架（直印书名 + 双页纸书） / 桌角 iPad（全局搜索对比 + 5 件离线实验工具）。
+  - **测试同步**：更新 `tests/research-room.test.mjs`、`tests/story-presentation.test.mjs` 与 `tests/world-places.test.mjs`（新增东墙书架与双页纸书回归测试，并将艺术处理说明检查迁至 `book-reader.js`）。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,013,474 字节**，SHA-256 `fefef67c0ef6fa64970512fe766247ddc7e1a30bf54ec3d9acd3f491c4b313dc`（`legacyFiles: 0`）。
+  - `npm test`：**173 / 173 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，10 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：左下 `← 回到世界` / `▶ 后墙放映厅` / `📖 东墙书架` 整齐无重叠，桌角小 iPad 同步为 2 标签；东墙 3 层 23 册封面与竖排书脊无需悬停清晰可读，顶部铭牌两侧壁灯完全避让；打开 `Family 003` 双页精装纸书（亮/暗双模式）无 `← 回到世界` 遮挡、丝带书签避开页眉、翻页与合书回书架均正常；2 标签 iPad 点 `翻开纸书详读 ›` 正确放下 iPad 并摊开实体书。
+  - 半屏 `720×850` 与手机 `390×844`：东墙书架完整入画，单页纸书阅读器 `mobBookOverflow: 0`，底部控制栏整洁无重叠。
 - **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
 
 ### 补充：05 教室去重精简（每个功能只留 1 个入口，2026-12-27）
@@ -1237,6 +1267,21 @@
   - 桌面 `1280×800` 浅色首页（`rgb(245,245,247)` / `rgb(255,255,255)`、`20px` 圆角、每卡 1 枚徽章、3 个 CTA 均位于 `y: 634`）、OLED 深色首页（`rgb(0,0,0)` / `rgb(28,28,30)`，零米白透出）、`书架`、`工具台`，以及 `720×850` 分屏与 `390×844` 竖屏均视觉干净清晰。
 - **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
 
+
+- **改了什么**：
+  - **新增实体双页纸书阅读器**：创建离线模块 `presentation/unified/book-reader.js`（已注册进 `scripts/build-unified-presentation.mjs` 与 `page.html` 的 `/*BOOKREADER*/` 槽位），导出 3 层共 23 册 `SHELF_CATALOG`、`TIER_LABELS`、`CODE_SCRIPTS` 与 `createBookReader()`。宽屏对开双页（中缝折痕阴影 + 丝带书签 + 天头地脚页码 + 章节跳转胶囊），窄屏自动切单页；亮色象牙纸 / `body.room-night` 暖烛羊皮纸双模式；完整支持核心档案（扉页 / 三分钟 / 逐段精读 / 论证与核对）、离线全文导读、外部经典名著/论文、Python 复现脚本集与主张边界登记册 5 类书页。
+  - **升级东墙 3 层大书架（免悬停读清标题）**：`presentation/unified/scene.js` 将东墙书架扩为 `3.44×3.38×0.40m`（Bay 2 正中），配顶部深绿铭牌 `黎曼猜想图书馆 · 23 册藏书`（两侧 2 盏暖金壁灯对称避让）、每层分类铜牌、6 册正面斜立精装封面（`512×640` 定制线描插画 + 大号衬线标题）与 17 册宽书脊（`256×720` 高清竖排中文 + 水平紧凑英文短词）。点击书本直接走 `exhibitAction: { kind: 'room-book', bookId }` 抽出并摊开实体纸书，绝不打开 iPad；北墙 03/04/05 黑板桥接按钮也改为直接翻开对应档案书。
+  - **转身入口、特写浮条与 iPad 2 标签（选项 1）**：`page.html`、`research-room.css`、`app.js` 与 `world-notes.js` 新增左下角 `📖 东墙书架`（`#eastShelfBtn`）、`#shelfFocusBar` 与 `#bookReader`；支持 `Esc` 分层退出（合书回书架 → 回黑板全景）与 `←` / `→` 翻页；`openResearchView('shelf' | 'screen')` 在教室内自动分流至 3D 书架 / 后墙放映厅；`presentation/unified/research-room.js` 与桌角小 iPad 预览同步精简为 **`总览` + `实验台`** 2 个标签（点核心卡 `翻开纸书详读 ›` 直接放下 iPad 并摊开对应纸书）。
+  - **四面空间 0 重叠闭环**：北墙 6 块黑板（研究脉络板书） / 后墙白墙放映厅（3D 大幕投影） / 东墙实木大书架（直印书名 + 双页纸书） / 桌角 iPad（全局搜索对比 + 5 件离线实验工具）。
+  - **测试同步**：更新 `tests/research-room.test.mjs`、`tests/story-presentation.test.mjs` 与 `tests/world-places.test.mjs`（新增东墙书架与双页纸书回归测试，并将艺术处理说明检查迁至 `book-reader.js`）。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,013,474 字节**，SHA-256 `fefef67c0ef6fa64970512fe766247ddc7e1a30bf54ec3d9acd3f491c4b313dc`（`legacyFiles: 0`）。
+  - `npm test`：**173 / 173 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，10 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：左下 `← 回到世界` / `▶ 后墙放映厅` / `📖 东墙书架` 整齐无重叠，桌角小 iPad 同步为 2 标签；东墙 3 层 23 册封面与竖排书脊无需悬停清晰可读，顶部铭牌两侧壁灯完全避让；打开 `Family 003` 双页精装纸书（亮/暗双模式）无 `← 回到世界` 遮挡、丝带书签避开页眉、翻页与合书回书架均正常；2 标签 iPad 点 `翻开纸书详读 ›` 正确放下 iPad 并摊开实体书。
+  - 半屏 `720×850` 与手机 `390×844`：东墙书架完整入画，单页纸书阅读器 `mobBookOverflow: 0`，底部控制栏整洁无重叠。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
 ### 补充：移除 05 教室内分屏/手机底部红线控制台（2026-12-27）
 
 - **改了什么**：
@@ -1249,6 +1294,21 @@
   - 分屏 `720×850` 教室内（`canvasRect: 720×850`，`worldNoteDisplay: "none"`）：无红线与棕底控制台，左下 `← 回到世界` 与右下实体小 iPad 清晰可见。
   - 竖屏 `390×844` 教室内（`canvasRect: 390×844`，`worldNoteDisplay: "none"`）：无红线与棕底控制台，右下 `88×60px` 实体小 iPad 完整不裁切。
   - 分屏 `720×850` 窗外（`worldNoteDisplay: "block"`，`panel: "operate"`）：`从高窗飞进去` 与 5 个快捷区域入口完好保留。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+
+- **改了什么**：
+  - **新增实体双页纸书阅读器**：创建离线模块 `presentation/unified/book-reader.js`（已注册进 `scripts/build-unified-presentation.mjs` 与 `page.html` 的 `/*BOOKREADER*/` 槽位），导出 3 层共 23 册 `SHELF_CATALOG`、`TIER_LABELS`、`CODE_SCRIPTS` 与 `createBookReader()`。宽屏对开双页（中缝折痕阴影 + 丝带书签 + 天头地脚页码 + 章节跳转胶囊），窄屏自动切单页；亮色象牙纸 / `body.room-night` 暖烛羊皮纸双模式；完整支持核心档案（扉页 / 三分钟 / 逐段精读 / 论证与核对）、离线全文导读、外部经典名著/论文、Python 复现脚本集与主张边界登记册 5 类书页。
+  - **升级东墙 3 层大书架（免悬停读清标题）**：`presentation/unified/scene.js` 将东墙书架扩为 `3.44×3.38×0.40m`（Bay 2 正中），配顶部深绿铭牌 `黎曼猜想图书馆 · 23 册藏书`（两侧 2 盏暖金壁灯对称避让）、每层分类铜牌、6 册正面斜立精装封面（`512×640` 定制线描插画 + 大号衬线标题）与 17 册宽书脊（`256×720` 高清竖排中文 + 水平紧凑英文短词）。点击书本直接走 `exhibitAction: { kind: 'room-book', bookId }` 抽出并摊开实体纸书，绝不打开 iPad；北墙 03/04/05 黑板桥接按钮也改为直接翻开对应档案书。
+  - **转身入口、特写浮条与 iPad 2 标签（选项 1）**：`page.html`、`research-room.css`、`app.js` 与 `world-notes.js` 新增左下角 `📖 东墙书架`（`#eastShelfBtn`）、`#shelfFocusBar` 与 `#bookReader`；支持 `Esc` 分层退出（合书回书架 → 回黑板全景）与 `←` / `→` 翻页；`openResearchView('shelf' | 'screen')` 在教室内自动分流至 3D 书架 / 后墙放映厅；`presentation/unified/research-room.js` 与桌角小 iPad 预览同步精简为 **`总览` + `实验台`** 2 个标签（点核心卡 `翻开纸书详读 ›` 直接放下 iPad 并摊开对应纸书）。
+  - **四面空间 0 重叠闭环**：北墙 6 块黑板（研究脉络板书） / 后墙白墙放映厅（3D 大幕投影） / 东墙实木大书架（直印书名 + 双页纸书） / 桌角 iPad（全局搜索对比 + 5 件离线实验工具）。
+  - **测试同步**：更新 `tests/research-room.test.mjs`、`tests/story-presentation.test.mjs` 与 `tests/world-places.test.mjs`（新增东墙书架与双页纸书回归测试，并将艺术处理说明检查迁至 `book-reader.js`）。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,013,474 字节**，SHA-256 `fefef67c0ef6fa64970512fe766247ddc7e1a30bf54ec3d9acd3f491c4b313dc`（`legacyFiles: 0`）。
+  - `npm test`：**173 / 173 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，10 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：左下 `← 回到世界` / `▶ 后墙放映厅` / `📖 东墙书架` 整齐无重叠，桌角小 iPad 同步为 2 标签；东墙 3 层 23 册封面与竖排书脊无需悬停清晰可读，顶部铭牌两侧壁灯完全避让；打开 `Family 003` 双页精装纸书（亮/暗双模式）无 `← 回到世界` 遮挡、丝带书签避开页眉、翻页与合书回书架均正常；2 标签 iPad 点 `翻开纸书详读 ›` 正确放下 iPad 并摊开实体书。
+  - 半屏 `720×850` 与手机 `390×844`：东墙书架完整入画，单页纸书阅读器 `mobBookOverflow: 0`，底部控制栏整洁无重叠。
 - **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
 
 ### 补充：立住 3D 教室与 iPad 边界（6 块真实数学/2026 板书 + 3D 拉近特写）（2026-12-27）
@@ -1264,3 +1324,100 @@
   - 桌面 `1280×800`：全景清晰展示 6 块真实研究板书与图示；按 `5` 平滑拉近第 5 块 `OpenAI Family 384`（`#researchRoom` 保持隐藏，特写条显示 `5/6 · 05 · 2026.12`）；点 `在 iPad 打开 Family 384 档案 ›` 直接拿起 iPad 并定位到 `archive:oai-family-384`；`Esc` 依次退回 3D 全景。
   - 分屏 `720×850`（按 `2` 看临界带地图）与竖屏 `390×844`（按 `4` 看 Alpöge 完整证明）均完整入画无左右裁切，特写浮条与 `← 回到世界`、右下实体小 iPad 无重叠。
 - **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+
+- **改了什么**：
+  - **新增实体双页纸书阅读器**：创建离线模块 `presentation/unified/book-reader.js`（已注册进 `scripts/build-unified-presentation.mjs` 与 `page.html` 的 `/*BOOKREADER*/` 槽位），导出 3 层共 23 册 `SHELF_CATALOG`、`TIER_LABELS`、`CODE_SCRIPTS` 与 `createBookReader()`。宽屏对开双页（中缝折痕阴影 + 丝带书签 + 天头地脚页码 + 章节跳转胶囊），窄屏自动切单页；亮色象牙纸 / `body.room-night` 暖烛羊皮纸双模式；完整支持核心档案（扉页 / 三分钟 / 逐段精读 / 论证与核对）、离线全文导读、外部经典名著/论文、Python 复现脚本集与主张边界登记册 5 类书页。
+  - **升级东墙 3 层大书架（免悬停读清标题）**：`presentation/unified/scene.js` 将东墙书架扩为 `3.44×3.38×0.40m`（Bay 2 正中），配顶部深绿铭牌 `黎曼猜想图书馆 · 23 册藏书`（两侧 2 盏暖金壁灯对称避让）、每层分类铜牌、6 册正面斜立精装封面（`512×640` 定制线描插画 + 大号衬线标题）与 17 册宽书脊（`256×720` 高清竖排中文 + 水平紧凑英文短词）。点击书本直接走 `exhibitAction: { kind: 'room-book', bookId }` 抽出并摊开实体纸书，绝不打开 iPad；北墙 03/04/05 黑板桥接按钮也改为直接翻开对应档案书。
+  - **转身入口、特写浮条与 iPad 2 标签（选项 1）**：`page.html`、`research-room.css`、`app.js` 与 `world-notes.js` 新增左下角 `📖 东墙书架`（`#eastShelfBtn`）、`#shelfFocusBar` 与 `#bookReader`；支持 `Esc` 分层退出（合书回书架 → 回黑板全景）与 `←` / `→` 翻页；`openResearchView('shelf' | 'screen')` 在教室内自动分流至 3D 书架 / 后墙放映厅；`presentation/unified/research-room.js` 与桌角小 iPad 预览同步精简为 **`总览` + `实验台`** 2 个标签（点核心卡 `翻开纸书详读 ›` 直接放下 iPad 并摊开对应纸书）。
+  - **四面空间 0 重叠闭环**：北墙 6 块黑板（研究脉络板书） / 后墙白墙放映厅（3D 大幕投影） / 东墙实木大书架（直印书名 + 双页纸书） / 桌角 iPad（全局搜索对比 + 5 件离线实验工具）。
+  - **测试同步**：更新 `tests/research-room.test.mjs`、`tests/story-presentation.test.mjs` 与 `tests/world-places.test.mjs`（新增东墙书架与双页纸书回归测试，并将艺术处理说明检查迁至 `book-reader.js`）。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,013,474 字节**，SHA-256 `fefef67c0ef6fa64970512fe766247ddc7e1a30bf54ec3d9acd3f491c4b313dc`（`legacyFiles: 0`）。
+  - `npm test`：**173 / 173 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，10 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：左下 `← 回到世界` / `▶ 后墙放映厅` / `📖 东墙书架` 整齐无重叠，桌角小 iPad 同步为 2 标签；东墙 3 层 23 册封面与竖排书脊无需悬停清晰可读，顶部铭牌两侧壁灯完全避让；打开 `Family 003` 双页精装纸书（亮/暗双模式）无 `← 回到世界` 遮挡、丝带书签避开页眉、翻页与合书回书架均正常；2 标签 iPad 点 `翻开纸书详读 ›` 正确放下 iPad 并摊开实体书。
+  - 半屏 `720×850` 与手机 `390×844`：东墙书架完整入画，单页纸书阅读器 `mobBookOverflow: 0`，底部控制栏整洁无重叠。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：按「方案 A」重构 iPad 界面为 4 个读者核心标签（2026-12-27）
+
+- **改了什么**：
+  - **iPad 重构为 4 标签学习/实证平板**：`presentation/unified/research-room.js` 将顶层导航从「研究墙 / 书架 / 放映角 / 工具台 / 书桌」收拢为 **`总览` (`home`) / `实验台` (`bench`) / `短片` (`screen`) / `资料` (`shelf`)**（兼容旧路由 `'wall'` / `'desk'` 自动映射回 `'home'`），页头改为 **`黎曼猜想`**（保留 `♪` 与 `放下 iPad`，不放 `← 回到世界`）。
+  - **移除维护/编导运维流**：彻底撤下 GitHub API 检查更新、导入更新 JSON、待核对队列、关注方向、分镜逐镜编辑器、ffmpeg `render-storyboard.mjs` 命令块、AI 分镜任务单/JSON 导入、`AI 草稿，待核对`、`Open-Science 研究影片` 以及独立「书桌」笔记软件（底层 `research-dossier.js` / `research-update.js` 保留供构建与单元测试）；档案详情与实验台改提供轻量 **`复制引用`**、**`复制给 AI 追问`** 与 **`复制结果给 AI`**。
+  - **各标签聚焦**：
+    - `总览`：Hero + Spotlight 搜索、与北墙 03/04/05 黑板 1:1 对应的三线核心卡片（Family 003 / Alpöge / Family 384）、3 张快捷离线实验卡（`亲手试一试`）、默认展示「并排对比」的 `脉络与对比`（含时间线与关系图）。
+    - `实验台`：`presentation/unified/research-tools.js` 改为仅在 `ctx.dossier` 存在时显示 `放入资料夹`（平板中传 `dossier: null`），新增 `复制结果给 AI`；保留 5 件工具离线计算、导出 CSV/PNG 与 Python 命令。
+    - `短片`：仅展示 3 张现成短片选片卡（Family 003 / Alpöge / Family 384）、中/英切换、纯净播放器与下方紧凑文字速览；`presentation/unified/research-media.js` 为 `timeline` 镜头补上「时间脉络」居中标题。
+    - `资料`：核心三份必读（底部按钮基线对齐）、干净分类筛选与 6 个 Python 复现脚本，移除 `人工审阅：否`、`版本`、`BibTeX` 噪音，主张边界与来源登记表折叠收底。
+  - **教室联动与样式修复**：同步 `presentation/unified/scene.js` 6 块黑板的 `target`（01 → 时间线、02 → `zeta-viewer`、06 → `data-table`）、`presentation/unified/app.js` 桌角小 iPad 4 标签缩略图与 `openResearchView` 参数透传、`presentation/unified/page.html` 无障碍标签、`presentation/unified/world-notes.js` 跨站链接；`presentation/unified/research-room.css` 新增新组件样式并锁定 `.research-room` 内按钮 `:hover:not(:disabled)` 优先级，修复全局 `page.html` 米白悬停泄漏与暗色模式短片画布侧边白条。
+  - **测试同步**：更新 `tests/research-room.test.mjs`（新增 4 核心标签、别名兼容与已移除文案负向断言）及 `tests/story-presentation.test.mjs` 两处文案断言。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,963,784 字节**，SHA-256 `c87b9d0ecd7aa50ffceb04e23e0ae946f70d436551c0f3965a0921f2ba7a3aba`（`legacyFiles: 0`）。
+  - `npm test`：**171 / 171 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，12 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`（亮色 + OLED 暗色）：桌角小 iPad 同步显示 4 标签；点黑板 02 桥接直达 `实验台 · ζ 函数查看器` 且无 `放入资料夹`；`总览` / `短片` / `资料` / `Family 003 档案` 均无运维与编导界面；暗色悬停 `看短片` 零米白泄漏；短片首屏完整露出时间脉络图与节点；`与 Alpöge 比较` 跳回总览对比。
+  - 半屏 `720×850` 与手机 `390×844`：`tabsOverflow: 0`、`scrollOverflow: 0`，排布清晰无裁切。
+- **未做**：最后一次 `.rm-canvas` 底色 `1` 行 CSS 微调后已完成构建与单测，未重跑最后一轮截图；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：放映厅移至教室后方白墙并直接在 3D 大幕放映（不打开 iPad）（2026-12-27）
+
+- **改了什么**：
+  - **后墙白墙放映厅大幕**：`presentation/unified/scene.js` 将 `buildMediaScreen()` 从东墙移至后方白墙（`Classroom_RearWall_MediaScreen`，坐标 `(0, 3.22, 12.30)`，`rotation.y = Math.PI`，胡桃木外框 `5.56×3.24m` + 16:9 幕布 `5.28×2.97m` + 顶部黄铜卷轴罩与 3 盏暖金壁灯），并补回至场景初始化构建列表 `[buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp]`（此前 `buildMediaScreen` 虽已定义但未被调用）；改用 `exhibitAction: { kind: 'room-cinema' }`（去掉 `itemId`），彻底切断走 `onOpenItem` 弹 iPad 的路径。
+  - **实时 3D 幕布投影与视角适配**：新增 `drawMediaScreenFrame()`（按 `960×540` 逻辑画布缩放到 `1280×720` 纹理，播放时压低漫反射并提亮自发光保证字迹清晰）、`resetMediaScreen()` 与 `getMediaScreenInfo()`；`focusVista('media')` 按视口比例自动调整镜头距离与 FOV（桌面 `48°` / 半屏 `60°` / 竖屏 `78°`）。保留 `east-screen` 锚点兼容分支。
+  - **3D 影院入口与控制条**：`presentation/unified/page.html` 与 `presentation/unified/research-room.css` 在左下 `← 回到世界` 旁新增 `#rearCinemaBtn`（`▶ 后墙放映厅`），并新增底部居中影院控制条 `#cinemaControlBar`（3 部短片切换、播放/暂停、上一镜/下一镜、进度条、中/英字幕、旁白、`回黑板全景`），锁定控制条按钮悬停样式防止 `page.html` 米白泄漏；`body.room-cinema-open` 时隐藏 `← 回到世界`、`▶ 后墙放映厅` 与桌角小 iPad。
+  - **交互控制器与清理**：`presentation/unified/app.js` 新增 `openClassroomCinema()` / `exitClassroomCinema()` / `toggleCinemaPlay()` / `stepCinemaShot()` 等控制逻辑，接通 `action.kind === 'room-cinema'`（点击幕布直接切暂停/继续且绝不打开 iPad）、`Escape` / `Space` / `←` / `→` 快捷键及切黑板/拿 iPad/离教室时自动复位；同步更新 `pin-zone-screen` 坐标。
+  - **测试同步**：`tests/world-places.test.mjs` 新增后墙放映厅回归测试；`tests/interiors.test.mjs` 更新场景构建列表断言包含 `buildMediaScreen`。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,982,102 字节**，SHA-256 `7daaec0b53b39189e83a6e011364830285d6d5365ea9ffc0100e590d249645c5`（`legacyFiles: 0`）。
+  - `npm test`：**172 / 172 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，6 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：左下 `← 回到世界` 与 `▶ 后墙放映厅` 间距 `21px` 无重叠；点击转身直面后墙白墙胡桃木大幕（`#researchRoom.hidden: true`），实时投影 `7/8 半平面` 时间脉络与临界带图（字迹清晰）、切至 `Alpöge 证明` + `EN` 字幕同步更新、按钮悬停零米白泄漏；直接点击 3D 幕布中央可切换 `❚❚ 暂停` → `▶ 播放` 且始终不打开 iPad；点 `回黑板全景` 正常退回北墙 6 块黑板。
+  - 半屏 `720×850` 与手机 `390×844`：大幕完整入画无左右裁切，控制条 `overflow: 0`、`ipadHidden: true`。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：东墙大书架直印书名 + 实体双页纸书阅读器 + iPad 精简为纯 2 标签（选项 1）（2026-12-27）
+
+- **改了什么**：
+  - **新增实体双页纸书阅读器**：创建离线模块 `presentation/unified/book-reader.js`（已注册进 `scripts/build-unified-presentation.mjs` 与 `page.html` 的 `/*BOOKREADER*/` 槽位），导出 3 层共 23 册 `SHELF_CATALOG`、`TIER_LABELS`、`CODE_SCRIPTS` 与 `createBookReader()`。宽屏对开双页（中缝折痕阴影 + 丝带书签 + 天头地脚页码 + 章节跳转胶囊），窄屏自动切单页；亮色象牙纸 / `body.room-night` 暖烛羊皮纸双模式；完整支持核心档案（扉页 / 三分钟 / 逐段精读 / 论证与核对）、离线全文导读、外部经典名著/论文、Python 复现脚本集与主张边界登记册 5 类书页。
+  - **升级东墙 3 层大书架（免悬停读清标题）**：`presentation/unified/scene.js` 将东墙书架扩为 `3.44×3.38×0.40m`（Bay 2 正中），配顶部深绿铭牌 `黎曼猜想图书馆 · 23 册藏书`（两侧 2 盏暖金壁灯对称避让）、每层分类铜牌、6 册正面斜立精装封面（`512×640` 定制线描插画 + 大号衬线标题）与 17 册宽书脊（`256×720` 高清竖排中文 + 水平紧凑英文短词）。点击书本直接走 `exhibitAction: { kind: 'room-book', bookId }` 抽出并摊开实体纸书，绝不打开 iPad；北墙 03/04/05 黑板桥接按钮也改为直接翻开对应档案书。
+  - **转身入口、特写浮条与 iPad 2 标签（选项 1）**：`page.html`、`research-room.css`、`app.js` 与 `world-notes.js` 新增左下角 `📖 东墙书架`（`#eastShelfBtn`）、`#shelfFocusBar` 与 `#bookReader`；支持 `Esc` 分层退出（合书回书架 → 回黑板全景）与 `←` / `→` 翻页；`openResearchView('shelf' | 'screen')` 在教室内自动分流至 3D 书架 / 后墙放映厅；`presentation/unified/research-room.js` 与桌角小 iPad 预览同步精简为 **`总览` + `实验台`** 2 个标签（点核心卡 `翻开纸书详读 ›` 直接放下 iPad 并摊开对应纸书）。
+  - **四面空间 0 重叠闭环**：北墙 6 块黑板（研究脉络板书） / 后墙白墙放映厅（3D 大幕投影） / 东墙实木大书架（直印书名 + 双页纸书） / 桌角 iPad（全局搜索对比 + 5 件离线实验工具）。
+  - **测试同步**：更新 `tests/research-room.test.mjs`、`tests/story-presentation.test.mjs` 与 `tests/world-places.test.mjs`（新增东墙书架与双页纸书回归测试，并将艺术处理说明检查迁至 `book-reader.js`）。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,013,474 字节**，SHA-256 `fefef67c0ef6fa64970512fe766247ddc7e1a30bf54ec3d9acd3f491c4b313dc`（`legacyFiles: 0`）。
+  - `npm test`：**173 / 173 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，10 张截图，0 控制台/页面报错）**：
+  - 桌面 `1280×800`：左下 `← 回到世界` / `▶ 后墙放映厅` / `📖 东墙书架` 整齐无重叠，桌角小 iPad 同步为 2 标签；东墙 3 层 23 册封面与竖排书脊无需悬停清晰可读，顶部铭牌两侧壁灯完全避让；打开 `Family 003` 双页精装纸书（亮/暗双模式）无 `← 回到世界` 遮挡、丝带书签避开页眉、翻页与合书回书架均正常；2 标签 iPad 点 `翻开纸书详读 ›` 正确放下 iPad 并摊开实体书。
+  - 半屏 `720×850` 与手机 `390×844`：东墙书架完整入画，单页纸书阅读器 `mobBookOverflow: 0`，底部控制栏整洁无重叠。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：修正 3D 教室鼠标拖拽左右与上下方向（2026-12-27）
+
+- **改了什么**：
+  - `presentation/unified/scene.js`：在 `pointermove` 中翻转教室两种相机的拖拽符号——自由视角改为 `targetYaw += dx * 0.004`、`targetPitch = THREE.MathUtils.clamp(targetPitch - dy * 0.004, -1.05, 1.05)`（向右拖向右看、向上拖抬头、向下拖低头，与方向键 `ArrowRight` 一致）；轨道视角改为 `orbit.targetTheta -= dx * 0.007`、`orbit.targetPhi = THREE.MathUtils.clamp(orbit.targetPhi - dy * 0.006, 0.18, 1.44)`（与标准 Three.js `OrbitControls` 一致）。未改动教室外世界场景（`critical-line.js` / `world-places.js` / `world-stage.js`）。
+  - `tests/world-places.test.mjs`：同步更新 `scene` 对应的 4 条拖拽方向断言。
+- **构建与单测**：
+  - `node --check presentation/unified/scene.js` 通过。
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,013,474 字节**，SHA-256 `d4ecb54c6e3317cf0ead46426a06e12c5f35cd7941eb8443f08f0021b4ac808b`（`legacyFiles: 0`）。
+  - `npm test`：**173 / 173 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，`?place=room`，4 张截图，0 控制台/页面报错）**：
+  - 初始直视北墙 6 块黑板；右拖 `dx=+220` 转向右侧东墙书架；回中后上拖 `dy=-140` 抬头望向天花板横梁；下拖 `dy=+240` 低头看向课桌与地面。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
+
+### 补充：清理展示层历史 Open-Science / 本项目 N20/N40 文案与入口（2026-12-28）
+
+- **改了什么**（保留底层 `data/`、`presentation/catalog.json`、`presentation/research/archives.json` 与 `presentation/library-map.md` 不动）：
+  - **教室北墙 06 号黑板**（`presentation/unified/scene.js`）：改为 **`06 · 数值验证 ≠ 证明` — `有限计算能做什么，不能做什么`**，重绘右侧示意图为 `有限数值验算 ≠ 无穷严格证明` 双框对比图，底部按钮直达 iPad `实验台 · 零点计算器`。
+  - **东墙书架与双页纸书**（`presentation/unified/book-reader.js`）：撤下《本项目 N20/N40》，替换为全新双页实体书 **《未解之谜与展望》**（`book:open-questions`，保持 23 册藏书与 `资料 23` 一致）；《Python 手册》精简为 **5 套独立复现脚本**（移除 `run_zero_precision.py`）；《主张边界登记册》过滤 N20/N40 与 Open-Science 运维条目并改标签为 `验证状态`。
+  - **桌角 iPad 与工具台**（`presentation/unified/research-room.js`、`presentation/unified/research-tools.js`）：`总览` 快捷实验第 3 卡改为 `看零点间距与排斥`；隐藏 `archive:project-zero-precision`、`node:project-n40`、`src:project-n40`、`src:open-science-145` 及 `deliverable:experiment:openai-7-8`（对比下拉、关系图、时间线与全局搜索均已过滤）；`实验台 → 数据表` 移除 `N20 / N40 记录` 标签，仅保留 `零点（前 100）` 与 `素数计数 π(x)`；`data-table` 默认复现命令改为 `zero_calculator.py --first 1 --last 100 --dps 15`。
+  - **`03 灯` 与全局入口**（`presentation/unified/world-notes.js`、`presentation/unified/app.js`、`presentation/unified/page.html`）：`03 灯`（宽屏及分屏）`再深入一点` 移除 `精度环` 按钮、N20/N40 注脚与 `30 位 / 60 位精度实验 →` 旧链接，保留 `在 3D 中排开间距珠`、`mpmath.zetazero` 诚实说明与 `这 100 盏灯均来自预置零点表`；全局资料库列表过滤 `deliverable:experiment:openai-7-8` 并更新 `LIBRARY_TOP.lamps` 与 `lab:myth-cards` 描述；更新 `page.html` 的 Fork 提示文案为本地独立工作区。
+  - **测试同步**：更新 `tests/world-places.test.mjs`（新 06 黑板标题、03 灯诚实文案与防回潮断言）和 `tests/interiors.test.mjs`（03 灯去精度环断言）。
+- **构建与单测**：
+  - 6 个 JS 模块 `node --check` 全部通过。
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **5,015,677 字节**，SHA-256 `5ffe98018f789897bc17ff80ab3da6945bc4cbdf9f3e5a1a5dfe5206adca3a05`（`legacyFiles: 0`）。
+  - `npm test`：**173 / 173 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome + Metal，6 张截图，0 控制台/页面报错）**：
+  - 北墙 06 黑板显示 **`06 · 数值验证 ≠ 证明`** 与双框对比图；东墙 23 册书架显示 **`未解之谜与展望`** 与 **`Python 手册（5 套独立复现脚本）`**，点击金色书脊正确摊开《未解之谜与展望》双页纸书（无溢出）；iPad `总览`、`并排对比`（12 项不含旧条目）、搜索 `N20` / `Open-Science`（均返回未找到）、`实验台 → 数据表`（仅 `零点（前 100）` 与 `素数计数 π(x)` 2 标签）及 `03 灯 · 再深入一点`（无精度环/旧链接）全部通过。
+  - 注：DOM 检查仅在未展示的旧 `<select id="runSelect">` 及隐藏 `<script type="application/json">` 数据块中仍保留原始冻结数据（`N20`/`N40`），未影响任何可见界面。
+- **未做**：Open-Science 1.4.5 导入导出按要求跳过；未改动底层 `data/` 与旧 `#focusDrawer` 内部逻辑；未执行 `git commit` / `git push`。

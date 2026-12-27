@@ -109,6 +109,7 @@
     let boardStudy = null, boardRun = null, boardChapters = [];
     let modernRun = null, modernRulerGroup = null, modernCursor = null;
     let mediaScreenGroup = null, shelfGroup = null, legacyPlaquesGroup = null;
+    let mediaScreenCanvas = null, mediaScreenCtx = null, mediaScreenTex = null, mediaScreenMat = null;
     let legacyCursor = null, surface = null;
     let surfaceOverlayGroup = null, surfaceZone78Mesh = null;
     let surfaceWall1896Mesh = null, surfaceWall1958Mesh = null;
@@ -128,7 +129,7 @@
     let legacyCursorTargetX = null;
     let modernCursorTargetPos = null;
     let activeModernZeroIdx = 1;
-    let hoverBoardFrame = null, hoverBoardTargetOpacity = 0, hoverShelfBookId = null, hoverDeskIpad = false;
+    let hoverBoardFrame = null, hoverBoardTargetOpacity = 0, hoverShelfBookId = null, openShelfBookId = null, hoverDeskIpad = false;
     let deskIpadGroup = null, deskIpadTablet = null, deskIpadScreenMat = null;
     let backgroundIdle = false, lastIdleRender = 0, forceIdleFrame = false;
     const ipadProp = {
@@ -351,13 +352,17 @@
       } else if (name === 'media') {
         overviewActive = false;
         orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
-        fly([2.35, 2.75, 1.32], [7.52, 2.82, 1.32], 46);
-        setFocusSpot([7.4, 2.8, 1.32], true);
+        if (camera.aspect < 0.75) fly([0, 3.00, 3.85], [0, 2.86, 12.30], 78);
+        else if (camera.aspect < 1.25) fly([0, 3.00, 4.75], [0, 2.92, 12.30], 60);
+        else fly([0, 3.02, 5.20], [0, 2.96, 12.30], 48);
+        setFocusSpot([0, 3.22, 12.20], true);
       } else if (name === 'shelf') {
         overviewActive = false;
         orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
-        fly([2.15, 2.15, 4.90], [7.36, 1.92, 4.90], 48);
-        setFocusSpot([7.3, 1.9, 4.9], true);
+        if (camera.aspect < 0.75) fly([1.40, 2.22, 4.90], [7.36, 2.18, 4.90], 74);
+        else if (camera.aspect < 1.25) fly([2.15, 2.22, 4.90], [7.36, 2.22, 4.90], 54);
+        else fly([3.12, 2.26, 4.90], [7.36, 2.26, 4.90], 45);
+        setFocusSpot([7.25, 2.20, 4.90], true);
       }
       onVistaChange(name);
     }
@@ -1296,8 +1301,8 @@
           'ψ(x) = x - ∑ x^ρ/ρ - ln(2π) - ½ ln(1 - x⁻²)',
           '1859 年 11 月柏林科学院：猜测非平凡零点皆在 Re(s) = 1/2'
         ],
-        foot: '点击拉近看公式图 · 可在 iPad 查阅原稿与导读',
-        target: { view: 'shelf', cta: '在 iPad 读原稿与导读 ›' }
+        foot: '点击拉近看素数阶梯 · 可在 iPad 看 1859→2026 脉络',
+        target: { view: 'home', section: 'timeline', cta: '在 iPad 看 1859→2026 脉络 ›' }
       },
       {
         no: '02 · 临界带地图',
@@ -1308,8 +1313,8 @@
           'Re(s) > 7/8 区域：2026.09 声称无零点（不含 7/8 线本身）',
           '零点实部位置直接决定素数分布误差阶的上限'
         ],
-        foot: '点击拉近看临界带图解 · 可在 iPad 看研究地图',
-        target: { view: 'wall', cta: '在 iPad 看研究地图 ›' }
+        foot: '点击拉近看临界带图解 · 可在 iPad 动手查 ζ(s)',
+        target: { view: 'bench', tool: 'zeta-viewer', cta: '在 iPad 动手查 ζ(s) ›' }
       },
       {
         no: '03 · 2026.09',
@@ -1320,8 +1325,8 @@
           '声明 Re(s) > 7/8 无零点，附 4 条 Lean Comparator 目标',
           '边界：不含 Re(s) = 7/8 线本身，独立于完整黎曼猜想'
         ],
-        foot: '点击拉近看半平面图 · 可在 iPad 打开 Family 003 档案',
-        target: { archiveId: 'archive:oai-family-003', cta: '在 iPad 打开 Family 003 档案 ›' }
+        foot: '点击拉近看半平面图 · 可翻开 Family 003 档案书',
+        target: { bookId: 'archive:oai-family-003', cta: '翻开 Family 003 档案书 ›' }
       },
       {
         no: '04 · 2026.11',
@@ -1332,8 +1337,8 @@
           '2026-11-21 Lean FRO 与 Mathlib Initiative 联合声明核验无误',
           '2026-11-25 发布更精简版；MIT 核对页记录编译与内核重放'
         ],
-        foot: '点击拉近看核验链路 · 可在 iPad 打开 Alpöge 档案',
-        target: { archiveId: 'archive:alpoge-rh', cta: '在 iPad 打开 Alpöge 档案 ›' }
+        foot: '点击拉近看核验链路 · 可翻开 Alpöge 证明书',
+        target: { bookId: 'archive:alpoge-rh', cta: '翻开 Alpöge 证明书 ›' }
       },
       {
         no: '05 · 2026.12',
@@ -1344,20 +1349,20 @@
           '涵盖经典 RH（K = ℚ）与原始 Dirichlet 特征 GRH',
           '证据状态：作者声明与预印本，尚无独立外部核对记录'
         ],
-        foot: '点击拉近看数域层级 · 可在 iPad 打开 Family 384 档案',
-        target: { archiveId: 'archive:oai-family-384', cta: '在 iPad 打开 Family 384 档案 ›' }
+        foot: '点击拉近看数域层级 · 可翻开 Family 384 档案书',
+        target: { bookId: 'archive:oai-family-384', cta: '翻开 Family 384 档案书 ›' }
       },
       {
-        no: '06 · 本项目边界',
-        tag: '实算范围',
-        title: '我们做了什么，没做什么',
+        no: '06 · 数值验证 ≠ 证明',
+        tag: '验证边界',
+        title: '有限计算能做什么，不能做什么',
         lines: [
-          '已实算：前 20 / 40 个零点 30 & 60 位求根，80 位重评估',
-          '已内建：5 件离线计算工具 + 独立 Python 复现脚本',
-          '未重跑：未在本机重跑完整 Lean 证明；有限零点不构成证明'
+          '有限验算：离线实验台可计算前 1000 个零点、素数波与间距排斥',
+          '方法局限：沿 Re(s) = 1/2 搜寻零点，无法排除临界线外存在零点',
+          '严格边界：任意有限高度的数值验证，都不构成对黎曼猜想的证明'
         ],
-        foot: '点击拉近看精度对比 · 可在 iPad 打开离线工具台',
-        target: { view: 'bench', cta: '在 iPad 打开离线工具台 ›' }
+        foot: '点击拉近看验证边界 · 可在 iPad 亲手算零点',
+        target: { view: 'bench', tool: 'zero-calculator', cta: '在 iPad 打开零点计算器 ›' }
       }
     ];
 
@@ -1472,17 +1477,34 @@
         ctx.fillText('ζ_K(s)', x0 + 326, y0 + 146);
         ctx.textAlign = 'left';
       } else {
-        // Project precision bounds: N20/N40 & 30/60/80 dps
-        const bars = [['N20 · 30 位', 142, '#aee3d2'], ['N40 · 60 位', 228, '#e8c277'], ['80 位重评估', 306, '#faf6e8']];
-        bars.forEach(([lbl, bw, col], idx) => {
-          const by = y0 + 36 + idx * 54;
-          ctx.fillStyle = '#d3dfd0'; ctx.font = '20px "PingFang SC", sans-serif';
-          ctx.fillText(lbl, x0 + 26, by + 22);
-          ctx.fillStyle = col;
-          ctx.fillRect(x0 + 26, by + 30, bw, 10);
-        });
-        ctx.fillStyle = '#f29a80'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
-        ctx.fillText('有限零点验证 ≠ 证明', x0 + 26, y0 + 222);
+        // Finite numerical verification vs rigorous proof boundary
+        const bw = 152, bh = 128, by = y0 + 50;
+        const lx = x0 + 24, rx = x0 + w - 24 - bw;
+        ctx.fillStyle = 'rgba(138,209,187,0.14)';
+        ctx.strokeStyle = 'rgba(174,227,210,0.58)';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(lx, by, bw, bh);
+        ctx.strokeRect(lx, by, bw, bh);
+        ctx.fillStyle = 'rgba(232,194,119,0.14)';
+        ctx.strokeStyle = '#e8c277';
+        ctx.fillRect(rx, by, bw, bh);
+        ctx.strokeRect(rx, by, bw, bh);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#aee3d2'; ctx.font = 'bold 19px "PingFang SC", sans-serif';
+        ctx.fillText('有限数值验算', lx + bw / 2, by + 34);
+        ctx.fillStyle = '#e8efe8'; ctx.font = '15px "PingFang SC", sans-serif';
+        ctx.fillText('前 100 / 1000 个', lx + bw / 2, by + 68);
+        ctx.fillText('零点 · 素数波 · GUE', lx + bw / 2, by + 96);
+        ctx.fillStyle = '#ffdca0'; ctx.font = 'bold 19px "PingFang SC", sans-serif';
+        ctx.fillText('无穷严格证明', rx + bw / 2, by + 34);
+        ctx.fillStyle = '#faf6e8'; ctx.font = '15px "PingFang SC", sans-serif';
+        ctx.fillText('覆盖全部无穷多', rx + bw / 2, by + 68);
+        ctx.fillText('非平凡零点', rx + bw / 2, by + 96);
+        ctx.fillStyle = '#e8c277'; ctx.font = 'bold 34px ui-monospace, monospace';
+        ctx.fillText('≠', x0 + w / 2, by + 76);
+        ctx.fillStyle = '#f29a80'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
+        ctx.fillText('有限零点验证 ≠ 严格证明', x0 + w / 2, y0 + 222);
+        ctx.textAlign = 'left';
       }
       ctx.restore();
     }
@@ -1982,60 +2004,16 @@
       }
     }
 
-    // East-Wall Walnut-Framed Cinematic Chinese Screen + bronze roll housing + twin warm sconces
-    function buildMediaScreen() {
-      mediaScreenGroup = new THREE.Group();
-      mediaScreenGroup.name = 'Classroom_EastWall_MediaScreen';
-      const x = 7.52, y = 2.86, z = 1.32;
-      mediaScreenGroup.position.set(x, y, z);
-      mediaScreenGroup.rotation.y = -Math.PI / 2;
-
-      const primary = mapped.mediaItems[0] || null;
-      const count = mapped.mediaItems.length;
-      const meta = {
-        itemId: primary?.id || '__media__',
-        groupKind: 'media',
-        category: 'ours',
-        label: '65 秒科普短片放映幕',
-        hint: count > 1 ? '点击看 65 秒动画短片（可切英文讲解）' : '点击自动播放研究短片'
-      };
-
-      const walnutTex = makeWoodTexture('#463a30', '#2b231c', 22, 2, 1);
-      const frameMat = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.68 });
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.88, 1.72, 0.09), frameMat);
-      frame.castShadow = true; frame.receiveShadow = true;
-      frame.userData = meta;
-      mediaScreenGroup.add(frame);
-
-      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb79658, metalness: 0.62, roughness: 0.34 });
-      const rollBox = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.94, 18), bronzeMat);
-      rollBox.rotation.z = Math.PI / 2;
-      rollBox.position.set(0, 0.90, 0.04);
-      rollBox.userData = meta;
-      mediaScreenGroup.add(rollBox);
-
-      // Twin miniature brass picture-light sconces
-      for (const sx of [-0.78, 0.78]) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.16), bronzeMat);
-        arm.position.set(sx, 0.99, 0.09);
-        const shade = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.08), bronzeMat);
-        shade.position.set(sx, 0.98, 0.17);
-        const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffcf7d, emissiveIntensity: 0.65, roughness: 0.3 });
-        sconceMats.push(bulbMat);
-        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.05), bulbMat);
-        bulb.position.set(sx, 0.955, 0.17);
-        mediaScreenGroup.add(arm, shade, bulb);
-      }
-
-      const sc = document.createElement('canvas');
-      sc.width = 1280; sc.height = 720;
-      const ctx = sc.getContext('2d');
+    // Rear-Wall Walnut-Framed Cinema Screen (centered on blank white rear wall z=12.37, facing -Z).
+    // Uses exhibitAction: { kind: 'room-cinema' } so clicking plays directly in 3D without opening the iPad.
+    function drawMediaScreenPoster() {
+      if (!mediaScreenCtx || !mediaScreenCanvas) return;
+      const ctx = mediaScreenCtx, W = mediaScreenCanvas.width, H = mediaScreenCanvas.height;
       const g = ctx.createRadialGradient(900, 320, 60, 640, 360, 820);
       g.addColorStop(0, '#215444'); g.addColorStop(0.55, '#15372d'); g.addColorStop(1, '#0b1e18');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
-      ctx.strokeStyle = 'rgba(229,184,109,0.34)'; ctx.lineWidth = 4; ctx.strokeRect(28, 28, 1224, 664);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(229,184,109,0.34)'; ctx.lineWidth = 4; ctx.strokeRect(28, 28, W - 56, H - 56);
 
-      // Subtle decorative prime staircase & wave artwork
       ctx.strokeStyle = 'rgba(138,209,187,0.18)'; ctx.lineWidth = 3;
       const pts = [2, 3, 5, 7, 11, 13, 17, 19];
       ctx.beginPath();
@@ -2059,9 +2037,9 @@
       ctx.stroke();
 
       ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 26px "PingFang SC", sans-serif';
-      ctx.fillText('● 教室放映幕 · 科普动画短片', 74, 98);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText('● 教室后墙放映厅 · 离线数学短片', 74, 98);
 
-      // Glowing play button
       ctx.strokeStyle = '#e5b86d'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(1035, 345, 76, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = 'rgba(229,184,109,0.18)'; ctx.fill();
@@ -2069,21 +2047,66 @@
       ctx.beginPath(); ctx.moveTo(1014, 308); ctx.lineTo(1014, 382); ctx.lineTo(1078, 345); ctx.closePath(); ctx.fill();
 
       ctx.fillStyle = '#f8f3df'; ctx.font = 'bold 62px Georgia, "Songti SC", "PingFang SC", serif';
-      ctx.fillText('65 秒看懂黎曼猜想', 74, 248);
+      ctx.fillText('从 7/8 到完整黎曼猜想', 74, 248);
       ctx.fillStyle = '#d3dfd0'; ctx.font = '30px "PingFang SC", sans-serif';
-      wrap(ctx, '从 2、3、5、7 出发，听见素数的隐藏节拍，看懂 1/2 临界线与 7/8 无零区。', 74, 330, 810, 48, 2);
+      wrap(ctx, '3 段可视化数学短片 · 直接在后墙大幕放映，对照讲解理解 2026 核心进展与边界。', 74, 330, 810, 48, 2);
 
       ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 26px "PingFang SC", sans-serif';
-      ctx.fillText('▶ 点击播放短片 · 也可切换 89.5 秒英文讲解', 74, 622);
+      ctx.fillText('▶ 点击幕布开始放映 · 无需打开 iPad', 74, 622);
+    }
 
-      const tex = new THREE.CanvasTexture(sc);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
-      proceduralTextures.add(tex);
-      const screenFace = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.68, 1.51),
-        new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.14, roughness: 0.42, metalness: 0.04 })
-      );
+    function buildMediaScreen() {
+      mediaScreenGroup = new THREE.Group();
+      mediaScreenGroup.name = 'Classroom_RearWall_MediaScreen';
+      mediaScreenGroup.position.set(0, 3.22, 12.30);
+      mediaScreenGroup.rotation.y = Math.PI;
+
+      const meta = {
+        exhibitAction: { kind: 'room-cinema' },
+        groupKind: 'media',
+        category: 'ours',
+        label: '教室后墙放映厅',
+        hint: '点击拉近后墙大幕直接放映'
+      };
+
+      const walnutTex = makeWoodTexture('#463a30', '#2b231c', 22, 2, 1);
+      const frameMat = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.68 });
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(5.56, 3.24, 0.09), frameMat);
+      frame.castShadow = true; frame.receiveShadow = true;
+      frame.userData = meta;
+      mediaScreenGroup.add(frame);
+
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb79658, metalness: 0.62, roughness: 0.34 });
+      const rollBox = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 5.64, 18), bronzeMat);
+      rollBox.rotation.z = Math.PI / 2;
+      rollBox.position.set(0, 1.67, 0.045);
+      rollBox.userData = meta;
+      mediaScreenGroup.add(rollBox);
+
+      // Three miniature brass gallery picture-light sconces across the rear cinema screen
+      for (const sx of [-1.85, 0, 1.85]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.18), bronzeMat);
+        arm.position.set(sx, 1.76, 0.09);
+        const shade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.09), bronzeMat);
+        shade.position.set(sx, 1.75, 0.18);
+        const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffcf7d, emissiveIntensity: 0.65, roughness: 0.3 });
+        sconceMats.push(bulbMat);
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.022, 0.055), bulbMat);
+        bulb.position.set(sx, 1.72, 0.18);
+        mediaScreenGroup.add(arm, shade, bulb);
+      }
+
+      mediaScreenCanvas = document.createElement('canvas');
+      mediaScreenCanvas.width = 1280; mediaScreenCanvas.height = 720;
+      mediaScreenCtx = mediaScreenCanvas.getContext('2d');
+      drawMediaScreenPoster();
+
+      mediaScreenTex = new THREE.CanvasTexture(mediaScreenCanvas);
+      mediaScreenTex.colorSpace = THREE.SRGBColorSpace;
+      mediaScreenTex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      proceduralTextures.add(mediaScreenTex);
+      mediaScreenMat = new THREE.MeshStandardMaterial({ map: mediaScreenTex, emissiveMap: mediaScreenTex, emissive: 0xffffff, emissiveIntensity: 0.18, roughness: 0.72, metalness: 0.02 });
+      const screenFace = new THREE.Mesh(new THREE.PlaneGeometry(5.28, 2.97), mediaScreenMat);
       screenFace.position.set(0, 0, 0.052);
       screenFace.userData = meta;
       mediaScreenGroup.add(screenFace);
@@ -2092,24 +2115,219 @@
       interactiveGroups.push(mediaScreenGroup);
     }
 
-    // East-Wall Oak Reference Bookshelf framed cleanly in Bay 2 (z=4.90, squarely between pilasters at z=3.0 and z=6.8!).
-    // Uses a lower oak credenza base (y=0..1.02) so all open book shelves (y=1.05..2.85) sit cleanly above desk height.
+    function drawMediaScreenFrame(drawFn) {
+      if (!mediaScreenCtx || !mediaScreenTex || !mediaScreenMat) return;
+      mediaScreenCtx.save();
+      mediaScreenCtx.scale(mediaScreenCanvas.width / 960, mediaScreenCanvas.height / 540);
+      drawFn(mediaScreenCtx, 960, 540);
+      mediaScreenCtx.restore();
+      mediaScreenTex.needsUpdate = true;
+      mediaScreenMat.color.setHex(0x4a4a4a);
+      mediaScreenMat.emissiveIntensity = 0.84;
+      forceIdleFrame = true;
+    }
+
+    function resetMediaScreen() {
+      if (!mediaScreenCtx || !mediaScreenTex || !mediaScreenMat) return;
+      drawMediaScreenPoster();
+      mediaScreenTex.needsUpdate = true;
+      mediaScreenMat.color.setHex(0xffffff);
+      mediaScreenMat.emissiveIntensity = 0.18;
+      forceIdleFrame = true;
+    }
+
+    function getMediaScreenInfo() {
+      return {
+        wall: 'rear',
+        name: mediaScreenGroup?.name || '',
+        position: [0, 3.22, 12.30]
+      };
+    }
+
+    // East-Wall Walnut/Oak Library Bookshelf framed squarely in Bay 2 (z=4.90, between pilasters at z=3.0 and z=6.8).
+    // Every book carries a high-contrast printed cover or wide vertical Chinese spine title readable without hovering.
+    function makeBookCoverTexture(entry) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 640;
+      const g = c.getContext('2d');
+      const base = entry.color || '#1d4e3f';
+      const acc = entry.accent || '#f0ca82';
+      g.fillStyle = base; g.fillRect(0, 0, 512, 640);
+      // Subtle woven linen grain
+      const grad = g.createLinearGradient(0, 0, 512, 640);
+      grad.addColorStop(0, 'rgba(255,255,255,0.12)');
+      grad.addColorStop(0.55, 'rgba(0,0,0,0.03)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.22)');
+      g.fillStyle = grad; g.fillRect(0, 0, 512, 640);
+      // Left binding groove
+      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, 26, 640);
+      g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(26, 0, 4, 640);
+      // Double gold frame
+      g.strokeStyle = acc; g.lineWidth = 4; g.strokeRect(46, 36, 434, 568);
+      g.globalAlpha = 0.45; g.lineWidth = 1.5; g.strokeRect(58, 48, 410, 544); g.globalAlpha = 1;
+      // Top label
+      g.fillStyle = acc; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '600 22px -apple-system, "PingFang SC", sans-serif';
+      g.fillText(entry.tier === 0 ? '2026 研究档案' : entry.tier === 1 ? '导读与藏书' : '复现代码手册', 263, 98);
+      // Title
+      g.fillStyle = '#fbf6e8';
+      const title = entry.coverTitle || entry.shortTitle || '';
+      g.font = title.length > 8 ? 'bold 54px Georgia, "Songti SC", "PingFang SC", serif' : 'bold 64px Georgia, "Songti SC", "PingFang SC", serif';
+      g.fillText(title, 263, 198, 390);
+      // Subtitle
+      if (entry.coverSub) {
+        g.fillStyle = acc;
+        g.font = '600 32px -apple-system, "PingFang SC", sans-serif';
+        g.fillText(entry.coverSub, 263, 276, 380);
+      }
+      // Minimalist geometric motif
+      g.save();
+      g.strokeStyle = acc; g.fillStyle = acc; g.globalAlpha = 0.78;
+      if (entry.motif === 'half-plane') {
+        g.strokeRect(138, 344, 250, 130);
+        g.globalAlpha = 0.24; g.fillRect(326, 344, 62, 130); g.globalAlpha = 0.9;
+        g.lineWidth = 4; g.beginPath(); g.moveTo(263, 336); g.lineTo(263, 482); g.stroke();
+        g.setLineDash([7, 6]); g.beginPath(); g.moveTo(326, 336); g.lineTo(326, 482); g.stroke(); g.setLineDash([]);
+      } else if (entry.motif === 'critical-line') {
+        g.lineWidth = 4; g.beginPath(); g.moveTo(263, 336); g.lineTo(263, 486); g.stroke();
+        [356, 388, 420, 452].forEach(y => { g.beginPath(); g.arc(263, y, 8, 0, Math.PI * 2); g.fill(); });
+      } else if (entry.motif === 'staircase') {
+        g.lineWidth = 5; g.beginPath();
+        [[148, 470], [202, 470], [202, 434], [258, 434], [258, 398], [322, 398], [322, 360], [378, 360]].forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py));
+        g.stroke();
+      } else if (entry.motif === 'code') {
+        g.font = 'bold 62px ui-monospace, Menlo, monospace';
+        g.fillText('ζ(s) · py', 263, 412);
+      } else {
+        g.lineWidth = 3;
+        g.strokeRect(156, 356, 90, 96); g.strokeRect(278, 356, 90, 96);
+        g.beginPath(); g.moveTo(246, 404); g.lineTo(278, 404); g.stroke();
+        g.font = 'bold 34px Georgia, serif'; g.fillText('ℚ', 201, 404); g.fillText('K', 323, 404);
+      }
+      g.restore();
+      // Footer author/year
+      g.fillStyle = '#efe6d0'; g.font = '500 24px -apple-system, "PingFang SC", sans-serif';
+      g.fillText(entry.authorHint || '点击翻开阅读', 263, 548, 380);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      proceduralTextures.add(tex);
+      return tex;
+    }
+
+    function tokenizeSpineLabel(text) {
+      const s = String(text || '').trim();
+      const tokens = [];
+      let i = 0;
+      while (i < s.length) {
+        const ch = s[i];
+        if (ch === ' ' || ch === '·') { i++; continue; }
+        if (/[A-Za-z0-9/ζℚ-]/.test(ch)) {
+          let word = ch;
+          i++;
+          while (i < s.length && /[A-Za-z0-9/ζℚ.-]/.test(s[i])) { word += s[i]; i++; }
+          tokens.push({ text: word, latin: true });
+        } else {
+          tokens.push({ text: ch, latin: false });
+          i++;
+        }
+      }
+      return tokens;
+    }
+
+    function makeBookSpineTexture(entry) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 720;
+      const g = c.getContext('2d');
+      const base = entry.color || '#2c4969';
+      const acc = entry.accent || '#f0ca82';
+      g.fillStyle = base; g.fillRect(0, 0, 256, 720);
+      // Curved spine lighting gradient
+      const lg = g.createLinearGradient(0, 0, 256, 0);
+      lg.addColorStop(0, 'rgba(0,0,0,0.28)');
+      lg.addColorStop(0.22, 'rgba(255,255,255,0.12)');
+      lg.addColorStop(0.78, 'rgba(255,255,255,0.03)');
+      lg.addColorStop(1, 'rgba(0,0,0,0.30)');
+      g.fillStyle = lg; g.fillRect(0, 0, 256, 720);
+      // Gold horizontal craft bands
+      g.fillStyle = acc;
+      g.fillRect(10, 44, 236, 12);
+      g.fillRect(10, 68, 236, 4);
+      g.fillRect(10, 646, 236, 4);
+      g.fillRect(10, 662, 236, 12);
+
+      // Vertical Chinese + horizontal compact Latin tokens (always razor-legible without hovering)
+      const tokens = tokenizeSpineLabel(entry.shortTitle);
+      const topY = 104, botY = 626, availH = botY - topY;
+      const step = Math.min(82, availH / Math.max(1, tokens.length));
+      const startY = topY + (availH - step * tokens.length) * 0.5 + step * 0.5;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      tokens.forEach((tk, idx) => {
+        const y = startY + idx * step;
+        if (tk.latin) {
+          const fs = tk.text.length >= 7 ? 38 : tk.text.length >= 5 ? 44 : 50;
+          g.font = `bold ${fs}px ui-monospace, -apple-system, "PingFang SC", sans-serif`;
+          g.fillStyle = acc;
+          g.fillText(tk.text, 128, y, 224);
+        } else {
+          const fs = Math.min(68, Math.max(46, Math.round(step * 0.84)));
+          g.font = `bold ${fs}px "PingFang SC", "Songti SC", Georgia, serif`;
+          g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,0.34)';
+          g.strokeText(tk.text, 128, y);
+          g.fillStyle = '#fbf6e8';
+          g.fillText(tk.text, 128, y);
+        }
+      });
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      proceduralTextures.add(tex);
+      return tex;
+    }
+
+    function makeTierPlaqueTexture(text) {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 68;
+      const g = c.getContext('2d');
+      g.fillStyle = '#14332a'; g.fillRect(0, 0, 1024, 68);
+      g.strokeStyle = '#d4b370'; g.lineWidth = 3; g.strokeRect(4, 4, 1016, 60);
+      g.fillStyle = '#f7e7bf';
+      g.font = 'bold 31px "PingFang SC", "Songti SC", Georgia, serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(text, 512, 35);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      proceduralTextures.add(tex);
+      return tex;
+    }
+
+    function setOpenBookId(bookId) {
+      openShelfBookId = bookId || null;
+      forceIdleFrame = true;
+    }
+
     function buildReferenceShelf() {
       shelfGroup = new THREE.Group();
       shelfGroup.name = 'Classroom_EastWall_ReferenceShelf';
-      const x = 7.38, z = 4.90;
+      const x = 7.36, z = 4.90;
       shelfGroup.position.set(x, 0, z);
       shelfGroup.rotation.y = -Math.PI / 2;
 
-      const items = mapped.shelfItems;
-      const firstRef = items[0] || null;
+      const catalog = (window.BookReader && window.BookReader.SHELF_CATALOG) || [];
+      const tierLabels = (window.BookReader && window.BookReader.TIER_LABELS) || [
+        '一 · 核心档案与 2026 进展',
+        '二 · 入门导读与经典书目',
+        '三 · 综述论文与复现代码'
+      ];
       const shelfMeta = {
-        itemId: firstRef?.id || '__shelf__',
+        exhibitAction: { kind: 'room-shelf' },
         groupKind: 'shelf',
         isShelfFrame: true,
         category: 'ours',
-        label: `书架与研究起点（${items.length} 份资料）`,
-        hint: '点击选研究问题、看书单与入门课'
+        label: `东墙书架（${catalog.length} 册藏书）`,
+        hint: '点击拉近看书架，点任意书本直接翻开阅读'
       };
 
       const oakTex = makeWoodTexture('#7c6e5c', '#574b3d', 33, 2, 1);
@@ -2117,9 +2335,9 @@
       const oakMat = new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.72 });
       const oakDark = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.78 });
       const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xb79658, metalness: 0.62, roughness: 0.34 });
-      const W = 2.98, H = 2.86, D = 0.36;
+      const W = 3.44, H = 3.38, D = 0.40;
 
-      // Solid lower cabinet credenza (y=0..1.02) + upper bookcase back & uprights
+      // Solid lower cabinet credenza (y=0..1.02)
       const credenza = new THREE.Mesh(new THREE.BoxGeometry(W, 1.02, D), oakDark);
       credenza.position.set(0, 0.51, 0); credenza.receiveShadow = true; credenza.userData = shelfMeta;
       shelfGroup.add(credenza);
@@ -2132,126 +2350,130 @@
         side.castShadow = true; side.receiveShadow = true; side.userData = shelfMeta;
         shelfGroup.add(side);
       }
-      const cornice = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, 0.09, D + 0.05), oakDark);
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.09, D + 0.06), oakDark);
       cornice.position.set(0, H + 0.03, 0.02); cornice.userData = shelfMeta; shelfGroup.add(cornice);
 
-      // Twin miniature brass gallery sconces above the bookcase cornice
-      for (const sx of [-0.95, 0.95]) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.16), bronzeMat);
+      // Two miniature brass gallery sconces flanking the top emerald library plaque cleanly
+      for (const sx of [-1.28, 1.28]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.18), bronzeMat);
         arm.position.set(sx, H + 0.15, 0.10);
-        const shade = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.045, 0.075), bronzeMat);
-        shade.position.set(sx, H + 0.14, 0.18);
+        const shade = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.048, 0.08), bronzeMat);
+        shade.position.set(sx, H + 0.14, 0.19);
         const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffcf7d, emissiveIntensity: 0.65, roughness: 0.3 });
         sconceMats.push(bulbMat);
-        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.045), bulbMat);
-        bulb.position.set(sx, H + 0.118, 0.18);
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.018, 0.045), bulbMat);
+        bulb.position.set(sx, H + 0.118, 0.19);
         shelfGroup.add(arm, shade, bulb);
       }
 
-      // 3 open sunlit display tiers completely above the student desk level (y = 1.04, 1.64, 2.24, top 2.82)
-      const shelfYs = [1.04, 1.64, 2.24, 2.82];
-      for (const sy of shelfYs) {
-        const plank = new THREE.Mesh(new THREE.BoxGeometry(W - 0.12, 0.045, D - 0.02), oakMat);
-        plank.position.set(0, sy, 0); plank.receiveShadow = true; plank.userData = shelfMeta;
-        shelfGroup.add(plank);
-      }
-
+      // Top dark-emerald brass header plaque
       const hCanvas = document.createElement('canvas');
-      hCanvas.width = 640; hCanvas.height = 96;
+      hCanvas.width = 960; hCanvas.height = 104;
       const hctx = hCanvas.getContext('2d');
-      hctx.fillStyle = '#18392f'; hctx.fillRect(0, 0, 640, 96);
-      hctx.strokeStyle = '#d4b370'; hctx.lineWidth = 4; hctx.strokeRect(4, 4, 632, 88);
-      hctx.fillStyle = '#f5efdb'; hctx.font = 'bold 27px Georgia, "Songti SC", serif';
-      hctx.textAlign = 'center';
-      hctx.fillText(`黎曼猜想书架与研究起点（${items.length}）`, 320, 60);
+      hctx.fillStyle = '#14332a'; hctx.fillRect(0, 0, 960, 104);
+      hctx.strokeStyle = '#d4b370'; hctx.lineWidth = 4; hctx.strokeRect(5, 5, 950, 94);
+      hctx.fillStyle = '#f8f0d8'; hctx.font = 'bold 38px Georgia, "Songti SC", "PingFang SC", serif';
+      hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
+      hctx.fillText(`黎曼猜想图书馆 · ${catalog.length} 册藏书`, 480, 54);
       const hTex = new THREE.CanvasTexture(hCanvas); hTex.colorSpace = THREE.SRGBColorSpace;
-      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.24), new THREE.MeshStandardMaterial({ map: hTex, roughness: 0.6 }));
-      plaque.position.set(0, H + 0.2, 0.07);
+      proceduralTextures.add(hTex);
+      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 0.25), new THREE.MeshStandardMaterial({ map: hTex, emissiveMap: hTex, emissive: 0xffffff, emissiveIntensity: 0.24, roughness: 0.55 }));
+      plaque.position.set(0, H + 0.24, 0.08);
       plaque.userData = shelfMeta;
       shelfGroup.add(plaque);
 
-      const palette = {
-        guide: [0xb56b2d, 0x9a5422, 0xc37b3b],
-        book: [0x2c4969, 0x473c61, 0x28546b],
-        literature: [0x8b3e28, 0x6f3020, 0x9c4d32],
-        knowledge: [0x215041, 0x2d6653, 0x3b6e58],
-        'source-snapshot': [0x3d4f63, 0x5d503a, 0x4b5c54]
-      };
-      const kindLabels = {
-        guide: '指引',
-        book: '书籍',
-        literature: '文献',
-        knowledge: '知识库',
-        'source-snapshot': '来源快照'
-      };
-      shelfBookEntries.length = 0;
-      const usableRows = [2.27, 1.67, 1.07];
-      const perRow = Math.max(6, Math.ceil(items.length / usableRows.length));
-      const innerSpan = W - 0.62;
-      const step = perRow > 1 ? Math.min(0.24, innerSpan / (perRow - 1)) : 0;
-      const baseBw = Math.min(0.11, Math.max(0.06, step * 0.68));
-      const rowCounts = [0, 0, 0];
-      items.forEach((_, idx) => { rowCounts[Math.min(2, Math.floor(idx / perRow))]++; });
-
-      // Subtle brushed-brass L-shaped bookends per shelf row
-      usableRows.forEach((ry, rIdx) => {
-        const cnt = rowCounts[rIdx];
-        if (cnt <= 0) return;
-        const endX = -innerSpan / 2 + (cnt - 1) * step + 0.14;
-        const beBase = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.014, 0.18), bronzeMat);
-        beBase.position.set(endX + 0.02, ry + 0.007, 0.02);
-        const beWall = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.16, 0.16), bronzeMat);
-        beWall.position.set(endX + 0.06, ry + 0.08, 0.02);
-        shelfGroup.add(beBase, beWall);
+      // 3 spacious open display tiers (top→bottom: tier 0 y=2.52, tier 1 y=1.78, tier 2 y=1.04)
+      const tierYs = [2.52, 1.78, 1.04];
+      const plankAllYs = [1.04, 1.78, 2.52, 3.30];
+      for (const sy of plankAllYs) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(W - 0.12, 0.075, D - 0.02), oakMat);
+        plank.position.set(0, sy, 0); plank.receiveShadow = true; plank.userData = shelfMeta;
+        shelfGroup.add(plank);
+      }
+      tierYs.forEach((sy, tIdx) => {
+        const lblTex = makeTierPlaqueTexture(tierLabels[tIdx] || '');
+        const strip = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.78, 0.068),
+          new THREE.MeshStandardMaterial({ map: lblTex, emissiveMap: lblTex, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.55 })
+        );
+        strip.position.set(0, sy, D / 2 - 0.006);
+        strip.userData = shelfMeta;
+        shelfGroup.add(strip);
       });
 
-      items.forEach((item, idx) => {
-        const row = Math.min(usableRows.length - 1, Math.floor(idx / perRow));
-        const col = idx % perRow;
-        const isLastInRow = col === rowCounts[row] - 1 && row < 2;
-        const colors = palette[item.kind] || [0x3d544c];
-        const color = colors[idx % colors.length];
-        const bw = baseBw + (idx % 3) * 0.012;
-        const bh = 0.34 + ((idx * 7) % 5) * 0.036;
-        const bd = 0.24 + (idx % 2) * 0.028;
-        const bx = -innerSpan / 2 + col * step;
-        const by = usableRows[row] + bh / 2;
+      // Populate books tier-by-tier: face-out covers + wide vertical Chinese spine titles
+      shelfBookEntries.length = 0;
+      const innerLeft = -(W / 2 - 0.22);
+      const innerRight = W / 2 - 0.22;
+      const usableW = innerRight - innerLeft;
+      const coverW = 0.42, coverH = 0.56, coverD = 0.055;
+      const spineW = 0.195, spineD = 0.27;
+      const gap = 0.052;
 
-        const bookGrp = new THREE.Group();
-        bookGrp.position.set(bx, by, 0.02);
-        if (isLastInRow) {
-          bookGrp.rotation.z = -0.18;
-          bookGrp.position.x += 0.03;
-          bookGrp.position.y -= 0.01;
-        }
-        const kindLabel = kindLabels[item.kind] || '参考';
-        const bMeta = {
-          itemId: item.id,
-          groupKind: 'shelf',
-          category: 'reference',
-          label: `${kindLabel} · ${item.title}`,
-          hint: '点击打开阅读'
-        };
-        const book = new THREE.Mesh(
-          new THREE.BoxGeometry(bw, bh, bd),
-          new THREE.MeshStandardMaterial({ color, roughness: 0.78 })
-        );
-        book.castShadow = true;
-        book.userData = bMeta;
-        bookGrp.add(book);
+      [0, 1, 2].forEach(tierIdx => {
+        const rowBooks = catalog.filter(e => e.tier === tierIdx);
+        if (!rowBooks.length) return;
+        const widths = rowBooks.map(e => e.display === 'cover' ? coverW : spineW);
+        const totalW = widths.reduce((a, b) => a + b, 0) + gap * (rowBooks.length - 1);
+        const actualGap = totalW > usableW ? Math.max(0.02, (usableW - widths.reduce((a, b) => a + b, 0)) / Math.max(1, rowBooks.length - 1)) : gap;
+        const usedW = widths.reduce((a, b) => a + b, 0) + actualGap * (rowBooks.length - 1);
+        let cursorX = -usedW / 2;
+        const floorY = tierYs[tierIdx] + 0.038;
 
-        // Twin fine gold spine bands for hardcover craft
-        for (const bandY of [0.28, -0.26]) {
-          const band = new THREE.Mesh(
-            new THREE.BoxGeometry(bw + 0.004, 0.014, 0.012),
-            new THREE.MeshStandardMaterial({ color: 0xd8ba79, metalness: 0.52, roughness: 0.38 })
-          );
-          band.position.set(0, bh * bandY, bd / 2 + 0.003);
-          band.userData = bMeta;
-          bookGrp.add(band);
-        }
-        shelfGroup.add(bookGrp);
-        shelfBookEntries.push({ itemId: item.id, group: bookGrp, baseZ: 0.02 });
+        rowBooks.forEach((entry, i) => {
+          const isCover = entry.display === 'cover';
+          const bw = widths[i];
+          const bh = isCover ? coverH : (0.50 + ((tierIdx * 3 + i) % 3) * 0.024);
+          const bd = isCover ? coverD : spineD;
+          const cx = cursorX + bw / 2;
+          cursorX += bw + actualGap;
+
+          const bookGrp = new THREE.Group();
+          const baseZ = isCover ? 0.05 : 0.03;
+          bookGrp.position.set(cx, floorY + bh / 2, baseZ);
+
+          const bMeta = {
+            exhibitAction: { kind: 'room-book', bookId: entry.id },
+            groupKind: 'shelf',
+            category: entry.tier === 0 ? 'ours' : 'reference',
+            label: `《${entry.shortTitle}》`,
+            hint: '点击抽出并翻开阅读'
+          };
+
+          const bodyMat = new THREE.MeshStandardMaterial({ color: entry.color || '#2c4969', roughness: 0.72 });
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bodyMat);
+          mesh.castShadow = true;
+          mesh.userData = bMeta;
+          bookGrp.add(mesh);
+
+          if (isCover) {
+            const covTex = makeBookCoverTexture(entry);
+            const face = new THREE.Mesh(
+              new THREE.PlaneGeometry(bw - 0.008, bh - 0.008),
+              new THREE.MeshStandardMaterial({ map: covTex, emissiveMap: covTex, emissive: 0xffffff, emissiveIntensity: 0.24, roughness: 0.58 })
+            );
+            face.position.set(0, 0, bd / 2 + 0.003);
+            face.userData = bMeta;
+            bookGrp.add(face);
+            bookGrp.rotation.x = -0.14;
+            // Subtle brass display cradle lip
+            const lip = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.62, 0.022, 0.08), bronzeMat);
+            lip.position.set(cx, floorY + 0.011, baseZ + 0.02);
+            shelfGroup.add(lip);
+          } else {
+            const spTex = makeBookSpineTexture(entry);
+            const spFace = new THREE.Mesh(
+              new THREE.PlaneGeometry(bw - 0.006, bh - 0.008),
+              new THREE.MeshStandardMaterial({ map: spTex, emissiveMap: spTex, emissive: 0xffffff, emissiveIntensity: 0.26, roughness: 0.62 })
+            );
+            spFace.position.set(0, 0, bd / 2 + 0.003);
+            spFace.userData = bMeta;
+            bookGrp.add(spFace);
+          }
+
+          shelfGroup.add(bookGrp);
+          shelfBookEntries.push({ itemId: entry.id, group: bookGrp, baseZ });
+        });
       });
 
       world.add(shelfGroup);
@@ -3225,7 +3447,7 @@
       } else {
         hoverBoardTargetOpacity = 0;
       }
-      hoverShelfBookId = (hitObj?.userData?.groupKind === 'shelf' && !hitObj.userData.isShelfFrame) ? hitObj.userData.itemId : null;
+      hoverShelfBookId = (hitObj?.userData?.exhibitAction?.kind === 'room-book') ? hitObj.userData.exhibitAction.bookId : null;
       hoverDeskIpad = hitObj?.userData?.exhibitAction?.kind === 'open-ipad';
       const key = info?.key || '';
       renderer.domElement.style.cursor = info ? 'pointer' : 'grab';
@@ -3384,7 +3606,8 @@
         surface.rotation.y += (surfaceTargetRotY - surface.rotation.y) * tDamp;
       }
       for (const entry of shelfBookEntries) {
-        const tz = entry.itemId === hoverShelfBookId ? entry.baseZ + 0.068 : entry.baseZ;
+        const pulled = entry.itemId === hoverShelfBookId || entry.itemId === openShelfBookId;
+        const tz = pulled ? entry.baseZ + 0.075 : entry.baseZ;
         if (Math.abs(tz - entry.group.position.z) > 1e-4) entry.group.position.z += (tz - entry.group.position.z) * tDamp;
       }
       if (deskIpadTablet) {
@@ -3558,9 +3781,9 @@
         if (pt.anchor === 'east-screen') {
           if (mediaScreenGroup) {
             const p = mediaScreenGroup.getWorldPosition(vec(0, 0, 0));
-            return vec(p.x - 0.10, p.y - 0.62, p.z - 0.97);
+            return vec(p.x, p.y - 0.8, p.z - 0.15);
           }
-          return vec(7.42, 2.24, 0.35);
+          return vec(0, 2.42, 12.15);
         }
       }
       if (Array.isArray(pt?.pos) && pt.pos.length >= 3) {
@@ -3796,7 +4019,7 @@
       // The observatory on island 43 now holds the ruler, the precision instrument and the ζ surface.
       // The classroom experiment bench keeps only the truth/lie cards, standing where the ruler used to be.
       diagnostics.dynamicZeroCount = 0;
-      for (const build of [buildPrimeGalaxyHologram, buildReferenceShelf, buildDeskIpadProp]) {
+      for (const build of [buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp]) {
         await pause();
         build();
       }
@@ -3865,11 +4088,11 @@
           if (!wasMoved) onUserNavigate('drag');
           overviewActive = false;
           if (orbit.active) {
-            orbit.targetTheta += dx * 0.007;
-            orbit.targetPhi = THREE.MathUtils.clamp(orbit.targetPhi + dy * 0.006, 0.18, 1.44);
+            orbit.targetTheta -= dx * 0.007;
+            orbit.targetPhi = THREE.MathUtils.clamp(orbit.targetPhi - dy * 0.006, 0.18, 1.44);
           } else {
-            targetYaw -= dx * 0.004;
-            targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.004, -1.05, 1.05);
+            targetYaw += dx * 0.004;
+            targetPitch = THREE.MathUtils.clamp(targetPitch - dy * 0.004, -1.05, 1.05);
           }
         }
         pointer.lastX = e.clientX; pointer.lastY = e.clientY;
@@ -3921,6 +4144,10 @@
         focusBoard,
         focusBoardSlot,
         getResearchBoards,
+        drawMediaScreenFrame,
+        resetMediaScreen,
+        getMediaScreenInfo,
+        setOpenBookId,
         focusItem,
         focusVista,
         focusEastWall,

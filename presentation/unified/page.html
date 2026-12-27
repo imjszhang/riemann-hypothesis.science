@@ -3075,7 +3075,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   </div>
 </section>
 
-<section id="researchRoom" class="research-room rr-ipad-overlay" aria-label="05 教室 · 活的研究室" hidden>
+<section id="researchRoom" class="research-room rr-ipad-overlay" aria-label="黎曼猜想.science · 教室平板" hidden>
   <div class="rr-ipad-backdrop" aria-hidden="true"></div>
   <div class="rr-ipad-device">
     <span class="rr-ipad-hw-btn is-power" aria-hidden="true"></span>
@@ -3088,6 +3088,11 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
       <span class="rr-ipad-home-bar" aria-hidden="true"></span>
     </div>
   </div>
+</section>
+
+<section id="bookReader" class="book-reader-overlay" aria-label="纸书阅读器" hidden>
+  <div class="br-backdrop" aria-hidden="true"></div>
+  <div id="bookReaderMount" class="br-stage"></div>
 </section>
 
 <!-- One navigation for the whole site: the world and the room share it -->
@@ -3123,6 +3128,8 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
     </div>
   </header>
   <button type="button" id="backToWorld" class="room-back-world" hidden>← 回到世界</button>
+  <button type="button" id="rearCinemaBtn" class="room-rear-cinema" hidden title="转身看后墙放映厅">▶ 后墙放映厅</button>
+  <button type="button" id="eastShelfBtn" class="room-east-shelf" hidden title="转身看东墙书架">📖 东墙书架</button>
   <div id="boardFocusBar" class="board-focus-bar" role="toolbar" aria-label="黑板特写控制" hidden>
     <button type="button" id="boardPrevBtn" class="bf-ico" aria-label="上一块黑板">‹</button>
     <span id="boardFocusLabel" class="bf-label"></span>
@@ -3130,6 +3137,29 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
     <span class="bf-sep" aria-hidden="true"></span>
     <button type="button" id="boardOverviewBtn" class="bf-btn">看全景</button>
     <button type="button" id="boardOpenIpadBtn" class="bf-btn is-primary">在 iPad 深入查看 ›</button>
+  </div>
+  <div id="cinemaControlBar" class="cinema-control-bar" role="region" aria-label="后墙放映厅控制" hidden>
+    <div class="cm-caption-row">
+      <p id="cinemaSubtitle" class="cm-sub" aria-live="polite"></p>
+      <span id="cinemaSourceLine" class="cm-src"></span>
+    </div>
+    <div class="cm-ctrl-row">
+      <div id="cinemaFilmTabs" class="cm-films" role="tablist" aria-label="选择短片"></div>
+      <span class="bf-sep" aria-hidden="true"></span>
+      <button type="button" id="cinemaPlayBtn" class="bf-btn is-primary">❚❚ 暂停</button>
+      <button type="button" id="cinemaPrevBtn" class="bf-ico" aria-label="上一镜">‹</button>
+      <button type="button" id="cinemaNextBtn" class="bf-ico" aria-label="下一镜">›</button>
+      <input type="range" id="cinemaSeek" class="cm-seek" min="0" max="1000" value="0" aria-label="放映进度">
+      <span id="cinemaTime" class="cm-time">0:00 / 0:00</span>
+      <button type="button" id="cinemaLangBtn" class="bf-btn" aria-label="切换字幕语言">中文</button>
+      <button type="button" id="cinemaVoiceBtn" class="bf-btn" aria-pressed="false">旁白</button>
+      <button type="button" id="cinemaExitBtn" class="bf-btn">回黑板全景</button>
+    </div>
+  </div>
+  <div id="shelfFocusBar" class="board-focus-bar" role="toolbar" aria-label="东墙书架导航" hidden>
+    <span class="bf-label">东墙书架 · 23 册藏书（点击任意书本翻开）</span>
+    <span class="bf-sep" aria-hidden="true"></span>
+    <button type="button" id="shelfOverviewBtn" class="bf-btn is-primary">回黑板全景</button>
   </div>
   <div id="classroomSparks" class="ipad-sparks" aria-hidden="true"></div>
 
@@ -3291,7 +3321,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
         <div class="fork-step">
           <span class="fork-step-num">STEP 02</span>
           <strong>复制可写工作区</strong>
-          <span>在 Open-Science 中复制一份可写项目（Fork），不覆盖原有结果。</span>
+          <span>在本地复制一份独立工作区，放心改参数，不覆盖原有结果。</span>
         </div>
         <div class="fork-step">
           <span class="fork-step-num">STEP 03</span>
@@ -3435,6 +3465,6 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   <select id="runSelect" tabindex="-1"></select>
 </div>
 
-<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script><script type="application/json" id="research-archives">/*ARCHIVES*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*RESEARCHARCHIVES*/</script><script>/*RESEARCHTOOLS*/</script><script>/*RESEARCHMEDIA*/</script><script>/*RESEARCHDOSSIER*/</script><script>/*RESEARCHUPDATE*/</script><script>/*RESEARCHROOM*/</script><script>/*APP*/</script>
+<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script><script type="application/json" id="research-archives">/*ARCHIVES*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*RESEARCHARCHIVES*/</script><script>/*RESEARCHTOOLS*/</script><script>/*RESEARCHMEDIA*/</script><script>/*RESEARCHDOSSIER*/</script><script>/*RESEARCHUPDATE*/</script><script>/*BOOKREADER*/</script><script>/*RESEARCHROOM*/</script><script>/*APP*/</script>
 </body>
 </html>

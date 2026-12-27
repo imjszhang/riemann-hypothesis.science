@@ -146,6 +146,8 @@
       if (p.note) { g.fillStyle = '#a85030'; g.font = font(14, 500); g.textAlign = 'left'; g.fillText(String(p.note), 60, H - 34); }
     } else if (v.type === 'timeline') {
       const events = Array.isArray(p.events) ? p.events.slice(0, 8) : [];
+      g.fillStyle = '#5a6c64'; g.font = font(15, 600); g.textAlign = 'center';
+      g.fillText('时间脉络', W / 2, 74);
       const y = H * 0.54, x0 = 70, x1 = W - 70;
       g.strokeStyle = 'rgba(27,51,44,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
       events.forEach((ev, i) => {

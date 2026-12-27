@@ -82,7 +82,7 @@ test('old classroom bench exhibits and myth cards are removed; five location pin
   assert.ok(!scene.includes('buildMythCards'), 'myth cards builder is removed from the 3D classroom');
   assert.ok(!scene.includes("name = 'Classroom_Bench_MythCards'"), 'myth-card display is gone');
   assert.ok(!scene.includes("exhibitAction: { kind: 'myth-cards' }"), 'myth-card hotspot is gone');
-  assert.ok(scene.includes('for (const build of [buildPrimeGalaxyHologram, buildReferenceShelf, buildDeskIpadProp])'), 'only the retained 3D props are built');
+  assert.ok(scene.includes('for (const build of [buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp])'), 'only the retained 3D props are built (including rear-wall cinema)');
   for (const id of ['pin-zone-wall', 'pin-zone-shelf', 'pin-zone-screen', 'pin-zone-bench', 'pin-zone-desk']) assert.ok(app.includes(`id: '${id}'`), `missing location pin ${id}`);
   for (const gone of ['pin-myth', 'pin-zone-board', 'pin-desk-ipad']) assert.ok(!app.includes(`id: '${gone}'`), `old pin ${gone} must be removed`);
   assert.ok(app.includes("if (action?.kind === 'myth-cards') { openResearchView('bench'); return true; }"), 'legacy myth-card action lands on the tool bench, not a blank page');
@@ -101,7 +101,7 @@ test('old story-board entries redirect to the closest research room place withou
 });
 
 
-test('03 lamps folds peekSide limit beat, 30/60 precision rings, and 3D spacing beads into the shared UI', async () => {
+test('03 lamps folds peekSide limit beat and 3D spacing beads into the shared UI without legacy precision links', async () => {
   const [places, stage, notes] = await Promise.all([
     read('presentation/unified/world-places.js'),
     read('presentation/unified/world-stage.js'),
@@ -114,15 +114,17 @@ test('03 lamps folds peekSide limit beat, 30/60 precision rings, and 3D spacing 
   const lampsWideAt = notes.indexOf('      lamps() {'), lampsWide = notes.slice(lampsWideAt, notes.indexOf('\n      isles() {', lampsWideAt));
   assert.ok(lampsWide.includes("'往旁边看看'") && lampsWide.includes('services.peekSide?.()'), 'wide 03 card has 往旁边看看');
   assert.ok(lampsWide.includes("沿线找到再多灯，也回答不了「线外有没有」"), 'wide 03 card states the line limit plainly');
-  assert.ok(lampsWide.includes('mpmath.zetazero') && lampsWide.includes('这一盏来自预置零点表'), 'wide 03 fold keeps scientific honesty');
-  assert.ok(lampsWide.includes("store.set({ digits:") && lampsWide.includes("store.set({ spread:"), 'wide 03 fold exposes 30/60 digits and 3D spacing beads');
+  assert.ok(lampsWide.includes('mpmath.zetazero') && lampsWide.includes('这 100 盏灯均来自预置零点表'), 'wide 03 fold keeps scientific honesty');
+  assert.ok(lampsWide.includes("store.set({ spread:"), 'wide 03 fold exposes 3D spacing beads');
+  assert.ok(!lampsWide.includes('精度环') && !lampsWide.includes('30 位 / 60 位精度实验'), 'wide 03 fold removes legacy precision ring and link');
   assert.ok(!/\b7\/8\b|Alpöge|\bLean\b/.test(lampsWide), '03 lamps card stays free of 7/8 and proof claims');
 
   const lampsDeskAt = notes.indexOf('    function deskLamps('), lampsDesk = notes.slice(lampsDeskAt, notes.indexOf('\n    function deskSea(', lampsDeskAt));
   assert.ok(lampsDesk.includes("'往旁边看看'") && lampsDesk.includes("'再看一次'") && lampsDesk.includes('services.peekSide?.()'), 'split desk 03 has 往旁边看看 → 再看一次');
   assert.ok(lampsDesk.includes("沿线找到再多灯，也回答不了「线外有没有」"), 'split desk 03 states the line limit plainly');
-  assert.ok(lampsDesk.includes("store.set({ digits:") && lampsDesk.includes("store.set({ spread:"), 'split desk 03 fold exposes 30/60 digits and 3D spacing beads');
-  assert.ok(lampsDesk.includes('mpmath.zetazero') && lampsDesk.includes('这一盏来自预置零点表'), 'split desk 03 fold keeps scientific honesty');
+  assert.ok(lampsDesk.includes("store.set({ spread:"), 'split desk 03 fold exposes 3D spacing beads');
+  assert.ok(lampsDesk.includes('mpmath.zetazero') && lampsDesk.includes('这 100 盏灯均来自预置零点表'), 'split desk 03 fold keeps scientific honesty');
+  assert.ok(!lampsDesk.includes('精度环') && !lampsDesk.includes('30 位 / 60 位精度实验'), 'split desk 03 fold removes legacy precision ring and link');
   assert.ok(!lampsDesk.includes('进去找一盏灯'), 'old observatory button label is removed');
 });
 
