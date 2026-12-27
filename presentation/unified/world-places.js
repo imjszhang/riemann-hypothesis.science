@@ -368,12 +368,13 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
     // ───────────────────────────── 8. Room portal ─────────────────────────────
     /* The hall window as a screen polygon. The page clips the classroom canvas to it, so the room is seen exactly through
      * the opening it occupies in the world; once the camera is through, the polygon covers the whole view. */
-    const roomCam = { pos: new V3(), quat: new THREE.Quaternion(), fov: 50, inside: false, cover: false, poly: null }, qYaw = new THREE.Quaternion().setFromAxisAngle(UP, -OB.yaw);
+    const roomCam = { pos: new V3(), quat: new THREE.Quaternion(), fov: 50, shiftX: 0, shiftY: 0, inside: false, cover: false, poly: null }, qYaw = new THREE.Quaternion().setFromAxisAngle(UP, -OB.yaw);
     function portalFrame(doorId = 'room') {
       const D = DOORS[doorId] || DOORS.room, F = D.frame, q = F.yaw === OB.yaw ? qYaw : new THREE.Quaternion().setFromAxisAngle(UP, -F.yaw);
       const p = F.toRoom(camera.position.toArray()); roomCam.pos.fromArray(p); roomCam.quat.copy(q).multiply(camera.quaternion); roomCam.fov = camera.fov;
       const past = D.past(p), near = D.near(p); roomCam.inside = D.inside(p); const [cw, chh] = c.css();
       const m = camera.matrixWorldInverse, pr = camera.projectionMatrix.elements, nz = -0.05;
+      roomCam.shiftX = pr[8]; roomCam.shiftY = pr[9];
       let poly = D.corners.map(pt => v3(F.toWorld(pt)).applyMatrix4(m)); const out = [];
       for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], ia = a.z < nz, ib = b.z < nz; if (ia) out.push(a); if (ia !== ib) out.push(a.clone().lerp(b, (nz - a.z) / (b.z - a.z))); }
       if (past && !near) out.length = 0;

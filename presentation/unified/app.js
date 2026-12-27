@@ -2441,13 +2441,13 @@
       return graph;
     }
 
-    function fadeBus(on, tau = 0.34) {
+    function fadeBus(on, tau = 0.34, level = 1.0) {
       if (!graph) return;
       try {
         const now = graph.ctx.currentTime;
         graph.on = Boolean(on);
         graph.bus.gain.cancelScheduledValues(now);
-        graph.bus.gain.setTargetAtTime(on ? 1.0 : 0.0001, now, tau);
+        graph.bus.gain.setTargetAtTime(on ? level : 0.0001, now, tau);
       } catch {}
     }
 
@@ -2618,14 +2618,92 @@
       }
     }
 
+    let ambientMode = false, ambientTimer = 0, ambientStart = 0, ambientBar = -1, ambientStep = 0, ambientNextAt = 0;
+    const ROOM_PROG = ['Dmaj9', 'Bm9', 'Gmaj9', 'Aadd9'];
+
+    function clearAmbientTimer() {
+      if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = 0; }
+    }
+
+    function tickRoomAmbient() {
+      if (!ambientMode || !store.get('sound') || document.hidden || storyTeller?.active) { clearAmbientTimer(); return; }
+      if (!graph || sharedAudioCtx?.state !== 'running') return;
+      const elapsed = (performance.now() - ambientStart) / 1000;
+      const barIdx = Math.floor(elapsed / 6.4) % ROOM_PROG.length;
+      const ch = CHORDS[ROOM_PROG[barIdx]] || CHORDS.Dmaj9;
+      const now = graph.ctx.currentTime;
+      if (barIdx !== ambientBar) {
+        ambientBar = barIdx;
+        graph.subOsc1.frequency.setTargetAtTime(ch.b, now, 0.75);
+        graph.subOsc2.frequency.setTargetAtTime(ch.b * 2, now, 0.75);
+        graph.padFilter.frequency.setTargetAtTime(410, now, 0.85);
+        graph.padGain.gain.setTargetAtTime(0.030, now, 0.75);
+        graph.padVoices.forEach((v, i) => {
+          const f = ch.pad[i] || ch.pad[0];
+          v.oA.frequency.setTargetAtTime(f, now, 0.75);
+          v.oB.frequency.setTargetAtTime(f, now, 0.75);
+          v.oA.detune.setTargetAtTime(v.baseDet[0], now, 0.4);
+          v.oB.detune.setTargetAtTime(v.baseDet[1], now, 0.4);
+        });
+      }
+      const wall = performance.now();
+      if (wall >= ambientNextAt) {
+        const idx = ambientStep % 8;
+        ambientStep += 1;
+        if (idx !== 3 && idx !== 7) {
+          const f = ch.arp[idx % ch.arp.length];
+          const vel = idx === 0 ? 0.048 : 0.036;
+          const pan = -0.28 + (idx / 7) * 0.56;
+          playPianoNote(f, vel, 2.8, 1080, pan, 0);
+        }
+        ambientNextAt = wall + 1150;
+      }
+    }
+
+    function startRoomAmbient({ softFade = false } = {}) {
+      if (!store.get('sound') || document.hidden) return;
+      ambientMode = true;
+      if (!ambientTimer) {
+        ambientStart = performance.now();
+        ambientBar = -1;
+        ambientStep = 0;
+        ambientNextAt = performance.now() + 900;
+        ambientTimer = setInterval(tickRoomAmbient, 250);
+      }
+      const apply = (ctx, out) => {
+        ensureGraph(ctx, out);
+        if (!ambientMode || !store.get('sound') || document.hidden) return;
+        fadeBus(true, softFade ? 0.85 : 0.55, 0.42);
+        tickRoomAmbient();
+      };
+      if (sharedAudioCtx?.state === 'running') { pendingBuild = false; apply(sharedAudioCtx, sharedAudioOut || sharedAudioCtx.destination); return; }
+      if (pendingBuild) return;
+      pendingBuild = true;
+      withAudioCtx((ctx, out) => { pendingBuild = false; apply(ctx, out); }, { allowAutoplay: true });
+    }
+
+    function enterRoomAmbient() {
+      startRoomAmbient({ softFade: true });
+    }
+
+    function setRoomAmbient(on) {
+      if (on) { startRoomAmbient({ softFade: false }); return; }
+      if (!ambientMode) return;
+      ambientMode = false;
+      clearAmbientTimer();
+      if (!storyTeller?.active) fadeBus(false, 0.45);
+    }
+
     function sync(snap) {
       lastSnap = snap;
       const want = Boolean(store.get('sound') && snap && snap.scene >= 0 && !snap.paused && !snap.ended && !document.hidden);
-      if (!want) { fadeBus(false, 0.28); return; }
+      if (!want) { if (!ambientMode) fadeBus(false, 0.28); return; }
+      if (ambientMode) { ambientMode = false; clearAmbientTimer(); }
       if (sharedAudioCtx?.state === 'running') {
         pendingBuild = false;
         ensureGraph(sharedAudioCtx, sharedAudioOut || sharedAudioCtx.destination);
-        if (!graph.on) fadeBus(true, 0.38);
+        if (!graph.on) fadeBus(true, 0.38, 1.0);
+        else graph.bus.gain.setTargetAtTime(1.0, graph.ctx.currentTime, 0.35);
         applyState(snap);
         return;
       }
@@ -2643,6 +2721,8 @@
 
     function accent(kind, payload = {}) {
       if (kind === 'scene') {
+        ambientMode = false;
+        clearAmbientTimer();
         fired.clear();
         lastScene = -1;
         lastKey = '';
@@ -2668,6 +2748,8 @@
     }
 
     function stop() {
+      ambientMode = false;
+      clearAmbientTimer();
       lastSnap = null;
       lastScene = -1;
       lastKey = '';
@@ -2678,22 +2760,26 @@
     }
 
     function onSoundChange(on) {
-      if (!on) { fadeBus(false, 0.20); return; }
+      if (!on) { clearAmbientTimer(); fadeBus(false, 0.20); return; }
       if (sharedAudioCtx?.state === 'running') pendingBuild = false;
       if (storyTeller?.active && !storyTeller.paused && !storyTeller.ended) {
         sync({ scene: storyTeller.scene, time: storyTeller.time, paused: false, ended: false, q: storyTeller.q });
+      } else {
+        syncRoomAmbient();
       }
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) fadeBus(false, 0.20);
+      if (document.hidden) { clearAmbientTimer(); fadeBus(false, 0.20); }
       else if (storyTeller?.active && !storyTeller.paused && !storyTeller.ended && store.get('sound')) {
         sync({ scene: storyTeller.scene, time: storyTeller.time, paused: false, ended: false, q: storyTeller.q });
+      } else if (store.get('sound')) {
+        syncRoomAmbient();
       }
     });
 
     bindAudioUnlock();
-    return { sync, accent, stop, onSoundChange };
+    return { sync, accent, stop, enterRoomAmbient, setRoomAmbient, onSoundChange };
   }
   storyScore = createStoryScore();
 
@@ -2748,6 +2834,9 @@
     if ('zero' in changed) { zeroIndices.set(legacyStudyKey, st.zero); if (inRoom()) classroomDriver?.selectZero?.(legacyStudyKey, st.zero, false); }
     if ('detuned' in changed && !guidedActive) classroomDriver?.triggerSurfaceHeartbeat?.({ active: st.detuned, detuned: st.detuned });
     if ('era' in changed) classroomDriver?.setSurfaceHistoryYear?.(st.era);
+    if ('host' in changed || 'story' in changed || 'sound' in changed || 'beneath' in changed) syncRoomAmbient();
+    if (('place' in changed || 'story' in changed) && inWorld() && (st.place === 'room' || st.story === 7)) ensureClassroomWarm();
+    if ('host' in changed && !inWorld()) endWindowPeek();
     if ('settled' in changed || 'place' in changed || 'host' in changed || 'story' in changed || 'travelling' in changed || 'inside' in changed) syncPlaceChrome();
   });
   const pickZero = (studyId, n) => { if (studyId === legacyStudyKey) store.set({ zero: n }); else zeroIndices.set(studyId, n); };
@@ -6042,6 +6131,10 @@
       $('presentation-editorial').hidden = true;
       if (!opts.keepStoryOverlay) $('presentation-story').hidden = true;
       $('presentation-classroom').hidden = false;
+      $('presentation-classroom').classList.remove('is-portal', 'is-peek', 'is-preparing');
+      $('presentation-classroom').style.clipPath = '';
+      $('presentation-classroom').style.opacity = '';
+      windowPeekOn = false; windowPeekKey = '';
       if (!opts.keepStoryOverlay) document.body.classList.remove('mode-story');
       document.body.classList.add('mode-classroom');
       diagnostics.readingMode = false;
@@ -6056,13 +6149,14 @@
         updateSpatialPins();
       });
     },
-    deactivate() {
+    deactivate(opts = {}) {
       exitTour({ silent: true });
       updateCursorTooltip(null);
       classroomDriver?.setPanelOffset(0);
+      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater');
+      if (opts?.resume) return;
       classroomDriver?.setVisible(false);
       $('presentation-classroom').hidden = true;
-      document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet', 'has-tour', 'has-theater');
       releaseClassroom();
     }
   });
@@ -6165,6 +6259,7 @@
     id: 'story',
     label: 'iPad 交互展台',
     async activate(opts = {}) {
+      endWindowPeek();
       if (!opts.keepClassroomUnderlay) $('presentation-classroom').hidden = true;
       $('presentation-editorial').hidden = true;
       const rootEl = $('presentation-story');
@@ -6270,7 +6365,11 @@
   const HEARD = 'cl-story-heard';
   const heardBefore = () => { try { return localStorage.getItem(HEARD) === '1'; } catch { return false; } };
   const markHeard = () => { try { localStorage.setItem(HEARD, '1'); } catch { /* private windows simply hear it again */ } };
-  let storyTeller = null;
+  let storyTeller = null, roomFlightMusic = false;
+  function syncRoomAmbient() {
+    const want = Boolean(store.get('sound') && !document.hidden && !storyTeller?.active && (roomFlightMusic || inRoom() || (onIpad() && store.get('beneath') === 'classroom')));
+    storyScore?.setRoomAmbient?.(want);
+  }
   const canTell = () => Boolean(window.RiemannStory?.mount && $('presentation-critical') && legacyZeros().length);
   const lowMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
   function teller() {
@@ -6284,8 +6383,21 @@
         onFinished: markHeard,
         onEnd: how => {
           markHeard();
-          if (!worldReady()) { $('presentation-critical').hidden = true; document.body.classList.remove('story-drawn'); document.documentElement.classList.remove('cl-boot'); recordPlace(true, { force: true }); return; }
+          if (!worldReady()) {
+            $('presentation-critical').hidden = true;
+            document.body.classList.remove('story-drawn');
+            document.documentElement.classList.remove('cl-boot');
+            if (how === 'room') { activatePresentation('classroom').then(() => syncRoomAmbient()); return; }
+            recordPlace(true, { force: true });
+            return;
+          }
           if (how === 'leave') return;
+          if (how === 'room') {
+            roomFlightMusic = true;
+            store.set({ settled: true, place: 'room' });
+            goToPlace('room', { inside: true, keepNote: true }).finally(() => { roomFlightMusic = false; syncRoomAmbient(); });
+            return;
+          }
           /* Skipping or finishing the story both land on the front panoramic view with all five stations visible. */
           store.set({ settled: true, place: 'front' });
           criticalStage?.toFront();
@@ -6453,7 +6565,8 @@
               blocked: () => !inWorld() || focusOpen || catalogOpen || !$('imageLightbox').hidden || !$('glossaryPopover').hidden,
               what: (kind, o) => worldNotes?.what(kind, o),
               tell: n => startStory(n),
-              story: () => storyTeller
+              story: () => storyTeller,
+              onWorldFrame: (w, st) => updateWindowPeek(w, st)
             },
             onState: info => { diagnostics.criticalLine = info; },
             onError: err => diagnostics.errors.push(String(err?.message ?? err))
@@ -6465,7 +6578,7 @@
         if (Number.isInteger(opts.story) && opts.story >= 0) { store.set({ note: false, detuned: false, spread: false }); teller().play(opts.story); } // the first sentence is already on the poster while the world is built
         await criticalStage.activate({ place: opts.place || store.get('place') });
         document.documentElement.classList.remove('cl-boot');
-        $('presentation-classroom').hidden = true;
+        if (!windowPeekOn && !placeBusy) $('presentation-classroom').hidden = true;
         syncSurfaceLayout();
         syncSectionChrome();
         scheduleClassroom();
@@ -6480,6 +6593,7 @@
   }
 
   function releaseClassroom() {
+    windowPeekOn = false; windowPeekKey = ''; classroomReadyForPeek = false;
     if (!classroomDriver) return;
     try { classroomDriver.dispose?.(); } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); }
     classroomDriver = null; classroomPromise = null; diagnostics.scene = null;
@@ -6535,14 +6649,90 @@
 
   // ── Through the open sash of the tall window. The room is clipped to the opening it is seen through, then the opening fills the view. ──
   const portalEl = () => $('presentation-classroom');
+  let windowPeekOn = false, classroomReadyForPeek = false, classroomWarming = false, windowPeekKey = '', windowPeekLastDraw = 0;
+  function ensureClassroomWarm() {
+    if (classroomReadyForPeek || classroomWarming || !worldReady() || document.hidden) return;
+    classroomWarming = true;
+    const el = portalEl();
+    if (!classroomDriver && !inRoom() && !placeBusy && !windowPeekOn) { el.classList.add('is-preparing'); el.hidden = false; }
+    prepareClassroom().then(async d => {
+      await d.portal?.warm?.();
+      classroomReadyForPeek = true;
+      if (!inRoom() && !placeBusy && !windowPeekOn) { d.setVisible(false); d.portal?.end?.(); }
+    }).catch(err => {
+      diagnostics.errors.push(String(err?.message ?? err));
+      classroomPromise = null;
+    }).finally(() => {
+      classroomWarming = false;
+      el.classList.remove('is-preparing');
+      if (!inRoom() && !placeBusy && !windowPeekOn) el.hidden = true;
+    });
+  }
+  function endWindowPeek() {
+    if (!windowPeekOn) return;
+    windowPeekOn = false; windowPeekKey = '';
+    const el = portalEl();
+    if (!inRoom() && !placeBusy) {
+      el.classList.remove('is-portal', 'is-peek');
+      el.style.clipPath = '';
+      el.style.opacity = '';
+      el.hidden = true;
+      classroomDriver?.setVisible?.(false);
+      classroomDriver?.portal?.end?.();
+    }
+  }
+  function updateWindowPeek(world, st) {
+    void st;
+    if (!world || !inWorld() || placeBusy || onIpad() || onPaper() || document.hidden || criticalStage?.isDeskBusy?.()) { endWindowPeek(); return; }
+    let alpha = 0;
+    if (storyTeller?.active) {
+      if (storyTeller.scene === 7) ensureClassroomWarm();
+      if (storyTeller.scene === 7 && storyTeller.time >= 38.2) alpha = Math.min(1, Math.max(0, (storyTeller.time - 38.2) / 1.4));
+      else { endWindowPeek(); return; }
+    } else if (store.get('place') === 'room' && !store.get('travelling')) {
+      ensureClassroomWarm();
+      alpha = 1;
+    } else {
+      endWindowPeek(); return;
+    }
+    if (alpha <= 0.005 || !classroomDriver || !classroomReadyForPeek) { if (windowPeekOn) endWindowPeek(); return; }
+    const f = world.places?.portalFrame?.();
+    if (!f || !f.visible || f.inside || f.dist <= 0.05 || !f.poly || f.poly.length < 3) { if (windowPeekOn) endWindowPeek(); return; }
+    const el = portalEl();
+    if (!windowPeekOn) {
+      windowPeekOn = true; windowPeekKey = '';
+      el.classList.remove('is-preparing');
+      el.classList.add('is-portal', 'is-peek');
+      el.style.opacity = '0';
+      el.hidden = false;
+      classroomDriver.setVisible(true);
+      classroomDriver.portal.begin();
+    }
+    const pts = f.poly.map(p => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`);
+    el.style.clipPath = f.cover ? '' : `polygon(${pts.join(',')})`;
+    el.style.opacity = String(Number(alpha.toFixed(3)));
+    const now = performance.now();
+    const key = `${f.pos.x.toFixed(3)},${f.pos.y.toFixed(3)},${f.pos.z.toFixed(3)}|${f.quat.x.toFixed(4)},${f.quat.y.toFixed(4)},${f.quat.z.toFixed(4)},${f.quat.w.toFixed(4)}|${f.fov.toFixed(2)}|${(f.shiftX || 0).toFixed(4)},${(f.shiftY || 0).toFixed(4)}|${el.clientWidth}x${el.clientHeight}|${mood()}`;
+    if (key !== windowPeekKey || now - windowPeekLastDraw > 120) {
+      windowPeekKey = key; windowPeekLastDraw = now;
+      classroomDriver.portal.frame(f);
+    }
+  }
   const roomSide = {
     async begin() {
       await prepareClassroom();
       const el = portalEl();
+      const wasPeeking = windowPeekOn;
+      windowPeekOn = false; windowPeekKey = '';
       el.classList.add('is-portal');
-      el.style.clipPath = 'polygon(0 0,0 0,0 0)';
-      el.style.opacity = '0'; // the lit panes give way to the room behind them
-      requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = ''; }));
+      el.classList.remove('is-peek', 'is-preparing');
+      if (!wasPeeking) {
+        el.style.clipPath = 'polygon(0 0,0 0,0 0)';
+        el.style.opacity = '0'; // the lit panes give way to the room behind them
+        requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = ''; }));
+      } else {
+        el.style.opacity = '';
+      }
       el.hidden = false;
       classroomDriver.setVisible(true);
       classroomDriver.portal.begin();
@@ -6566,6 +6756,7 @@
       if (way === 'in') {
         if (!classroomDriver) { if (store.get('place') !== 'room') await criticalStage.travel('room'); await prepareClassroom(); }
         await classroomDriver.portal.warm();
+        classroomReadyForPeek = true;
         await worldPanorama();
         store.set({ place: 'room', travelling: true });
         const ok = await criticalStage.enterRoom(roomSide);
@@ -6584,9 +6775,24 @@
         await classroomDriver.portal.toWindow();
         classroomDriver.portal.begin();
         await criticalStage.leaveRoom(roomSide);
-        classroomDriver.portal.end();
         await activatePresentation('critical', { resume: true });
         store.set({ place: 'room' });
+        if (classroomDriver) {
+          classroomReadyForPeek = true;
+          windowPeekOn = true; windowPeekKey = '';
+          el.classList.add('is-portal', 'is-peek');
+          el.style.opacity = '1';
+          el.hidden = false;
+          classroomDriver.setVisible(true);
+          classroomDriver.portal.begin();
+          const f = criticalStage.world?.places?.portalFrame?.();
+          if (f && f.visible && !f.inside && f.poly?.length >= 3) {
+            el.style.clipPath = f.cover ? '' : `polygon(${f.poly.map(p => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(',')})`;
+            classroomDriver.portal.frame(f);
+          }
+        } else {
+          classroomDriver?.portal?.end?.();
+        }
       }
       return true;
     } catch (err) {
@@ -6594,12 +6800,15 @@
       el.hidden = !inRoom();
       return false;
     } finally {
-      el.classList.remove('is-portal');
-      el.style.clipPath = '';
+      if (!windowPeekOn) {
+        el.classList.remove('is-portal', 'is-peek');
+        el.style.clipPath = '';
+      }
       document.body.classList.remove('is-leaving-room');
       store.set({ travelling: false });
       placeBusy = false;
       syncSectionChrome();
+      syncRoomAmbient();
       if (placeNext) { const [id, o] = placeNext; placeNext = null; setTimeout(() => goToPlace(id, o)); }
     }
   }
@@ -6631,8 +6840,8 @@
       const el = portalEl();
       el.classList.add('is-preparing');
       el.hidden = false;
-      const go = () => prepareClassroom().then(async d => { if (!inRoom()) { await d.portal?.warm?.(); if (!inRoom() && !placeBusy) { d.setVisible(false); d.portal?.end?.(); } } }).catch(err => { diagnostics.errors.push(String(err?.message ?? err)); classroomPromise = null; })
-        .finally(() => { el.classList.remove('is-preparing'); if (!inRoom() && !placeBusy) el.hidden = true; });
+      const go = () => prepareClassroom().then(async d => { await d.portal?.warm?.(); classroomReadyForPeek = true; if (!inRoom() && !placeBusy && !windowPeekOn) { d.setVisible(false); d.portal?.end?.(); } }).catch(err => { diagnostics.errors.push(String(err?.message ?? err)); classroomPromise = null; })
+        .finally(() => { el.classList.remove('is-preparing'); if (!inRoom() && !placeBusy && !windowPeekOn) el.hidden = true; });
       window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 50);
     }, 900);
   }
@@ -6711,6 +6920,7 @@
     id: 'editorial',
     label: '图文导读',
     async activate(opts = {}) {
+      endWindowPeek();
       $('presentation-classroom').hidden = true;
       $('presentation-editorial').hidden = false;
       document.body.classList.remove('mode-classroom', 'has-companion', 'has-sheet');
@@ -6931,7 +7141,7 @@
     clearIpadTransitionClasses();
     document.body.classList.remove('has-ipad-overlay');
     classroomDriver?.setBackgroundIdle?.(false);
-    if (prevId && prevId !== id) registry.get(prevId)?.deactivate?.();
+    if (prevId && prevId !== id) registry.get(prevId)?.deactivate?.(opts);
     if (store.get('beneath') && store.get('beneath') !== id) registry.get(store.get('beneath'))?.deactivate?.();
     store.set({ host: id, beneath: null, ...(id === 'classroom' ? { place: 'room', settled: true } : {}) });
     diagnostics.activePresentation = id;

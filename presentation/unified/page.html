@@ -2370,10 +2370,13 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
 <style>/*STORYCSS*/</style>
 <style>
 /* 《临界线》 opening world: one canvas, one fading hint, one small door, one faint boundary line */
-.critical-stage{position:fixed;inset:0;z-index:2;background:#030506;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;opacity:1;transition:opacity .9s ease}
+.critical-stage{position:fixed;inset:0;z-index:auto;background:transparent;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;opacity:1;transition:opacity .9s ease}
+.critical-stage>canvas{position:relative;z-index:2;background:#030506}
+.critical-stage>.cl-cover,.critical-stage>.cl-hint,.critical-stage>.cl-note,.critical-stage>.cl-tip{z-index:4}
 .critical-stage[hidden]{display:none}
 .critical-stage:focus{outline:none}
 #presentation-classroom.is-portal{z-index:3;pointer-events:none;transition:none}
+#presentation-classroom.is-portal.is-peek{transition:opacity .28s ease}
 #presentation-classroom.is-portal>*:not(#sceneStage){display:none!important}
 #presentation-classroom.is-preparing{visibility:hidden;pointer-events:none}
 .cl-tip{position:absolute;left:0;top:0;z-index:2;padding:4px 10px;border-radius:999px;background:rgba(8,12,14,.62);color:#f4ead6;font:12.5px/1.5 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.06em;white-space:nowrap;pointer-events:none}
@@ -2432,10 +2435,13 @@ body.has-ipad-overlay .cl-hint,body.has-ipad-overlay .cl-note,body.has-ipad-over
 .cs-deep{position:absolute;left:50%;bottom:158px;transform:translateX(-50%);width:min(600px,calc(100vw - 32px));max-height:46vh;overflow:auto;padding:20px 24px 14px;border-radius:16px;background:rgba(250,246,236,.97);color:#1b241f;pointer-events:auto;box-shadow:0 30px 70px -30px #000;z-index:2}
 .cs-deep h2{margin:0 0 8px;font-size:19px;font-weight:600}.cs-deep p{margin:0;font-size:15.5px;line-height:1.85}
 .cs .cs-deep .cs-t{color:#1e463a;margin:6px 0 0 -13px}
-.cs-end{position:absolute;left:50%;top:15%;transform:translateX(-50%);display:flex;gap:14px;flex-wrap:wrap;justify-content:center;animation:csCap .9s ease both}
-.cs .cs-main,.cs .cs-quiet{min-height:52px;padding:10px 30px;border-radius:999px;font:600 18px/1.2 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.06em;white-space:nowrap}
-.cs .cs-main{border:0;background:#1f4a3c;color:#fbf4e4}.cs .cs-main:hover{background:#28604e}
-.cs .cs-quiet{border:1.5px solid #2b1d10;background:rgba(250,240,216,.88);color:#2b1d10}.cs .cs-quiet:hover{background:#fff8e6}
+.cs-end{position:absolute;left:50%;top:13%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;width:min(640px,calc(100vw - 28px));animation:csCap .9s ease both}
+.cs-end-sub{margin:0;padding:6px 16px;border-radius:999px;background:rgba(8,10,14,.62);color:#f7ebd2;font:500 15px/1.5 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.05em;text-align:center;backdrop-filter:blur(6px)}
+.cs-end-acts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.cs .cs-main,.cs .cs-quiet{min-height:52px;padding:10px 28px;border-radius:999px;font:600 17.5px/1.2 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.05em;white-space:nowrap}
+.cs .cs-main{border:1px solid rgba(255,236,192,.48);background:linear-gradient(160deg,#255c4a 0%,#1a4236 100%);color:#fbf4e4;box-shadow:0 10px 28px -12px rgba(0,0,0,.72)}.cs .cs-main:hover{background:linear-gradient(160deg,#2e6f5a 0%,#205042 100%)}
+.cs .cs-quiet{border:1.5px solid rgba(43,29,16,.85);background:rgba(250,240,216,.9);color:#2b1d10}.cs .cs-quiet:hover{background:#fff8e6}
+.cs .cs-end-replay{min-height:34px;padding:4px 14px;font-size:13.5px;color:rgba(255,244,224,.88);background:rgba(8,10,14,.42);border:1px solid rgba(255,240,212,.22)}.cs .cs-end-replay:hover{background:rgba(255,240,212,.18)}
 .cs-dip{position:absolute;inset:0;background:#030506;opacity:0;z-index:-1}
 .cs-dip.is-on{animation:csDip .62s ease both}
 @keyframes csDip{0%,28%{opacity:1}100%{opacity:0}}
@@ -2450,7 +2456,7 @@ body.story-drawn #siteChrome{display:none!important}
 .wn-list b{font-size:13.5px;font-weight:600;color:var(--fn-brass)}.wn-list span{font-size:14px;line-height:1.5}
 .world-note.is-brief .wn-body>:not(.wn-find):not(.wn-more){display:none}
 .guide-s{display:none}
-@media(max-width:680px){.cs-act{left:18px;top:18px}.cs-foot{padding:70px 14px 44px;gap:10px}.cs-cap{word-break:normal;text-wrap:balance;font-size:20px;line-height:1.55;letter-spacing:.02em;padding:.4em .7em;max-width:calc(100vw - 24px)}.cs-cap.is-strong{font-size:23px;letter-spacing:.03em}.cs-bar{flex-wrap:wrap;justify-content:center;gap:2px;row-gap:0}.cs-dots{order:-1;flex:1 0 100%;margin:0;justify-content:center}.cs .cs-dots button{width:36px;height:26px}.cs-dots button::after{top:11px}.cs .cs-b{width:46px;height:44px}.cs .cs-t{min-height:44px}.cs-range{width:calc(100vw - 130px)}.cs-tip{width:100%;text-align:center;margin-top:-10px}.cs-count{min-width:4.4em;font-size:16px}.cs-end{top:12%;width:100%;gap:10px}.cs .cs-main,.cs .cs-quiet{padding:10px 24px;font-size:17px}.cs-deep{bottom:214px}.guide-l{display:none}.guide-s{display:inline}.world-note.is-brief{max-height:none}}
+@media(max-width:680px){.cs-act{left:18px;top:18px}.cs-foot{padding:70px 14px 44px;gap:10px}.cs-cap{word-break:normal;text-wrap:balance;font-size:20px;line-height:1.55;letter-spacing:.02em;padding:.4em .7em;max-width:calc(100vw - 24px)}.cs-cap.is-strong{font-size:23px;letter-spacing:.03em}.cs-bar{flex-wrap:wrap;justify-content:center;gap:2px;row-gap:0}.cs-dots{order:-1;flex:1 0 100%;margin:0;justify-content:center}.cs .cs-dots button{width:36px;height:26px}.cs-dots button::after{top:11px}.cs .cs-b{width:46px;height:44px}.cs .cs-t{min-height:44px}.cs-range{width:calc(100vw - 130px)}.cs-tip{width:100%;text-align:center;margin-top:-10px}.cs-count{min-width:4.4em;font-size:16px}.cs-end{top:10%;width:calc(100vw - 24px);gap:10px}.cs-end-sub{font-size:13.5px;padding:5px 12px}.cs-end-acts{gap:8px}.cs .cs-main,.cs .cs-quiet{padding:9px 20px;font-size:15.5px;min-height:46px}.cs-deep{bottom:214px}.guide-l{display:none}.guide-s{display:inline}.world-note.is-brief{max-height:none}}
 @media(max-height:480px) and (min-width:681px){.cs-foot{padding:24px 14px 24px;gap:5px}.cs-cap,.cs-cap.is-strong{font-size:18px;line-height:1.4;padding:.25em .8em}.cs-bar{transform:scale(.88)}.cs-act{top:12px}body.world-story .cl-note{bottom:4px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.cs-act.is-new,.cs-cap.is-on.is-new,.cs-end,.cs .cs-pick,.cs-dip.is-on{animation:none}}
 /* 田野笔记 */
@@ -2661,6 +2667,7 @@ body.is-split .world-note{
 }
 body.is-split .world-note.is-open{transform:translateY(0);visibility:visible;transition:transform var(--split-dur) cubic-bezier(.22,1,.36,1),opacity var(--split-dur) ease,visibility 0s}
 body.is-split.world-split:not(.world-story):not(.mode-classroom):not(.has-ipad-overlay) #presentation-critical{top:var(--stage-top);bottom:var(--desk-h);left:0;right:0;overflow:hidden}
+body.is-split.world-split:not(.world-story):not(.mode-classroom):not(.has-ipad-overlay) #presentation-classroom.is-portal{top:var(--stage-top);bottom:var(--desk-h);left:0;right:0;overflow:hidden}
 body.is-split.world-split.mode-classroom #presentation-classroom{top:var(--stage-top);bottom:var(--desk-h);left:0;right:0;overflow:hidden}
 body.is-split #presentation-classroom.is-desk-crop #sceneStage canvas{position:absolute;left:0;top:0;max-width:none}
 body.is-split #presentation-classroom .room-back-world{bottom:calc(var(--desk-h) + 12px)}

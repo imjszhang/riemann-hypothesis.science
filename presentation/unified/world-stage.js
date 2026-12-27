@@ -23,7 +23,7 @@
   CL.mount = function mount({ root, THREE, zeros, computeExactPsi, residuals = null, spacings = null, store, services = {}, onState = () => {}, onError = () => {} }) {
     const canvas = root.querySelector('canvas'), hint = root.querySelector('.cl-hint'), cover = root.querySelector('.cl-cover'), tip = root.querySelector('.cl-tip'), dissolve = document.querySelector('.cl-dissolve');
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)'), still = () => Boolean(mq?.matches), coarse = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches), tall = () => window.innerWidth <= 540;
-    let world = null, building = null, active = false, busy = false, isTall = null, hintTimer = 0, holdTimer = 0, tapTimer = 0, gen = 0, cv = canvas, hover = null, lastHover = 0, sync = false, dimmed = false, deskBusy = false, pageFocused = false, idleNow = false, idleTimer = 0;
+    let world = null, building = null, active = false, busy = false, isTall = null, hintTimer = 0, holdTimer = 0, tapTimer = 0, gen = 0, cv = canvas, hover = null, lastHover = 0, sync = false, dimmed = false, deskBusy = false, pageFocused = false, idleNow = false, idleTimer = 0, portalFrameCb = null;
     const pointers = new Map(); let gesture = null, lastTap = 0, moved = 0, lastMove = 0, multi = 0, multiAt = 0, downAt = null, keyFocus = null;
 
     // ── one line of guidance, once per place ──
@@ -69,10 +69,10 @@
     }
     async function ensure() {
       const t = tall(); if (world && t === isTall) return world; if (building) return building;
-      if (world) { world.dispose(); world = null; const c = document.createElement('canvas'); c.className = cv.className; c.setAttribute('aria-hidden', 'true'); cv.replaceWith(c); cv = c; }
+      if (world) { services.onWorldFrame?.(null); world.dispose(); world = null; const c = document.createElement('canvas'); c.className = cv.className; c.setAttribute('aria-hidden', 'true'); cv.replaceWith(c); cv = c; }
       isTall = t; const my = ++gen;
       building = CL.createWorld({ THREE, canvas: cv, zeros, computeExactPsi, residuals, spacings, portrait: t, reducedMotion: still(), isCancelled: () => my !== gen, onEvent: onWorld })
-        .then(w => { world = w; api.world = w; w.setNight(store.get('night'), true); return w; }).finally(() => { building = null; });
+        .then(w => { world = w; api.world = w; w.onFrame = st => { if (portalFrameCb) portalFrameCb(st); else services.onWorldFrame?.(w, st); }; w.setNight(store.get('night'), true); return w; }).finally(() => { building = null; });
       return building;
     }
     /* Crossing the narrow layout rebuilds the world once, serially: rapid resizes queue one more pass instead of racing. */
@@ -92,7 +92,7 @@
     let fitTimer = 0; const onResize = () => { clearTimeout(fitTimer); const needTall = Boolean(world) && tall() !== isTall; fitTimer = setTimeout(fit, needTall ? 280 : 90); };
     /* While the desk handle is dragged the canvas is cropped, not resized; resolution returns when the handle rests. */
     const resizeNow = () => { if (deskBusy) return; if (world && active && root.clientWidth > 0 && root.clientHeight > 0) world.resize(root.clientWidth, root.clientHeight); };
-    function setDeskBusy(v) { const on = Boolean(v); if (on === deskBusy) return; deskBusy = on; if (!deskBusy) { resizeNow(); wake(); } }
+    function setDeskBusy(v) { const on = Boolean(v); if (on === deskBusy) return; deskBusy = on; if (deskBusy) services.onWorldFrame?.(null); else { resizeNow(); wake(); } }
     /* Off to chat: lower the frame rate after a while; any pointer, key or focus brings it straight back. */
     function wake() {
       clearTimeout(idleTimer);
@@ -199,7 +199,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) nap(); else { pageFocused = focusedNow(); wake(); } });
 
     const api = {
-      world: null, get active() { return active; }, get busy() { return busy; }, showHint, travel, back, replay, toFront, ensure, gaze, use, holdFrame, releaseFrame, resize: resizeNow, deskBusy: setDeskBusy, hintDone: usedHint, peekSide: (dir = 1) => world?.places?.peekSide?.(dir) ?? false, quiet(v) { world?.setQuiet?.(Boolean(v)); },
+      world: null, get active() { return active; }, get busy() { return busy; }, isDeskBusy: () => deskBusy, showHint, travel, back, replay, toFront, ensure, gaze, use, holdFrame, releaseFrame, resize: resizeNow, deskBusy: setDeskBusy, hintDone: usedHint, peekSide: (dir = 1) => world?.places?.peekSide?.(dir) ?? false, quiet(v) { world?.setQuiet?.(Boolean(v)); },
       /* Opens the world. `place` says where the viewer stands; with a story playing, the world joins it in the middle of its sentence. */
       async activate({ place = 'front' } = {}) {
         active = true; dimmed = false; root.hidden = false; root.classList.remove('is-under'); await nextFrame(); const w = await ensure(); if (!active) return; w.resize(root.clientWidth, root.clientHeight);
@@ -209,9 +209,9 @@
       },
       /* From anywhere in the open world into the story: the picture dissolves, nothing flies. */
       tell(play) { if (!world || !active) return false; settle(); hideHint(); tipOff(); trip++; if (!tale()) { holdFrame(); store.set({ note: false, detuned: false, spread: false, place: 'front', travelling: false }); play(); services.story().attach(world); releaseFrame(); } else play(); return true; },
-      sleep() { tale()?.finish('leave'); active = false; busy = false; pointers.clear(); clearTimeout(holdTimer); clearTimeout(idleTimer); idleNow = false; hideHint(); tipOff(); world?.stop(true); }, hide() { root.hidden = true; },
+      sleep() { portalFrameCb = null; services.onWorldFrame?.(null); tale()?.finish('leave'); active = false; busy = false; pointers.clear(); clearTimeout(holdTimer); clearTimeout(idleTimer); idleNow = false; hideHint(); tipOff(); world?.stop(true); }, hide() { portalFrameCb = null; services.onWorldFrame?.(null); root.hidden = true; },
       /* Behind a held iPad the world stays in sight as one still, softened frame and costs nothing. */
-      dim(v) { dimmed = Boolean(v); if (v) tale()?.finish('leave'); if (!world || !active) return; tipOff(); hideHint(); if (v) world.stop(false); else world.start(); },
+      dim(v) { dimmed = Boolean(v); if (v) { services.onWorldFrame?.(null); tale()?.finish('leave'); } if (!world || !active) return; tipOff(); hideHint(); if (v) world.stop(false); else world.start(); },
       setShift(x, y) { world?.setShift(x, y, still()); },
 
       /* ── The window. `room` is the classroom's side of the opening: begin / frame / end. ── */
@@ -220,17 +220,17 @@
         try {
           if (still()) { holdFrame(); await room.begin(); room.frame(null); active = false; w.stop(true); root.hidden = true; await releaseFrame(); return true; }
           await room.begin(); let covered = false;
-          w.onFrame = st => { if (!st.track) return; const f = pl.portalFrame(); room.frame(f); if (f.cover && !covered) { covered = true; w.skipRender(true); } };
-          await pl.enterRoom(room.pose()); w.onFrame = null; w.skipRender(false); active = false; w.stop(true); root.hidden = true; return true;
-        } finally { w.onFrame = null; busy = false; }
+          portalFrameCb = st => { if (!st.track) return; const f = pl.portalFrame(); room.frame(f); if (f.cover && !covered) { covered = true; w.skipRender(true); } };
+          await pl.enterRoom(room.pose()); portalFrameCb = null; w.skipRender(false); active = false; w.stop(true); root.hidden = true; return true;
+        } finally { portalFrameCb = null; busy = false; }
       },
       async leaveRoom(room) {
         if (busy) return false; busy = true; root.hidden = false; const w = await ensure(), pl = w.places; w.resize(root.clientWidth, root.clientHeight); active = true; dimmed = false;
         try {
           applyAll(); cover.classList.add('is-gone'); if (still()) { room.end(); w.debug.place('room'); w.start(); return true; }
-          let out = false; w.debug.st.veil = 0; pl.enteredFrom = null; const done = pl.leaveRoom(room.pose()); w.debug.st.shift = [0, 0]; w.debug.st.shiftTo = [0, 0]; // hidden behind the room until the opening shows it
-          w.onFrame = st => { if (!st.track || out) return; const f = pl.portalFrame(); w.skipRender(f.dist < -1.6); if (f.inside) room.frame(f, true); else { out = true; room.end(); } }; w.start(); w.skipRender(true); await done; w.onFrame = null; if (!out) room.end(); return true;
-        } finally { w.onFrame = null; w.skipRender(false); busy = false; store.set({ travelling: false }); }
+          w.debug.st.veil = 0; pl.enteredFrom = null; const done = pl.leaveRoom(room.pose()); w.debug.st.shift = [0, 0]; w.debug.st.shiftTo = [0, 0]; // hidden behind the room until the opening shows it
+          portalFrameCb = st => { if (!st.track) return; const f = pl.portalFrame(); w.skipRender(f.dist < -1.6); if (f.inside) room.frame(f, true); else if (f.visible && f.poly.length >= 3) room.frame(f, false); else room.end(); }; w.start(); w.skipRender(true); await done; portalFrameCb = null; return true;
+        } finally { portalFrameCb = null; w.skipRender(false); busy = false; store.set({ travelling: false }); }
       }
     };
     return api;

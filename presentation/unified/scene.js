@@ -390,18 +390,23 @@
 
     function home() { focusVista('overview'); }
     // ── The tall west window as a way in and out: the page drives this camera together with the world's own ──
-    let warmed = false;
+    let warmed = false, lastPortalW = 0, lastPortalH = 0;
+    const syncPortalSize = () => { const cw = element.clientWidth, ch = element.clientHeight; if (cw > 1 && ch > 1 && (cw !== lastPortalW || ch !== lastPortalH)) { lastPortalW = cw; lastPortalH = ch; resize(); } };
     const portal = {
-      begin() { portalOn = true; tween = null; orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false; keys.clear(); pointer = null; clearHover(); parallaxX = parallaxY = 0; if (element.clientWidth && renderer.domElement.clientWidth !== element.clientWidth) resize(); },
+      begin() { portalOn = true; tween = null; orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false; keys.clear(); pointer = null; clearHover(); parallaxX = parallaxY = 0; syncPortalSize(); },
       frame(f) {
+        syncPortalSize();
         if (f) {
           westWindow?.show(f.inside); // from outside, the open sash
           camera.position.copy(f.pos); camera.quaternion.copy(f.quat); camera.fov = f.fov; camera.clearViewOffset(); camera.updateProjectionMatrix();
+          camera.projectionMatrix.elements[8] = f.shiftX || 0;
+          camera.projectionMatrix.elements[9] = f.shiftY || 0;
+          camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
         } else { westWindow?.show(true); overviewActive = true; fitOverview(true); }
         if (stageFx?.state?.active) stageFx.render(camera, performance.now() * 0.001, true); else renderer.render(world, camera);
         diagnostics.renderCount++;
       },
-      end() { portalOn = false; westWindow?.show(true); applyViewOffset(); angles(); },
+      end() { portalOn = false; lastPortalW = 0; lastPortalH = 0; westWindow?.show(true); applyViewOffset(); angles(); },
       /* Entering ends exactly on the overview; leaving starts from wherever the visitor stands. */
       pose() {
         const read = () => { const d = camera.getWorldDirection(vec(0, 0, 0)); return { pos: camera.position.toArray(), dir: d.toArray(), fov: (camera.fov * Math.PI) / 180 }; };

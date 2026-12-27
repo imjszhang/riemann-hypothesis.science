@@ -128,8 +128,22 @@
         track(T, P ? [[0, [-22, 110, -160], [0, 150, -640], 1.16], [3.6, [18, 116, -208], [40, 72, -480], 1.26], [12, [16, 112, -214], [36, 72, -480], 1.26], [24.6, [10, 108, -222], [30, 76, -480], 1.24]] : [[0, [-70, 112, -140], [0, 150, -700], 0.94], [3.6, [-34, 108, -196], [30, 74, -440], 0.92], [12, [-32, 104, -200], [26, 76, -440], 0.90], [24.6, [-30, 101, -204], [22, 78, -440], 0.88]], pose);
       } else {
         S.night = T < 27.4 ? 1 : 0; S.veil = 1 - sm(24.6, 25.3, T); S.ledge = 1; S.star = sm(24.6, 26, T); S.ecl = sm(26.4, 28.6, T); S.rise = sm(25.4, 30.0, T); S.mer = 0; S.reveal = 0; const k = 1 - sm(24.6, 29.6, T); front(x, pose, 30 * k); pose.pos.x = (P ? -2 : -5) * k; if (P) pose.pos.y += 9 * k; S.lan = 1.6;
-        cast.riemann.set({ x: F.x, y: F.y, z: F.z, yaw: -0.14, stride: 0, raise: 0.1, scale: 3.6 * F.s });
-        if (T > 31) { S.set = 'study'; S.alpha = 1; S.melt = 1 - sm(31, 34, T); if (S.melt >= 1) S.set = null; const m = sm(34.0, 36.6, T); cast.studyPose(cast.PAGE, cast.LINE, m, 1 - sm(0.05, 0.6, m), { ink: 1, note: 1, pen: m > 0.02 ? { dx: 0, dy: 0, dz: 0 } : null, man: 0 }); }
+        if (T < 37.0) {
+          cast.riemann.set({ x: F.x, y: F.y, z: F.z, yaw: -0.14, stride: 0, raise: 0.1, scale: 3.6 * F.s });
+          if (T > 31) { S.set = 'study'; S.alpha = 1; S.melt = 1 - sm(31, 33.6, T); if (S.melt >= 1) S.set = null; const m = sm(33.6, 35.8, T); cast.studyPose(cast.PAGE, cast.LINE, m, 1 - sm(0.05, 0.6, m), { ink: 1, note: 1, pen: m > 0.02 ? { dx: 0, dy: 0, dz: 0 } : null, man: 0 }); }
+        } else {
+          // Dissolve the 1859 study page straight into Island 43's sunlit, warm-lit classroom window
+          S.ledge = 0; S.rise = 1; S.ecl = 1; S.star = 1; S.night = 0; S.mer = 0; S.reveal = 0; S.lan = 1.6;
+          cast.riemann.hide();
+          const rz = sm(37.6, 42.0, T) * 0.35;
+          x.world.places.poseOf('room', pose, { yaw: 0, pitch: 0, zoom: rz }, x.asp);
+          if (T < 39.8) {
+            S.set = 'study'; S.alpha = 1; S.melt = sm(37.4, 39.8, T);
+            cast.studyPose(cast.PAGE, cast.LINE, 1, 0, { ink: 1, note: 1, pen: { dx: 0, dy: 0, dz: 0 }, man: 0 });
+          } else {
+            S.set = null; S.melt = 1;
+          }
+        }
       }
     }
   ];
@@ -165,7 +179,7 @@
     else if (n === 4) { if (T > 20) page(true); else if (T < 9) { sky('#050914', '#1a2740'); g.strokeStyle = 'rgba(230,84,50,.75)'; g.lineWidth = 2; if (T > 5) { g.beginPath(); g.moveTo(cx - s * 0.4, cy + s * 0.1); g.lineTo(cx + s * 0.42, cy - s * 0.17); g.stroke(); } for (let i = 0; i < 22; i++) { const u = 1 - Math.pow(0.86, i), x = mix(cx - s * 0.4, cx + s * 0.42, u), y = mix(cy + s * 0.1, cy - s * 0.17, u), r = s * 0.03 * (1 - u * 0.8); if (i < 3) glow(x, y, r * 3); else { g.strokeStyle = 'rgba(160,190,230,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r * 0.35, 0, 7); g.stroke(); } } mist(H * 0.82); man(cx - s * 0.3, H * 0.86, s * 0.12); } else hero(T > 13); }
     else if (n === 5) { hero(true, T > 5.2 && T < 7.2); }
     else if (n === 6) { if (T < 13) { sky('#2a2440', '#b0623a'); g.fillStyle = '#38283a'; g.beginPath(); g.moveTo(0, cy); for (let i = 0; i <= 24; i++) g.lineTo((i / 24) * W, cy - s * (0.03 + 0.06 * R(i + 3))); g.lineTo(W, cy + s * 0.06); g.lineTo(0, cy + s * 0.06); g.fill(); g.fillStyle = 'rgba(200,120,80,.35)'; g.fillRect(0, cy + s * 0.03, W, H); g.fillStyle = '#0c0b0c'; g.beginPath(); g.ellipse(cx - s * 0.1, H, s * 0.6, H - cy - s * 0.16, 0, 0, 7); g.fill(); g.lineWidth = s * 0.03; g.strokeStyle = '#0c0b0c'; g.beginPath(); g.moveTo(cx - s * 0.2, cy + s * 0.2); g.quadraticCurveTo(cx - s * 0.17, cy, cx - s * 0.12, cy - s * 0.14); g.stroke(); for (let i = 0; i < 60; i++) { g.beginPath(); g.arc(cx - s * 0.12 + (R(i) - 0.5) * s * 0.44, cy - s * 0.17 + (R(i + 90) - 0.5) * s * 0.17, s * 0.026, 0, 7); g.fill(); } if (T < 6) { g.beginPath(); g.ellipse(cx - s * 0.13, cy + s * 0.15, s * 0.035, s * 0.06, 0.2, 0, 7); g.fill(); g.beginPath(); g.arc(cx - s * 0.115, cy + s * 0.075, s * 0.02, 0, 7); g.fill(); g.lineWidth = s * 0.02; g.beginPath(); g.moveTo(cx - s * 0.13, cy + s * 0.2); g.lineTo(cx - s * 0.07, cy + s * 0.14); g.lineTo(cx - s * 0.04, cy + s * 0.2); g.stroke(); } g.save(); g.translate(T < 6 ? cx - s * 0.06 : cx + s * 0.2, T < 6 ? cy + s * 0.13 : cy - s * 0.08); g.rotate(-0.3); g.fillStyle = '#f0e4c8'; g.fillRect(-s * 0.022, -s * 0.004, s * 0.05, s * (T < 6 ? 0.006 : 0.03)); g.restore(); glow(cx + s * 0.03, cy + s * 0.18, s * 0.16); } else { sky('#050914', '#1a2740'); const lit = T < 19 ? 12 : T < 24 ? 36 : 100; for (let i = 0; i < 100; i++) { const u = 1 - 14.13 / (14.13 + i * 2.2) , x = cx - s * 0.06 + u * s * 0.3, y = cy + s * 0.1 - u * s * 0.32; if (i < lit) glow(x, y, s * 0.05 * (1.1 - u)); } mist(H * 0.78); const c = T < 19 ? 2 : T < 24 ? 3 : 6; [[-0.3, 0.13], [0.2, 0.11], [-0.12, 0.08], [0.34, 0.07], [0.06, 0.05], [-0.4, 0.05]].slice(0, c).forEach(([x, h], i) => man(cx + x * s, H * 0.8 - i * s * 0.012, h * s, { hat: i !== 2 })); } }
-    else { if (T > 31) page(true); else if (T > 24) hero(true); else { sky('#050914', '#173047'); g.strokeStyle = 'rgba(240,84,46,.95)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - s * 0.06, H); g.lineTo(cx - s * 0.02, cy); g.stroke(); const v = g.createLinearGradient(0, cy - s * 0.16, 0, H); v.addColorStop(0, 'rgba(255,206,120,.65)'); v.addColorStop(1, 'rgba(255,190,90,.12)'); g.fillStyle = v; g.beginPath(); g.moveTo(cx + s * 0.05, cy); g.lineTo(cx + s * 0.05, cy - s * 0.1); g.lineTo(cx + s * 0.3, cy - s * 0.2); g.lineTo(cx + s * 0.3, H); g.fill(); g.textAlign = 'center'; g.fillStyle = gold; g.font = `${s * 0.034}px Georgia,serif`; g.fillText('7/8', cx + s * 0.27, cy - s * 0.22); man(cx + s * 0.38, H * 0.7, s * 0.12, { face: -1 }); if (T > 6.4) man(cx - s * 0.12, H * 0.72, s * 0.12, { hat: true }); } }
+    else { if (T > 38.5) { sky('#1a2b34', '#c9884f'); g.fillStyle = '#2d241c'; g.fillRect(cx - s * 0.24, cy - s * 0.22, s * 0.48, H); const wg = g.createLinearGradient(0, cy - s * 0.16, 0, cy + s * 0.2); wg.addColorStop(0, '#fff3d4'); wg.addColorStop(1, '#e8a85c'); g.fillStyle = wg; g.beginPath(); g.arc(cx, cy - s * 0.06, s * 0.1, Math.PI, 0); g.lineTo(cx + s * 0.1, cy + s * 0.2); g.lineTo(cx - s * 0.1, cy + s * 0.2); g.closePath(); g.fill(); glow(cx, cy + s * 0.02, s * 0.34, 0.65); } else if (T > 31) page(true); else if (T > 24) hero(true); else { sky('#050914', '#173047'); g.strokeStyle = 'rgba(240,84,46,.95)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - s * 0.06, H); g.lineTo(cx - s * 0.02, cy); g.stroke(); const v = g.createLinearGradient(0, cy - s * 0.16, 0, H); v.addColorStop(0, 'rgba(255,206,120,.65)'); v.addColorStop(1, 'rgba(255,190,90,.12)'); g.fillStyle = v; g.beginPath(); g.moveTo(cx + s * 0.05, cy); g.lineTo(cx + s * 0.05, cy - s * 0.1); g.lineTo(cx + s * 0.3, cy - s * 0.2); g.lineTo(cx + s * 0.3, H); g.fill(); g.textAlign = 'center'; g.fillStyle = gold; g.font = `${s * 0.034}px Georgia,serif`; g.fillText('7/8', cx + s * 0.27, cy - s * 0.22); man(cx + s * 0.38, H * 0.7, s * 0.12, { face: -1 }); if (T > 6.4) man(cx - s * 0.12, H * 0.72, s * 0.12, { hat: true }); } }
     function hero(day, broken) { if (day) sky('#152022', '#a8683a'); else sky('#050914', '#22334e'); if (day) { const ex = cx - s * 0.055, ey = cy - s * 0.17, r = s * 0.062; glow(ex, ey, r * 4, 0.85); g.fillStyle = '#050607'; g.beginPath(); g.arc(ex, ey, r, 0, 7); g.fill(); stairs('#30241a', broken ? '#e0603c' : '#d0a45e', 60, 2); if (broken) { g.strokeStyle = '#ff7a4a'; g.lineWidth = 3; g.beginPath(); for (let v = 2; v <= 60; v += 0.2) g[v === 2 ? 'moveTo' : 'lineTo'](X(v), Y(v - 2) + Math.cos(14.13 * Math.log(v)) * Math.pow(v, 0.78) * s * 0.003); g.stroke(); } } mist(H * 0.8, 0.6); if (broken) { glow(cx - s * 0.13, cy - s * 0.12, s * 0.1); glow(cx + s * 0.13, cy - s * 0.12, s * 0.1); } else { glow(cx, cy - s * 0.12, s * 0.2); g.strokeStyle = 'rgba(255,240,210,.8)'; g.lineWidth = 1.2; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i * Math.PI) / 3; g.beginPath(); g.moveTo(cx, cy - s * 0.12); g.lineTo(cx + Math.cos(a) * s * 0.1, cy - s * 0.12 + Math.sin(a) * s * 0.1); g.stroke(); } } const fy = H * (W < H ? 0.7 : 0.76), fh = s * (W < H ? 0.24 : 0.19), fx = cx - s * 0.2; g.fillStyle = '#0b0a0c'; g.beginPath(); g.moveTo(fx - fh * 0.7, H); g.lineTo(fx - fh * 0.5, fy); g.lineTo(fx + fh * 0.5, fy); g.lineTo(fx + fh * 0.75, H); g.fill(); man(fx, fy, fh); }
     g.restore();
   }
@@ -179,7 +193,7 @@
     const syncSnd = on => { const active = Boolean(on); sndB.classList.toggle('is-on', active); sndB.setAttribute('aria-pressed', String(active)); sndB.title = active ? '配乐 · 开（点击静音）' : '配乐 · 关（点击开启配乐与音效）'; sndB.setAttribute('aria-label', active ? '配乐 · 开' : '配乐 · 关'); };
     syncSnd(store?.get?.('sound'));
     store?.subscribe?.((st, c) => { if ('sound' in c) syncSnd(st.sound); });
-    const paper = el('div', 'cs-deep', ui); paper.hidden = true; const end = el('div', 'cs-end', ui); end.hidden = true; const roam = btn('cs-main', end, '自己走走看', '', () => finish('end')); btn('cs-quiet', end, '再看一遍', '', () => play(0)); const dip = el('div', 'cs-dip', ui);
+    const paper = el('div', 'cs-deep', ui); paper.hidden = true; const end = el('div', 'cs-end', ui); end.hidden = true; el('p', 'cs-end-sub', end, '他没有等到答案。后来的人，在这扇窗里接着找。'); const endActs = el('div', 'cs-end-acts', end); const enterRoomBtn = btn('cs-main', endActs, '穿窗走进教室 →', '', () => finish('room')); btn('cs-quiet', endActs, '退回全景看五站', '', () => finish('end')); btn('cs-t cs-end-replay', end, '再看一遍', '', () => play(0)); const dip = el('div', 'cs-dip', ui);
     let world = null, n = -1, T = 0, on = false, paused = false, said = null, raf = 0, last = 0, wait = 0, x = null, q = {}, shown = null, turning = false, drag = null, starAt = null, ended = false, ghostT = 0; const still = () => Boolean(services.still?.());
 
     const beatOf = t => { const s = SCENES[n].say; let i = -1; while (i + 1 < s.length && t >= s[i + 1][0]) i++; return i; };
@@ -200,8 +214,25 @@
       else { const into = i >= 0 ? T - s[i][0] : 0; if (i >= 0 && into > 1.6) go(n, s[i][0]); else if (i > 0) go(n, s[i - 1][0]); else if (n > 0) { const p = SCENES[n - 1].say.filter(k => k[1]); go(n - 1, p[p.length - 1][0]); } else go(0, 0); }
     }
     function deep() { const open = paper.hidden; paper.hidden = !open; more.setAttribute('aria-expanded', String(open)); if (open) { paper.replaceChildren(); el('h2', '', paper, SCENES[n].title.split(' · ')[1]); el('p', '', paper, DEEPER[n]); const b = btn('cs-t', paper, '收起', '', () => deep()); b.focus?.({ preventScroll: true }); q.wasPaused = paused; toggle(true); } else if (!q.wasPaused) toggle(false); }
-    /* how: 'end' | 'skip' | 'leave' (somebody walked off to another place). */
-    function finish(how) { if (!on) return; if (world && how !== 'leave') services.dissolve?.(); services.score?.stop?.(); on = false; n = -1; ui.hidden = true; ended = false; clearAsk(); tags.replaceChildren(); document.body.classList.remove('world-story'); note(AFTER); if (raf) cancelAnimationFrame(raf); raf = 0; if (world) { world.cast.drive = null; const st = world.debug.st; st.detTo = 0; st.det = 0; if (st.mode === 'story') { st.mode = 'free'; st.yaw = st.pitch = st.zoom = st.zoomTo = 0; st.yawTo = null; st.veil = 0; } world.setNight(store.get('night'), true); } if (store.get('story') !== -1) store.set({ story: -1 }); services.onEnd?.(how); }
+    /* how: 'room' (fly through window into classroom) | 'end' | 'skip' | 'leave' (somebody walked off to another place). */
+    function finish(how) {
+      if (!on) return;
+      const toRoom = how === 'room';
+      if (world && how !== 'leave' && !toRoom) services.dissolve?.();
+      if (!toRoom) services.score?.stop?.();
+      on = false; n = -1; ui.hidden = true; ended = false; clearAsk(); tags.replaceChildren(); document.body.classList.remove('world-story'); note(AFTER); if (raf) cancelAnimationFrame(raf); raf = 0;
+      if (world) {
+        world.cast.drive = null; const st = world.debug.st; st.detTo = 0; st.det = 0; st.veil = 0;
+        if (st.mode === 'story') {
+          if (toRoom) { st.mode = 'place'; Object.assign(world.places.rig, { id: 'room', yaw: 0, pitch: 0, zoom: 0.35, zoomTo: 0.35, vy: 0, vp: 0 }); }
+          else { st.mode = 'free'; st.yaw = st.pitch = st.zoom = st.zoomTo = 0; st.yawTo = null; }
+        }
+        world.setNight(store.get('night'), true);
+      }
+      if (store.get('story') !== -1) store.set({ story: -1 });
+      if (toRoom) services.score?.enterRoomAmbient?.();
+      services.onEnd?.(how);
+    }
 
     // ── three moments that belong to the viewer ──
     function clearAsk() { ask.replaceChildren(); ask.hidden = true; ask.dataset.kind = ''; ui.classList.remove('is-asking'); }
@@ -229,7 +260,7 @@
     // ── clock ──
     function sync(dt) {
       if (!on || n < 0) return; const S = SCENES[n], stop = S.stop;
-      if (!paused && !ended && !document.hidden) { let t = T + dt; if (stop && !q.done && t >= stop.t) { t = stop.t; if (interact(dt, stop.id)) t = stop.t + 0.12; } T = t; if (T >= S.dur) { if (n < 7) { play(n + 1, { soft: true }); return; } T = S.dur; ended = true; end.hidden = false; showPlay(); services.onFinished?.(); roam.focus?.({ preventScroll: true }); } }
+      if (!paused && !ended && !document.hidden) { let t = T + dt; if (stop && !q.done && t >= stop.t) { t = stop.t; if (interact(dt, stop.id)) t = stop.t + 0.12; } T = t; if (T >= S.dur) { if (n < 7) { play(n + 1, { soft: true }); return; } T = S.dur; ended = true; end.hidden = false; showPlay(); services.onFinished?.(); enterRoomBtn.focus?.({ preventScroll: true }); } }
       if (stop?.id === 'guess' && !q.done && T >= 16.4) openAsk('guess');
       if (stop?.id === 'push' && !q.done) subtitle(q.seen ? S.say[1][1] : S.say[0][1]); else { const b = beatOf(T); subtitle(b < 0 ? '' : S.say[b][1], b >= 0 && S.say[b][2]); }
       services.score?.sync?.({ scene: n, time: T, paused, ended, q });
@@ -244,7 +275,7 @@
     function labels(t) {
       const list = TAGS[n].filter(g => t >= g.t[0] && t <= g.t[1] && (!g.on || g.on(x))), floor = list.length ? foot.offsetTop + (ask.childElementCount ? ask.offsetTop : cap.offsetTop) - 66 : 0; while (tags.childElementCount > list.length) tags.lastChild.remove(); list.forEach((g, i) => { let d = tags.children[i]; if (!d) { d = el('div', 'cs-tag', tags); el('b', '', d); el('span', '', d); } d.firstChild.textContent = g.big; d.lastChild.textContent = g.small; const s = world.screenOf(new world.cast.V3(...g.at(x))), a = Math.min(sm(g.t[0], g.t[0] + 0.6, t), 1 - sm(g.t[1] - 0.6, g.t[1], t)); d.style.opacity = s[2] < 1 ? a : 0; d.style.transform = `translate(${Math.round(clamp(s[0] + 16, 8, Math.max(8, root.clientWidth - d.offsetWidth - 10)))}px,${Math.round(clamp(s[1] + (s[0] + 16 > root.clientWidth - d.offsetWidth - 10 ? 22 : -26), 64, Math.max(64, floor)))}px)`; });
     }
-    function loop(now) { raf = 0; if (!on || world) return; raf = requestAnimationFrame(loop); const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; if (draw.hidden) { if (T < 0.5 && !n) subtitle(SCENES[0].say[0][1]); return; } sync(dt); if (n < 0) return; const w = root.clientWidth, h = root.clientHeight, r = Math.min(2, devicePixelRatio || 1); if (draw.width !== Math.round(w * r) || draw.height !== Math.round(h * r)) { draw.width = Math.round(w * r); draw.height = Math.round(h * r); drawnKey = ''; } const k = `${n}:${beatOf(T)}:${q.done ? 1 : 0}:${q.seen ? 1 : 0}:${T > 20 ? 1 : 0}${T > 13 ? 1 : 0}${T > 31 ? 1 : 0}`; if (k !== drawnKey) { drawnKey = k; const g = draw.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); board(g, w, h, n, q.seen && !q.done ? 6 : T); } }
+    function loop(now) { raf = 0; if (!on || world) return; raf = requestAnimationFrame(loop); const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; if (draw.hidden) { if (T < 0.5 && !n) subtitle(SCENES[0].say[0][1]); return; } sync(dt); if (n < 0) return; const w = root.clientWidth, h = root.clientHeight, r = Math.min(2, devicePixelRatio || 1); if (draw.width !== Math.round(w * r) || draw.height !== Math.round(h * r)) { draw.width = Math.round(w * r); draw.height = Math.round(h * r); drawnKey = ''; } const k = `${n}:${beatOf(T)}:${q.done ? 1 : 0}:${q.seen ? 1 : 0}:${T > 20 ? 1 : 0}${T > 13 ? 1 : 0}${T > 31 ? 1 : 0}${T > 38.5 ? 1 : 0}`; if (k !== drawnKey) { drawnKey = k; const g = draw.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); board(g, w, h, n, q.seen && !q.done ? 6 : T); } }
     let drawnKey = '', seenAt = null;
     // over the drawings there is no stage to read the keys
     window.addEventListener('keydown', e => { if (!on || world || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || draw.hidden) return; const k = e.key, held = /^(INPUT|BUTTON)$/.test(document.activeElement?.tagName || ''); if (k === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish('skip'); } else if (!held && k === ' ') { e.preventDefault(); toggle(); } else if (!held && (k === 'ArrowLeft' || k === 'ArrowRight')) { e.preventDefault(); jump(k === 'ArrowLeft' ? -1 : 1); } }, true);

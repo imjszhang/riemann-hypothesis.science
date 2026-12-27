@@ -328,3 +328,43 @@ test('8-scene story soundtrack stays offline, async-resume safe, mute-aware, and
   assert(page.includes('.cs .cs-b.cs-snd.is-on'));
   assert(!/new Audio\(|<audio\b|\.(mp3|wav|ogg)\b/i.test(story), 'story must stay 100% offline Web Audio');
 });
+
+test('Act 7 dissolves manuscript into Island 43 window with classroom handoff and soft room ambient music', async () => {
+  const [story, app, page] = await Promise.all([
+    read('presentation/unified/world-story.js'),
+    read('presentation/unified/app.js'),
+    read('presentation/unified/page.html')
+  ]);
+  assert(story.includes("x.world.places.poseOf('room', pose"));
+  assert(story.includes('S.melt = sm(37.4, 39.8, T)'));
+  assert(story.includes('穿窗走进教室 →'));
+  assert(story.includes('退回全景看五站'));
+  assert(story.includes('他没有等到答案。后来的人，在这扇窗里接着找。'));
+  assert(story.includes("services.score?.enterRoomAmbient?.()"));
+  assert(story.includes("finish('room')"));
+  assert(app.includes("if (how === 'room')"));
+  assert(app.includes("goToPlace('room', { inside: true, keepNote: true })"));
+  assert(app.includes('function enterRoomAmbient()'));
+  assert(app.includes('function setRoomAmbient(on)'));
+  assert(app.includes('function syncRoomAmbient()'));
+  assert(page.includes('.cs-end-sub') && page.includes('.cs-end-acts'));
+});
+
+test('live classroom interior peeks through Island 43 window with clean z-index and split alignment', async () => {
+  const [page, scene, stage, app, places] = await Promise.all([
+    read('presentation/unified/page.html'),
+    read('presentation/unified/scene.js'),
+    read('presentation/unified/world-stage.js'),
+    read('presentation/unified/app.js'),
+    read('presentation/unified/world-places.js')
+  ]);
+  assert(page.includes('.critical-stage{position:fixed;inset:0;z-index:auto;background:transparent;'));
+  assert(page.includes('.critical-stage>canvas{position:relative;z-index:2;background:#030506}'));
+  assert(page.includes('#presentation-classroom.is-portal.is-peek{transition:opacity .28s ease}'));
+  assert(page.includes('body.is-split.world-split:not(.world-story):not(.mode-classroom):not(.has-ipad-overlay) #presentation-classroom.is-portal{top:var(--stage-top);bottom:var(--desk-h);left:0;right:0;overflow:hidden}'));
+  assert(places.includes('roomCam.shiftX = pr[8]; roomCam.shiftY = pr[9];'));
+  assert(scene.includes('lastPortalW') && scene.includes('syncPortalSize') && scene.includes('f.shiftX || 0'));
+  assert(stage.includes('portalFrameCb') && stage.includes('isDeskBusy: () => deskBusy') && stage.includes('services.onWorldFrame?.(w, st)'));
+  assert(app.includes('function updateWindowPeek(world, st)') && app.includes('function ensureClassroomWarm()') && app.includes('onWorldFrame: (w, st) => updateWindowPeek(w, st)'));
+  assert(app.includes("if (opts?.resume) return;") && app.includes('classroomReadyForPeek = false;'));
+});

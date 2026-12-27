@@ -1094,3 +1094,40 @@
   - **有头 Chrome（Metal + `ScriptProcessorNode` 立体声录音 16.21s，0 报错）**：直达 `?story=0` 无点击即自动 `sound: true`、`cs-b cs-snd is-on`、`bus: 0.92`，实录序幕/第四幕日出/第五幕失谐/第七幕尾声 `rms: 0.0558`、`peak: 0.2297`（无破音）；实际用 `read_file` 聆听导出的 `preview-v2.m4a`，和弦过渡顺滑、立体声混响自然、无爆音杂音、情绪走向贴近参考科普成片。注：微调母线电平后仅重跑单测与 Firefox BiDi，未重复录制第二个 `.m4a` 样本。
   - **Firefox 162.0.2（无头 + WebDriver BiDi，0 报错）**：`?story=0` 默认 `sound: true`、`sndOn: true`；首次点击非静音按钮（`›` 下一句）即完成 `suspended → running` 解锁并立即调度 `30 / 30` 个 `running` 振荡器。
 - **未做**：Safari 实机手势解锁、主观人耳听感最终确认、`npm run preview` 常驻服务（按需启动）以及 `git commit` / `git push`。
+
+### 补充：第七幕收尾溶入 43 号岛教室窗与教室轻柔环境配乐（2026-12-27）
+
+- **改了什么**：
+  - `presentation/unified/world-story.js`：第七幕 `37.0s–42.0s` 将 1859 手稿（*"es ist sehr wahrscheinlich / 很有可能"*）平滑溶解过渡到 43 号岛向阳暖光教室高窗（隐藏人物、淡出 `S.melt`、推近至 `zoom: 0.35`）；收尾浮层增加过渡句 `他没有等到答案。后来的人，在这扇窗里接着找。`、主按钮 `穿窗走进教室 →`（`finish('room')`，直接连续飞入教室）、次按钮 `退回全景看五站`（`finish('end')`）与 `再看一遍`；2D 降级绘制补齐 `T > 38.5s` 暖光拱窗；修复 `finish('room')` 中 `enterRoomAmbient()` 调用时机（移至 `store.set({ story: -1 })` 之后），消除穿窗起飞瞬间 `bus` 短暂跌落至 `0.0001` 的闪烁。
+  - `presentation/unified/page.html`：收尾浮层改为居中竖排栈式布局（毛玻璃副标胶囊 + 双按钮主次层级 + 柔和重播按钮），补齐 `max-width:680px` 移动端适配样式。
+  - `presentation/unified/app.js`：`fadeBus()` 支持目标电平参数；`createStoryScore()` 新增教室轻柔环境配乐（`Dmaj9 → Bm9 → Gmaj9 → Aadd9`，`bus: 0.42`，`410 Hz` 低通温暖弦乐与带呼吸留白的稀疏毛毡钢琴，无低频脉冲），暴露 `enterRoomAmbient()` / `setRoomAmbient()`；新增 `syncRoomAmbient()` 联动 `host`/`story`/`sound`/`beneath` 与 `passWindow`；`teller()` → `services.onEnd` 处理 `how === 'room'`（WebGL 连续穿窗直达教室，`!worldReady()` 降级直切 `classroom`），保持 `skip`/`end` 统一回正面全景不变。
+  - `tests/world-places.test.mjs`：新增第七幕溶入 43 号岛教室窗、教室交接与轻柔环境配乐静态契约测试。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,667,304 字节**，SHA-256 `97b31b459c8da55a86c5507ff02cb7b27fc936c70e938b8c87299441e16a571f`（`legacyFiles: 0`）。
+  - `npm test`：**159 / 159 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome for Testing + Metal + `AnalyserNode` PCM，0 控制台/页面报错）**：
+  - 已目检 `T=38.6s` 手稿溶解态与 `42.0s` 教室窗收尾态（`720×850` 分屏、`1440×900` 桌面、独立上下文 `390×844` 竖屏）：溶解过渡自然，分屏与桌面端浮层清晰居于夜空无遮挡。
+  - 点击 `穿窗走进教室 →` 连续飞入教室并落地 `01 · 1859`（「很有可能」）黑板与 `♪` 开启态；全程 `bus` 目标从 `0.0001`（故事停顿态 `t=3874`）直接平滑抬升至 `0.42`（`t=3880, tau=0.85`）并在落地教室后保持 `0.42`（`t=6868`），无跌落闪烁；实测教室环境音 PCM `maxRms: 0.03908` / `maxPeak: 0.07165`（柔和无破音）。
+  - 教室内静音（`sound: false` → `bus: 0.0001`）、取消静音（`sound: true` → `bus: 0.42`）、离开教室返回全景（`critical`/`front` → `bus: 0.0001`）均正常；次按钮 `退回全景看五站` 落地 `critical` / `front` / `note: true` / `storyActive: false` / `bus: 0.0001`。
+  - 附注：`390×844` 竖屏独立上下文收尾画面中按钮无重叠，但教室高窗位置略偏下、部分被底栏字幕遮挡（待按需微调竖屏收尾镜头）。另外测试中发现连续跨 `540px` 缩放（`720 → 390 → 720`）会触发 `world-stage.js` 既有 `280ms` 重建防抖，已在验证脚本中拆分为独立竖屏上下文避免竞态。
+- **未做**：按用户要求跳过 Open-Science 1.4.5 导入导出测试；主观人耳实听、Safari 真机手势解锁、`390×844` 竖屏收尾镜头微调，以及 `git commit` / `git push`（未获授权，不提交）。
+
+### 补充：教室外实时透窗看见真实 3D 教室内部（2026-12-27）
+
+- **改了什么**：
+  - `presentation/unified/page.html`：调整 `.critical-stage` 为 `z-index:auto; background:transparent;`（其 `<canvas>` 显式 `z-index:2`，提示/遮罩 `z-index:4`，故事层保持 `z-index:5/6/60`），避免 `#presentation-classroom.is-portal`（`z-index:3`）遮挡任何文字或浮层；新增 `#presentation-classroom.is-portal.is-peek` 透明度过渡，并补齐分屏模式下 `#presentation-classroom.is-portal` 与 `#presentation-critical` 同框的 `top`/`bottom`/`left`/`right` 规则。
+  - `presentation/unified/world-places.js`：`portalFrame()` 透出离轴视锥偏移 `roomCam.shiftX = pr[8]; roomCam.shiftY = pr[9];`。
+  - `presentation/unified/scene.js`：`portal` 新增 `syncPortalSize()` 同步分屏/桌面缩放尺寸；`portal.frame(f)` 同步应用 `f.shiftX` / `f.shiftY` 到教室 `camera.projectionMatrix` 并重算逆矩阵，修复桌面端右侧 `.world-note` 打开时左半扇窗错位露灰边的问题。
+  - `presentation/unified/world-stage.js`：引入非覆盖式 `portalFrameCb` 并挂载 `services.onWorldFrame?.(w, st)`；暴露 `isDeskBusy()`；`setDeskBusy(true)`/`sleep()`/`hide()`/`dim(true)` 主动收起透窗；`leaveRoom()` 在退出教室后持续保留透窗裁切画面直达回望点。
+  - `presentation/unified/app.js`：新增 `ensureClassroomWarm()`、`endWindowPeek()` 与 `updateWindowPeek()`（覆盖 `05 教室` 窗外、第七幕 `T >= 38.2s` 淡入溶现与离开教室回望，远离教室即彻底关闭零开销；缓存键含位姿、视锥偏移 `shiftX`/`shiftY`、尺寸与昼夜）；`roomSide.begin()` 与 `passWindow('out')` 无缝交接避免闪烁；`activatePresentation('critical')` 后仅在 `!windowPeekOn && !placeBusy` 时隐藏 `#presentation-classroom`；`classroom.deactivate({ resume: true })` 保留 WebGL 上下文，`releaseClassroom()` 重置 `classroomReadyForPeek = false`。
+  - `tests/world-places.test.mjs`：新增实时透窗分层、分屏对齐与 `shiftX`/`shiftY` 透传静态契约测试。
+- **构建与单测**：
+  - `npm run presentation:build:local`：`.local/build/presentation.html` 为 **4,673,726 字节**，SHA-256 `753cb0f1998b8ecd576c3f6a869846e6f1c5f10d6dfcce29496f6d6a3d01f14b`（`legacyFiles: 0`）。
+  - `npm test`：**160 / 160 通过**；`npm run validate`：**passed**（`baseline: v1.4.5`）。
+- **实测与目检（有头 Chrome for Testing + Metal，0 控制台/页面报错）**：
+  - 已目检 5 张截图确认整扇高窗清晰显示真实 3D 教室内部（黑板、书架、课桌、梁木与窗格严丝合缝，无灰边错位或浮层遮挡）：
+    - 桌面端 `1280×800` `05 教室` 窗外（`hidden: false`、`is-portal is-peek`、`opacity: "1"`）与穿窗进入再退回后保持透窗；
+    - 分屏 `720×850` `05 教室` 窗外（`#presentation-classroom` 与 `#presentation-critical` 边框 `maxDelta: 0`）与第七幕 `T=42.0s` 收尾；
+    - 独立竖屏上下文 `390×844` 第七幕 `T=42.0s` 收尾（字幕位于窗面之上，未受遮挡）。
+  - 切往 `01 台阶` 后验证 `#presentation-classroom.hidden === true`、`isPortal: false`、`clipPath: ""`（零残留渲染）。
+- **未做**：附注桌面端白底 `.world-note` 卡片左下角既有「声音 · 开」胶囊对比度偏低（未在本次范围修改）；`390×844` 竖屏收尾镜头位置略低；Open-Science 1.4.5 导入导出按要求跳过；未执行 `git commit` / `git push`。
