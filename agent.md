@@ -1,5 +1,7 @@
 # The Critical Line · 临界线
 
+If the user requested an upgrade, follow **Upgrade an existing classroom** below. If you find an existing installation during setup, keep its data in place. Check whether the user wants to resume it or upgrade it before changing anything.
+
 ## When someone shares just the link
 
 The Critical Line is a 3D classroom for exploring the Riemann hypothesis with an agent. If the user just shared the homepage or this guide, introduce it in one sentence and offer local setup with one yes-or-no question. Wait for their answer. A link alone does not authorize a download or installation. If the user asked a different question, answer it.
@@ -24,7 +26,37 @@ SHA-256: `fb3ef81bae0ebefce57392e2179946d24b9d5c70e11c31f29452b6a369479efc`
 
 If the official download at `https://riemann-hypothesis.science/classroom.tar.gz` times out, stalls or returns a server error, discard any partial file and try the [GitHub Pages backup](https://imjszhang.github.io/riemann-hypothesis.science/classroom.tar.gz) once. Verify it against the same SHA-256 above and stop on a mismatch. The [backup homepage](https://imjszhang.github.io/riemann-hypothesis.science/) and [backup guide](https://imjszhang.github.io/riemann-hypothesis.science/agent.md) are also available independently.
 
-Reuse a verified matching copy in the current workspace if available. Otherwise extract into a new folder such as `critical-line` in the user's workspace. Preserve existing files. Run the following commands in the extracted project root beside `package.json`.
+For a first installation, extract the verified archive into a new, empty folder such as `critical-line` in the user's workspace. Preserve existing files. Go to **Start the preview** below and run the commands beside `package.json`.
+
+## Upgrade an existing classroom
+
+
+Upgrade only at the user's request. This path supports the official unpacked 0.2.0-alpha.1 classroom. A verified 0.2.0-alpha.2 installation is already current. For a standalone HTML file, a Git checkout, modified program files, an unknown version or conflicting data, stop and report the situation. Do not replace the installation or send personal files anywhere.
+
+1. Identify the existing installation using the current workspace, preview process or configured MCP path. Resolve ambiguity with the user. Record its absolute path, the browser profile and the exact previous preview origin (protocol, hostname and port). Preserve the MCP configuration, launch directory, Python and voice settings. Resolve a relative `RIEMANN_USER_FILMS_DIR` against the previous server’s working directory. Reuse its absolute location on restart. If the data location is unclear, stop. Keep external folders in place. Do not print secrets, card text, film contents or raw bridge responses.
+2. In a private temporary folder **outside** the installation, download [upgrade.mjs](./upgrade.mjs) as a file. Verify its SHA-256 against `e03f4450736d82d603bf322ca661a67526ced8e636c6a494a3ca3b6f2fe95927` before running it. Use the verified package from **Get the classroom** above for the upgrade. Stop on any mismatch. Never extract over an existing installation. The helper uses Node.js 22.13+ and system tar.
+3. Run the check from that temporary folder. Replace each bracketed argument with the actual value. For `current`, keep the running classroom and stop here. Only `ready` can proceed. The check reads program files without changing them.
+
+```sh
+node upgrade.mjs check --dir "<absolute-installation-directory>"
+```
+
+4. Save work. Close the classroom tabs and stop only this installation’s preview, MCP server and other writers. Back up external data separately before opening it. Compare counts locally from `.local/research-board.json` and the film index at `.local/user-films/index.json` or the configured location. Do not start a server to count files. It can trigger migration of a legacy film library. If an index is damaged, or missing alongside an existing library, stop and preserve the original for review. Do not proceed if the original port is unknown or an unrelated process occupies it. Allow space for a second copy, including personal data. Do not use film import, prune or reset.
+
+```sh
+node upgrade.mjs apply --dir "<absolute-installation-directory>" --archive "<absolute-path-to-classroom.tar.gz>" --port <original-port>
+```
+
+5. Require `upgraded` and retain the returned `backup` path. The original tree is kept there. Restart from the **same installation directory** using the original environment, for example `node scripts/local-presentation.mjs --serve --no-build --port <original-port>`. For a short-lived shell, adapt the detached launch below with these same arguments. Verify the actual port before opening anything. If it changed, stop the new service and resolve the conflict.
+6. Open the original origin plus `/presentation.html?story=0` in the same browser profile. Leave out `lang` to respect the saved preference unless the reader asks for a different language. Local storage holds the dossier, question, followed topics and preferences. A different port, host, profile or file URL can hide them. Never clear browser storage.
+7. Verify the served page and `node scripts/status.mjs --validate` both report the target version. Restart the MCP client if used. Check the bridge with the original port, compare the card and film counts and confirm the reader's stored items are visible. Summarize the result, URL and backup path. If browser access is unavailable, clearly identify what remains unverified. Keep both copies until the user accepts the result.
+
+If validation fails, stop the affected processes and keep the backup. To roll back, use the same verified helper and the exact backup returned by `apply`. It restores the previous program alongside the **current** user files, including new work. Restart on the original port and check again. After an interruption, check the sibling `.<installation-name>.upgrade-lock/recovery.json` for the original, backup and staging paths. Do not remove a lock while a process may still be running. If the installation path is missing, verify the backup and restore it to that vacant path before retrying. If both trees exist, keep both until their identity and data are confirmed.
+
+```sh
+node upgrade.mjs rollback --dir "<absolute-installation-directory>" --backup "<returned-backup-directory>" --port <original-port>
+```
+
 
 ## Start the preview
 

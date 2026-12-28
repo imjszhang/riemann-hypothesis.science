@@ -1,6 +1,7 @@
 const byId = id => document.getElementById(id);
 const dialog = byId('prompt-dialog');
 const promptText = byId('prompt');
+const copyButtons = document.querySelectorAll('.copy, #copy-upgrade');
 const guide = new URL('./agent.md', location.href);
 const home = new URL('./', location.href);
 const labels = [...document.querySelectorAll('[data-zh], [data-label]')].map(element => {
@@ -104,7 +105,7 @@ function showScene(step) {
 
 function resetCopies() {
   clearTimeout(resetTimer);
-  for (const button of document.querySelectorAll('.copy')) {
+  for (const button of copyButtons) {
     button.querySelector('use').setAttribute('href', '#copy');
     button.querySelector('span').textContent = button.dataset.normal;
     button.style.minWidth = '';
@@ -118,16 +119,26 @@ function translate() {
   document.documentElement.lang = zh ? 'zh-CN' : 'en';
   document.title = zh ? '黎曼猜想.science · 临界线' : 'Riemann-Hypothesis.science — The Critical Line';
   for (const row of labels) row.element[row.prop] = zh ? row.zh : row.en;
-  for (const button of document.querySelectorAll('.copy')) {
+  for (const button of copyButtons) {
     button.dataset.normal = button.querySelector('span').textContent;
   }
   // A link carries a language hint, never permission to start setup.
   home.searchParams.set('lang', language);
   byId('manual-link').value = home.href;
-  promptText.value = zh
+  promptText.value = setupPrompt();
+  showScene(0);
+}
+
+function setupPrompt() {
+  return zh
     ? '请阅读 ' + guide.href + '\n把「临界线」部署到我的电脑上，打开中文版，确认已连接本地教室。从开场故事开始，由我决定是否跳过。'
     : 'Read ' + guide.href + '\nSet up The Critical Line locally in English. Check the connection and play the opening story. Let me choose whether to skip it.';
-  showScene(0);
+}
+
+function upgradePrompt() {
+  return zh
+    ? '请阅读 ' + guide.href + '\n请升级这台电脑上已安装的「临界线」。先找到原教室，核对版本并做好备份。保留原端口和我的数据。无法安全升级时请停下，不要用新建的空教室覆盖现有安装。'
+    : 'Read ' + guide.href + '\nUpgrade my existing installation of The Critical Line on this computer. Locate it, check the version and back it up first. Keep the original port and all my data. If you can’t upgrade safely, stop. Never replace my classroom with an empty one.';
 }
 
 function showPrompt() {
@@ -137,9 +148,11 @@ function showPrompt() {
 async function copy(event) {
   const button = event.currentTarget;
   const linkOnly = button.id === 'copy-link';
+  const text = linkOnly ? home.href
+    : button.id === 'copy-upgrade' ? upgradePrompt() : promptText.value;
   resetCopies();
   try {
-    await navigator.clipboard.writeText(linkOnly ? home.href : promptText.value);
+    await navigator.clipboard.writeText(text);
   } catch {
     if (linkOnly) {
       const link = byId('manual-link');
@@ -149,6 +162,7 @@ async function copy(event) {
       byId('status').textContent = link.ariaLabel;
       return;
     }
+    promptText.value = text;
     byId('manual').hidden = false;
     showPrompt();
     promptText.focus();
@@ -174,7 +188,10 @@ byId('language').addEventListener('click', () => {
 });
 byId('prev').addEventListener('click', () => showScene(-1));
 byId('next').addEventListener('click', () => showScene(1));
-for (const button of document.querySelectorAll('.copy')) button.addEventListener('click', copy);
+for (const button of copyButtons) button.addEventListener('click', copy);
 for (const button of [byId('preview'), byId('inline-preview')]) button.addEventListener('click', showPrompt);
-dialog.addEventListener('close', () => { byId('manual').hidden = true; });
+dialog.addEventListener('close', () => {
+  resetCopies();
+  promptText.value = setupPrompt();
+});
 translate();
