@@ -3,7 +3,6 @@ import {readFile,writeFile,mkdir,lstat} from 'node:fs/promises';
 import {resolve,relative,dirname,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import {realpathSync} from 'node:fs';
 import {hash,inputWithin,createResources,validateData,mimeType} from '../presentation/adapters/common.mjs';
 import {adaptRuntimeAssets} from '../presentation/adapters/runtime-assets.mjs';
 import {compileResourceCatalog,getDeclaredResourcePaths} from '../presentation/adapters/catalog-resources.mjs';
@@ -14,7 +13,9 @@ const defaultCatalog=resolve(root,'presentation/catalog.json');
 function localSource() {
   // An extracted classroom may sit inside an unrelated Git checkout.
   const git = (...args) => execFileSync('git', args, {cwd:root, encoding:'utf8', stdio:['ignore','pipe','ignore']}).trim();
-  assert.equal(realpathSync(git('rev-parse','--show-toplevel')), realpathSync(root), 'Expected a Git checkout at the classroom root');
+  // Git reports an empty prefix only at the checkout root. Avoid comparing
+  // absolute paths, which may use different short and long names on Windows.
+  assert.equal(git('rev-parse','--is-inside-work-tree','--show-prefix'), 'true', 'Expected a Git checkout at the classroom root');
   return {commit:git('rev-parse','HEAD'), dirty:Boolean(git('status','--porcelain'))};
 }
 export async function getUnifiedSourcePaths(catalog=defaultCatalog){
@@ -85,7 +86,14 @@ export async function buildUnifiedPresentation({catalog=defaultCatalog,outDir,so
   const files=await checkUnifiedSources(localization.messages,catalog);
   let sourceCommit=null,sourceDirty=null,sourceIdentityMethod='unavailable',sourceRecordSha256=null;
   if(sourceRecord){const bytes=await readFile(resolve(sourceRecord)),record=JSON.parse(bytes);assert.equal(record.kind,'unified-presentation-source-record');assert.equal(record.schemaVersion,1);assert(/^[a-f0-9]{40}$/.test(record.sourceCommit??''),'Source commit missing');assert.deepEqual(record.files,files,'Transported source differs from frozen record');sourceCommit=record.sourceCommit;sourceIdentityMethod='transported-source-record';sourceRecordSha256=hash(bytes);}
-  else try{const {commit,dirty}=localSource();sourceCommit=commit;sourceDirty=dirty;sourceIdentityMethod='local-git';}catch{}
+  else try {
+    const {commit, dirty} = localSource();
+    sourceCommit = commit;
+    sourceDirty = dirty;
+    sourceIdentityMethod = 'local-git';
+  } catch (error) {
+    if (release) throw new Error('Release requires clean frozen source: ' + error.message, {cause:error});
+  }
   if(release)assert(sourceCommit&&(sourceIdentityMethod==='transported-source-record'||sourceDirty===false),'Release requires clean frozen source');
   data.buildIdentity={sourceCommit,sourceDirty,sourceIdentityMethod,sourceRecordSha256,mode:release?'release':'development',project:data.project};
   const template=(await inputWithin(root,'presentation/unified/page.html')).toString(),hostBridge=(await inputWithin(root,'presentation/unified/host-bridge.js')).toString(),stageFx=(await inputWithin(root,'presentation/unified/stage-fx.js')).toString(),explorable=(await inputWithin(root,'presentation/unified/explorable.js')).toString(),criticalLine=(await inputWithin(root,'presentation/unified/critical-line.js')).toString(),placeState=(await inputWithin(root,'presentation/unified/place-state.js')).toString(),worldPlaces=(await inputWithin(root,'presentation/unified/world-places.js')).toString(),worldStage=(await inputWithin(root,'presentation/unified/world-stage.js')).toString(),worldNotes=(await inputWithin(root,'presentation/unified/world-notes.js')).toString(),worldCast=(await inputWithin(root,'presentation/unified/world-cast.js')).toString(),worldStory=(await inputWithin(root,'presentation/unified/world-story.js')).toString(),roomWindow=(await inputWithin(root,'presentation/unified/room-window.js')).toString(),story=(await inputWithin(root,'presentation/unified/story.js')).toString(),storyCss=(await inputWithin(root,'presentation/unified/story.css')).toString(),app=(await inputWithin(root,'presentation/unified/app.js')).toString(),scene=(await inputWithin(root,'presentation/unified/scene.js')).toString(),researchArchivesJs=(await inputWithin(root,'presentation/unified/research-archives.js')).toString(),researchTools=(await inputWithin(root,'presentation/unified/research-tools.js')).toString(),researchMedia=(await inputWithin(root,'presentation/unified/research-media.js')).toString(),researchDossier=(await inputWithin(root,'presentation/unified/research-dossier.js')).toString(),researchUpdate=(await inputWithin(root,'presentation/unified/research-update.js')).toString(),bookReader=(await inputWithin(root,'presentation/unified/book-reader.js')).toString(),researchRoom=(await inputWithin(root,'presentation/unified/research-room.js')).toString(),researchCss=(await inputWithin(root,'presentation/unified/research-room.css')).toString(),archivesJson=researchArchives.raw.replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');
