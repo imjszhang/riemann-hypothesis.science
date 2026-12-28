@@ -2,6 +2,7 @@ const byId = id => document.getElementById(id);
 const dialog = byId('prompt-dialog');
 const promptText = byId('prompt');
 const guide = new URL('./agent.md', location.href);
+const home = new URL('./', location.href);
 const labels = [...document.querySelectorAll('[data-zh], [data-label]')].map(element => {
   const prop = element.hasAttribute('data-label') ? 'ariaLabel' : 'textContent';
   return { element, prop, en: element[prop], zh: element.dataset.label ?? element.dataset.zh };
@@ -13,7 +14,16 @@ const scenes = [
   ['classroom', 'The classroom', '研究教室', 'Six chalkboards face rows of wooden desks.', '六块黑板前摆放着木桌。']
 ];
 let current = 0;
-let zh = new URLSearchParams(location.search).get('lang') === 'zh-CN';
+function pageLanguage() {
+  const chosen = new URLSearchParams(location.search).get('lang');
+  for (const tag of [chosen, ...navigator.languages, navigator.language]) {
+    if (/^zh(?:-|$)/i.test(tag)) return 'zh-CN';
+    if (/^en(?:-|$)/i.test(tag)) return 'en';
+  }
+  return null;
+}
+let language = pageLanguage();
+let zh = language === 'zh-CN';
 let resetTimer;
 
 function showScene(step) {
@@ -34,6 +44,7 @@ function resetCopies() {
   }
   byId('status').textContent = '';
   byId('manual').hidden = true;
+  byId('manual-link').hidden = true;
 }
 
 function translate() {
@@ -43,6 +54,9 @@ function translate() {
   for (const button of document.querySelectorAll('.copy')) {
     button.dataset.normal = button.querySelector('span').textContent;
   }
+  // A link carries a language hint, never permission to start setup.
+  if (language) home.searchParams.set('lang', language);
+  byId('manual-link').value = home.href;
   promptText.value = zh
     ? '请阅读 ' + guide.href + ' ，把「临界线」部署到我的电脑上，验证你能控制本地教室，然后用中文从第二块黑板开始，带我探索黎曼猜想。'
     : 'Read ' + guide.href + ' and set up The Critical Line on my computer. Verify you can control the local classroom, then guide me through the Riemann hypothesis in English, starting at the second board.';
@@ -55,10 +69,19 @@ function showPrompt() {
 
 async function copy(event) {
   const button = event.currentTarget;
+  const linkOnly = button.id === 'copy-link';
   resetCopies();
   try {
-    await navigator.clipboard.writeText(promptText.value);
+    await navigator.clipboard.writeText(linkOnly ? home.href : promptText.value);
   } catch {
+    if (linkOnly) {
+      const link = byId('manual-link');
+      link.hidden = false;
+      link.focus();
+      link.select();
+      byId('status').textContent = link.ariaLabel;
+      return;
+    }
     byId('manual').hidden = false;
     showPrompt();
     promptText.focus();
@@ -66,7 +89,7 @@ async function copy(event) {
     return;
   }
   button.style.minWidth = button.offsetWidth + 'px';
-  const feedback = zh ? '已复制' : 'Copied';
+  const feedback = linkOnly ? (zh ? '链接已复制' : 'Link copied') : (zh ? '已复制' : 'Copied');
   button.querySelector('use').setAttribute('href', '#check');
   button.querySelector('span').textContent = feedback;
   byId('status').textContent = feedback;
@@ -76,8 +99,9 @@ async function copy(event) {
 byId('language').addEventListener('click', () => {
   resetCopies();
   zh = !zh;
+  language = zh ? 'zh-CN' : 'en';
   const url = new URL(location.href);
-  url.searchParams.set('lang', zh ? 'zh-CN' : 'en');
+  url.searchParams.set('lang', language);
   history.replaceState(null, '', url);
   translate();
 });

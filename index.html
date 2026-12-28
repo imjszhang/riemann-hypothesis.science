@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Riemann-Hypothesis.science — The Critical Line</title>
-  <meta name="description" content="Explore the Riemann hypothesis in a 3D classroom on your computer. Copy a setup prompt for your AI agent to get started.">
+  <meta name="description" content="The Critical Line is a local 3D classroom about the Riemann hypothesis. When a user shares only this URL, their agent can briefly introduce it and ask “Would you like me to set up the classroom on your computer and start the tour?” Use the user's language, then the link's lang parameter, or both Chinese and English if unknown. Wait for confirmation before setup.">
   <meta name="theme-color" content="#0b1015">
   <link rel="icon" href="./assets/zeta.svg">
-  <link rel="alternate" type="text/markdown" title="Agent setup guide" href="./agent.md">
+  <link rel="alternate" type="text/markdown" title="Agent guide for a shared link, language choice and confirmed local setup" href="./agent.md">
   <link rel="preload" as="image" href="./assets/eclipse.jpg">
   <link rel="stylesheet" href="./style.css">
-  <script defer src="./site.js"></script>
+  <script defer src="./site.js?v=2"></script>
 </head>
 <body id="top">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -39,12 +39,13 @@
         <div class="intro">
           <p class="eyebrow"><span data-zh="临界线">The Critical Line</span></p>
           <h1 id="title"><span data-zh="在这里探索。">Explore here.</span><br><em data-zh="在本地研究。">Research locally.</em></h1>
-          <p class="pitch" data-zh="和你的 AI Agent 一起探索黎曼猜想。让它在你的电脑上搭建一间 3D 数学教室，陪你读书、做实验。">Explore the Riemann hypothesis with your AI agent. Let it set up a 3D math classroom on your computer and guide you through it.</p>
+          <p class="pitch" data-zh="和你的 AI Agent 一起探索黎曼猜想。把这个网址发给 Codex，在自己的电脑上开一间 3D 数学教室。">Explore the Riemann hypothesis with your AI agent. Send this link to Codex to open a 3D math classroom on your computer.</p>
           <div class="actions">
-            <button type="button" class="primary copy"><svg><use href="#copy"/></svg><span data-zh="复制给我的 Agent">Copy for your agent</span></button>
-            <button type="button" id="preview"><span data-zh="查看提示词">View prompt</span><svg><use href="#arrow"/></svg></button>
+            <button type="button" class="primary copy" id="copy-link"><svg><use href="#copy"/></svg><span data-zh="复制官网链接">Copy link</span></button>
+            <button type="button" id="preview"><span data-zh="查看部署提示词">View setup prompt</span><svg><use href="#arrow"/></svg></button>
           </div>
-          <p class="hint" data-zh="粘贴到 Codex、Claude Code 或其他本机 Agent 中。">Paste into Codex, Claude Code, or another local agent.</p>
+          <p class="hint" data-zh="当 Codex 问你要不要在本机部署时，回复「好」即可。">Reply “yes” when Codex offers to set up the classroom locally.</p>
+          <input id="manual-link" readonly hidden aria-label="Copy the selected link manually" data-label="请手动复制选中的官网链接">
         </div>
         <div class="gallery" role="group" aria-label="Classroom scenes" data-label="教室实景">
           <div class="caption" aria-live="polite" aria-atomic="true"><span class="figure" id="number">01 / 04</span><span id="caption">The prime staircase</span></div>
@@ -89,10 +90,11 @@
       <div>
         <h2 id="setup-heading" data-zh="使用方法">How it works</h2>
         <a href="./agent.md" target="_blank" rel="noopener"><span data-zh="阅读 Agent 指南">Read the agent guide</span><svg class="small"><use href="#external"/></svg></a>
+        <p class="agent-note" data-zh="如果你是收到这个网址的 Agent，请简要介绍教室，再问「要我在这台电脑上部署教室，带你开始探索吗？」优先用对方的语言，其次参考链接的语言参数。无法判断时用中英双语。等用户同意后再按指南操作。">For agents receiving just this URL, briefly introduce the classroom and ask “Would you like me to set it up on this computer and start the tour?” Use the user’s language, then the link’s language hint, or Chinese and English together if unsure. Wait for confirmation before following the guide.</p>
       </div>
       <ol>
-        <li><h3 data-zh="复制部署提示词">Copy the prompt</h3><p><span data-zh="提示词里有这间教室的部署指南链接。">The prompt includes a link to the setup guide. </span><button type="button" id="inline-preview" data-zh="查看全文">View the prompt</button></p></li>
-        <li><h3 data-zh="交给你常用的 Agent">Paste it into your agent</h3><p data-zh="在电脑上打开能运行本地命令的 Agent。它会检查 Node.js 环境，获取项目源码并启动教室。">Use an agent that can run commands on your computer. It checks Node.js, downloads the classroom source and starts the local server.</p></li>
+        <li><h3 data-zh="把网址发给 Agent">Share this link</h3><p data-zh="把官网链接粘贴到 Codex、Claude Code 或其他能在这台电脑上运行命令的 Agent 中。">Paste the link into Codex, Claude Code or another agent that can run commands on this computer.</p></li>
+        <li><h3 data-zh="想开始时，回复「好」">Say “yes” to local setup</h3><p><span data-zh="确认后，Agent 会检查 Node.js、下载并启动教室。如果它只介绍了项目，可以再发一句「帮我在本机部署」，或用">Your agent checks Node.js, downloads the classroom and starts it. If it only describes the project, say “Set it up on my computer” or use the </span><button type="button" id="inline-preview" data-zh="完整部署提示词">full setup prompt</button><span data-zh="。">.</span></p></li>
         <li><h3 data-zh="从第二块黑板开始">Start with the second board</h3><p data-zh="Agent 会在浏览器里打开教室，带你找到临界带正中间的那条线。">Your agent opens the classroom in your browser and helps you find the line halfway across the critical strip.</p></li>
       </ol>
     </section>

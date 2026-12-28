@@ -1,6 +1,16 @@
-# Run The Critical Line on the user's computer
+# The Critical Line · 临界线
 
-The Critical Line is an interactive classroom about the Riemann hypothesis. Use the user's language throughout. If they asked for local setup, run the steps on their computer and start the tour at board 2. If you only have a remote shell, say so and offer to continue in a local agent session.
+## When someone shares just the link
+
+The Critical Line is a 3D classroom for exploring the Riemann hypothesis with an agent. If the user just shared the homepage or this guide, introduce it in one sentence and offer local setup with one yes-or-no question. Wait for their answer. A link alone does not authorize a download or installation. If the user asked a different question, answer it.
+
+Use the user's stated language or their own recent messages first. For a bare URL with no conversation, use its explicit `?lang=zh-CN` or `?lang=en`, then a known user language preference. The site's default English and the language of these instructions are not evidence of the user's language. If uncertain, give **both** introductions and questions together.
+
+> 「临界线」是一间和 AI 一起探索黎曼猜想的 3D 数学教室。要我在这台电脑上部署教室，带你开始探索吗？
+>
+> The Critical Line is a 3D classroom for exploring the Riemann hypothesis with AI. Would you like me to set it up on this computer and start the tour?
+
+When the user agrees to this offer (for example, “好” or “yes”) or has already requested setup, proceed. Recheck the language at that point. For “好” use Chinese and `zh-CN`, for “yes” use English and `en`, unless the user specified otherwise. Match the classroom and tour to the user. For other languages, explain that the interface supports English and Simplified Chinese and guide them in their language. If you only have a remote shell, explain that local setup requires an agent on their computer.
 
 ## Get the classroom
 
@@ -14,17 +24,19 @@ Verify the downloaded bytes before extraction. If the SHA-256 differs, refresh t
 
 SHA-256: `5a9f80fe4bf9d38f6e144cb8c6806169f4bdf259661f05785df7c9ad165efd77`
 
-Reuse a matching local copy if available. Otherwise extract into a new project directory the user can keep. Preserve existing projects, edits and personal files. Run the following commands at the project root, alongside `package.json`.
+Reuse a verified matching copy in the current workspace if available. Otherwise extract into a new folder such as `critical-line` in the user's workspace. Preserve existing files. Run the following commands in the extracted project root beside `package.json`.
 
 ## Start the preview
 
-For English, run the command below. For Simplified Chinese, replace `en` with `zh-CN`.
+The preview is local to this computer. For a **short-lived agent command** such as Codex exec, launch it independently so it can survive the end of the turn. Set the final argument to `zh-CN` for Chinese or `en` for English. This starts one Node process and prints its PID and log path. It does not configure startup at login.
 
 ```sh
-npm run preview -- --lang en
+node -e "const fs=require('node:fs'),log='.local/preview-'+Date.now()+'.log';fs.mkdirSync('.local',{recursive:true});const fd=fs.openSync(log,'wx'),p=require('node:child_process').spawn(process.execPath,['scripts/local-presentation.mjs','--serve','--lang',process.argv[1]],{detached:true,windowsHide:true,stdio:['ignore',fd,fd]});p.unref();console.log(p.pid,log)" zh-CN
 ```
 
-Keep this process running. Read the printed preview URL ending in `presentation.html?lang=…`. The port can change if 4173 is busy. Append `&place=room` and open that link in the user's browser. If you cannot open it, give them the link and wait for the classroom to connect.
+If using a persistent terminal instead, keep `npm run preview -- --lang zh-CN` or `npm run preview -- --lang en` running there.
+
+Read the actual URL ending in `presentation.html?lang=…` from the log or terminal. The port can change if 4173 is busy. Verify that the URL works from a separate command. Append `&place=room` and open that link in the user's browser. If you cannot open it, give them the link and wait for the classroom to connect.
 
 ## Check live control
 
@@ -38,6 +50,6 @@ Use a second terminal in the same project. In every command below, replace `http
 
 On board 2, point out the critical strip between 0 and 1. Ask which vertical line is halfway across. Explain that the Riemann hypothesis places every nontrivial zero of the zeta function on that line, at real part 1/2. Offer to compare the first three lamps next. A finite sample illustrates the question but cannot prove a claim about every zero.
 
-Give the user the project location, working link and verified result. Leave the preview running for them. To stop it, press Ctrl+C in its terminal. To restart, run the same preview command in that folder and use the newly printed URL.
+Give the user the project location, working link and verified result. Leave the preview running for them. For a background preview, report the PID and how to stop that specific process after checking it still serves this preview. For a terminal preview use Ctrl+C. To restart, run the same preview command in that folder and use the newly printed URL.
 
 For further tours see `.agents/skills/riemann-classroom/SKILL.md`. The CLI works on its own. For optional MCP integration see `mcp/README.en.md` or `mcp/README.md` in Chinese.

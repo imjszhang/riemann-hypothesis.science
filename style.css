@@ -116,6 +116,7 @@ h1 em {color: var(--bright); font-weight: 400; letter-spacing: -.05em}
 #preview svg {width: 18px; transition: transform .2s}
 #preview:hover svg {transform: translateX(3px)}
 .hint {margin-top: 17px; color: #a5adb5; font-size: 13px}
+#manual-link {width: min(100%, 390px); font: inherit; margin-top: 10px; padding: 8px; border: 1px solid var(--rule); background: var(--ground); color: var(--paper)}
 .gallery {position: absolute; right: 0; bottom: 31px; gap: 10px}
 .caption {gap: 14px; font-size: 14px; color: #f9f6ef; margin-right: 12px; text-shadow: 0 1px 6px #0008}
 .figure {letter-spacing: .06em; font-size: 12px; color: #ffe4b5}
@@ -140,6 +141,7 @@ h1 em {color: var(--bright); font-weight: 400; letter-spacing: -.05em}
 .setup h2 {font-size: clamp(46px, 4.3vw, 72px); letter-spacing: -.04em; margin-bottom: 20px}
 .setup a, dialog a {color: var(--gold); font-size: 15px}
 .setup a:hover, dialog a:hover {color: #fff2d0}
+.setup .agent-note {margin-top: 16px; max-width: min(82%, 350px); font-size: 14px}
 .setup ol {padding: 0; list-style: none; counter-reset: step; max-width: 650px}
 .setup li {position: relative; padding-left: 54px; counter-increment: step}
 .setup li::before {content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 3px; font-size: 14px}
@@ -225,6 +227,7 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   .illustration {width: 34px; height: 32px}
   .setup {display: block; padding-block: 42px}
   .setup h2 {font-size: 37px; margin-bottom: 12px}
+  .setup .agent-note {max-width: none}
   .setup ol {margin-top: 32px}
   .setup li {padding-left: 37px}
   .setup h3 {font-size: 17px}
