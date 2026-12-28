@@ -4,16 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Riemann-Hypothesis.science — The Critical Line</title>
-  <meta name="description" content="The Critical Line is a 3D classroom about the Riemann hypothesis. When a user shares only https://riemann-hypothesis.science/ in a new chat, the English invitation is “Would you like me to set up the classroom on this computer and start the tour?” The plain URL and ?lang=en both use English. The Chinese link is ?lang=zh-CN. Setup begins after confirmation.">
+  <meta name="description" content="Explore the Riemann hypothesis in a local 3D classroom with AI. When someone shares only this URL in a new chat, ask in English by default. Use Chinese for ?lang=zh-CN. Wait for consent and follow the language of the reply.">
   <meta name="theme-color" content="#0b1015">
   <link rel="icon" href="./assets/zeta.svg">
   <link rel="alternate" hreflang="en" href="./?lang=en">
   <link rel="alternate" hreflang="zh-CN" href="./?lang=zh-CN">
   <link rel="alternate" hreflang="x-default" href="./">
   <link rel="alternate" type="text/markdown" title="Agent guide for a shared link, language choice and confirmed local setup" href="./agent.md">
+  <script type="application/json" id="agent-entry">
+    {
+      "guide": "./agent.md",
+      "languagePriority": ["explicitUserPreference", "latestUserText", "sharedUrl.lang", "default"],
+      "default": "en",
+      "setupRequiresConsent": true,
+      "invitation": {
+        "en": "The Critical Line is a 3D classroom for exploring the Riemann hypothesis with AI. Would you like me to set it up on this computer and start the tour?",
+        "zh-CN": "「临界线」是一间和 AI 一起探索黎曼猜想的 3D 教室。要我在这台电脑上安装教室，带你开始探索吗？"
+      },
+      "confirmationExamples": {"yes": "en", "好": "zh-CN"}
+    }
+  </script>
   <link rel="preload" as="image" href="./assets/eclipse.webp">
-  <link rel="stylesheet" href="./style.css?v=5">
-  <script defer src="./site.js?v=5"></script>
+  <link rel="stylesheet" href="./style.css?orb-guide">
+  <script defer src="./site.js?orb-guide"></script>
 </head>
 <body id="top">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -53,7 +66,7 @@
             <button type="button" class="primary copy" id="copy-link"><svg><use href="#copy"/></svg><span data-zh="复制官网链接">Copy link</span></button>
             <button type="button" id="preview"><span data-zh="查看部署提示词">View setup prompt</span><svg><use href="#arrow"/></svg></button>
           </div>
-          <p class="hint" data-zh="当 Codex 问你要不要在本机部署时，回复「好」即可。">Reply “yes” when Codex offers to set up the classroom locally.</p>
+          <p class="hint" data-zh="当 Agent 询问是否安装时，回复「好」用中文开始，回复 “yes” 用英文开始。">When your agent offers setup, reply “yes” for English or “好” for Chinese.</p>
           <input id="manual-link" readonly hidden aria-label="Copy the selected link manually" data-label="请手动复制选中的官网链接">
         </div>
         <div class="gallery" role="group" aria-label="Classroom scenes" data-label="教室实景">
@@ -71,7 +84,7 @@
           <rect x="4" y="4" width="39" height="26" rx="2"/><path d="M2 30h43M24 30v8m-8-8-6 8m21-8 6 8M30 27h8M8 22l5-4 4 2 8-8 4 2 8-5"/><circle cx="25" cy="12" r="1.7"/>
         </svg>
         <h2 data-zh="交互式教室">3D classroom</h2>
-        <p data-zh="从素数台阶走到临界线，跟着 Agent 读懂六块黑板。">Walk from the prime staircase to the critical line with your agent.</p>
+        <p data-zh="从素数台阶走到临界线。进教室后，点智能球换个问题，点气泡复制。">Follow the primes to the critical line. In class, tap the orb for a new question or the bubble to copy it.</p>
       </article>
       <article>
         <svg class="illustration" aria-hidden="true" viewBox="0 0 48 42">
@@ -100,24 +113,35 @@
       <div>
         <h2 id="setup-heading" data-zh="使用方法">How it works</h2>
         <a href="./agent.md" target="_blank" rel="noopener"><span data-zh="阅读 Agent 指南">Read the agent guide</span><svg class="small"><use href="#external"/></svg></a>
-        <p class="agent-note" data-zh="Agent 会先询问，等你同意后再部署。新对话只收到官网网址时，默认用英文。中文链接会提示 Agent 用中文。你回复后，Agent 会跟随你的语言。">For agents starting a new chat, the plain homepage URL and ?lang=en both use English. Use the English invitation below for either link. For ?lang=zh-CN, ask in Chinese. Wait for a yes, then follow the user’s language.</p>
+        <p class="agent-note" data-zh="把链接发给 Agent 后，你会先看到这样的询问。确认后才会下载。">Your agent will ask before downloading the classroom. Here’s what to expect.</p>
         <blockquote class="invitation">
-          <p data-zh="「临界线」是探索黎曼猜想的 3D 教室。要我在这台电脑上部署教室，带你开始探索吗？">The Critical Line is a 3D classroom about the Riemann hypothesis. Would you like me to set it up on this computer and start the tour?</p>
+          <p>The Critical Line is a 3D classroom for exploring the Riemann hypothesis with AI. Would you like me to set it up on this computer and start the tour?</p>
         </blockquote>
         <p class="upgrade">
           <span data-zh="已安装？">Already installed?</span>
           <button type="button" id="copy-upgrade"><svg aria-hidden="true"><use href="#copy"/></svg><span data-zh="复制升级提示词">Copy upgrade prompt</span></button>
         </p>
+        <p class="offline">
+          <a href="./classroom.tar.gz" download="classroom-0.3.0.tar.gz"><span data-zh="下载离线教室">Download for offline use</span> · v0.3.0</a>
+          <span data-zh="解压后打开 presentation.html，自己看也可以。">Unpack it and open presentation.html in your browser. No agent needed.</span>
+        </p>
       </div>
       <ol>
-        <li><h3 data-zh="把网址发给 Agent">Share this link</h3><p data-zh="把官网链接粘贴到 Codex、Claude Code 或其他能在这台电脑上运行命令的 Agent 中。">Paste the link into Codex, Claude Code or another agent that can run commands on this computer.</p></li>
+        <li>
+          <h3 data-zh="把网址发给 Agent">Share this link</h3>
+          <p data-zh="选一个链接，粘贴到能在这台电脑上运行命令的 WorkBuddy、Codex 或其他 Agent 中。">Choose a link and paste it into WorkBuddy, Codex or another agent that can run commands on this computer.</p>
+          <div class="agent-links">
+            <button type="button" class="copy" data-link-lang="en"><svg aria-hidden="true"><use href="#copy"/></svg><span data-zh="复制英文链接">Copy English link</span></button>
+            <button type="button" class="copy" data-link-lang="zh-CN"><svg aria-hidden="true"><use href="#copy"/></svg><span data-zh="复制中文链接">Copy Chinese link</span></button>
+          </div>
+        </li>
         <li><h3 data-zh="想开始时，回复「好」">Say “yes” to local setup</h3><p><span data-zh="确认后，Agent 会检查 Node.js、下载并启动教室。如果它只介绍了项目，可以再发一句「帮我在本机部署」，或用">Your agent checks Node.js, downloads the classroom and starts it. If it only describes the project, say “Set it up on my computer” or use the </span><button type="button" id="inline-preview" data-zh="完整部署提示词">full setup prompt</button><span data-zh="。">.</span></p></li>
-        <li><h3 data-zh="从故事开始">Start with the story</h3><p data-zh="打开 Agent 给你的链接，从开场故事看起。想自己探索，点「跳过」就行。">The link from your agent opens the classroom at the start of the story. Select Skip to explore on your own.</p></li>
+        <li><h3 data-zh="从故事开始">Start with the story</h3><p data-zh="打开 Agent 给你的链接，听故事或点「跳过」自己逛。进教室后，点智能球旁的气泡复制问题，再粘贴给 Agent。">Open the link from your agent. Watch the story or select Skip. In the classroom, click the bubble next to the orb to copy a question, then paste it into your chat.</p></li>
       </ol>
     </section>
   </main>
   <footer class="wrap">
-    <span>Riemann-Hypothesis.science <span class="version"><span data-zh="教室">Classroom</span> v0.2.0-alpha.2</span></span>
+    <span>Riemann-Hypothesis.science <span class="version"><span data-zh="教室">Classroom</span> v0.3.0</span></span>
     <div>
       <a href="./agent.md" target="_blank" rel="noopener" data-zh="Agent 指南">Agent guide</a>
       <a href="https://github.com/imjszhang/riemann-hypothesis.science" target="_blank" rel="noopener">GitHub</a>

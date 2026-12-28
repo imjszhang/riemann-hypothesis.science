@@ -2,8 +2,13 @@ const byId = id => document.getElementById(id);
 const dialog = byId('prompt-dialog');
 const promptText = byId('prompt');
 const copyButtons = document.querySelectorAll('.copy, #copy-upgrade');
-const guide = new URL('./agent.md', location.href);
-const home = new URL('./', location.href);
+const entry = JSON.parse(byId('agent-entry').textContent);
+const guide = new URL(entry.guide, location.href);
+function shareLink(lang) {
+  const url = new URL('./', location.href);
+  url.searchParams.set('lang', lang);
+  return url.href;
+}
 const labels = [...document.querySelectorAll('[data-zh], [data-label]')].map(element => {
   const prop = element.hasAttribute('data-label') ? 'ariaLabel' : 'textContent';
   return { element, prop, en: element[prop], zh: element.dataset.label ?? element.dataset.zh };
@@ -12,7 +17,7 @@ const scenes = [
   ['eclipse', 'The prime staircase', '素数台阶', byId('scene').alt, '日食之下，一个人站在云海上，望向层层升起的素数台阶。'],
   ['waves', 'Waves and primes', '波与素数', 'A wave crosses the staircase beneath a row of golden lights.', '金色的灯光下，一道波穿过素数台阶。'],
   ['lamps', 'The zero lamps', '零点之灯', 'Lamps line up above a red line that runs into the distance.', '灯沿着红线排成一列，伸向远方。'],
-  ['classroom', 'The classroom', '研究教室', 'Six chalkboards face rows of wooden desks.', '六块黑板前摆放着木桌。']
+  ['classroom', 'The classroom and the AI orb', '教室里的智能球', 'A glowing orb hovers above a single desk in front of six chalkboards.', '六块黑板前，发光的智能球悬在研究桌上方。']
 ];
 let current = 0;
 function pageLanguage() {
@@ -21,7 +26,7 @@ function pageLanguage() {
     if (/^zh(?:-|$)/i.test(tag)) return 'zh-CN';
     if (/^en(?:-|$)/i.test(tag)) return 'en';
   }
-  return 'en';
+  return entry.default;
 }
 let language = pageLanguage();
 let zh = language === 'zh-CN';
@@ -54,7 +59,7 @@ function updateMotion() {
   const play = !motion.hidden && !paused && inView && !document.hidden;
   motes.classList.toggle('moving', play);
   if (!play) return video.pause();
-  if (!video.hasAttribute('src')) video.src = './assets/' + scenes[current][0] + '.mp4';
+  if (!video.hasAttribute('src')) video.src = scenePath('mp4');
   if (video.paused) video.play().catch(error => {
     // Switching scenes or scrolling away can interrupt a pending play().
     if (error.name === 'AbortError' || error.name === 'NotSupportedError') return;
@@ -86,6 +91,11 @@ if ('IntersectionObserver' in window) {
   }).observe(byId('scene'));
 }
 
+function scenePath(format) {
+  const name = scenes[current][0];
+  return './assets/' + name + '.' + format + (name === 'classroom' ? '?orb' : '');
+}
+
 function showScene(step) {
   current = (current + step + scenes.length) % scenes.length;
   const scene = scenes[current];
@@ -95,7 +105,7 @@ function showScene(step) {
     video.removeAttribute('src');
     video.load();
     motion.hidden = !video.canPlayType('video/mp4');
-    byId('scene').src = './assets/' + scene[0] + '.webp';
+    byId('scene').src = scenePath('webp');
   }
   byId('scene').alt = scene[zh ? 4 : 3];
   byId('number').textContent = '0' + (current + 1) + ' / 0' + scenes.length;
@@ -122,9 +132,13 @@ function translate() {
   for (const button of copyButtons) {
     button.dataset.normal = button.querySelector('span').textContent;
   }
-  // A link carries a language hint, never permission to start setup.
-  home.searchParams.set('lang', language);
-  byId('manual-link').value = home.href;
+  document.querySelector('.invitation p').textContent = entry.invitation[language];
+  // Preserve the language chosen for a direct guide link. A browser's locale
+  // alone can't tell an agent which language a user speaks in a separate chat.
+  const hint = new URLSearchParams(location.search).get('lang');
+  guide.search = Object.hasOwn(entry.invitation, hint) ? '?lang=' + hint : '';
+  for (const link of document.querySelectorAll('a[href*="agent.md"]')) link.href = guide.href;
+  byId('manual-link').value = shareLink(language);
   promptText.value = setupPrompt();
   showScene(0);
 }
@@ -147,8 +161,8 @@ function showPrompt() {
 
 async function copy(event) {
   const button = event.currentTarget;
-  const linkOnly = button.id === 'copy-link';
-  const text = linkOnly ? home.href
+  const linkOnly = button.id === 'copy-link' || button.hasAttribute('data-link-lang');
+  const text = linkOnly ? shareLink(button.dataset.linkLang ?? language)
     : button.id === 'copy-upgrade' ? upgradePrompt() : promptText.value;
   resetCopies();
   try {
@@ -156,6 +170,7 @@ async function copy(event) {
   } catch {
     if (linkOnly) {
       const link = byId('manual-link');
+      link.value = text;
       link.hidden = false;
       link.focus();
       link.select();
