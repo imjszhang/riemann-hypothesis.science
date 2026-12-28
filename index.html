@@ -11,12 +11,14 @@
   <link rel="alternate" hreflang="zh-CN" href="./?lang=zh-CN">
   <link rel="alternate" hreflang="x-default" href="./">
   <link rel="alternate" type="text/markdown" title="Agent guide for a shared link, language choice and confirmed local setup" href="./agent.md">
-  <link rel="preload" as="image" href="./assets/eclipse.jpg">
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./site.js?v=3"></script>
+  <link rel="preload" as="image" href="./assets/eclipse.webp">
+  <link rel="stylesheet" href="./style.css?v=4">
+  <script defer src="./site.js?v=4"></script>
 </head>
 <body id="top">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="2.5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M8 5.5 18 12 8 18.5Z" fill="currentColor"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15.5 5.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8.5a2 2 0 0 0 2 2h.5"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
@@ -27,7 +29,11 @@
   <main>
     <section class="hero" aria-labelledby="title">
       <div class="sky">
-        <img id="scene" src="./assets/eclipse.jpg" width="1840" height="1196" alt="A lone figure faces a solar eclipse above a staircase rising through clouds.">
+        <div class="frame">
+          <img id="scene" src="./assets/eclipse.webp" width="1440" height="936" alt="A lone figure faces a solar eclipse above a staircase rising through clouds.">
+          <video id="loop" muted playsinline loop preload="none" aria-hidden="true" disablepictureinpicture></video>
+          <div id="motes" aria-hidden="true"></div>
+        </div>
       </div>
       <header class="wrap">
         <a class="brand" href="#top"><img src="./assets/zeta.svg" alt="" width="44" height="44"> <span>Riemann-Hypothesis<span class="suffix">.science</span></span></a>
@@ -52,6 +58,7 @@
         </div>
         <div class="gallery" role="group" aria-label="Classroom scenes" data-label="教室实景">
           <div class="caption" aria-live="polite" aria-atomic="true"><span class="figure" id="number">01 / 04</span><span id="caption">The prime staircase</span></div>
+          <button hidden id="motion" type="button" class="circle" aria-label="Pause animation"><svg aria-hidden="true"><use href="#pause"/></svg></button>
           <button id="prev" type="button" class="circle" aria-label="Previous scene" data-label="上一幅"><svg><use href="#arrow"/></svg></button>
           <button id="next" type="button" class="circle" aria-label="Next scene" data-label="下一幅"><svg><use href="#arrow"/></svg></button>
         </div>

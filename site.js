@@ -26,13 +26,80 @@ let language = pageLanguage();
 let zh = language === 'zh-CN';
 let resetTimer;
 
+const video = byId('loop');
+const motion = byId('motion');
+const motes = byId('motes');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let paused = reduced.matches || !!navigator.connection?.saveData;
+let inView = !('IntersectionObserver' in window);
+
+// A few points of light continue drifting while the first video frames arrive.
+for (let i = 0; i < 36; i++) {
+  const dot = document.createElement('i');
+  const depth = Math.random();
+  dot.style.left = Math.random() * 100 + '%';
+  dot.style.top = 28 + Math.random() * 82 + '%';
+  dot.style.setProperty('--size', 1 + depth * 1.8 + 'px');
+  dot.style.setProperty('--duration', 14 - depth * 8 + 's');
+  dot.style.setProperty('--delay', -Math.random() * 14 + 's');
+  motes.append(dot);
+}
+
+function updateMotion() {
+  motion.title = motion.ariaLabel = paused
+    ? (zh ? '播放动画' : 'Play animation')
+    : (zh ? '暂停动画' : 'Pause animation');
+  motion.querySelector('use').setAttribute('href', paused ? '#play' : '#pause');
+  const play = !motion.hidden && !paused && inView && !document.hidden;
+  motes.classList.toggle('moving', play);
+  if (!play) return video.pause();
+  if (!video.hasAttribute('src')) video.src = './assets/' + scenes[current][0] + '.mp4';
+  if (video.paused) video.play().catch(error => {
+    // Switching scenes or scrolling away can interrupt a pending play().
+    if (error.name === 'AbortError' || error.name === 'NotSupportedError') return;
+    paused = true;
+    updateMotion();
+  });
+}
+
+motion.hidden = !video.canPlayType('video/mp4');
+motion.addEventListener('click', () => {
+  paused = !paused;
+  updateMotion();
+});
+video.addEventListener('playing', () => video.classList.add('ready'));
+video.addEventListener('error', () => {
+  video.classList.remove('ready');
+  motion.hidden = true;
+  updateMotion();
+});
+reduced.addEventListener('change', () => {
+  paused = reduced.matches || !!navigator.connection?.saveData;
+  updateMotion();
+});
+document.addEventListener('visibilitychange', updateMotion);
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    updateMotion();
+  }).observe(byId('scene'));
+}
+
 function showScene(step) {
   current = (current + step + scenes.length) % scenes.length;
   const scene = scenes[current];
-  byId('scene').src = './assets/' + scene[0] + '.jpg';
+  if (step) {
+    video.pause();
+    video.classList.remove('ready');
+    video.removeAttribute('src');
+    video.load();
+    motion.hidden = !video.canPlayType('video/mp4');
+    byId('scene').src = './assets/' + scene[0] + '.webp';
+  }
   byId('scene').alt = scene[zh ? 4 : 3];
   byId('number').textContent = '0' + (current + 1) + ' / 0' + scenes.length;
   byId('caption').textContent = scene[zh ? 2 : 1];
+  updateMotion();
 }
 
 function resetCopies() {

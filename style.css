@@ -47,14 +47,43 @@ button:active {transform: scale(.98)}
 }
 .sky, .sky::before, .sky::after {position: absolute; inset: 0; pointer-events: none}
 .sky {z-index: -1}
-.sky img {
-  display: block;
+.frame {
+  position: relative;
+  overflow: hidden;
   margin-left: auto;
   width: 70%;
   height: 100%;
-  object-fit: cover;
-  object-position: 40% 53%;
+  --framing: 40% 53%;
   mask-image: linear-gradient(to right, transparent 0, #0001 5%, #0009 25%, #000 43%);
+}
+.frame img, .frame video, #motes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--framing);
+}
+.frame video {opacity: 0}
+.frame video.ready {opacity: 1; transition: opacity .45s}
+#motion[hidden] {display: none}
+#motes i {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fff2c6;
+  box-shadow: 0 0 4px 1px #ffda88ab, 0 0 12px 2px #ffc36865;
+  opacity: 0;
+  animation: drift var(--duration) linear var(--delay) infinite paused;
+}
+#motes.moving i {animation-play-state: running}
+@keyframes drift {
+  0% {transform: translate(0, 0); opacity: 0}
+  25% {transform: translate(-10px, -30px); opacity: .62}
+  58% {transform: translate(2px, -69px); opacity: .28}
+  72% {opacity: .7}
+  100% {transform: translate(-16px, -120px); opacity: 0}
 }
 .sky::before {
   content: "";
@@ -169,7 +198,7 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
 :lang(zh-CN) .features h2 {font-size: 25px; letter-spacing: .02em}
 :lang(zh-CN) .features p, :lang(zh-CN) .setup p {line-height: 1.8}
 @media (min-width: 1660px) {
-  .sky img {width: calc(50% + 330px); object-position: 32% 53%}
+  .frame {width: calc(50% + 330px); --framing: 32% 53%}
 }
 @media (max-width: 1120px) {
   .wrap {width: 88%}
@@ -177,7 +206,7 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   .stage {padding-block: 60px 76px}
   h1 {font-size: 7.2vw}
   :lang(zh-CN) h1 {font-size: 6.3vw}
-  .sky img {width: 65%; object-position: 15% 50%}
+  .frame {width: 65%; --framing: 15% 50%}
   .pitch {max-width: 41vw; font-size: 16px}
   .features {padding: 38px 0}
   .features article {padding-inline: 20px}
@@ -194,7 +223,7 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   .hint {max-width: 41vw}
   .actions {gap: 20px}
   .primary {font-size: 15px; padding-inline: 19px}
-  .sky img {width: 64%; object-position: 8% center}
+  .frame {width: 64%; --framing: 8% center}
   .features {grid-template-columns: repeat(2, 1fr); row-gap: 40px}
   .features article {padding: 0 34px}
   .features article:nth-child(odd) {padding-left: 0; border-left: none}
@@ -209,7 +238,7 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   .hero {--art-height: clamp(310px, 68vw, 500px)}
   .stage {display: block; padding-top: 40px; padding-bottom: calc(var(--art-height) + 16px)}
   .sky {top: auto; bottom: 20px; height: var(--art-height)}
-  .sky img {width: 100%; mask-image: none; object-position: 42% center}
+  .frame {width: 100%; mask-image: none; --framing: 42% center}
   .sky::before {background: linear-gradient(180deg, var(--ground) 0, #0b1015bf 9%, transparent 31%, transparent 73%, var(--ground) 100%)}
   .sky::after {display: none}
   .eyebrow {margin-bottom: 17px; font-size: 11px; gap: 11px}
@@ -254,6 +283,7 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   dialog .actions {flex-wrap: wrap; gap: 16px}
 }
 @media (max-width: 389px) {
+  .caption {flex-direction: column; gap: 2px; align-items: start}
   .actions {gap: 14px; font-size: 13px}
   .primary {font-size: 14px; padding-inline: 12px; gap: 6px}
   #preview {gap: 4px}
@@ -266,9 +296,9 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   .version {display: block; margin: 5px 0 0}
   .features {grid-template-columns: 1fr}
   .features article:nth-child(even) {padding-inline: 0; border: 0}
-  .caption {gap: 8px; font-size: 12px}
+  .caption {font-size: 12px}
 }
 @media (prefers-reduced-motion: reduce) {
   :root {scroll-behavior: auto}
-  button, a, #preview svg {transition: none}
+  button, a, #preview svg, .frame video.ready {transition: none}
 }
