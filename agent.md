@@ -22,6 +22,8 @@ Verify the downloaded bytes before extraction. If the SHA-256 differs, refresh t
 
 SHA-256: `5a9f80fe4bf9d38f6e144cb8c6806169f4bdf259661f05785df7c9ad165efd77`
 
+If the official download at `https://riemann-hypothesis.science/classroom.tar.gz` times out, stalls or returns a server error, discard any partial file and try the [GitHub Pages backup](https://imjszhang.github.io/riemann-hypothesis.science/classroom.tar.gz) once. Verify it against the same SHA-256 above and stop on a mismatch. The [backup homepage](https://imjszhang.github.io/riemann-hypothesis.science/) and [backup guide](https://imjszhang.github.io/riemann-hypothesis.science/agent.md) are also available independently.
+
 Reuse a verified matching copy in the current workspace if available. Otherwise extract into a new folder such as `critical-line` in the user's workspace. Preserve existing files. Run the following commands in the extracted project root beside `package.json`.
 
 ## Start the preview
