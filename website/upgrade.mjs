@@ -1,4 +1,4 @@
-// Standalone offline helper. The site builder inserts the two reviewed file inventories.
+// Standalone offline helper. The site builder inserts only the selected upgrade paths.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createReadStream } from 'node:fs';
@@ -8,8 +8,8 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const releases = /* RELEASE_INVENTORIES */null;
-const before = '0.2.0-alpha.1', latest = '0.2.0-alpha.2';
+const plan = /* RELEASE_INVENTORIES */null;
+const { releases, latest } = plan ?? {};
 const buildFiles = new Set(['presentation.html', 'build-record.json', 'content-coverage.json'].map(f => '.local/build/' + f));
 const info = file => lstat(file).catch(e => { if (e.code !== 'ENOENT') throw e; });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -51,15 +51,25 @@ async function identify(dir) {
   const pkg = join(dir, 'package.json');
   requireThat((await info(pkg))?.isFile(), 'No installed package.json found.');
   const { name, version } = JSON.parse(await readFile(pkg, 'utf8'));
-  requireThat(name === 'riemann-hypothesis-science' && [before, latest].includes(version),
-    'Unsupported installation. This helper only upgrades the official 0.2.0-alpha.1 package to 0.2.0-alpha.2.');
+  requireThat(name === 'riemann-hypothesis-science' && typeof version === 'string' && Object.hasOwn(releases, version),
+    'Unsupported installation. Check the supported versions in the upgrade guide.');
   await verifyProgram(dir, version);
-  if (version === before) {
-    for (const file of ['README.md', 'presentation.html']) {
-      requireThat(!await info(join(dir, file)), 'A personal file collides with the new release: ' + file);
+  return version;
+}
+
+// Check newly managed paths without following links in their parent directories.
+async function checkConflicts(dir, from, to) {
+  for (const path of Object.keys(releases[to].files)) {
+    if (Object.hasOwn(releases[from].files, path)) continue;
+    let parent = dir;
+    const target = join(dir, path);
+    for (const part of path.split('/')) {
+      parent = join(parent, part);
+      const st = await info(parent);
+      if (!st) break;
+      requireThat(parent !== target && st.isDirectory(), 'A personal file collides with the new release: ' + path);
     }
   }
-  return version;
 }
 
 // Refuse to replace anything that merely happens to have a preview output's name.
@@ -100,6 +110,7 @@ async function personalTree(root, version, copyTo) {
         requireThat(st.isFile(), 'Unexpected link or directory in the generated preview.');
         continue;
       }
+      requireThat(path !== '.local/research-envs/.installing', 'Research environment setup in progress or interrupted.');
       if (st.isDirectory()) {
         if (dest) {
           if (!await info(dest)) await mkdir(dest, {mode: 0o700});
@@ -110,7 +121,9 @@ async function personalTree(root, version, copyTo) {
         continue;
       }
       if (dest) requireThat(!await info(dest), 'An added file collides with the new release. Nothing was overwritten.');
-      if (st.isSymbolicLink() && /^(?:\.venv|\.local\/research-venv|node_modules)\//.test(path)) {
+      // Preserve the links themselves, never the interpreters or library trees they point to.
+      if (st.isSymbolicLink() && (/^(?:\.venv|\.local\/research-venv|node_modules)\//.test(path) ||
+          /^\.local\/(?:research-envs\/(?:numeric|plots)|venv)\/(?:bin\/python(?:\d+(?:\.\d+)?)?|lib64)$/.test(path))) {
         const link = await readlink(file);
         records.push([path, 'link', link]);
         if (dest) await symlink(link, dest);
@@ -160,6 +173,28 @@ async function prepare(stage, to, args) {
   requireThat(build.project.version === to, 'Incorrect preview version.');
 }
 
+async function identity(path) {
+  const { dev, ino } = await lstat(path, { bigint: true });
+  return dev + '/' + ino;
+}
+async function rollbackVersion(dir, args) {
+  const backup = await directory(args.backup);
+  const work = dirname(backup);
+  requireThat(backup === join(work, 'previous') && dirname(work) === dirname(dir) &&
+    work.startsWith(join(dirname(dir), '.classroom-upgrade-')), 'Use the exact backup path returned by the upgrade.');
+  const receipt = join(work, 'upgrade.json');
+  const st = await info(receipt);
+  // The original single-source alpha.2 helper did not issue receipts.
+  if (!st && latest === '0.2.0-alpha.2') return '0.2.0-alpha.1';
+  requireThat(st?.isFile(), 'Keep the backup together with its upgrade receipt.');
+  const saved = JSON.parse(await readFile(receipt, 'utf8'));
+  requireThat(saved.dir === dir && saved.port === Number(args.port) && saved.to === latest &&
+    typeof saved.from === 'string' && saved.from !== latest && Object.hasOwn(releases, saved.from) &&
+    saved.installed === await identity(dir) && saved.original === await identity(backup),
+    'Backup does not match this installation and port.');
+  return saved.from;
+}
+
 async function change(dir, from, to, args) {
   const parent = dirname(dir);
   const cwd = await realpath(process.cwd());
@@ -183,6 +218,10 @@ async function change(dir, from, to, args) {
     await verifyProgram(dir, from);
     await checkPreview(dir);
     await chmod(stage, (await lstat(dir)).mode & 0o777);
+    if (to === latest) {
+      await writeFile(join(work, 'upgrade.json'), JSON.stringify({ dir, from, to, port: Number(args.port),
+        original: await identity(dir), installed: await identity(stage) }), { flag: 'wx', mode: 0o600, flush: true });
+    }
     await writeFile(journal, JSON.stringify({ dir, backup, stage, from, to }),
       { flag: 'wx', mode: 0o600, flush: true });
     await rename(dir, backup);
@@ -214,12 +253,14 @@ async function main() {
   const dir = await directory(values.dir);
   const from = await identify(dir);
   await checkPreview(dir);
+  requireThat(command !== 'rollback' || from === latest, 'Rollback requires the upgraded installation.');
+  const to = command === 'rollback' ? await rollbackVersion(dir, values) : latest;
+  if (from !== to) await checkConflicts(dir, from, to);
   if (command === 'check' || (command === 'apply' && from === latest)) {
     return { status: from === latest ? 'current' : 'ready', version: from, latest };
   }
-  requireThat(command !== 'rollback' || from === latest, 'Rollback requires the upgraded installation.');
   const server = await reserve(Number(values.port));
-  try { return await change(dir, from, command === 'apply' ? latest : before, values); }
+  try { return await change(dir, from, to, values); }
   finally { server.close(); }
 }
 try { console.log(JSON.stringify(await main())); }

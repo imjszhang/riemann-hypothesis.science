@@ -39,8 +39,22 @@ test('website reuses a verified classroom release and isolates candidate preview
 
   async function checkSite(dir, { version, bytes }) {
     assert.deepEqual(await readFile(join(dir, 'classroom.tar.gz')), bytes);
-    assert.ok((await readFile(join(dir, 'index.html'), 'utf8')).includes(version));
+    const html = await readFile(join(dir, 'index.html'), 'utf8');
+    assert.ok(html.includes(version));
+    assert.ok(html.includes(`href="./classroom.tar.gz" download="classroom-${version}.tar.gz"`));
     const guide = await readFile(join(dir, 'agent.md'), 'utf8');
+    const entry = JSON.parse(html.match(/<script type="application\/json" id="agent-entry">([\s\S]+?)<\/script>/)[1]);
+    assert.equal(entry.guide, './agent.md');
+    assert.equal(entry.setupRequiresConsent, true);
+    assert.deepEqual(entry.languagePriority, ['explicitUserPreference', 'latestUserText', 'sharedUrl.lang', 'default']);
+    assert.equal(entry.default, 'en');
+    assert.deepEqual(entry.confirmationExamples, {yes: 'en', 好: 'zh-CN'});
+    for (const lang of ['en', 'zh-CN']) {
+      assert.ok(html.includes(`data-link-lang="${lang}"`));
+      assert.ok(html.includes(`hreflang="${lang}" href="./?lang=${lang}"`));
+      assert.ok(guide.includes('> ' + entry.invitation[lang]));
+    }
+    assert.ok(html.includes('<p>' + entry.invitation.en + '</p>'));
     assert.ok(guide.includes(version) && guide.includes(sha256(bytes)));
     assert.ok(guide.includes('](./classroom.tar.gz)') && guide.includes('&story=0'));
     assert.equal(guide.includes('github.io/riemann-hypothesis.science/classroom.tar.gz'), dir === site);
@@ -99,4 +113,47 @@ test('website reuses a verified classroom release and isolates candidate preview
   await writeFile(pin, pinned);
   await build();
   await checkSite(site, current);
+
+  // A new inventory cannot enable a route for any other target, even on rollback.
+  const versions = ['0.2.0-alpha.1', '0.2.0-alpha.2', '0.2.0-alpha.3', '0.3.0'];
+  const inventoryPath = join(cwd, 'website/upgrade-releases.json');
+  const inventory = {};
+  for (const version of versions) {
+    const {bytes} = await fixture(version);
+    inventory[version] = { sha256: sha256(bytes), files: { 'package.json': sha256(version) } };
+  }
+  await writeFile(inventoryPath, JSON.stringify(inventory));
+  async function checkUpgrade(dir, selected) {
+    const html = await readFile(join(dir, 'index.html'), 'utf8');
+    const guide = await readFile(join(dir, 'agent.md'), 'utf8');
+    const script = join(dir, 'upgrade.mjs');
+    assert.equal(html.includes('id="copy-upgrade"'), selected.length > 0);
+    assert.equal(guide.includes('](./upgrade.mjs)'), selected.length > 0);
+    assert.doesNotMatch(guide, /\{\{UPGRADE_/);
+    if (!selected.length) return assert.rejects(readFile(script), {code:'ENOENT'});
+    const code = await readFile(script, 'utf8');
+    assert.ok(guide.includes(sha256(code)));
+    for (const version of versions) {
+      assert.equal(guide.includes(version), selected.includes(version));
+      assert.equal(code.includes(inventory[version].sha256), selected.includes(version));
+    }
+  }
+  await writeFile(pin, versions[3] + '\n');
+  await build();
+  await checkUpgrade(site, versions);
+  await build('--classroom', versions[2]);
+  await checkUpgrade(join(cwd, '.local/website-preview', versions[2]), []);
+  await checkUpgrade(site, versions);
+  const prior = await snapshot();
+  const invalid = structuredClone(inventory);
+  invalid[versions[2]].sha256 = '0'.repeat(64);
+  await writeFile(inventoryPath, JSON.stringify(invalid));
+  await assert.rejects(build(), /Unrecognized upgrade inventory/);
+  assert.deepEqual(await snapshot(), prior);
+  await writeFile(pin, versions[1] + '\n');
+  await build();
+  await checkUpgrade(site, versions.slice(0, 2));
+  await writeFile(pin, versions[2] + '\n');
+  await build();
+  await checkUpgrade(site, []);
 });

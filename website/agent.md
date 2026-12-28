@@ -1,16 +1,27 @@
 # The Critical Line · 临界线
 
-If the user requested an upgrade, follow **Upgrade an existing classroom** below. If you find an existing installation during setup, keep its data in place. Check whether the user wants to resume it or upgrade it before changing anything.
-
 ## When someone shares just the link
 
-The Critical Line is a 3D classroom for exploring the Riemann hypothesis with an agent. If the user just shared the homepage or this guide, introduce it in one sentence and offer local setup with one yes-or-no question. Wait for their answer. A link alone does not authorize a download or installation. If the user asked a different question, answer it.
+If the user only shared the homepage or this guide, offer local setup and wait for an answer. A link alone does not authorize downloading or installing the classroom. If the user asked a question, answer it. If they requested an upgrade, follow **Upgrade an existing classroom** below.
 
-Follow the user's stated preference or the language of their own messages. In a new chat with only a URL, the plain homepage and `?lang=en` both use the English invitation below. Translate it into Chinese for `?lang=zh-CN`. If the language is unknown, default to English. A tool or project file can be written in a different language from the user.
+In a new chat with only the plain URL or `?lang=en`, ask in English.
 
 > The Critical Line is a 3D classroom for exploring the Riemann hypothesis with AI. Would you like me to set it up on this computer and start the tour?
 
-When the user agrees to this offer (for example, “好” or “yes”) or has already requested setup, proceed. Recheck the language at that point. For “好” use Chinese and `zh-CN`, for “yes” use English and `en`, unless the user specified otherwise. Match the classroom and tour to the user. For other languages, explain that the interface supports English and Simplified Chinese and guide them in their language. If you only have a remote shell, explain that local setup requires an agent on their computer.
+For `?lang=zh-CN` alone, ask in Chinese.
+
+> 「临界线」是一间和 AI 一起探索黎曼猜想的 3D 教室。要我在这台电脑上安装教室，带你开始探索吗？
+
+Use the first available language signal each time you reply, including after the user confirms.
+
+1. The user's explicit language preference for this task.
+2. The language of their latest conversational text in this chat. A URL alone carries no conversational language. Ignore the language of tool results, workspace files, app menus and translated web pages.
+3. The `lang` parameter of the link the user shared (`en` or `zh-CN`). Keep the original hint when following links to the guide or archive.
+4. English when none of these signals is available.
+
+After a clear “好” or “yes”, proceed without asking again. For example, a plain URL followed by “好” starts the Chinese classroom (`zh-CN`). A Chinese link followed by “yes” starts English (`en`). An explicit request like “Please use English” takes priority over either example. If the user declines, stop. For other languages, explain the available interface languages and guide them in their own language.
+
+If the user already requested setup, continue directly. If you only have a remote shell, explain that local setup requires an agent on their computer. If you find an existing installation, keep its data in place and check whether the user wants to resume or upgrade it before making changes.
 
 ## Get the classroom
 
@@ -25,7 +36,7 @@ For a first installation, extract the verified archive into a new, empty folder 
 ## Upgrade an existing classroom
 
 <!-- upgrade -->
-Upgrade only at the user's request. This path supports the official unpacked 0.2.0-alpha.1 classroom. A verified 0.2.0-alpha.2 installation is already current. For a standalone HTML file, a Git checkout, modified program files, an unknown version or conflicting data, stop and report the situation. Do not replace the installation or send personal files anywhere.
+Upgrade only at the user's request. Supported source versions for an unmodified, unpacked classroom are {{UPGRADE_SOURCES}}. The target is {{UPGRADE_TARGET}}. A verified installation of the target version is already current. For a standalone HTML file, a Git checkout, modified program files, an unknown version or conflicting data, stop and report the situation. Do not replace the installation or send personal files anywhere.
 
 1. Identify the existing installation using the current workspace, preview process or configured MCP path. Resolve ambiguity with the user. Record its absolute path, the browser profile and the exact previous preview origin (protocol, hostname and port). Preserve the MCP configuration, launch directory, Python and voice settings. Resolve a relative `RIEMANN_USER_FILMS_DIR` against the previous server’s working directory. Reuse its absolute location on restart. If the data location is unclear, stop. Keep external folders in place. Do not print secrets, card text, film contents or raw bridge responses.
 2. In a private temporary folder **outside** the installation, download [upgrade.mjs](./upgrade.mjs) as a file. Verify its SHA-256 against `{{UPGRADE_SHA256}}` before running it. Use the verified package from **Get the classroom** above for the upgrade. Stop on any mismatch. Never extract over an existing installation. The helper uses Node.js 22.13+ and system tar.
@@ -35,13 +46,13 @@ Upgrade only at the user's request. This path supports the official unpacked 0.2
 node upgrade.mjs check --dir "<absolute-installation-directory>"
 ```
 
-4. Save work. Close the classroom tabs and stop only this installation’s preview, MCP server and other writers. Back up external data separately before opening it. Compare counts locally from `.local/research-board.json` and the film index at `.local/user-films/index.json` or the configured location. Do not start a server to count files. It can trigger migration of a legacy film library. If an index is damaged, or missing alongside an existing library, stop and preserve the original for review. Do not proceed if the original port is unknown or an unrelated process occupies it. Allow space for a second copy, including personal data. Do not use film import, prune or reset.
+4. Save work. Close the classroom tabs and stop only this installation’s preview, MCP server and other writers. Back up external data separately before opening it. Compare counts locally from `.local/research-board.json` and the film index at `.local/user-films/index.json` or the configured location. Do not start a server to count files. It can trigger migration of a legacy film library. If an index is damaged, or missing alongside an existing library, stop and preserve the original for review. Do not proceed if the original port is unknown or an unrelated process occupies it. Allow space for a second copy, including personal data, local research environments and cached dependencies. Wait for any ongoing experiment or dependency installation to finish. Do not use film import, prune or reset.
 
 ```sh
 node upgrade.mjs apply --dir "<absolute-installation-directory>" --archive "<absolute-path-to-classroom.tar.gz>" --port <original-port>
 ```
 
-5. Require `upgraded` and retain the returned `backup` path. The original tree is kept there. Restart from the **same installation directory** using the original environment, for example `node scripts/local-presentation.mjs --serve --no-build --port <original-port>`. For a short-lived shell, adapt the detached launch below with these same arguments. Verify the actual port before opening anything. If it changed, stop the new service and resolve the conflict.
+5. Require `upgraded` and record the returned `backup` path. Keep the original tree there along with its sibling `upgrade.json` receipt. Keep a copy of this guide and the verified helper for rollback. Restart from the **same installation directory** using the original environment, for example `node scripts/local-presentation.mjs --serve --no-build --port <original-port>`. For a short-lived shell, adapt the detached launch below with these same arguments. Verify the actual port before opening anything. If it changed, stop the new service and resolve the conflict.
 6. Open the original origin plus `/presentation.html?story=0` in the same browser profile. Leave out `lang` to respect the saved preference unless the reader asks for a different language. Local storage holds the dossier, question, followed topics and preferences. A different port, host, profile or file URL can hide them. Never clear browser storage.
 7. Verify the served page and `node scripts/status.mjs --validate` both report the target version. Restart the MCP client if used. Check the bridge with the original port, compare the card and film counts and confirm the reader's stored items are visible. Summarize the result, URL and backup path. If browser access is unavailable, clearly identify what remains unverified. Keep both copies until the user accepts the result.
 

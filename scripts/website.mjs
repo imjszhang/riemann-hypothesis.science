@@ -22,11 +22,14 @@ const staticFiles = ['style.css', 'site.js', 'assets/zeta.svg', 'assets/sky.svg'
 // Bind the version to the independent release ledger before changing the site output.
 const name = 'classroom.tar.gz';
 const archiveName = 'classroom-' + version + '.tar.gz';
-const entry = version + '/' + archiveName;
 const sums = await readFile(join(ROOT, 'classroom/SHA256SUMS'), 'utf8');
-const matches = sums.split(/\r?\n/).map(line => line.split('  ')).filter(([, path]) => path === entry);
-assert(matches.length === 1 && matches[0].length === 2 && SHA.test(matches[0][0]), 'Expected one classroom/SHA256SUMS entry for ' + entry);
-const checksum = matches[0][0];
+function archiveDigest(v) {
+  const entry = v + '/classroom-' + v + '.tar.gz';
+  const matches = sums.split(/\r?\n/).map(line => line.split('  ')).filter(([, path]) => path === entry);
+  assert(matches.length === 1 && matches[0].length === 2 && SHA.test(matches[0][0]), 'Expected one classroom/SHA256SUMS entry for ' + entry);
+  return matches[0][0];
+}
+const checksum = archiveDigest(version);
 const release = join(ROOT, '.local/classroom-releases', version);
 const file = join(release, archiveName);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -34,19 +37,26 @@ const stat = path => lstat(path).catch(error => { if (error.code !== 'ENOENT') t
 assert((await stat(release))?.isDirectory() && (await stat(file))?.isFile(),
   'Restore the existing release archive at ' + file + ' before building the site.');
 const archive = await readFile(file);
-assert(hash(archive) === checksum, 'Classroom SHA-256 mismatch for ' + entry);
+assert(hash(archive) === checksum, 'Classroom SHA-256 mismatch for ' + archiveName);
 
-// Offer a migration only for the pair of releases whose data formats have been tested.
-const supportsUpgrade = version === '0.2.0-alpha.2';
-const upgrades = supportsUpgrade && JSON.parse(await readFile(join(source, 'upgrade-releases.json'), 'utf8'));
-const helper = supportsUpgrade && (await readFile(join(source, 'upgrade.mjs'), 'utf8'))
-  .replace('/* RELEASE_INVENTORIES */null', () => JSON.stringify(upgrades));
-if (supportsUpgrade) {
-  for (const [v, record] of Object.entries(upgrades)) {
-    assert(sums.split(/\r?\n/).includes(record.sha256 + '  ' + v + '/classroom-' + v + '.tar.gz'),
+// Select only reviewed routes. Adding an inventory never changes the public target.
+const previous = {
+  '0.2.0-alpha.2': ['0.2.0-alpha.1'],
+  '0.3.0': ['0.2.0-alpha.1', '0.2.0-alpha.2', '0.2.0-alpha.3']
+}[version];
+let helper;
+if (previous) {
+  const inventories = JSON.parse(await readFile(join(source, 'upgrade-releases.json'), 'utf8'));
+  const releases = {};
+  for (const v of [...previous, version]) {
+    const record = inventories[v];
+    assert(record?.sha256 === archiveDigest(v) && SHA.test(record.files?.['package.json']),
       'Unrecognized upgrade inventory for ' + v);
+    releases[v] = record;
   }
-  assert(upgrades[version].sha256 === checksum && helper.includes(checksum));
+  helper = (await readFile(join(source, 'upgrade.mjs'), 'utf8'))
+    .replace('/* RELEASE_INVENTORIES */null', () => JSON.stringify({ latest: version, releases }));
+  assert(helper.includes(checksum), 'Missing upgrade inventory placeholder.');
 }
 const instructions = [
   'Classroom v' + version + ' · [Project source](https://github.com/imjszhang/riemann-hypothesis.science)',
@@ -55,11 +65,12 @@ const instructions = [
   'SHA-256: `' + checksum + '`',
 ].join('\n\n');
 const index = (await readFile(join(source, 'index.html'), 'utf8')).replaceAll('{{VERSION}}', version)
-  .replace(/<p class="upgrade">[\s\S]*?<\/p>/, supportsUpgrade ? '$&' : '');
+  .replace(/<p class="upgrade">[\s\S]*?<\/p>/, helper ? '$&' : '');
 const guide = (await readFile(join(source, 'agent.md'), 'utf8'))
   .replace('<!-- classroom-source -->', instructions)
   .replace(/<!-- upgrade -->([\s\S]*?)<!-- end-upgrade -->/, helper
     ? (_, block) => block.replace('{{UPGRADE_SHA256}}', hash(helper))
+        .replace('{{UPGRADE_SOURCES}}', previous.join(', ')).replace('{{UPGRADE_TARGET}}', version)
     : 'No verified upgrade path is available here. Leave existing installations unchanged.')
   .replace(/<!-- public-download -->([\s\S]*?)<!-- end-public-download -->/,
     preview ? 'This is a local preview. Use only its verified archive.' : '$1');
