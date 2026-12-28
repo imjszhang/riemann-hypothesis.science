@@ -6,7 +6,9 @@ Use these scripts to recompute part of the classroom's precomputed table, change
 
 ## Set up Python
 
-Run the commands from the repository root in a Python 3 virtual environment. The first three scripts use `mpmath`. For plots install `numpy` and `matplotlib` as well.
+From the classroom folder, run `node scripts/classroom-cli.mjs run zero_calculator --first 1 --last 5`. The [CLI and MCP](../../mcp/README.en.md) use the same [on-demand setup](setup.md) and save each run for verification.
+
+To run the scripts directly, use a Python 3.10+ virtual environment from the project root. The first three scripts use `mpmath`. For plots install `numpy` and `matplotlib` as well.
 
 ```sh
 python3 -m pip install mpmath
@@ -39,9 +41,7 @@ python3 research/starters/explore_critical_strip_map.py --out-dir .local/strip-e
 
 The default input is the [classroom table](../../presentation/assets/zeros-100.csv). Override it with `--zeros-csv` and a file containing `index` and `height` columns. Supply a new output directory for each run. It will contain PNG, SVG, `summary.json` and `report.md` files.
 
-For Chinese labels, Matplotlib needs a supported font such as PingFang SC or Noto Sans CJK SC. Without one, the script warns and uses English labels while keeping the Chinese report. Check `language` and `plotLanguage` in the summary.
-
-You can also use [the CLI or MCP](../../mcp/README.en.md). Set `RIEMANN_PYTHON` to a Python executable with the required packages.
+For Chinese labels, Matplotlib loads the bundled [Plot CJK subset](fonts/OFL.txt) for the current process. If neither the subset nor a supported system font is available, the plot uses English labels and the report stays in Chinese. Check `language` and `plotLanguage` in the summary.
 
 ## Interpret the result
 

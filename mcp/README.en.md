@@ -36,7 +36,8 @@ For a client that supports stdio MCP, replace `/path/to` with the actual parent 
 
 Start `npm run preview` and follow the printed link, usually [the local preview](http://127.0.0.1:4173/presentation.html). For another port set `RIEMANN_BRIDGE_URL` to the service origin, for example `http://127.0.0.1:4321`, or pass `--bridge-url` to the CLI.
 
-- First call `classroom_get_state`. Check `connectedClients` and `lastState`. With no connection, open the returned `previewUrl`.
+- Call `classroom_get_state` or CLI `state`. Check that `connectedClients` is positive and `fresh` is true before describing `lastState` as current. With no connection, open `previewUrl`. If the response is stale, inspect `staleReason` and `lastStateAt`. An unchanged cache alone cannot establish that playback has stalled.
+- With the cinema open, `cinema --pause` pauses in place and `cinema --play` resumes. To choose a specific shot, use `cinema --film sb:family-384 --shot 3 --pause`. Check the film ID, shot and playback state afterwards.
 - MCP can start a preview automatically when `.local/build/presentation.html` exists. Set `RIEMANN_MCP_NO_AUTO_SERVE=1` to disable this. The CLI expects a running service for live commands.
 - The [classroom skill](../.agents/skills/riemann-classroom/SKILL.md) describes guided reading, computation and evidence labels. The installed command names are `riemann-classroom` and `riemann-classroom-mcp`.
 
@@ -85,14 +86,16 @@ npm run classroom -- board-cards list
 | `classroom_ipad` | Open or put down the iPad and choose overview or feed |
 | `research_search` | Search the shelf, catalog, dossiers, storyboards, sources and claims |
 | `research_read` | Read a record by ID |
-| `research_run_script` | Run one of the five local scripts below |
+| `research_prepare` | Check Python and prepare missing dependencies for the `numeric` or `plots` profile |
+| `research_run_script` | Run one of the five local scripts below and keep its results |
+| `research_verify` | Check files by `runId`. Supply another ID in `compare` to compare two runs |
 | `board_manage` | Pin, list or remove cards stored in `.local/research-board.json` by default |
 | `cinema_publish_film` | Add a personal storyboard locally and play it by default |
 | `cinema_manage_films` | Manage local films and speech caches |
 
 ## Compute locally
 
-Set `RIEMANN_PYTHON` to a Python executable if needed. The default search order is `.local/research-venv/bin/python3`, `.venv/bin/python3`, then `python3`. The first three scripts need `mpmath`. The plots need `numpy` and `matplotlib`. The critical strip plot also uses `mpmath`.
+Browsing and verifying files do not require Python. The first `run` checks the local environment automatically. To prepare in advance, use `npm run classroom -- prepare numeric` for mpmath or `npm run classroom -- prepare plots` to include NumPy and Matplotlib. Set `RIEMANN_PYTHON` to choose a Python executable. Missing packages may be downloaded into an isolated project environment. These commands do not install system Python.
 
 ```sh
 npm run classroom -- run zero_calculator --first 1 --last 5 --dps 15
@@ -102,7 +105,16 @@ npm run classroom -- run explore_prime_waves --max-x 100 --ks 0,20,50
 npm run classroom -- run explore_critical_strip_map
 ```
 
-Both plotters use the [first 100 zeros](../presentation/assets/zeros-100.csv) by default. MCP and CLI return summaries and remove temporary plots. To keep the images or supply your own table, [run Python directly](../research/starters/README.en.md) with a fresh `--out-dir` and optionally `--zeros-csv`.
+Each run returns a distinct `runDir` under `.local/experiments/<runId>/`. Its `record.json` lists parameters, versions, times, input and output hashes, and evidence limits. The full `stdout.txt` and `stderr.txt` remain available even when the tool response is truncated. The spacing experiment also saves `spacing.json`. Both plotters use the [first 100 zeros](../presentation/assets/zeros-100.csv) by default and keep the original PNG, SVG, report and summary under `results/`. To supply your own table, [run Python directly](../research/starters/README.en.md) with a fresh `--out-dir` and `--zeros-csv`.
+
+Replace each placeholder below with a returned run ID.
+
+```sh
+npm run classroom -- verify <runId>
+npm run classroom -- verify <runId> --compare <otherRunId>
+```
+
+Verification reads local files only. An `ok` value of true means the files match their saved SHA-256 digests. A failed check gives a nonzero CLI exit status. For cross-run comparisons, inspect `comparison.parametersMatch`, `comparison.metricsMatch` and `comparison.files` separately. Values are compared at saved or printed precision. Regenerated files such as SVGs can differ byte for byte. Local file checks cannot certify provenance or mathematical truth.
 
 Finite computations cannot prove RH or a zero-free theorem. `mpmath.zetazero` searches on the critical line, so its output cannot exclude zeros elsewhere.
 

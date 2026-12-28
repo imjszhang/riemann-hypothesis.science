@@ -19,6 +19,7 @@ NOTICE text eol=lf
 classroom/SHA256SUMS text eol=lf
 website/classroom.version text eol=lf
 *.science binary
+*.otf binary
 *.png binary
 *.jpg binary
 *.webp binary

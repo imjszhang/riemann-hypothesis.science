@@ -163,7 +163,10 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
     }
   }
 
-  function dispatchCommand(action, params = {}, timeoutMs = 4500) {
+  // Crossing into or out of the 3D room can include first-time scene setup
+  // and a camera flight. Do not penalize reads while allowing that work to finish.
+  const navigation = new Set(['goToPlace', 'focusBoard', 'focusShelf', 'openBook', 'openCinema', 'openIpad']);
+  function dispatchCommand(action, params = {}, timeoutMs = navigation.has(action) ? 12000 : 4500) {
     if (!clients.size) {
       return Promise.resolve({
         ok: false,
@@ -293,13 +296,20 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       }
 
       if (pathname === '/api/classroom/state' && req.method === 'GET') {
+        // A passive observer can poll the cache. An agent needs a reply to
+        // this particular request, even when the cached state looks recent.
+        const refresh = new URL(rawUrl, 'http://localhost').searchParams.get('fresh') === '1';
+        const reply = refresh ? await dispatchCommand('getState', {}, 1200) : null;
+        const fresh = Boolean(reply?.ok && reply?.state);
         const ttsStatus = await tts.getStatus();
         const customFilms = await filmStore.list();
         const filmStats = await getFilmStats();
         sendJson(res, 200, {
           connectedClients: clients.size,
-          lastState,
-          lastStateAt,
+          lastState: fresh ? reply.state : lastState,
+          lastStateAt: fresh ? reply.stateAt : lastStateAt,
+          fresh,
+          staleReason: fresh ? null : (refresh ? reply.error || 'missing-state' : 'cached'),
           boardCards,
           customFilms,
           filmStats,
@@ -330,11 +340,11 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
 
       if (pathname === '/api/classroom/ack' && req.method === 'POST') {
         const body = await readJsonBody(req, tr);
-        if (body.state) {
+        const entry = pending.get(body.id);
+        if (entry && body.state) {
           lastState = body.state;
           lastStateAt = new Date().toISOString();
         }
-        const entry = pending.get(body.id);
         if (entry) {
           clearTimeout(entry.timer);
           pending.delete(body.id);
@@ -342,7 +352,8 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
             ok: Boolean(body.ok),
             result: body.result ?? null,
             error: body.error ?? null,
-            state: body.state ?? lastState
+            state: body.state ?? null,
+            stateAt: body.state ? lastStateAt : null
           });
         }
         sendJson(res, 200, { ok: true });

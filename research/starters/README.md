@@ -6,7 +6,9 @@
 
 ## 运行环境
 
-以下命令从仓库根目录运行。请在自己的 Python 3 虚拟环境中安装所需依赖。前三个脚本只用 `mpmath`，绘图还需要 `numpy` 和 `matplotlib`。
+在教室目录运行 `node scripts/classroom-cli.mjs run zero_calculator --first 1 --last 5 --lang zh-CN` 就能开始。[教室 CLI 和 MCP](../../mcp/README.md) 都会[按需准备依赖](setup.md)，并保存每次实验的记录，方便核对。
+
+如果想直接运行下列脚本，请在项目根目录启用自己的 Python 3.10 或更高版本虚拟环境，安装所需依赖。前三个脚本只用 `mpmath`，绘图还需要 `numpy` 和 `matplotlib`。
 
 ```sh
 python3 -m pip install mpmath
@@ -39,9 +41,7 @@ python3 research/starters/explore_critical_strip_map.py --out-dir .local/strip-t
 
 两条绘图命令默认使用 [教室的零点表](../../presentation/assets/zeros-100.csv)，可用 `--zeros-csv` 选择含 `index` 和 `height` 的其他 CSV 文件。每次使用尚不存在的输出目录，脚本会保存 PNG、SVG、`summary.json` 和 `report.md`。
 
-中文图表需要本机有 Matplotlib 可识别的中文字体，例如苹方或 Noto Sans CJK SC。缺少字体时会提示并使用英文图注，报告仍为中文。在 `summary.json` 中查看 `language` 和 `plotLanguage`。
-
-也可以通过[教室 CLI 或 MCP](../../mcp/README.md)运行这些脚本。若默认解释器缺少依赖，请将 `RIEMANN_PYTHON` 指向安装了相关库的 Python 可执行文件。
+绘制中文图表时，Matplotlib 会在本次运行中加载随包提供的 [Plot CJK 字体子集](fonts/OFL.txt)。如果随包字体和系统中文字体都不可用，图注会改用英文，报告仍为中文。可在 `summary.json` 中核对 `language` 和 `plotLanguage`。
 
 ## 结果能说明什么
 

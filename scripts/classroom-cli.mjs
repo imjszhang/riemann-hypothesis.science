@@ -17,15 +17,17 @@ function helpText(tr) {
     tr('Usage: riemann-classroom <command> [args] [options]', '用法：riemann-classroom <命令> [参数] [选项]'),
     tr('   or: npm run classroom -- <command> [args] [options]', '也可用 npm run classroom -- <命令> [参数] [选项]'),
     '',
-    tr('Offline commands (no preview server needed)', '离线命令（不需要启动预览服务）'),
-    tr('  Add --lang en|zh-CN to help, books, search, read or run (default en).',
-       '  help、books、search、read 和 run 支持 --lang en|zh-CN，默认英文。'),
+    tr('Local commands (no preview server needed)', '本地命令（不需要启动预览服务）'),
+    tr('  Add --lang en|zh-CN to select the language (default en).',
+       '  使用 --lang en|zh-CN 选择语言，默认英文。'),
     line('books', 'List the 23 books on the east shelf', '列出东墙书架的 23 本书'),
     line('search <query> [--limit N]', 'Search both languages for books, archives, sources, claims, catalog entries and films', '用中英文搜索图书、档案、来源、主张、资料库和短片'),
     line('read <id>', 'Read a record, book or storyboard by ID', '按 ID 读取资料、书目或短片分镜'),
-    line('run <script> [script flags]', 'Run a local Python experiment', '运行本机 Python 实验'),
+    line('prepare [numeric|plots]', 'Check Python and prepare missing packages', '检查 Python 并准备缺少的依赖'),
+    line('run <script> [script flags]', 'Run and save an experiment. Missing dependencies may be downloaded.', '运行并保存本机实验，按需下载缺少的依赖'),
     '                                       (zero_calculator | zero_spacing | zeta_value |',
     '                                        explore_prime_waves | explore_critical_strip_map)',
+    line('verify <runId> [--compare ID]', 'Verify saved files and optionally compare two runs', '核验留存文件，也可对比两次实验'),
     '',
     tr('Live classroom commands (require the preview server)', '实时教室命令（需要启动预览服务）'),
     line('language [en|zh-CN]', 'Switch the whole experience or show current state', '切换全站语言，不带参数时查询当前状态'),
@@ -247,6 +249,12 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
         result = await mcp.callTool('research_read', { id: positionals[0], lang: flags.lang });
         break;
       }
+      case 'prepare':
+        result = await mcp.callTool('research_prepare', { profile: positionals[0], lang: flags.lang });
+        break;
+      case 'verify':
+        result = await mcp.callTool('research_verify', { runId: positionals[0], compare: flags.compare, lang: flags.lang });
+        break;
       case 'run': {
         if (!positionals[0]) throw new Error(tr('run requires a script name', `run 需要脚本名`));
         const params = { script: positionals[0], lang: flags.lang };
@@ -328,7 +336,8 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
       default:
         throw new Error(tr(`Unknown command: ${cmd}. Run with --help for usage.`, `未知命令：${cmd}，请用 --help 查看用法。`));
     }
-    return { data: result, text: JSON.stringify(result, null, 2) };
+    return { data: result, text: JSON.stringify(result, null, 2),
+      ...(cmd === 'verify' && !result.ok ? { exitCode: 1 } : {}) };
   } finally {
     await mcp.close();
   }
@@ -336,7 +345,7 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   runCli(process.argv.slice(2)).then(
-    out => { console.log(out.text); },
+    out => { console.log(out.text); if (out.exitCode) process.exitCode = out.exitCode; },
     err => {
       console.error(JSON.stringify({ ok: false, error: String(err?.message ?? err) }, null, 2));
       process.exit(1);

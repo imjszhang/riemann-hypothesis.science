@@ -42,7 +42,8 @@ npm run classroom -- read sb:family-003 --lang zh-CN
 
 先用 `npm run preview` 启动预览（指定中文链接可用 `npm run preview -- --lang zh-CN`），再打开终端打印的地址。默认地址为 `http://127.0.0.1:4173/presentation.html`。如果端口被占用，将实际服务地址（例如 `http://127.0.0.1:4321`）设置为 `RIEMANN_BRIDGE_URL`，或给 CLI 加上 `--bridge-url`。
 
-- 先调用 `classroom_get_state`，检查 `connectedClients` 和页面状态。没有已连接的页面时，打开返回的 `previewUrl`。
+- 先调用 `classroom_get_state` 或 CLI 的 `state`。确认 `connectedClients` 大于 0 且 `fresh` 为真，再用 `lastState` 描述当前画面。无连接时打开返回的 `previewUrl`。没有新鲜回执时可查 `staleReason` 和 `lastStateAt`，缓存未变不足以判断画面停滞。
+- 影院已打开时，`cinema --pause` 暂停当前进度，`cinema --play` 继续播放。指定目标镜头可用 `cinema --film sb:family-384 --shot 3 --pause`。操作后回读影片编号、镜头和播放状态。
 - 若本机已有 `.local/build/presentation.html` 且没有服务，MCP 可自动启动本地预览。设置 `RIEMANN_MCP_NO_AUTO_SERVE=1` 可禁用此行为。CLI 不会自动启动服务。
 - 仓库内的 [riemann-classroom 技能](../.agents/skills/riemann-classroom/SKILL.md) 说明了导览、计算与标注证据的协作流程。命令行也可用已安装的 `riemann-classroom` 和 `riemann-classroom-mcp` 入口。
 
@@ -91,14 +92,16 @@ npm run classroom -- board-cards list
 | `classroom_ipad` | 拿起或放下 iPad，切换总览与动态 |
 | `research_search` | 检索书目、档案、目录、分镜、来源与主张边界 |
 | `research_read` | 按 ID 读取档案、书目、分镜、主张或来源元数据 |
-| `research_run_script` | 调用下列 5 个 Python 脚本之一 |
+| `research_prepare` | 检查 Python 并按需准备 `numeric` 或 `plots` 依赖 |
+| `research_run_script` | 调用下列 5 个 Python 脚本之一，留存完整结果 |
+| `research_verify` | 按 `runId` 核验留存文件，可用 `compare` 指定另一次运行的编号 |
 | `board_manage` | 发布、查询或删除研究卡片，默认保存在 `.local/research-board.json` |
 | `cinema_publish_film` | 将分镜加入本机片库，默认自动播放 |
 | `cinema_manage_films` | 管理本地片库和语音缓存 |
 
 ## 本机计算
 
-`RIEMANN_PYTHON` 可以指定 Python 可执行文件。缺省时按顺序尝试 `.local/research-venv/bin/python3`、`.venv/bin/python3` 和系统的 `python3`。前三个脚本需要 `mpmath`。绘图需要 `numpy` 和 `matplotlib`，临界带地形图还需要 `mpmath`。
+浏览教室和核验文件都无需 Python。首次 `run` 自动检查本机环境，也可以先用 `npm run classroom -- prepare numeric` 准备前三项实验需要的 `mpmath`，或用 `npm run classroom -- prepare plots` 一并准备 NumPy 和 Matplotlib。可设置 `RIEMANN_PYTHON` 选择解释器。缺少依赖时工具可下载并安装到项目独立环境，不会安装系统 Python。
 
 ```bash
 npm run classroom -- run zero_calculator --first 1 --last 5 --dps 15 --lang zh-CN
@@ -108,7 +111,16 @@ npm run classroom -- run explore_prime_waves --max-x 100 --ks 0,20,50 --lang zh-
 npm run classroom -- run explore_critical_strip_map --lang zh-CN
 ```
 
-两套绘图脚本默认读取 [前 100 个零点](../presentation/assets/zeros-100.csv)。MCP 和 CLI 返回计算摘要，命令结束后会清除临时绘图文件。要保留图片或使用自己的零点表，请直接运行 [Python 脚本](../research/starters/README.md)，给 `--out-dir` 指定新目录，按需传入 `--zeros-csv`。
+每次运行使用新的 `.local/experiments/<runId>/` 目录。返回的 `runDir` 指向该目录。`record.json` 记录实际参数、版本、时间、输入摘要、输出摘要及证据边界。完整的标准输出和错误流保存在 `stdout.txt` 与 `stderr.txt`，即使工具返回的文本因长度限制而截短也可读取。间距实验还保留 `spacing.json`。绘图默认读取 [前 100 个零点](../presentation/assets/zeros-100.csv)，同次生成的 PNG、SVG、报告和摘要存放在 `results/`。如需自选零点表，可[直接运行脚本](../research/starters/README.md)，指定新的 `--out-dir` 和 `--zeros-csv`。
+
+将下列占位符替换为返回的运行编号。
+
+```sh
+npm run classroom -- verify <runId> --lang zh-CN
+npm run classroom -- verify <runId> --compare <otherRunId> --lang zh-CN
+```
+
+核验只读本机记录。`ok` 表示文件与各自留存的 SHA-256 一致，失败时 CLI 返回非零退出码。跨次比较请分别查看 `comparison.parametersMatch`、`comparison.metricsMatch` 与 `comparison.files`。比较采用保存的数值或打印精度，SVG 等文件重新生成后字节可能不同。文件核验不认证来源真伪或数学正确性。
 
 有限计算不能证明黎曼猜想或无零定理。`mpmath.zetazero` 在临界线上求零点，无法据此排除线外零点。
 

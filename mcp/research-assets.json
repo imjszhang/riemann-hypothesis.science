@@ -1,0 +1,992 @@
+{
+  "common": [
+    {
+      "file": "cycler-0.12.1-py3-none-any.whl",
+      "bytes": 8321,
+      "sha256": "85cef7cff222d8644161529808465972e51340599459b8ac3ccbac5a854e0d30",
+      "path": "e7/05/c19819d5e3d95294a6f5947fb9b9629efb316b96de511b418c53d245aae6"
+    },
+    {
+      "file": "mpmath-1.3.0-py3-none-any.whl",
+      "bytes": 536198,
+      "sha256": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c",
+      "path": "43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209"
+    },
+    {
+      "file": "packaging-25.0-py3-none-any.whl",
+      "bytes": 66469,
+      "sha256": "29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484",
+      "path": "20/12/38679034af332785aac8774540895e234f4d07f7545804097de4b666afd8"
+    },
+    {
+      "file": "pyparsing-3.2.3-py3-none-any.whl",
+      "bytes": 111120,
+      "sha256": "a749938e02d6fd0b59b356ca504a24982314bb090c383e3cf201c95ef7e2bfcf",
+      "path": "05/e7/df2285f3d08fee213f2d041540fa4fc9ca6c2d44cf36d3a035bf2a8d2bcc"
+    },
+    {
+      "file": "python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+      "bytes": 229892,
+      "sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427",
+      "path": "ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b"
+    },
+    {
+      "file": "six-1.17.0-py2.py3-none-any.whl",
+      "bytes": 11050,
+      "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274",
+      "path": "b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e"
+    }
+  ],
+  "targets": {
+    "linux-arm64-3.10": [
+      {
+        "file": "contourpy-1.3.2-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 312061,
+        "sha256": "9be002b31c558d1ddf1b9b415b162c603405414bacd6932d031c5b5a8b757f0d",
+        "path": "c1/bd/20c6726b1b7f81a8bee5271bed5c165f0a8e1f572578a9d27e2ccb763cb2"
+      },
+      {
+        "file": "fonttools-4.59.0-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+        "bytes": 4852354,
+        "sha256": "e93df708c69a193fc7987192f94df250f83f3851fda49413f02ba5dded639482",
+        "path": "75/46/58bff92a7216829159ac7bdb1d05a48ad1b8ab8c539555f12d29fdecfdd4"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 1408938,
+        "sha256": "d47b28d1dfe0793d5e96bce90835e17edf9a499b53969b03c6c47ea5985844c3",
+        "path": "b6/38/ad10d437563063eaaedbe2c3540a71101fc7fb07a7e71f855e93ea4de605"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 8453719,
+        "sha256": "8c21ae75651c0231b3ba014b6d5e08fb969c40cdb5a011e33e99ed0c9ea86ecb",
+        "path": "4a/9a/0ff45b6bfa42bb16de597e6058edf2361c298ad5ef93b327728145161bbf"
+      },
+      {
+        "file": "numpy-2.2.6-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 14297320,
+        "sha256": "efd28d4e9cd7d7a8d39074a4d44c63eda73401580c5c76acda2ce969e0a38e83",
+        "path": "eb/17/96a3acd228cec142fcb8723bd3cc39c2a474f7dcf0a5d16731980bcafa95"
+      },
+      {
+        "file": "pillow-11.3.0-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "bytes": 5859742,
+        "sha256": "7107195ddc914f656c7fc8e4a5e1c25f32e9236ea3ea860f257b0436011fddd0",
+        "path": "2f/bd/6741ebd56263390b382ae4c5de02979af7f8bd9807346d068700dd6d5cf9"
+      }
+    ],
+    "linux-x64-3.10": [
+      {
+        "file": "contourpy-1.3.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 325027,
+        "sha256": "ad687a04bc802cbe8b9c399c07162a3c35e227e2daccf1668eb1f278cb698631",
+        "path": "32/5c/1ee32d1c7956923202f00cf8d2a14a62ed7517bdc0ee1e55301227fc273c"
+      },
+      {
+        "file": "fonttools-4.59.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 4781132,
+        "sha256": "62224a9bb85b4b66d1b46d45cbe43d71cbf8f527d332b177e3b96191ffbc1e64",
+        "path": "05/57/767e31e48861045d89691128bd81fd4c62b62150f9a17a666f731ce4f197"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp310-cp310-manylinux_2_12_x86_64.manylinux2010_x86_64.whl",
+        "bytes": 1628231,
+        "sha256": "034d2c891f76bd3edbdb3ea11140d8510dca675443da7304205a2eaa45d8334c",
+        "path": "de/c6/7b9bb8044e150d4d1558423a1568e4f227193662a02231064e3824f37e0a"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 8590801,
+        "sha256": "a49e39755580b08e30e3620efc659330eac5d6534ab7eae50fa5e31f53ee4e30",
+        "path": "85/c7/1866e972fed6d71ef136efbc980d4d1854ab7ef1ea8152bbd995ca231c81"
+      },
+      {
+        "file": "numpy-2.2.6-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 16801050,
+        "sha256": "fc7b73d02efb0e18c000e9ad8b83480dfcd5dfd11065997ed4c6747470ae8915",
+        "path": "b4/63/3de6a34ad7ad6646ac7d2f55ebc6ad439dbbf9c4370017c50cf403fb19b5"
+      },
+      {
+        "file": "pillow-11.3.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 7633087,
+        "sha256": "cc3e831b563b3114baac7ec2ee86819eb03caa1a2cef0b481a5675b59c4fe23b",
+        "path": "ca/0b/c412a9e27e1e6a829e6ab6c2dca52dd563efbedf4c9c6aa453d9a9b77359"
+      }
+    ],
+    "win32-x64-3.10": [
+      {
+        "file": "contourpy-1.3.2-cp310-cp310-win_amd64.whl",
+        "bytes": 221188,
+        "sha256": "c440093bbc8fc21c637c03bafcbef95ccd963bc6e0514ad887932c18ca2a759a",
+        "path": "54/ec/5162b8582f2c994721018d0c9ece9dc6ff769d298a8ac6b6a652c307e7df"
+      },
+      {
+        "file": "fonttools-4.59.0-cp310-cp310-win_amd64.whl",
+        "bytes": 2260191,
+        "sha256": "8b4309a2775e4feee7356e63b163969a215d663399cce1b3d3b65e7ec2d9680e",
+        "path": "d8/eb/f8388d9e19f95d8df2449febe9b1a38ddd758cfdb7d6de3a05198d785d61"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp310-cp310-win_amd64.whl",
+        "bytes": 71885,
+        "sha256": "89c107041f7b27844179ea9c85d6da275aa55ecf28413e87624d033cf1f6b751",
+        "path": "98/99/0dd05071654aa44fe5d5e350729961e7bb535372935a45ac89a8924316e6"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp310-cp310-win_amd64.whl",
+        "bytes": 8057213,
+        "sha256": "fd5641a9bb9d55f4dd2afe897a53b537c834b9012684c8444cc105895c8c16fd",
+        "path": "1f/78/8bf07bd8fb67ea5665a6af188e70b57fcb2ab67057daa06b85a08e59160a"
+      },
+      {
+        "file": "numpy-2.2.6-cp310-cp310-win_amd64.whl",
+        "bytes": 12904620,
+        "sha256": "f0fd6321b839904e15c46e0d257fdd101dd7f530fe03fd6359c1ea63738703f3",
+        "path": "a3/dd/4b822569d6b96c39d1215dbae0582fd99954dcbcf0c1a13c61783feaca3f"
+      },
+      {
+        "file": "pillow-11.3.0-cp310-cp310-win_amd64.whl",
+        "bytes": 6985988,
+        "sha256": "19d2ff547c75b8e3ff46f4d9ef969a06c30ab2d4263a9e287733aa8b2429ce8f",
+        "path": "a9/d3/60c781c83a785d6afbd6a326ed4d759d141de43aa7365725cbcd65ce5e54"
+      }
+    ],
+    "darwin-arm64-3.10": [
+      {
+        "file": "contourpy-1.3.2-cp310-cp310-macosx_11_0_arm64.whl",
+        "bytes": 253399,
+        "sha256": "dc41ba0714aa2968d1f8674ec97504a8f7e334f48eeacebcaa6256213acb0989",
+        "path": "2f/6c/330de89ae1087eb622bfca0177d32a7ece50c3ef07b28002de4757d9d875"
+      },
+      {
+        "file": "fonttools-4.59.0-py3-none-any.whl",
+        "bytes": 1128050,
+        "sha256": "241313683afd3baacb32a6bd124d0bce7404bc5280e12e291bae1b9bba28711d",
+        "path": "d0/9c/df0ef2c51845a13043e5088f7bb988ca6cd5bb82d5d4203d6a158aa58cf2"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp310-cp310-macosx_11_0_arm64.whl",
+        "bytes": 65413,
+        "sha256": "ce2cf1e5688edcb727fdf7cd1bbd0b6416758996826a8be1d958f91880d0809d",
+        "path": "c6/13/e15f804a142353aefd089fadc8f1d985561a15358c97aca27b0979cb0785"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp310-cp310-macosx_11_0_arm64.whl",
+        "bytes": 8042149,
+        "sha256": "d3bec61cb8221f0ca6313889308326e7bb303d0d302c5cc9e523b2f2e6c73deb",
+        "path": "41/81/cc70b5138c926604e8c9ed810ed4c79e8116ba72e02230852f5c12c87ba2"
+      },
+      {
+        "file": "numpy-2.2.6-cp310-cp310-macosx_11_0_arm64.whl",
+        "bytes": 14360048,
+        "sha256": "8e41fd67c52b86603a91c1a505ebaef50b3314de0213461c7a6e99c9a3beff90",
+        "path": "22/c2/4b9221495b2a132cc9d2eb862e21d42a009f5a60e45fc44b00118c174bff"
+      },
+      {
+        "file": "pillow-11.3.0-cp310-cp310-macosx_11_0_arm64.whl",
+        "bytes": 4686548,
+        "sha256": "65dc69160114cdd0ca0f35cb434633c75e8e7fad4cf855177a05bf38678f73ad",
+        "path": "7c/c8/67c12ab069ef586a25a4a79ced553586748fad100c77c0ce59bb4983ac98"
+      }
+    ],
+    "darwin-x64-3.10": [
+      {
+        "file": "contourpy-1.3.2-cp310-cp310-macosx_10_9_x86_64.whl",
+        "bytes": 268551,
+        "sha256": "ba38e3f9f330af820c4b27ceb4b9c7feee5fe0493ea53a8720f4792667465934",
+        "path": "12/a3/da4153ec8fe25d263aa48c1a4cbde7f49b59af86f0b6f7862788c60da737"
+      },
+      {
+        "file": "fonttools-4.59.0-cp310-cp310-macosx_10_9_x86_64.whl",
+        "bytes": 2332060,
+        "sha256": "21e606b2d38fed938dde871c5736822dd6bda7a4631b92e509a1f5cd1b90c5df",
+        "path": "eb/0e/ae3a1884fa1549acac1191cc9ec039142f6ac0e9cbc139c2e6a3dab967da"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp310-cp310-macosx_10_9_x86_64.whl",
+        "bytes": 66720,
+        "sha256": "c72941acb7b67138f35b879bbe85be0f6c6a70cab78fe3ef6db9c024d9223e5b",
+        "path": "1d/70/7f5af2a18a76fe92ea14675f8bd88ce53ee79e37900fa5f1a1d8e0b42998"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp310-cp310-macosx_10_12_x86_64.whl",
+        "bytes": 8167862,
+        "sha256": "213fadd6348d106ca7db99e113f1bea1e65e383c3ba76e8556ba4a3054b65ae7",
+        "path": "d0/ea/2bba25d289d389c7451f331ecd593944b3705f06ddf593fa7be75037d308"
+      },
+      {
+        "file": "numpy-2.2.6-cp310-cp310-macosx_10_9_x86_64.whl",
+        "bytes": 21165245,
+        "sha256": "b412caa66f72040e6d268491a59f2c43bf03eb6c96dd8f0307829feb7fa2b6fb",
+        "path": "9a/3e/ed6db5be21ce87955c0cbd3009f2803f59fa08df21b5df06862e2d8e2bdd"
+      },
+      {
+        "file": "pillow-11.3.0-cp310-cp310-macosx_10_10_x86_64.whl",
+        "bytes": 5316554,
+        "sha256": "1b9c17fd4ace828b3003dfd1e30bff24863e0eb59b535e8f80194d9cc7ecf860",
+        "path": "4c/5d/45a3553a253ac8763f3561371432a90bdbe6000fbdcf1397ffe502aa206c"
+      }
+    ],
+    "linux-arm64-3.11": [
+      {
+        "file": "contourpy-1.3.2-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 313053,
+        "sha256": "d6658ccc7251a4433eebd89ed2672c2ed96fba367fd25ca9512aa92a4b46c4f1",
+        "path": "8d/2f/95adb8dae08ce0ebca4fd8e7ad653159565d9739128b2d5977806656fcd2"
+      },
+      {
+        "file": "fonttools-4.59.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+        "bytes": 5032333,
+        "sha256": "37c377f7cb2ab2eca8a0b319c68146d34a339792f9420fca6cd49cf28d370705",
+        "path": "b0/b6/7c8166c0066856f1408092f7968ac744060cf72ca53aec9036106f57eeca"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 1434804,
+        "sha256": "dace81d28c787956bfbfbbfd72fdcef014f37d9b48830829e488fdb32b49d954",
+        "path": "8d/bf/b4b169b050c8421a7c53ea1ea74e4ef9c335ee9013216c558a047f162d20"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 8465823,
+        "sha256": "7c5f0283da91e9522bdba4d6583ed9d5521566f63729ffb68334f86d0bb98049",
+        "path": "54/51/a9f8e49af3883dacddb2da1af5fca1f7468677f1188936452dd9aaaeb9ed"
+      },
+      {
+        "file": "numpy-2.2.6-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 14312005,
+        "sha256": "b64d8d4d17135e00c8e346e0a738deb17e754230d7e0810ac5012750bbd85a5a",
+        "path": "52/b8/7f0554d49b565d0171eab6e99001846882000883998e7b7d9f0d98b1f934"
+      },
+      {
+        "file": "pillow-11.3.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "bytes": 5870978,
+        "sha256": "7d1aa4de119a0ecac0a34a9c8bde33f34022e2e8f99104e47a3ca392fd60e37d",
+        "path": "d5/90/442068a160fd179938ba55ec8c97050a612426fae5ec0a764e345839f76d"
+      }
+    ],
+    "linux-x64-3.11": [
+      {
+        "file": "contourpy-1.3.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 326246,
+        "sha256": "3859783aefa2b8355697f16642695a5b9792e7a46ab86da1118a4a23a51a33d7",
+        "path": "c2/f3/20c5d1ef4f4748e52d60771b8560cf00b69d5c6368b5c2e9311bcfa2a08b"
+      },
+      {
+        "file": "fonttools-4.59.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 4974422,
+        "sha256": "fa39475eaccb98f9199eccfda4298abaf35ae0caec676ffc25b3a5e224044464",
+        "path": "eb/0c/707c5a19598eafcafd489b73c4cb1c142102d6197e872f531512d084aa76"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 1435109,
+        "sha256": "3a96c0e790ee875d65e340ab383700e2b4891677b7fcd30a699146f9384a2bb0",
+        "path": "3a/97/5edbed69a9d0caa2e4aa616ae7df8127e10f6586940aa683a496c2c280b9"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 8606464,
+        "sha256": "fdfa07c0ec58035242bc8b2c8aae37037c9a886370eef6850703d7583e19964b",
+        "path": "e7/e3/c82963a3b86d6e6d5874cbeaa390166458a7f1961bab9feb14d3d1a10f02"
+      },
+      {
+        "file": "numpy-2.2.6-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 16821570,
+        "sha256": "ba10f8411898fc418a521833e014a77d3ca01c15b0c6cdcce6a0d2897e6dbbdf",
+        "path": "b3/dd/2238b898e51bd6d389b7389ffb20d7f4c10066d80351187ec8e303a5a475"
+      },
+      {
+        "file": "pillow-11.3.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 7641168,
+        "sha256": "91da1d88226663594e3f6b4b8c3c8d85bd504117d043740a8e0ec449087cc494",
+        "path": "13/92/dcdd147ab02daf405387f0218dcf792dc6dd5b14d2573d40b4caeef01059"
+      }
+    ],
+    "win32-x64-3.11": [
+      {
+        "file": "contourpy-1.3.2-cp311-cp311-win_amd64.whl",
+        "bytes": 222017,
+        "sha256": "5ebac872ba09cb8f2131c46b8739a7ff71de28a24c869bcad554477eb089a878",
+        "path": "5e/fe/4029038b4e1c4485cef18e480b0e2cd2d755448bb071eb9977caac80b77b"
+      },
+      {
+        "file": "fonttools-4.59.0-cp311-cp311-win_amd64.whl",
+        "bytes": 2261879,
+        "sha256": "84fc186980231a287b28560d3123bd255d3c6b6659828c642b4cf961e2b923d0",
+        "path": "ab/25/5aa7ca24b560b2f00f260acf32c4cf29d7aaf8656e159a336111c18bc345"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp311-cp311-win_amd64.whl",
+        "bytes": 71966,
+        "sha256": "ed33ca2002a779a2e20eeb06aea7721b6e47f2d4b8a8ece979d8ba9e2a167e34",
+        "path": "2d/27/bdf1c769c83f74d98cbc34483a972f221440703054894a37d174fba8aa68"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp311-cp311-win_amd64.whl",
+        "bytes": 8065492,
+        "sha256": "eef6ed6c03717083bc6d69c2d7ee8624205c29a8e6ea5a31cd3492ecdbaee1e1",
+        "path": "a6/da/948a017c3ea13fd4a97afad5fdebe2f5bbc4d28c0654510ce6fd6b06b7bd"
+      },
+      {
+        "file": "numpy-2.2.6-cp311-cp311-win_amd64.whl",
+        "bytes": 12907455,
+        "sha256": "e8213002e427c69c45a52bbd94163084025f533a55a59d6f9c5b820774ef3303",
+        "path": "31/0a/f354fb7176b81747d870f7991dc763e157a934c717b67b58456bc63da3df"
+      },
+      {
+        "file": "pillow-11.3.0-cp311-cp311-win_amd64.whl",
+        "bytes": 6986055,
+        "sha256": "1a992e86b0dd7aeb1f053cd506508c0999d710a8f07b4c791c63843fc6a807ac",
+        "path": "f1/cc/29c0f5d64ab8eae20f3232da8f8571660aa0ab4b8f1331da5c2f5f9a938e"
+      }
+    ],
+    "darwin-arm64-3.11": [
+      {
+        "file": "contourpy-1.3.2-cp311-cp311-macosx_11_0_arm64.whl",
+        "bytes": 254636,
+        "sha256": "b7cd50c38f500bbcc9b6a46643a40e0913673f869315d8e70de0438817cb7773",
+        "path": "e6/75/3469f011d64b8bbfa04f709bfc23e1dd71be54d05b1b083be9f5b22750d1"
+      },
+      {
+        "file": "fonttools-4.59.0-py3-none-any.whl",
+        "bytes": 1128050,
+        "sha256": "241313683afd3baacb32a6bd124d0bce7404bc5280e12e291bae1b9bba28711d",
+        "path": "d0/9c/df0ef2c51845a13043e5088f7bb988ca6cd5bb82d5d4203d6a158aa58cf2"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp311-cp311-macosx_11_0_arm64.whl",
+        "bytes": 65413,
+        "sha256": "c2b9a96e0f326205af81a15718a9073328df1173a2619a68553decb7097fd5d7",
+        "path": "5f/b4/c12b3ac0852a3a68f94598d4c8d569f55361beef6159dce4e7b624160da2"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp311-cp311-macosx_11_0_arm64.whl",
+        "bytes": 8052205,
+        "sha256": "d96985d14dc5f4a736bbea4b9de9afaa735f8a0fc2ca75be2fa9e96b2097369d",
+        "path": "c2/86/e1c86690610661cd716eda5f9d0b35eaf606ae6c9b6736687cfc8f2d0cd8"
+      },
+      {
+        "file": "numpy-2.2.6-cp311-cp311-macosx_11_0_arm64.whl",
+        "bytes": 14406743,
+        "sha256": "c820a93b0255bc360f53eca31a0e676fd1101f673dda8da93454a12e23fc5f7a",
+        "path": "b3/2b/64e1affc7972decb74c9e29e5649fac940514910960ba25cd9af4488b66c"
+      },
+      {
+        "file": "pillow-11.3.0-cp311-cp311-macosx_11_0_arm64.whl",
+        "bytes": 4686560,
+        "sha256": "9c412fddd1b77a75aa904615ebaa6001f169b26fd467b4be93aded278266b288",
+        "path": "cb/39/ee475903197ce709322a17a866892efb560f57900d9af2e55f86db51b0a5"
+      }
+    ],
+    "darwin-x64-3.11": [
+      {
+        "file": "contourpy-1.3.2-cp311-cp311-macosx_10_9_x86_64.whl",
+        "bytes": 269636,
+        "sha256": "6a37a2fb93d4df3fc4c0e363ea4d16f83195fc09c891bc8ce072b9d084853445",
+        "path": "b3/b9/ede788a0b56fc5b071639d06c33cb893f68b1178938f3425debebe2dab78"
+      },
+      {
+        "file": "fonttools-4.59.0-cp311-cp311-macosx_10_9_x86_64.whl",
+        "bytes": 2342194,
+        "sha256": "9bcc1e77fbd1609198966ded6b2a9897bd6c6bcbd2287a2fc7d75f1a254179c5",
+        "path": "87/6a/170fce30b9bce69077d8eec9bea2cfd9f7995e8911c71be905e2eba6368b"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp311-cp311-macosx_10_9_x86_64.whl",
+        "bytes": 66717,
+        "sha256": "856b269c4d28a5c0d5e6c1955ec36ebfd1651ac00e1ce0afa3e28da95293b561",
+        "path": "4c/45/4a7f896f7467aaf5f56ef093d1f329346f3b594e77c6a3c327b2d415f521"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp311-cp311-macosx_10_12_x86_64.whl",
+        "bytes": 8178873,
+        "sha256": "0ef061f74cd488586f552d0c336b2f078d43bc00dc473d2c3e7bfee2272f3fa8",
+        "path": "f5/bd/af9f655456f60fe1d575f54fb14704ee299b16e999704817a7645dfce6b0"
+      },
+      {
+        "file": "numpy-2.2.6-cp311-cp311-macosx_10_9_x86_64.whl",
+        "bytes": 21176963,
+        "sha256": "f9f1adb22318e121c5c69a09142811a201ef17ab257a1e66ca3025065b7f53ae",
+        "path": "da/a8/4f83e2aa666a9fbf56d6118faaaf5f1974d456b1823fda0a176eff722839"
+      },
+      {
+        "file": "pillow-11.3.0-cp311-cp311-macosx_10_10_x86_64.whl",
+        "bytes": 5316531,
+        "sha256": "1cd110edf822773368b396281a2293aeb91c90a2db00d78ea43e7e861631b722",
+        "path": "db/26/77f8ed17ca4ffd60e1dcd220a6ec6d71210ba398cfa33a13a1cd614c5613"
+      }
+    ],
+    "linux-arm64-3.12": [
+      {
+        "file": "contourpy-1.3.2-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 307688,
+        "sha256": "106fab697af11456fcba3e352ad50effe493a90f893fca6c2ca5c033820cea92",
+        "path": "e7/bb/7bd49e1f4fa805772d9fd130e0d375554ebc771ed7172f48dfcd4ca61549"
+      },
+      {
+        "file": "fonttools-4.59.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+        "bytes": 4955131,
+        "sha256": "885bde7d26e5b40e15c47bd5def48b38cbd50830a65f98122a8fb90962af7cd1",
+        "path": "bd/6c/fa4d18d641054f7bff878cbea14aa9433f292b9057cb1700d8e91a4d5f4f"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 1472728,
+        "sha256": "257af1622860e51b1a9d0ce387bf5c2c4f36a90594cb9514f55b074bcc787cfc",
+        "path": "29/61/39d30b99954e6b46f760e6289c12fede2ab96a254c443639052d1b573fbc"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 8456252,
+        "sha256": "748ebc3470c253e770b17d8b0557f0aa85cf8c63fd52f1a61af5b27ec0b7ffee",
+        "path": "e7/75/70c9d2306203148cc7902a961240c5927dd8728afedf35e6a77e105a2985"
+      },
+      {
+        "file": "numpy-2.2.6-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 14018462,
+        "sha256": "f2618db89be1b4e05f7a1a847a9c1c0abd63e63a1607d892dd54668dd92faf87",
+        "path": "f8/35/8c80729f1ff76b3921d5c9487c7ac3de9b2a103b1cd05e905b3090513510"
+      },
+      {
+        "file": "pillow-11.3.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "bytes": 5871726,
+        "sha256": "eb76541cba2f958032d79d143b98a3a6b3ea87f0959bbe256c0b5e416599fd5d",
+        "path": "8e/1e/b9e12bbe6e4c2220effebc09ea0923a07a6da1e1f1bfbc8d7d29a01ce32b"
+      }
+    ],
+    "linux-x64-3.12": [
+      {
+        "file": "contourpy-1.3.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 323681,
+        "sha256": "f26b383144cf2d2c29f01a1e8170f50dacf0eac02d64139dcd709a8ac4eb3cfe",
+        "path": "a8/32/b8a1c8965e4f72482ff2d1ac2cd670ce0b542f203c8e1d34e7c3e6925da7"
+      },
+      {
+        "file": "fonttools-4.59.0-cp312-cp312-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl",
+        "bytes": 4909850,
+        "sha256": "4536f2695fe5c1ffb528d84a35a7d3967e5558d2af58b4775e7ab1449d65767b",
+        "path": "54/97/c6101a7e60ae138c4ef75b22434373a0da50a707dad523dd19a4889315bf"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 1475533,
+        "sha256": "cc978a80a0db3a66d25767b03688f1147a69e6237175c0f4ffffaaedf744055a",
+        "path": "bc/b3/9458adb9472e61a998c8c4d95cfdfec91c73c53a375b30b1428310f923e4"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 8601321,
+        "sha256": "ed70453fd99733293ace1aec568255bc51c6361cb0da94fa5ebf0649fdb2150a",
+        "path": "c4/91/ba0ae1ff4b3f30972ad01cd4a8029e70a0ec3b8ea5be04764b128b66f763"
+      },
+      {
+        "file": "numpy-2.2.6-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 16527618,
+        "sha256": "fd83c01228a688733f1ded5201c678f0c53ecc1006ffbc404db9f7a899ac6249",
+        "path": "8c/3d/1e1db36cfd41f895d266b103df00ca5b3cbe965184df824dec5c08c6b803"
+      },
+      {
+        "file": "pillow-11.3.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 7644652,
+        "sha256": "67172f2944ebba3d4a7b54f2e95c786a3a50c21b88456329314caaa28cda70f6",
+        "path": "8d/33/e9200d2bd7ba00dc3ddb78df1198a6e80d7669cce6c2bdbeb2530a74ec58"
+      }
+    ],
+    "win32-x64-3.12": [
+      {
+        "file": "contourpy-1.3.2-cp312-cp312-win_amd64.whl",
+        "bytes": 223042,
+        "sha256": "8c942a01d9163e2e5cfb05cb66110121b8d07ad438a17f9e766317bcb62abf73",
+        "path": "01/c8/fadd0b92ffa7b5eb5949bf340a63a4a496a6930a6c37a7ba0f12acb076d6"
+      },
+      {
+        "file": "fonttools-4.59.0-cp312-cp312-win_amd64.whl",
+        "bytes": 2249408,
+        "sha256": "332bfe685d1ac58ca8d62b8d6c71c2e52a6c64bc218dc8f7825c9ea51385aa01",
+        "path": "09/45/d2bdc9ea20bbadec1016fd0db45696d573d7a26d95ab5174ffcb6d74340b"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp312-cp312-win_amd64.whl",
+        "bytes": 71853,
+        "sha256": "01c3d31902c7db5fb6182832713d3b4122ad9317c2c5877d0539227d96bb2e50",
+        "path": "bd/72/dfff0cc97f2a0776e1c9eb5bef1ddfd45f46246c6533b0191887a427bca5"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp312-cp312-win_amd64.whl",
+        "bytes": 8067954,
+        "sha256": "cf37d8c6ef1a48829443e8ba5227b44236d7fcaf7647caa3178a4ff9f7a5be05",
+        "path": "b1/79/0d1c165eac44405a86478082e225fce87874f7198300bbebc55faaf6d28d"
+      },
+      {
+        "file": "numpy-2.2.6-cp312-cp312-win_amd64.whl",
+        "bytes": 12614190,
+        "sha256": "c1f9540be57940698ed329904db803cf7a402f3fc200bfe599334c9bd84a40b2",
+        "path": "36/fa/8c9210162ca1b88529ab76b41ba02d433fd54fecaf6feb70ef9f124683f1"
+      },
+      {
+        "file": "pillow-11.3.0-cp312-cp312-win_amd64.whl",
+        "bytes": 6986324,
+        "sha256": "a6444696fce635783440b7f7a9fc24b3ad10a9ea3f0ab66c5905be1c19ccf17d",
+        "path": "8c/ce/e7dfc873bdd9828f3b6e5c2bbb74e47a98ec23cc5c74fc4e54462f0d9204"
+      }
+    ],
+    "darwin-arm64-3.12": [
+      {
+        "file": "contourpy-1.3.2-cp312-cp312-macosx_11_0_arm64.whl",
+        "bytes": 255530,
+        "sha256": "82199cb78276249796419fe36b7386bd8d2cc3f28b3bc19fe2454fe2e26c4c15",
+        "path": "93/3b/0004767622a9826ea3d95f0e9d98cd8729015768075d61f9fea8eeca42a8"
+      },
+      {
+        "file": "fonttools-4.59.0-py3-none-any.whl",
+        "bytes": 1128050,
+        "sha256": "241313683afd3baacb32a6bd124d0bce7404bc5280e12e291bae1b9bba28711d",
+        "path": "d0/9c/df0ef2c51845a13043e5088f7bb988ca6cd5bb82d5d4203d6a158aa58cf2"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp312-cp312-macosx_11_0_arm64.whl",
+        "bytes": 65067,
+        "sha256": "b83dc6769ddbc57613280118fb4ce3cd08899cc3369f7d0e0fab518a7cf37fdb",
+        "path": "60/26/d6a0db6785dd35d3ba5bf2b2df0aedc5af089962c6eb2cbf67a15b81369e"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp312-cp312-macosx_11_0_arm64.whl",
+        "bytes": 8050466,
+        "sha256": "2a818d8bdcafa7ed2eed74487fdb071c09c1ae24152d403952adad11fa3c65b4",
+        "path": "0f/70/d61a591958325c357204870b5e7b164f93f2a8cca1dc6ce940f563909a13"
+      },
+      {
+        "file": "numpy-2.2.6-cp312-cp312-macosx_11_0_arm64.whl",
+        "bytes": 14119362,
+        "sha256": "de749064336d37e340f640b05f24e9e3dd678c57318c7289d222a8a2f543e90c",
+        "path": "66/ee/560deadcdde6c2f90200450d5938f63a34b37e27ebff162810f716f6a230"
+      },
+      {
+        "file": "pillow-11.3.0-cp312-cp312-macosx_11_0_arm64.whl",
+        "bytes": 4686296,
+        "sha256": "921bd305b10e82b4d1f5e802b6850677f965d8394203d182f078873851dada69",
+        "path": "2c/32/7e2ac19b5713657384cec55f89065fb306b06af008cfd87e572035b27119"
+      }
+    ],
+    "darwin-x64-3.12": [
+      {
+        "file": "contourpy-1.3.2-cp312-cp312-macosx_10_13_x86_64.whl",
+        "bytes": 271580,
+        "sha256": "4caf2bcd2969402bf77edc4cb6034c7dd7c0803213b3523f111eb7460a51b8d2",
+        "path": "34/f7/44785876384eff370c251d58fd65f6ad7f39adce4a093c934d4a67a7c6b6"
+      },
+      {
+        "file": "fonttools-4.59.0-cp312-cp312-macosx_10_13_x86_64.whl",
+        "bytes": 2335168,
+        "sha256": "57bb7e26928573ee7c6504f54c05860d867fd35e675769f3ce01b52af38d48e2",
+        "path": "ff/5a/aeb975699588176bb357e8b398dfd27e5d3a2230d92b81ab8cbb6187358d"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp312-cp312-macosx_10_13_x86_64.whl",
+        "bytes": 66555,
+        "sha256": "bade438f86e21d91e0cf5dd7c0ed00cda0f77c8c1616bd83f9fc157fa6760d31",
+        "path": "c5/0b/8db6d2e2452d60d5ebc4ce4b204feeb16176a851fd42462f66ade6808084"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp312-cp312-macosx_10_13_x86_64.whl",
+        "bytes": 8179689,
+        "sha256": "0ab1affc11d1f495ab9e6362b8174a25afc19c081ba5b0775ef00533a4236eea",
+        "path": "eb/43/6b80eb47d1071f234ef0c96ca370c2ca621f91c12045f1401b5c9b28a639"
+      },
+      {
+        "file": "numpy-2.2.6-cp312-cp312-macosx_10_13_x86_64.whl",
+        "bytes": 20875348,
+        "sha256": "41c5a21f4a04fa86436124d388f6ed60a9343a6f767fced1a8a71c3fbca038ff",
+        "path": "82/5d/c00588b6cf18e1da539b45d3598d3557084990dcc4331960c15ee776ee41"
+      },
+      {
+        "file": "pillow-11.3.0-cp312-cp312-macosx_10_13_x86_64.whl",
+        "bytes": 5278800,
+        "sha256": "fdae223722da47b024b867c1ea0be64e0df702c5e0a60e27daad39bf960dd1e4",
+        "path": "40/fe/1bc9b3ee13f68487a99ac9529968035cca2f0a51ec36892060edcc51d06a"
+      }
+    ],
+    "linux-arm64-3.13": [
+      {
+        "file": "contourpy-1.3.2-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 306694,
+        "sha256": "71e2bd4a1c4188f5c2b8d274da78faab884b59df20df63c34f74aa1813c4427c",
+        "path": "1e/c7/cf9fdee8200805c9bc3b148f49cb9482a4e3ea2719e772602a425c9b09f8"
+      },
+      {
+        "file": "fonttools-4.59.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+        "bytes": 4952934,
+        "sha256": "51ab1ff33c19e336c02dee1e9fd1abd974a4ca3d8f7eef2a104d0816a241ce97",
+        "path": "b5/57/7969af50b26408be12baa317c6147588db5b38af2759e6df94554dbc5fdb"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 1472278,
+        "sha256": "3ddc373e0eef45b59197de815b1b28ef89ae3955e7722cc9710fb91cd77b7f47",
+        "path": "4e/b9/1c6e9f6dcb103ac5cf87cb695845f5fa71379021500153566d8a8a9fc291"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 8457633,
+        "sha256": "748302b33ae9326995b238f606e9ed840bf5886ebafcb233775d946aa8107a15",
+        "path": "b4/ab/8db1a5ac9b3a7352fb914133001dae889f9fcecb3146541be46bed41339c"
+      },
+      {
+        "file": "numpy-2.2.6-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "bytes": 14010719,
+        "sha256": "f92729c95468a2f4f15e9bb94c432a9229d0d50de67304399627a943201baa2f",
+        "path": "85/c5/e19c8f99d83fd377ec8c7e0cf627a8049746da54afc24ef0a0cb73d5dfb5"
+      },
+      {
+        "file": "pillow-11.3.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "bytes": 5864407,
+        "sha256": "2d6fcc902a24ac74495df63faad1884282239265c6839a0a6416d33faedfae7e",
+        "path": "ff/b0/3426e5c7f6565e752d81221af9d3676fdbb4f352317ceafd42899aaf5d8a"
+      }
+    ],
+    "linux-x64-3.13": [
+      {
+        "file": "contourpy-1.3.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 322747,
+        "sha256": "434f0adf84911c924519d2b08fc10491dd282b20bdd3fa8f60fd816ea0b48841",
+        "path": "c8/65/5245ce8c548a8422236c13ffcdcdada6a2a812c361e9e0c70548bb40b661"
+      },
+      {
+        "file": "fonttools-4.59.0-cp313-cp313-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl",
+        "bytes": 4890699,
+        "sha256": "efd7e6660674e234e29937bc1481dceb7e0336bfae75b856b4fb272b5093c5d4",
+        "path": "75/b4/b96bb66f6f8cc4669de44a158099b249c8159231d254ab6b092909388be5"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 1474952,
+        "sha256": "a5ce1e481a74b44dd5e92ff03ea0cb371ae7a0268318e202be06c8f04f4f1246",
+        "path": "8f/e9/6a7d025d8da8c4931522922cd706105aa32b3291d1add8c5427cdcd66e63"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 8601031,
+        "sha256": "a80fcccbef63302c0efd78042ea3c2436104c5b1a4d3ae20f864593696364ac7",
+        "path": "f5/64/41c4367bcaecbc03ef0d2a3ecee58a7065d0a36ae1aa817fe573a2da66d4"
+      },
+      {
+        "file": "numpy-2.2.6-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "bytes": 16526072,
+        "sha256": "1bc23a79bfabc5d056d106f9befb8d50c31ced2fbc70eedb8155aec74a45798f",
+        "path": "19/49/4df9123aafa7b539317bf6d342cb6d227e49f7a35b99c287a6109b13dd93"
+      },
+      {
+        "file": "pillow-11.3.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 7639094,
+        "sha256": "f0f5d8f4a08090c6d6d578351a2b91acf519a54986c055af27e7a93feae6d3f1",
+        "path": "fc/c1/c6c423134229f2a221ee53f838d4be9d82bab86f7e2f8e75e47b6bf6cd77"
+      }
+    ],
+    "win32-x64-3.13": [
+      {
+        "file": "contourpy-1.3.2-cp313-cp313-win_amd64.whl",
+        "bytes": 223096,
+        "sha256": "e1578f7eafce927b168752ed7e22646dad6cd9bca673c60bff55889fa236ebf9",
+        "path": "12/6e/2fed56cd47ca739b43e892707ae9a13790a486a3173be063681ca67d2262"
+      },
+      {
+        "file": "fonttools-4.59.0-cp313-cp313-win_amd64.whl",
+        "bytes": 2248560,
+        "sha256": "26731739daa23b872643f0e4072d5939960237d540c35c14e6a06d47d71ca8fe",
+        "path": "a0/ee/f626cd372932d828508137a79b85167fdcf3adab2e3bed433f295c596c6a"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp313-cp313-win_amd64.whl",
+        "bytes": 71855,
+        "sha256": "a17b7c4f5b2c51bb68ed379defd608a03954a1845dfed7cc0117f1cc8a9b7fd2",
+        "path": "d0/dc/c1abe38c37c071d0fc71c9a474fd0b9ede05d42f5a458d584619cfd2371a"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp313-cp313-win_amd64.whl",
+        "bytes": 8068034,
+        "sha256": "151d89cb8d33cb23345cd12490c76fd5d18a56581a16d950b48c6ff19bb2ab93",
+        "path": "b1/0f/eed564407bd4d935ffabf561ed31099ed609e19287409a27b6d336848653"
+      },
+      {
+        "file": "numpy-2.2.6-cp313-cp313-win_amd64.whl",
+        "bytes": 12610885,
+        "sha256": "b0544343a702fa80c95ad5d3d608ea3599dd54d4632df855e4c8d24eb6ecfa1c",
+        "path": "cb/3b/d58c12eafcb298d4e6d0d40216866ab15f59e55d148a5658bb3132311fcf"
+      },
+      {
+        "file": "pillow-11.3.0-cp313-cp313-win_amd64.whl",
+        "bytes": 6978450,
+        "sha256": "0bce5c4fd0921f99d2e858dc4d4d64193407e1b99478bc5cacecba2311abde51",
+        "path": "23/85/397c73524e0cd212067e0c969aa245b01d50183439550d24d9f55781b776"
+      }
+    ],
+    "darwin-arm64-3.13": [
+      {
+        "file": "contourpy-1.3.2-cp313-cp313-macosx_11_0_arm64.whl",
+        "bytes": 255670,
+        "sha256": "3f9e896f447c5c8618f1edb2bafa9a4030f22a575ec418ad70611450720b5b08",
+        "path": "ff/66/a40badddd1223822c95798c55292844b7e871e50f6bfd9f158cb25e0bd39"
+      },
+      {
+        "file": "fonttools-4.59.0-py3-none-any.whl",
+        "bytes": 1128050,
+        "sha256": "241313683afd3baacb32a6bd124d0bce7404bc5280e12e291bae1b9bba28711d",
+        "path": "d0/9c/df0ef2c51845a13043e5088f7bb988ca6cd5bb82d5d4203d6a158aa58cf2"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp313-cp313-macosx_11_0_arm64.whl",
+        "bytes": 65071,
+        "sha256": "68269e60ee4929893aad82666821aaacbd455284124817af45c11e50a4b42e3c",
+        "path": "59/e3/b8bd14b0a54998a9fd1e8da591c60998dc003618cb19a3f94cb233ec1511"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp313-cp313-macosx_11_0_arm64.whl",
+        "bytes": 8051132,
+        "sha256": "3ddbba06a6c126e3301c3d272a99dcbe7f6c24c14024e80307ff03791a5f294e",
+        "path": "6c/0c/02f1c3b66b30da9ee343c343acbb6251bef5b01d34fad732446eaadcd108"
+      },
+      {
+        "file": "numpy-2.2.6-cp313-cp313-macosx_11_0_arm64.whl",
+        "bytes": 14143006,
+        "sha256": "287cc3162b6f01463ccd86be154f284d0893d2b3ed7292439ea97eafa8170e0b",
+        "path": "dc/9e/14520dc3dadf3c803473bd07e9b2bd1b69bc583cb2497b47000fed2fa92f"
+      },
+      {
+        "file": "pillow-11.3.0-cp313-cp313-macosx_11_0_arm64.whl",
+        "bytes": 4686038,
+        "sha256": "7db51d222548ccfd274e4572fdbf3e810a5e66b00608862f947b163e613b67dd",
+        "path": "f9/0e/37d7d3eca6c879fbd9dba21268427dffda1ab00d4eb05b32923d4fbe3b12"
+      }
+    ],
+    "darwin-x64-3.13": [
+      {
+        "file": "contourpy-1.3.2-cp313-cp313-macosx_10_13_x86_64.whl",
+        "bytes": 271630,
+        "sha256": "de39db2604ae755316cb5967728f4bea92685884b1e767b7c24e983ef5f771cb",
+        "path": "2e/61/5673f7e364b31e4e7ef6f61a4b5121c5f170f941895912f773d95270f3a2"
+      },
+      {
+        "file": "fonttools-4.59.0-cp313-cp313-macosx_10_13_x86_64.whl",
+        "bytes": 2330764,
+        "sha256": "401b1941ce37e78b8fd119b419b617277c65ae9417742a63282257434fd68ea2",
+        "path": "df/6f/d730d9fcc9b410a11597092bd2eb9ca53e5438c6cb90e4b3047ce1b723e9"
+      },
+      {
+        "file": "kiwisolver-1.4.8-cp313-cp313-macosx_10_13_x86_64.whl",
+        "bytes": 66555,
+        "sha256": "54a62808ac74b5e55a04a408cda6156f986cefbcf0ada13572696b507cc92fa1",
+        "path": "8d/2d/f13d06998b546a2ad4f48607a146e045bbe48030774de29f90bdc573df15"
+      },
+      {
+        "file": "matplotlib-3.10.3-cp313-cp313-macosx_10_13_x86_64.whl",
+        "bytes": 8180318,
+        "sha256": "9f2efccc8dcf2b86fc4ee849eea5dcaecedd0773b30f47980dc0cbeabf26ec84",
+        "path": "3b/c1/23cfb566a74c696a3b338d8955c549900d18fe2b898b6e94d682ca21e7c2"
+      },
+      {
+        "file": "numpy-2.2.6-cp313-cp313-macosx_10_13_x86_64.whl",
+        "bytes": 20867828,
+        "sha256": "0811bb762109d9708cca4d0b13c4f67146e3c3b7cf8d34018c722adb2d957c84",
+        "path": "f9/5c/6657823f4f594f72b5471f1db1ab12e26e890bb2e41897522d134d2a3e81"
+      },
+      {
+        "file": "pillow-11.3.0-cp313-cp313-macosx_10_13_x86_64.whl",
+        "bytes": 5278474,
+        "sha256": "ec1ee50470b0d050984394423d96325b744d55c701a439d2bd66089bff963d3c",
+        "path": "01/f4/91d5b3ffa718df2f53b0dc109877993e511f4fd055d7e9508682e8aba092"
+      }
+    ],
+    "linux-arm64-3.14": [
+      {
+        "file": "contourpy-1.3.3-cp314-cp314-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+        "bytes": 335810,
+        "sha256": "22e9b1bd7a9b1d652cd77388465dc358dafcd2e217d35552424aa4f996f524f5",
+        "path": "b1/71/f93e1e9471d189f79d0ce2497007731c1e6bf9ef6d1d61b911430c3db4e5"
+      },
+      {
+        "file": "fonttools-4.61.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+        "bytes": 4972884,
+        "sha256": "11f35ad7805edba3aac1a3710d104592df59f4b957e30108ae0ba6c10b11dd75",
+        "path": "8a/ec/9e6b38c7ba1e09eb51db849d5450f4c05b7e78481f662c3b79dbde6f3d04"
+      },
+      {
+        "file": "kiwisolver-1.4.9-cp314-cp314-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+        "bytes": 1281272,
+        "sha256": "72d0eb9fba308b8311685c2268cf7d0a0639a6cd027d8128659f72bdd8a024b4",
+        "path": "3d/bb/93fa64a81db304ac8a246f834d5094fae4b13baf53c839d6bb6e81177129"
+      },
+      {
+        "file": "matplotlib-3.10.8-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+        "bytes": 9553896,
+        "sha256": "4cf267add95b1c88300d96ca837833d4112756045364f5c734a2276038dae27d",
+        "path": "f1/6f/009d129ae70b75e88cbe7e503a12a4c0670e08ed748a902c2568909e9eb5"
+      },
+      {
+        "file": "numpy-2.3.5-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+        "bytes": 14262696,
+        "sha256": "727fd05b57df37dc0bcf1a27767a3d9a78cbbc92822445f32cc3436ba797337b",
+        "path": "5e/a6/9ca0eecc489640615642a6cbc0ca9e10df70df38c4d43f5a928ff18d8827"
+      },
+      {
+        "file": "pillow-12.0.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "bytes": 6230308,
+        "sha256": "58eea5ebe51504057dd95c5b77d21700b77615ab0243d8152793dc00eb4faf01",
+        "path": "86/62/2a88339aa40c4c77e79108facbd307d6091e2c0eb5b8d3cf4977cfca2fe6"
+      }
+    ],
+    "linux-x64-3.14": [
+      {
+        "file": "contourpy-1.3.3-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+        "bytes": 363819,
+        "sha256": "f64836de09927cba6f79dcd00fdd7d5329f3fccc633468507079c829ca4db4e3",
+        "path": "04/5f/9ff93450ba96b09c7c2b3f81c94de31c89f92292f1380261bd7195bea4ea"
+      },
+      {
+        "file": "fonttools-4.61.1-cp314-cp314-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl",
+        "bytes": 4877892,
+        "sha256": "fa646ecec9528bef693415c79a86e733c70a4965dd938e9a226b0fc64c9d2e6c",
+        "path": "89/18/58c64cafcf8eb677a99ef593121f719e6dcbdb7d1c594ae5a10d4997ca8a"
+      },
+      {
+        "file": "kiwisolver-1.4.9-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 1472414,
+        "sha256": "767c23ad1c58c9e827b649a9ab7809fd5fd9db266a9cf02b0e926ddc2c680d58",
+        "path": "43/dc/51acc6791aa14e5cb6d8a2e28cefb0dc2886d8862795449d021334c0df20"
+      },
+      {
+        "file": "matplotlib-3.10.8-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+        "bytes": 9824193,
+        "sha256": "2cf5bd12cecf46908f286d7838b2abc6c91cda506c0445b8223a7c19a00df008",
+        "path": "f5/26/4221a741eb97967bc1fd5e4c52b9aa5a91b2f4ec05b59f6def4d820f9df9"
+      },
+      {
+        "file": "numpy-2.3.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+        "bytes": 16597350,
+        "sha256": "fffe29a1ef00883599d1dc2c51aa2e5d80afe49523c261a74933df395c15c520",
+        "path": "c8/f6/07ec185b90ec9d7217a00eeeed7383b73d7e709dae2a9a021b051542a708"
+      },
+      {
+        "file": "pillow-12.0.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "bytes": 8039222,
+        "sha256": "f13711b1a5ba512d647a0e4ba79280d3a9a045aaf7e0cc6fbe96b91d4cdf6b0c",
+        "path": "c7/33/5425a8992bcb32d1cb9fa3dd39a89e613d09a22f2c8083b7bf43c455f760"
+      }
+    ],
+    "win32-x64-3.14": [
+      {
+        "file": "contourpy-1.3.3-cp314-cp314-win_amd64.whl",
+        "bytes": 232424,
+        "sha256": "cf9022ef053f2694e31d630feaacb21ea24224be1c3ad0520b13d844274614fd",
+        "path": "7d/c2/57f54b03d0f22d4044b8afb9ca0e184f8b1afd57b4f735c2fa70883dc601"
+      },
+      {
+        "file": "fonttools-4.61.1-cp314-cp314-win_amd64.whl",
+        "bytes": 2323487,
+        "sha256": "4f5686e1fe5fce75d82d93c47a438a25bf0d1319d2843a926f741140b2b16e0c",
+        "path": "52/7b/91e7b01e37cc8eb0e1f770d08305b3655e4f002fc160fb82b3390eabacf5"
+      },
+      {
+        "file": "kiwisolver-1.4.9-cp314-cp314-win_amd64.whl",
+        "bytes": 75417,
+        "sha256": "0763515d4df10edf6d06a3c19734e2566368980d21ebec439f33f9eb936c07b7",
+        "path": "28/e0/a9a90416fce5c0be25742729c2ea52105d62eda6c4be4d803c2a7be1fa50"
+      },
+      {
+        "file": "matplotlib-3.10.8-cp314-cp314-win_amd64.whl",
+        "bytes": 8272719,
+        "sha256": "83d282364ea9f3e52363da262ce32a09dfe241e4080dcedda3c0db059d3c1f11",
+        "path": "93/a5/de89ac80f10b8dc615807ee1133cd99ac74082581196d4d9590bea10690d"
+      },
+      {
+        "file": "numpy-2.3.5-cp314-cp314-win_amd64.whl",
+        "bytes": 12919388,
+        "sha256": "e6a0bc88393d65807d751a614207b7129a310ca4fe76a74e5c7da5fa5671417e",
+        "path": "a3/2e/235b4d96619931192c91660805e5e49242389742a7a82c27665021db690c"
+      },
+      {
+        "file": "pillow-12.0.0-cp314-cp314-win_amd64.whl",
+        "bytes": 7142916,
+        "sha256": "8dc232e39d409036af549c86f24aed8273a40ffa459981146829a324e0848b4b",
+        "path": "2b/24/b350c31543fb0107ab2599464d7e28e6f856027aadda995022e695313d94"
+      }
+    ],
+    "darwin-arm64-3.14": [
+      {
+        "file": "contourpy-1.3.3-cp314-cp314-macosx_11_0_arm64.whl",
+        "bytes": 273251,
+        "sha256": "cbedb772ed74ff5be440fa8eee9bd49f64f6e3fc09436d9c7d8f1c287b121d77",
+        "path": "fd/e1/3542a9cb596cadd76fcef413f19c79216e002623158befe6daa03dbfa88c"
+      },
+      {
+        "file": "fonttools-4.61.1-py3-none-any.whl",
+        "bytes": 1148996,
+        "sha256": "17d2bf5d541add43822bcf0c43d7d847b160c9bb01d15d5007d84e2217aaa371",
+        "path": "c7/4e/ce75a57ff3aebf6fc1f4e9d508b8e5810618a33d900ad6c19eb30b290b97"
+      },
+      {
+        "file": "kiwisolver-1.4.9-cp314-cp314-macosx_11_0_arm64.whl",
+        "bytes": 64925,
+        "sha256": "2635d352d67458b66fd0667c14cb1d4145e9560d503219034a18a87e971ce4f3",
+        "path": "f7/69/00aafdb4e4509c2ca6064646cba9cd4b37933898f426756adb2cb92ebbed"
+      },
+      {
+        "file": "matplotlib-3.10.8-cp314-cp314-macosx_11_0_arm64.whl",
+        "bytes": 8151473,
+        "sha256": "32f8dce744be5569bebe789e46727946041199030db8aeb2954d26013a0eb26b",
+        "path": "6f/ca/e8ae28649fcdf039fda5ef554b40a95f50592a3c47e6f7270c9561c12b07"
+      },
+      {
+        "file": "numpy-2.3.5-cp314-cp314-macosx_11_0_arm64.whl",
+        "bytes": 12264507,
+        "sha256": "052e8c42e0c49d2575621c158934920524f6c5da05a1d3b9bab5d8e259e045f0",
+        "path": "57/d4/51233b1c1b13ecd796311216ae417796b88b0616cfd8a33ae4536330748a"
+      },
+      {
+        "file": "pillow-12.0.0-cp314-cp314-macosx_11_0_arm64.whl",
+        "bytes": 4650186,
+        "sha256": "266cd5f2b63ff316d5a1bba46268e603c9caf5606d44f38c2873c380950576ad",
+        "path": "fc/f5/eae31a306341d8f331f43edb2e9122c7661b975433de5e447939ae61c5da"
+      }
+    ],
+    "darwin-x64-3.14": [
+      {
+        "file": "contourpy-1.3.3-cp314-cp314-macosx_10_13_x86_64.whl",
+        "bytes": 292189,
+        "sha256": "fde6c716d51c04b1c25d0b90364d0be954624a0ee9d60e23e850e8d48353d07a",
+        "path": "72/8b/4546f3ab60f78c514ffb7d01a0bd743f90de36f0019d1be84d0a708a580a"
+      },
+      {
+        "file": "fonttools-4.61.1-cp314-cp314-macosx_10_15_x86_64.whl",
+        "bytes": 2396589,
+        "sha256": "d9203500f7c63545b4ce3799319fe4d9feb1a1b89b28d3cb5abd11b9dd64147e",
+        "path": "71/09/d44e45d0a4f3a651f23a1e9d42de43bc643cce2971b19e784cc67d823676"
+      },
+      {
+        "file": "kiwisolver-1.4.9-cp314-cp314-macosx_10_13_x86_64.whl",
+        "bytes": 66605,
+        "sha256": "d0005b053977e7b43388ddec89fa567f43d4f6d5c2c0affe57de5ebf290dc552",
+        "path": "b2/dd/2bfb1d4a4823d92e8cbb420fe024b8d2167f72079b3bb941207c42570bdf"
+      },
+      {
+        "file": "matplotlib-3.10.8-cp314-cp314-macosx_10_13_x86_64.whl",
+        "bytes": 8262481,
+        "sha256": "b53285e65d4fa4c86399979e956235deb900be5baa7fc1218ea67fbfaeaadd6f",
+        "path": "3c/43/9c0ff7a2f11615e516c3b058e1e6e8f9614ddeca53faca06da267c48345d"
+      },
+      {
+        "file": "numpy-2.3.5-cp314-cp314-macosx_10_15_x86_64.whl",
+        "bytes": 16735706,
+        "sha256": "bf06bc2af43fa8d32d30fae16ad965663e966b1a3202ed407b84c989c3221e82",
+        "path": "ba/97/1a914559c19e32d6b2e233cf9a6a114e67c856d35b1d6babca571a3e880f"
+      },
+      {
+        "file": "pillow-12.0.0-cp314-cp314-macosx_10_15_x86_64.whl",
+        "bytes": 5252689,
+        "sha256": "e5d8efac84c9afcb40914ab49ba063d94f5dbdf5066db4482c66a992f47a3a3b",
+        "path": "f6/b7/13957fda356dc46339298b351cae0d327704986337c3c69bb54628c88155"
+      }
+    ]
+  }
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from pathlib import Path
 
 LANGUAGES = ("en", "zh-CN", "zh")
 
@@ -58,14 +59,17 @@ class StarterParser(argparse.ArgumentParser):
 
 
 def configure_plot(matplotlib, lang: str) -> str:
-    """Keep math glyphs in DejaVu Sans. Use an installed CJK font for Chinese labels."""
+    """Use the classroom subset without registering a system-wide font."""
     from matplotlib import font_manager
 
     fonts = ["DejaVu Sans"]
     plot_lang = language(lang)
     if plot_lang == "zh-CN":
+        subset = Path(__file__).parent / "fonts" / "Plot-CJK.otf"
+        if subset.is_file():
+            font_manager.fontManager.addfont(str(subset))
         available = {font.name for font in font_manager.fontManager.ttflist}
-        for name in ("PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+        for name in ("Plot CJK", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
                      "Hiragino Sans GB", "SimHei", "WenQuanYi Zen Hei", "Arial Unicode MS"):
             if name in available:
                 fonts.append(name)
@@ -73,5 +77,7 @@ def configure_plot(matplotlib, lang: str) -> str:
         else:
             plot_lang = "en"
             print("未找到可用的中文字体，图中标签改用英文。报告和摘要仍为中文。", file=sys.stderr)
-    matplotlib.rcParams.update({"font.family": fonts, "svg.fonttype": "none"})
+    # Include the Chinese glyphs for readers who do not have this font installed.
+    matplotlib.rcParams.update({"font.family": fonts, "svg.fonttype": "path" if plot_lang == "zh-CN" else "none",
+                                "svg.hashsalt": "riemann-classroom"})
     return plot_lang

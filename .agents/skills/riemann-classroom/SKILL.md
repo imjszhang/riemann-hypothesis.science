@@ -18,11 +18,12 @@ Use this skill to work alongside the user inside the `riemann-hypothesis.science
 - **If the `riemann-hypothesis-classroom` MCP tools are connected**, prefer calling them directly (`classroom_get_state`, `classroom_set_language`, `classroom_go`, `classroom_focus_board`, `classroom_open_book`, `classroom_cinema`, `classroom_ipad`, `research_search`, `research_read`, `research_run_script`, `board_manage`, `cinema_publish_film`, `cinema_manage_films`).
 - **If the MCP server is not mounted in this session**, use the companion CLI from the repository root (zero config, shares the same backend logic):
   `node scripts/classroom-cli.mjs <command>` (or `npm run classroom -- <command>`).
-  - Offline commands (`books`, `search`, `read`, `run`) work without a running server.
+  - `books`, `search`, `read`, `prepare`, `run` and `verify` work without a running classroom server. Preparing optional dependencies may require a network connection.
   - Live classroom commands (`state`, `language`, `go`, `board`, `book`, `cinema`, `ipad`, `pin`, `board-cards`) talk to the localhost SSE bridge started by `npm run preview` (override with `--bridge-url` or `RIEMANN_BRIDGE_URL`).
 
 ### Switching languages
 
+- Follow explicit language preferences first, then the user's current conversational text, then the shared URL's `lang`, falling back to English. A URL by itself has no conversational language. For first setup recheck the confirmation language (“好” → zh-CN, “yes” → en). Do not infer a preference from tool output or workspace instructions.
 - For “切到中文” call `classroom_set_language` with `{"lang":"zh-CN"}`. For “switch to English” use `{"lang":"en"}`. CLI equivalents are `node scripts/classroom-cli.mjs language zh-CN` and `node scripts/classroom-cli.mjs language en`. English is the first-visit default. Leave the current language alone unless the user asks for a change.
 - Switch in place. Keep the current scene, book, page and film. Check `ok` and `result.language`, then verify `connectedClients` and `lastState.language` via `classroom_get_state` or `language` with no argument. The bridge broadcasts to all tabs served by this instance. An acknowledgement confirms one responding tab. A disconnected client or stale state alone cannot confirm a change.
 - For a film-only request use `classroom_cinema` with `lang` or `cinema --lang zh|en`. Check `cinema.narrationLanguage` for the actual track. Personal films can fall back to their original language.
@@ -32,6 +33,8 @@ Use this skill to work alongside the user inside the `riemann-hypothesis.science
 ## 2. Collaborative Guidance Loop
 
 1. **Check the user's current view first**: Call `classroom_get_state` / `state` before explaining ambiguous references like "this page" or "this shot".
+   - Check `fresh` and `connectedClients`. Only `fresh: true` confirms a page replied to this request. With more than one tab this is one responding page. A timeout, disconnected page or old cached position cannot establish that the display froze. Explain stale data as such and retry the read without replaying the action.
+   - Check the returned `ok` and resulting state before announcing a change. To pause or resume in place use `cinema --pause` or `cinema --play` without a film or shot. Only specify a film or shot to seek.
 2. **Sync the 3D scene while explaining**:
    - North-wall boards (`1`–`6`, `0` overview): `classroom_focus_board` / `board <0-6>`
      (`1=1859`, `2=Critical Strip`, `3=Family 003`, `4=Alpöge`, `5=Family 384`, `6=Verification ≠ Proof`).
@@ -42,6 +45,9 @@ Use this skill to work alongside the user inside the `riemann-hypothesis.science
 
 ## 3. Real Computation & Dashboard Pinning
 
+- Do not prepare Python for the initial tour. A requested experiment prepares the necessary dependencies automatically. To preflight a requested calculation, use `research_prepare` or `prepare numeric` (first three experiments) or `prepare plots` (all five). Use the bundled entry point before trying a manual installation. Never modify system Python. If a compatible interpreter is missing, explain the prerequisite and keep the tour available.
+- Use the returned `runId` and `runDir`. Link to the original files saved with that run. Before claiming integrity, call `research_verify` or `verify <runId>` and check each file. Use `verify <runId> --compare <otherRunId>` to distinguish equal parameters and numerical metrics from identical files. A hash check alone establishes neither visual equivalence nor mathematical correctness.
+- Cite the run and exact method when describing findings or writing a card or film. Preserve the output's limitations. Apply the critical-line restriction specifically to `mpmath.zetazero`, never to all numerical methods. Distinguish newly computed values from stored input samples.
 - Prefer running the 5 allowlisted local Python scripts (`zero_calculator`, `zero_spacing`, `zeta_value`, `explore_prime_waves`, `explore_critical_strip_map`) via `research_run_script` / `run` rather than guessing numerical values.
 - Pin **meaningful, structured findings** (not chat spam) onto the iPad `动态` dashboard via `board_manage(op="pin")` or `pin`:
   - Include `title`, `kind` (`experiment` | `check` | `note` | `paper` | `comparison`), concise `summary`, up to 8 `metrics` (`label=value`), `source`, and `evidenceStatus`.

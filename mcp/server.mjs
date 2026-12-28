@@ -2,13 +2,10 @@
 /* Zero-dependency stdio MCP Server for riemann-hypothesis.science 3D classroom & research archives.
  * Connects to the local HTTP/SSE classroom bridge (auto-starting one on 127.0.0.1 if .local/build/presentation.html exists). */
 import { createInterface } from 'node:readline';
-import { execFile } from 'node:child_process';
-import { constants as fsConstants } from 'node:fs';
-import { readFile, access, mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { readFile, access } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { runExperiment, verifyExperiment } from './research-records.mjs';
 import { startBridgeServer } from './bridge.mjs';
 import locale from '../presentation/i18n/locale.cjs';
 import pkg from '../package.json' with { type: 'json' };
@@ -16,7 +13,6 @@ import shelf from '../presentation/shelf.json' with { type: 'json' };
 import classroomContent from '../presentation/i18n/content.mjs';
 import guides from '../presentation/i18n/en/guides.json' with { type: 'json' };
 
-const execFileAsync = promisify(execFile);
 const SERVER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROTOCOL_VERSION = '2024-11-05';
 
@@ -42,8 +38,8 @@ function toolDefinitions(lang) {
     {
       name: 'classroom_get_state',
       description: tr(
-        'Read the current language, story scene, place, board, book and page, film and shot, iPad view and pinned card count.',
-        '读取当前语言、故事幕次和 3D 教室状态（所处站点、聚焦黑板、翻开书本及页码、后墙放映厅镜头、iPad 看板状态与已钉入卡片数）。'
+        'Ask the live page for language, story, place, board, book, film and iPad state. Only fresh=true confirms a reply. A cached frame cannot establish that playback stalled.',
+        '向页面查询当前语言、故事、站点、黑板、书页、影片和 iPad 状态。只有 fresh=true 表示本次收到页面回复。不要根据缓存推断播放停滞。'
       ),
       inputSchema: { type: 'object', properties: {}, additionalProperties: false }
     },
@@ -173,10 +169,37 @@ function toolDefinitions(lang) {
       }
     },
     {
+      name: 'research_prepare',
+      description: tr(
+        'Check local Python support. If needed, install the selected dependencies in an isolated project environment. This can download packages.',
+        '检查本地 Python 环境。缺少依赖时会下载所选实验的依赖包，安装在项目独立环境中。'
+      ),
+      inputSchema: {
+        type: 'object',
+        properties: {
+          profile: { type: 'string', enum: ['numeric', 'plots'], default: 'numeric' },
+          lang: languageParam
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'research_verify',
+      description: tr(
+        'Check the saved files of one experiment. Optionally compare a second run by parameters, numerical results and individual file hashes.',
+        '逐个核验实验留存文件。可提供另一次运行的编号，分别比较参数、数值结果和各文件摘要。'
+      ),
+      inputSchema: {
+        type: 'object', required: ['runId'],
+        properties: { runId: { type: 'string' }, compare: { type: 'string' }, lang: languageParam },
+        additionalProperties: false
+      }
+    },
+    {
       name: 'research_run_script',
       description: tr(
-        'Run one of the five local Python experiments and return its output and limitations. Use lang for the output language.',
-        '在本机运行五个白名单 Python 实验之一，返回计算输出与结论边界。lang 指定输出语言。'
+        'Run a local experiment, downloading missing Python packages if needed. Save all outputs and return the run ID, results and evidence limits.',
+        '在本机运行五个白名单实验之一，按需下载缺少的 Python 依赖。留存完整输出并返回实验编号、计算结果和结论边界。'
       ),
       inputSchema: {
         type: 'object',
@@ -185,10 +208,13 @@ function toolDefinitions(lang) {
           script: { type: 'string', enum: Object.keys(ALLOWLISTED_SCRIPTS) },
           lang: languageParam,
           first: { type: 'integer', minimum: 1, maximum: 5000 },
-          last: { type: 'integer', minimum: 1, maximum: 5000 },
-          tMin: { type: 'number', minimum: 0.1, maximum: 10000 },
-          tMax: { type: 'number', minimum: 0.1, maximum: 10000 },
-          bins: { type: 'integer', minimum: 3, maximum: 60 },
+          last: { type: 'integer', minimum: 1, maximum: 5000, description: tr(
+            'Inclusive last index. Select up to 2000 consecutive zeros, at least 6 for zero_spacing.',
+            '末尾零点序号（含）。一次最多选 2000 个连续零点，zero_spacing 至少选 6 个。'
+          ) },
+          tMin: { type: 'number', minimum: 0.1, exclusiveMaximum: 5000 },
+          tMax: { type: 'number', exclusiveMinimum: 0.1, maximum: 5000 },
+          bins: { type: 'integer', minimum: 5, maximum: 30 },
           sigma: { type: 'number', minimum: -5, maximum: 5 },
           t: { type: 'number', minimum: -10000, maximum: 10000 },
           dps: { type: 'integer', minimum: 10, maximum: 80 },
@@ -336,40 +362,33 @@ function checkedNumber(tr, val, name, min, max, fallback) {
   return n;
 }
 
-async function resolvePythonBin(rootDir) {
-  if (process.env.RIEMANN_PYTHON && process.env.RIEMANN_PYTHON.trim()) {
-    return process.env.RIEMANN_PYTHON.trim();
+async function prepareExperiment(rootDir, profile, lang) {
+  if (profile !== 'numeric' && profile !== 'plots') {
+    throw new Error(wording(lang)('Use numeric or plots', '请选择 numeric 或 plots'));
   }
-  const candidates = [
-    resolve(rootDir, '.local/research-venv/bin/python3'),
-    resolve(rootDir, '.venv/bin/python3')
-  ];
-  for (const cand of candidates) {
-    try {
-      await access(cand, fsConstants.X_OK);
-      return cand;
-    } catch {}
-  }
-  return 'python3';
+  const { prepareResearch } = await import('./research-setup.mjs');
+  return prepareResearch({ rootDir, profile, lang });
 }
 
-function buildScriptArgs(script, params, tmpOutDir, tr) {
+function buildScriptArgs(script, params, tr) {
   const numArg = checkedNumber.bind(null, tr);
   const dps = Math.round(numArg(params.dps, 'dps', 10, 80, script === 'zeta_value' ? 30 : 15));
   if (script === 'zero_calculator') {
     if (params.tMin !== undefined || params.tMax !== undefined) {
-      const tMin = numArg(params.tMin, 'tMin', 0.1, 10000, 10);
-      const tMax = numArg(params.tMax, 'tMax', tMin, 10000, Math.max(tMin, 50));
+      const tMin = numArg(params.tMin, 'tMin', 0.1, 5000, 10);
+      const tMax = numArg(params.tMax, 'tMax', tMin, 5000, tMin < 50 ? 50 : Math.min(tMin + 10, 5000));
+      if (tMax <= tMin) throw new Error(tr('tMax must be greater than tMin', 'tMax 必须大于 tMin'));
       return ['--t-min', String(tMin), '--t-max', String(tMax), '--dps', String(dps)];
     }
     const first = Math.round(numArg(params.first, 'first', 1, 5000, 1));
-    const last = Math.round(numArg(params.last, 'last', first, 5000, Math.min(first + 19, 5000)));
+    const last = Math.round(numArg(params.last, 'last', first, Math.min(first + 1999, 5000), Math.min(first + 19, 5000)));
     return ['--first', String(first), '--last', String(last), '--dps', String(dps)];
   }
   if (script === 'zero_spacing') {
-    const first = Math.round(numArg(params.first, 'first', 1, 5000, 1));
-    const last = Math.round(numArg(params.last, 'last', first + 1, 5000, Math.max(first + 1, 100)));
-    const bins = Math.round(numArg(params.bins, 'bins', 3, 60, 15));
+    // Five gaps require six consecutive zeros, including both endpoints.
+    const first = Math.round(numArg(params.first, 'first', 1, 4995, 1));
+    const last = Math.round(numArg(params.last, 'last', first + 5, Math.min(first + 1999, 5000), Math.max(first + 5, 100)));
+    const bins = Math.round(numArg(params.bins, 'bins', 5, 30, 15));
     return ['--first', String(first), '--last', String(last), '--bins', String(bins), '--dps', String(dps)];
   }
   if (script === 'zeta_value') {
@@ -381,10 +400,10 @@ function buildScriptArgs(script, params, tmpOutDir, tr) {
     const maxX = Math.round(numArg(params.maxX, 'maxX', 10, 500, 100));
     const ksRaw = String(params.ks || '0,20,50').trim();
     if (!/^\d+(,\d+)*$/.test(ksRaw)) throw new Error(tr('Invalid ks parameter: expected comma-separated integers', 'ks 需要用英文逗号分隔的整数'));
-    return ['--max-x', String(maxX), '--ks', ksRaw, '--out-dir', tmpOutDir];
+    return ['--max-x', String(maxX), '--ks', ksRaw];
   }
   if (script === 'explore_critical_strip_map') {
-    return ['--out-dir', tmpOutDir];
+    return [];
   }
   throw new Error(tr(`Unsupported script: ${script}`, `不支持的脚本：${script}`));
 }
@@ -454,7 +473,7 @@ export async function createMcpHandler({
       method,
       headers: { 'Accept-Language': lang, ...(post ? { 'Content-Type': 'application/json' } : {}) },
       body: post ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(post ? 7000 : 3000)
+      signal: AbortSignal.timeout(post ? 16000 : 3000)
     });
     if (!r.ok) {
       const detail = (await r.json().catch(() => null))?.error;
@@ -483,7 +502,7 @@ export async function createMcpHandler({
     const bridgePost = (path, body) => bridgeRequest(lang, path, body);
     switch (name) {
       case 'classroom_get_state': {
-        return bridgeGet('/api/classroom/state');
+        return bridgeGet('/api/classroom/state?fresh=1');
       }
       case 'classroom_set_language': {
         return bridgePost('/api/classroom/command', { action: 'setLanguage', params: { lang: language(args.lang) } });
@@ -492,7 +511,7 @@ export async function createMcpHandler({
         const { place, ...rest } = args || {};
         if (place) {
           const goRes = await bridgePost('/api/classroom/command', { action: 'goToPlace', params: { place, inside: place === 'room' } });
-          if (Object.keys(rest).length) {
+          if (goRes.ok && Object.keys(rest).length) {
             return bridgePost('/api/classroom/command', { action: 'setShared', params: rest });
           }
           return goRes;
@@ -500,7 +519,7 @@ export async function createMcpHandler({
         if (Object.keys(rest).length) {
           return bridgePost('/api/classroom/command', { action: 'setShared', params: rest });
         }
-        return bridgeGet('/api/classroom/state');
+        return bridgeGet('/api/classroom/state?fresh=1');
       }
       case 'classroom_focus_board': {
         return bridgePost('/api/classroom/command', { action: 'focusBoard', params: { slot: Number(args.slot) } });
@@ -573,33 +592,18 @@ export async function createMcpHandler({
         if (shelf) return { kind: 'book', data: shelf };
         throw new Error(tr(`Unknown research id: ${id}`, `资料 ID 不存在：${id}`));
       }
+      case 'research_prepare':
+        return prepareExperiment(rootDir, args.profile ?? 'numeric', lang);
+      case 'research_verify':
+        return verifyExperiment({ rootDir, runId: args.runId, compare: args.compare, lang });
       case 'research_run_script': {
         const script = String(args.script || '').trim();
         const relPath = Object.hasOwn(ALLOWLISTED_SCRIPTS, script) && ALLOWLISTED_SCRIPTS[script];
         if (!relPath) throw new Error(tr(`Script not allowlisted: ${script}`, `脚本不在白名单中：${script}`));
-        const absPath = resolve(rootDir, relPath);
-        const pyBin = await resolvePythonBin(rootDir);
-        const tmpOut = await mkdtemp(join(tmpdir(), 'rh-mcp-'));
-        try {
-          // Plotting scripts require an unused output directory to protect existing results.
-          const pyArgs = [absPath, '--lang', lang, ...buildScriptArgs(script, args, join(tmpOut, 'results'), tr)];
-          const { stdout, stderr } = await execFileAsync(pyBin, pyArgs, {
-            cwd: rootDir,
-            timeout: 20000,
-            maxBuffer: 512 * 1024
-          });
-          return {
-            script, language: lang,
-            python: pyBin,
-            command: `${pyBin} ${relPath} ${pyArgs.slice(1).join(' ')}`,
-            stdout: stdout.trim().slice(0, 12000),
-            stderr: stderr.trim().slice(0, 2000),
-            limits: tr('This finite calculation proves neither the Riemann Hypothesis nor a zero-free region.',
-              '本机有限数值计算结果，不构成黎曼猜想或无零区域定理的证明。')
-          };
-        } finally {
-          await rm(tmpOut, { recursive: true, force: true }).catch(() => {});
-        }
+        const scriptArgs = buildScriptArgs(script, args, tr);
+        const profile = script.startsWith('explore_') ? 'plots' : 'numeric';
+        const environment = await prepareExperiment(rootDir, profile, lang);
+        return runExperiment({ rootDir, script, relPath, args: scriptArgs, lang, environment });
       }
       case 'board_manage': {
         return bridgePost('/api/classroom/board', args);

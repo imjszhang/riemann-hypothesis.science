@@ -125,9 +125,32 @@ test('classroom bridge handles board persistence and SSE command/ack round-trip'
     const changed = (await language).data;
     assert.equal(changed.ok, true);
     assert.deepEqual(changed.result, state);
-    const readBack = (await runCli(['language'], { bridgeUrl: srv.url })).data;
+    // A passive read must not contact the page or claim the snapshot is fresh.
+    const cached = await (await fetch(srv.url + '/api/classroom/state')).json();
+    assert.equal(cached.fresh, false);
+    assert.deepEqual(cached.lastState, state);
+    const reading = runCli(['language'], { bridgeUrl: srv.url });
+    buffer = '';
+    while (!buffer.includes('event: command')) {
+      const { value } = await reader.read();
+      buffer += decoder.decode(value, { stream: true });
+    }
+    const probe = JSON.parse(buffer.split('\n').find(line => line.startsWith('data: ')).slice(6));
+    assert.equal(probe.action, 'getState');
+    const moved = { ...state, book: { ...state.book, page: 4 } };
+    await fetch(srv.url + '/api/classroom/ack', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: probe.id, ok: true, result: moved, state: moved })
+    });
+    const readBack = (await reading).data;
     assert.equal(readBack.connectedClients, 1);
-    assert.deepEqual(readBack.lastState, state);
+    assert.equal(readBack.fresh, true);
+    assert.deepEqual(readBack.lastState, moved);
+    // A connected event stream alone is insufficient evidence of a live page.
+    const stale = (await runCli(['state'], { bridgeUrl: srv.url })).data;
+    assert.equal(stale.fresh, false);
+    assert.equal(stale.staleReason, 'timeout');
+    assert.deepEqual(stale.lastState, moved);
     abort.abort();
     // 5. Clear board
     const cleared = await fetch(`${srv.url}/api/classroom/board`, {
