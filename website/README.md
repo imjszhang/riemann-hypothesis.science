@@ -90,7 +90,7 @@ node scripts/stage-research-assets.mjs --out .local/cloudflare-preview/research-
 
 ## 发布与维护
 
-本次选择教室 `0.3.0`。新版首页的「使用方法」提供离线下载和 Agent 升级入口。两者共用选版对应的 `classroom.tar.gz`。
+2026-12-29，两站上线[教室 0.3.0](https://github.com/imjszhang/riemann-hypothesis.science/commit/1296855fdc98865170b3cd5f6831e02e1ad3f064)。Cloudflare Pages 生产部署为 `74d7956e`。首页的「使用方法」提供离线下载和 Agent 升级入口。两者共用选版对应的 `classroom.tar.gz`。
 
 2026-12-28 两站均已发布[教室 0.2.0-alpha.2](https://github.com/imjszhang/riemann-hypothesis.science/commit/db4050f264a2156c8db50745c84a0c4ad1f2abf2)。官网沿用已验收的原包，首页、部署提示词和 Agent 指南从开场故事开始。主站和备用站均保留[上一版动态首屏](https://github.com/imjszhang/riemann-hypothesis.science/commit/8586cdc6741549b0a4a655797e7b2eedf5743d07)的全部图片和视频。
 

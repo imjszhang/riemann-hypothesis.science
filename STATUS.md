@@ -2,6 +2,14 @@
 
 **项目域名**　2026-12-28 通过 Cloudflare 注册 [riemann-hypothesis.science](https://riemann-hypothesis.science/)。Cloudflare CLI 显示域名已激活（`active`），到期日为 2027-12-28，与 [.science 注册局记录](https://rdap.nic.science/domain/riemann-hypothesis.science) 一致。
 
+## 2026-12-29 · 教室 0.3.0 两站上线
+
+[官网](https://riemann-hypothesis.science/) · [备用站](https://imjszhang.github.io/riemann-hypothesis.science/) · [下载](https://riemann-hypothesis.science/classroom.tar.gz) · [Agent 升级](https://riemann-hypothesis.science/?lang=zh-CN#start)
+
+- 发布源码 [main@2f67f34](https://github.com/imjszhang/riemann-hypothesis.science/commit/2f67f346c291adb3b6d0850547ed5b77c6b9eaad) 在干净检出中复测 232 项通过。GitHub [六组检查](https://github.com/imjszhang/riemann-hypothesis.science/actions/runs/52341633558)均通过，覆盖 Ubuntu、Windows、macOS 和 Node 22、24。本轮未创建 GitHub Release 或标签。
+- [gh-pages@1296855](https://github.com/imjszhang/riemann-hypothesis.science/commit/1296855fdc98865170b3cd5f6831e02e1ad3f064) 及 Cloudflare Pages 生产部署 `74d7956e` 使用同一份站点文件。两站教室包 SHA-256 均为 `93d5c507f7dd620d00853f9b289a0de985e517937c1a0e2577bb2e87d860ba34`，升级工具与各自指南中的 SHA-256 均相符。
+- 刚切换时部分请求仍返回旧内容。重新获取后，两站各 21 个公开文件逐字节匹配。分别核对了中英文桌面及窄屏的安装链接、升级提示、剪贴板受限时的手动复制和教室动画。用官网下载包启动英文版，用备用站分段取回的完整包启动中文版。两次都在隔离目录实测连接、切换语言、跳过及重新打开回到序幕。没有覆盖原有安装。
+
 ## 2026-12-29 · 教室 0.3.0 发行验收
 
 [双语入口](README.zh-CN.md) · [更新日志](CHANGELOG.md) · [发行记录](classroom/README.md) · [官网选版](website/classroom.version)
