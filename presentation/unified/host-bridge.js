@@ -1,4 +1,4 @@
-/* HostBridge Boundary Layer: decouples Presentation Core from Standalone Offline HTML vs future Open-Science Host. */
+/* Read-only classroom resources, embedded in the page or supplied by a host. */
 (() => {
   'use strict';
 
@@ -6,12 +6,7 @@
 
   const DEFAULT_CAPABILITIES = Object.freeze({
     readResource: true,
-    readMedia: true,
-    openFilm: false,
-    openFile: false,
-    openRun: false,
-    forkSession: false,
-    mutateCatalog: false
+    readMedia: true
   });
 
   function createStandaloneHostBridge({ data, findMediaScript, decodeGzipBase64 }) {
@@ -93,16 +88,6 @@
       return html;
     }
 
-    async function invokeAction(type, payload = {}) {
-      return {
-        ok: false,
-        supported: false,
-        action: type,
-        payload,
-        reason: '当前处于离线独立 HTML 模式；请在 Open-Science 宿主环境中执行原生操作。'
-      };
-    }
-
     return {
       version: HOST_BRIDGE_VERSION,
       id: 'standalone-offline',
@@ -116,8 +101,7 @@
       getAssetUrlSync,
       getAssetUrl,
       hasInlineMedia,
-      loadMediaHtml,
-      invokeAction
+      loadMediaHtml
     };
   }
 
@@ -126,17 +110,12 @@
     const rawCaps = externalHost.capabilities && typeof externalHost.capabilities === 'object' ? externalHost.capabilities : {};
     const capabilities = {
       readResource: Boolean(rawCaps.readResource ?? (typeof externalHost.readText === 'function' || fallback.capabilities.readResource)),
-      readMedia: Boolean(rawCaps.readMedia ?? (typeof externalHost.loadMediaHtml === 'function' || fallback.capabilities.readMedia)),
-      openFilm: Boolean(rawCaps.openFilm),
-      openFile: Boolean(rawCaps.openFile),
-      openRun: Boolean(rawCaps.openRun),
-      forkSession: Boolean(rawCaps.forkSession),
-      mutateCatalog: Boolean(rawCaps.mutateCatalog)
+      readMedia: Boolean(rawCaps.readMedia ?? (typeof externalHost.loadMediaHtml === 'function' || fallback.capabilities.readMedia))
     };
 
     return {
       version: Number(externalHost.version) || HOST_BRIDGE_VERSION,
-      id: String(externalHost.id || 'open-science-host'),
+      id: String(externalHost.id || 'classroom-host'),
       capabilities,
       getData: typeof externalHost.getData === 'function' ? () => externalHost.getData() : fallback.getData,
       getResourceMeta: typeof externalHost.getResourceMeta === 'function'
@@ -172,23 +151,14 @@
       hasInlineMedia: typeof externalHost.hasInlineMedia === 'function'
         ? item => Boolean(externalHost.hasInlineMedia(item))
         : (typeof externalHost.loadMediaHtml === 'function'
-            ? item => Boolean(item?.content && ['native-film', 'html-video', 'embedded-html'].includes(item.content.access)) || fallback.hasInlineMedia(item)
+            ? item => Boolean(item?.content && ['html-video', 'embedded-html'].includes(item.content.access)) || fallback.hasInlineMedia(item)
             : fallback.hasInlineMedia),
       loadMediaHtml: typeof externalHost.loadMediaHtml === 'function'
         ? async item => {
             const html = await externalHost.loadMediaHtml(item);
             return html !== null && html !== undefined ? html : fallback.loadMediaHtml(item);
           }
-        : fallback.loadMediaHtml,
-      invokeAction: typeof externalHost.invokeAction === 'function'
-        ? async (type, payload = {}) => {
-            if (!capabilities[type]) {
-              return { ok: false, supported: false, action: type, reason: `宿主未声明支持能力：${type}` };
-            }
-            const res = await externalHost.invokeAction(type, payload);
-            return res && typeof res === 'object' ? { ok: true, supported: true, action: type, ...res } : { ok: true, supported: true, action: type, result: res };
-          }
-        : fallback.invokeAction
+        : fallback.loadMediaHtml
     };
   }
 

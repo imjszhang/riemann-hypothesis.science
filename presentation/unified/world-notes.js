@@ -15,7 +15,7 @@
     const extra = x === 19 ? '门岛' : x === 43 ? '教室' : '', gap = prevP && nextP ? `前 ${prevP}（隔 ${x - prevP}），后 ${nextP}（隔 ${nextP - x}）——步距忽宽忽窄。` : !prevP ? `最小素数；下一个是 ${nextP}（隔 ${nextP - x}）。` : `前 ${prevP}（隔 ${x - prevP}）；再往后延伸到画面之外。`;
     return { title: `${x} · 素数岛${extra ? `·${extra}` : ''}${rank}`, desc: gap };
   };
-  function mount({ root, tab, store, explorable, data, zeros, precision, services, waveLab = () => ({}) }) {
+  function mount({ root, tab, store, explorable, data, zeros, services, waveLab = () => ({}) }) {
     const el = (t, text, parent, cls) => { const n = document.createElement(t); if (text !== null && text !== undefined) n.textContent = text; if (cls) n.className = cls; parent?.append(n); return n; };
     const btn = (text, parent, fn, cls) => { const b = el('button', text, parent, cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
     const seg = (parent, label, items, pick) => { const g = el('div', null, parent, 'wn-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); const bs = items.map(([v, t]) => { const b = btn(t, g, () => pick(v)); b.dataset.value = v; return b; }); return v => bs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === String(v)))); };
@@ -55,7 +55,7 @@
         el('p', '每盏灯送出一道波。把波一道道加上去，坡就折成了台阶。', b, 'wn-find');
         const row = el('div', null, b, 'wn-row'), r = el('input', null, row, 'wn-range'); r.type = 'range'; r.min = 0; r.max = 100; r.step = 1; r.setAttribute('aria-label', '已叠加的波浪数量'); r.addEventListener('input', () => store.set({ waves: Number(r.value) })); const out = el('output', '', row, 'wn-big');
         const acts = el('div', null, b, 'wn-acts'), play = btn('', acts, () => services.play(), 'wn-main'), say = el('p', '', b, 'wn-say'); let lastK = -1;
-        deeper(b, '再深入一点', n => { explorable.renderPrimeWaveLab(n, { data, compact: true, initialMaxX: 60, ...waveLab() }); el('p', '堤道、岛顶石块和这张图用的是同一个公式、同一组 100 个零点。桥的展开倍率统一是艺术处理，波形不变。', n, 'wn-fine'); link(n, '查看前 100 个零点与素数表 →', () => (services.openRoomTool ? services.openRoomTool('data-table') : services.openItem('lab:zero-table'))); });
+        deeper(b, '再深入一点', n => { explorable.renderPrimeWaveLab(n, { data, compact: true, initialMaxX: 60, ...waveLab() }); el('p', '堤道、岛顶石块和这张图用的是同一个公式、同一组 100 个零点。桥的展开倍率统一是艺术处理，波形不变。', n, 'wn-fine'); link(n, '查看前 100 个零点与素数表 →', () => services.openItem('lab:zero-table')); });
         const foot = footer(b, 'waves');
         return s => { r.value = s.waves; out.textContent = `${s.waves} / 100`; play.textContent = s.waves >= 100 ? '从零重新叠一遍' : '继续叠加'; foot(s); if (s.waves !== lastK) { lastK = s.waves; say.textContent = s.waves === 0 ? '还没有波：只剩一条平滑的坡道。' : `和真正的素数阶梯平均相差 ${rms(s.waves).toFixed(2)}。${s.waves >= 100 ? '差距不会到零：有限道波总会留下一点余波。' : ''}`; } };
       },
@@ -98,8 +98,8 @@
           syncFoldBtns(store.snapshot());
           explorable.renderZeroSpacingLab(n, { data, compact: true });
           el('p', '100 个零点由 mpmath.zetazero 给出，它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明。', n, 'wn-fine');
-          el('p', '这 100 盏灯均来自预置零点表，只能直观观察零点分布与排斥规律；完整零点表可在教室 iPad 工具台查看。', n, 'wn-fine');
-          link(n, '完整数据表在工具台 →', () => (services.openRoomTool ? services.openRoomTool('data-table') : services.openRuns()));
+          el('p', '这 100 盏灯均来自预置零点表。看看哪些灯靠得近，哪些灯相隔较远。', n, 'wn-fine');
+          link(n, '查看完整零点表 →', () => services.openItem('lab:zero-table'));
         });
         const foot = footer(b, 'lamps');
         return s => {
@@ -178,12 +178,12 @@
         const p = PS.byId('room'), b = sheet(p.no, p.label, p.question);
         el('p', '他没有等到答案。后来的人，在这样的房间里接着找。', b, 'wn-find');
         btn('从高窗飞进去', b, () => services.go('room', { inside: true }), 'wn-main');
-        el('p', '研究墙、书架、放映角、工具台和书桌都在里面；窗外仍是刚才走过的世界。', b, 'wn-say');
+        el('p', '北墙有六块黑板，东墙有书架，后墙可以看短片。桌角的平板记录研究动态。', b, 'wn-say');
         const foot = footer(b, 'room');
         return s => { foot(s); };
       },
       front() {
-        const b = sheet('', '黎曼世界 · 五站总览', '按五站从头走一遍，或直接进 05 研究室看前沿、书架、短片、工具和资料夹。');
+        const b = sheet('', '黎曼世界 · 五站总览', '按五站从头走一遍，或直接进 05 研究室读档案、看短片、追踪进展。');
         el('p', '从正面看，一百盏灯合成一颗星。你可以按顺序逛完五站，也可以直接穿窗走进 05 研究室。', b, 'wn-find');
         const acts = el('div', null, b, 'wn-acts');
         btn('从 01 台阶开始 →', acts, () => services.go('isles'), 'wn-main');
@@ -450,7 +450,7 @@
         paintLucky(store.snapshot());
         el('p', '夜空是乌兰螺旋：从 1 数到 2,500，一圈圈向外绕，素数亮成金星。斜纹是真的，原因至今没有完全弄清。', n, 'wn-fine');
         el('p', '城里还有一口“对数之钟”：光以 ln x 的匀速扫过石阶，每到一个素数的幂就敲一下。2、4、8、16、32 间隔完全相等，3、9、27 也是。', n, 'wn-fine');
-        link(n, '书与续做指南在教室书架上 →', () => services.go('room', { inside: true, keepNote: true }));
+        link(n, '去教室书架看书 →', () => services.go('room', { inside: true, keepNote: true }));
         n._paintLucky = paintLucky;
       });
       let lastIsle = -1;
@@ -508,7 +508,7 @@
       const { body } = deskRead(read, `02 ${p.label} · 再深入一点`, n => {
         explorable.renderPrimeWaveLab(n, { data, compact: true, initialMaxX: 60, ...waveLab() });
         el('p', '堤道、岛顶石块和这张图用的是同一个公式、同一组 100 个零点。桥的展开倍率统一是艺术处理，波形不变。', n, 'wn-fine');
-        link(n, '查看前 100 个零点与素数表 →', () => (services.openRoomTool ? services.openRoomTool('data-table') : services.openItem('lab:zero-table')));
+        link(n, '查看前 100 个零点与素数表 →', () => services.openItem('lab:zero-table'));
       });
       return s => {
         const k = s.waves;
@@ -563,8 +563,8 @@
         syncFoldBtns(store.snapshot());
         explorable.renderZeroSpacingLab(n, { data, compact: true });
         el('p', '100 个零点由 mpmath.zetazero 给出，它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明。', n, 'wn-fine');
-        el('p', '这 100 盏灯均来自预置零点表，只能直观观察零点分布与排斥规律；完整零点表可在教室 iPad 工具台查看。', n, 'wn-fine');
-        link(n, '完整数据表在工具台 →', () => (services.openRoomTool ? services.openRoomTool('data-table') : services.openRuns()));
+        el('p', '这 100 盏灯均来自预置零点表。看看哪些灯靠得近，哪些灯相隔较远。', n, 'wn-fine');
+        link(n, '查看完整零点表 →', () => services.openItem('lab:zero-table'));
       });
       let lastZero = -1;
       return s => {
@@ -656,7 +656,7 @@
         const ctl = el('div', null, main, 'desk-controls desk-room');
         btn('从高窗飞进去', ctl, () => services.go('room', { inside: true, keepNote: true }), 'desk-step is-primary');
         const quick = el('div', null, ctl, 'desk-room-zones');
-        for (const [zid, zlabel] of [['home', '总览'], ['bench', '实验台'], ['screen', '后墙放映厅'], ['shelf', '东墙书架']]) {
+        for (const [zid, zlabel] of [['home', '总览'], ['feed', '研究动态'], ['screen', '后墙放映厅'], ['shelf', '东墙书架']]) {
           btn(zlabel, quick, () => {
             if (services.openRoomView) services.openRoomView(zid, { expandSplit: false });
             else services.go('room', { inside: true, keepNote: true });
@@ -665,7 +665,7 @@
         deskCollapsed(main, '进教室', () => services.go('room', { inside: true, keepNote: true }));
         deskMore(main);
         const { body: readBody } = deskRead(read, `05 ${p.label} · 黎曼猜想.science`, n => {
-          el('p', '前四站用直觉看懂黎曼猜想；教室北墙用六块黑板梳理 1859→2026 主线，平板负责看总览与对比、动手做离线实验、看三段讲解短片和查原始资料。', n, 'wn-fine');
+          el('p', '北墙的六块黑板梳理从 1859 到 2026 年的研究进展。在桌角平板上对比不同成果，到东墙书架核对来源，再转向后墙看讲解短片。', n, 'wn-fine');
         });
         return () => {};
       }
@@ -673,7 +673,7 @@
       live.textContent = '';
       const ctl = el('div', null, main, 'desk-controls desk-room');
       const quick = el('div', null, ctl, 'desk-room-zones');
-      for (const [zid, zlabel] of [['home', '总览'], ['bench', '实验台'], ['screen', '后墙放映厅'], ['shelf', '东墙书架']]) {
+      for (const [zid, zlabel] of [['home', '总览'], ['feed', '研究动态'], ['screen', '后墙放映厅'], ['shelf', '东墙书架']]) {
         btn(zlabel, quick, () => services.openRoomView?.(zid), 'desk-step');
       }
       deskCollapsed(main, '拿起 iPad', () => services.openRoomView?.('home'));

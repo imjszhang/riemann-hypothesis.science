@@ -1,7 +1,7 @@
 """Beginner starter 1: explicit-formula prime waves from stored Riemann zeros.
 
 Educational and exploratory numerical visualization using stored critical-line
-zero ordinates (from legacy results/zeros.csv or OpenAI N40 runs).
+zero ordinates (from the classroom table or a user-supplied CSV).
 Uses only Python stdlib + numpy + matplotlib. Never overwrites existing output dirs.
 Does NOT prove RH or the 7/8 zero-free theorem.
 """
@@ -21,7 +21,7 @@ import numpy as np
 LIMITATIONS = [
     "本实验使用有限个已保存的临界线零点纵坐标做显式公式截断演示，不证明黎曼猜想（RH）或 7/8 无零半平面定理。",
     "下半图对比的是加权素数阶梯 ψ(x) = Σ_{p^k ≤ x} ln(p) 与 von Mangoldt 显式公式的有限截断和，不是对无穷多个零点的完备性检验。",
-    "输入零点来自包内既有记录（原研究历史快照或本项目有限精度运行），本次执行未重新运行 Lean 证明检查器。",
+    "输入零点来自所选 CSV 数据表，本次执行未重新运行 Lean 证明检查器。",
 ]
 
 
@@ -30,17 +30,10 @@ def sha256_file(path: Path) -> str:
 
 
 def find_default_zeros_csv() -> Path:
-    candidates = [
-        Path("results/zeros.csv"),
-        Path("extensions/openai-7-8/runs/n40/zeros.csv"),
-        Path("extensions/openai-7-8/runs/n20/zeros.csv"),
-    ]
-    for candidate in candidates:
-        if candidate.is_file():
-            return candidate
-    raise FileNotFoundError(
-        "未在默认位置找到 zeros.csv（results/zeros.csv 或 extensions/openai-7-8/runs/n40/zeros.csv），请用 --zeros-csv 显式指定。"
-    )
+    path = Path(__file__).resolve().parents[2] / "presentation/assets/zeros-100.csv"
+    if path.is_file():
+        return path
+    raise FileNotFoundError("未找到 presentation/assets/zeros-100.csv，请用 --zeros-csv 显式指定。")
 
 
 def load_zeros(csv_path: Path) -> list[float]:

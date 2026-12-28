@@ -133,10 +133,7 @@
         'section:checks': 'Check / Result 表',
         'section:overview': 'Overview',
         'section:status': '页面状态',
-        'section:zetazero': 'zetazero 文档',
-        'run:parameters': 'run.json · parameters',
-        'run:rows': 'run.json · rows',
-        'report:summary': 'run-report.md · 误差表'
+        'section:zetazero': 'zetazero 文档'
       };
       const anchorLabel = ANCHOR_LABELS[anchor] || (anchor.startsWith('lean:line:') ? 'Lean 第 ' + anchor.slice(10) + ' 行' : anchor.startsWith('page:') ? 'PDF 第 ' + anchor.slice(5) + ' 页' : anchor);
       return { source: src, anchor, anchorLabel };

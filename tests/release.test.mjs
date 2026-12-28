@@ -9,6 +9,7 @@ import { gzipSync } from 'node:zlib';
 import test from 'node:test';
 import { Header } from 'tar';
 import { checkRelease, stageRelease } from '../scripts/lib/release.mjs';
+import { loadProject } from '../scripts/lib/project.mjs';
 import { draftArguments, publishArguments, resolveRemoteTag } from '../scripts/lib/github.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -20,6 +21,24 @@ const template = JSON.parse(await readFile(new URL('../benchmark/run.template.js
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const json = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
+
+test('archive version changes leave the classroom and dependency lock untouched', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'archived-version-'));
+  try {
+    await mkdir(join(root, 'scripts/lib'), { recursive: true });
+    await mkdir(join(root, 'upstream'));
+    const files = ['scripts/lib/common.mjs', 'scripts/version.mjs', 'upstream/baseline.json', 'science-project.json', 'package.json', 'package-lock.json'];
+    for (const file of files) await writeFile(join(root, file), await readFile(join(ROOT, file)));
+    const run = spawnSync(process.execPath, ['scripts/version.mjs', '0.0.1-test.1'], { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual((await loadProject(root)).project, { ...originalProject, version: '0.0.1-test.1' });
+    for (const file of ['package.json', 'package-lock.json']) {
+      assert.deepEqual(await readFile(join(root, file)), await readFile(join(ROOT, file)));
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 // Synthetic records below exist ONLY in temporary test directories. They are
 // intentionally incomplete scientific records, not an app export or an example

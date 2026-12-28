@@ -363,7 +363,7 @@
       return `python3 research/starters/zero_calculator.py --first ${params.first} --last ${params.last} --dps 15`;
     }
     if (toolId === 'zeta-viewer') return `python3 research/starters/zeta_value.py --sigma ${params.sigma} --t ${params.t} --dps 30`;
-    if (toolId === 'prime-zero-workbench') return `python3 research/starters/explore_prime_waves.py --zeros-csv presentation/assets/zeros-100.csv --max-x ${params.maxX} --ks 0,${Math.max(1, Math.round(params.zeroCount / 2))},${params.zeroCount} --out-dir explore-prime-waves-out`;
+    if (toolId === 'prime-zero-workbench') return `python3 research/starters/explore_prime_waves.py --max-x ${params.maxX} --ks 0,${Math.max(1, Math.round(params.zeroCount / 2))},${params.zeroCount} --out-dir explore-prime-waves-out`;
     if (toolId === 'spacing-stats') return `python3 research/starters/zero_spacing.py --first ${params.first} --last ${params.last} --bins ${params.bins} --dps 15`;
     if (toolId === 'data-table') return 'python3 research/starters/zero_calculator.py --first 1 --last 100 --dps 15';
     return '';

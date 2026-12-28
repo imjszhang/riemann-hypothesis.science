@@ -6,7 +6,7 @@ import { checkBenchmark } from './lib/benchmark.mjs';
 
 await main(async () => {
   const { values, positionals } = options(process.argv.slice(2), { file: { type: 'string' }, out: { type: 'string' }, report: { type: 'string' } }, true);
-  if (values.help || !positionals.length) return console.log('Usage:\n  npm run benchmark -- init --file .local/case.science --out .local/run/report.json\n  npm run benchmark -- check --file .local/case.science --report .local/run/report.json\ninit creates NOT-RUN records. It does not execute desktop or mathematical tests.');
+  if (values.help || !positionals.length) return console.log('Usage:\n  npm run archive:benchmark -- init --file .local/case.science --out .local/run/report.json\n  npm run archive:benchmark -- check --file .local/case.science --report .local/run/report.json\ninit creates NOT-RUN records. It does not execute desktop or mathematical tests.');
   assert(values.file && ['init', 'check'].includes(positionals[0]), 'Choose init/check and supply --file.');
   const { project, baseline } = await loadProject();
   const inspection = await inspectSciencePackage(resolve(values.file), { baseline });

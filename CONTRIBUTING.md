@@ -1,6 +1,6 @@
 # Contributing
 
-欢迎贡献可核对的研究修正、真实生命周期记录和范围明确的产品改进。先读 [PROJECT.md](PROJECT.md) 与 [STATUS.md](STATUS.md)，在一个具体问题上开始。
+欢迎贡献独立网页、教室工具、可核对的研究修正与复现实验。先读 [PROJECT.md](PROJECT.md) 与 [STATUS.md](STATUS.md)，在一个具体问题上开始。
 
 ## 研究与内容
 
@@ -8,13 +8,19 @@
 
 引入别人的代码、图表或场景前记录作者、来源和许可。现成 Alpöge 课堂与 OpenAI 7/8 案例须分别归因。不要提交模型密钥、个人信息或无权分发的文件。
 
-## Benchmark
+## 独立教室
+
+运行 `npm run validate` 与 `npm test`。涉及页面时，用 `npm run presentation:build` 构建，单独打开 HTML 核对受影响的路径。涉及 Agent 或语音服务时另用 `npm run preview` 检查。
+
+## 历史案例专项复查
+
+以下步骤仅适用于[早期原生包归档](docs/archive/open-science/README.md)。
 
 复制 `benchmark/run.template.json` 填写一次真实运行，按 `benchmark/specification.md` 保存证据。记录绑定输入包 SHA-256、案例源码提交和产品版本；未执行项保持 `not-run`，受环境阻碍记 `blocked` 并写具体原因。
 
 首次贡献不要求跑完整 Lean 库。数值实验、来源核查、产品操作和形式化验证各自明确范围即可，不能互相替代。
 
-## 上游修复
+### 历史案例的上游修复
 
 用 `upstream/gaps/GAP-TEMPLATE.md` 记录真实问题，先检查是否为案例输入或环境问题。PR 说明应包含问题、最小改动、行为变化和实际检查结果，具体流程见 `upstream/contributions/README.md`。
 

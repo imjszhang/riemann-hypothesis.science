@@ -51,7 +51,7 @@ jobs:
         env:
           STAGED_DIR: ${{ steps.draft.outputs.staged_dir }}
           TAG_COMMIT: ${{ steps.draft.outputs.tag_commit }}
-        run: npm run release:check -- --dir "$STAGED_DIR" --expected-commit "$TAG_COMMIT"
+        run: npm run archive:release:check -- --dir "$STAGED_DIR" --expected-commit "$TAG_COMMIT"
 
       - name: Record the result
         run: |

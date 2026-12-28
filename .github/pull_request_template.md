@@ -9,10 +9,10 @@ For source updates, include the upstream commit, file or theorem, and the exact 
 
 ## Compatibility and evidence
 
-- Open-Science baseline: **v1.4.5**.
-- Identify any main-only feature as a future dependency.
+- Check the standalone classroom without historical experiment files or a desktop host.
+- Identify any feature that requires the optional local preview service.
 - Link relevant research-task, product-gap, or release-check records.
-- If artifacts changed, identify the exact package/version and its inspection and benchmark records.
+- For historical package work, identify the exact package, version, inspection and benchmark records.
 
 ## Validation
 
@@ -24,10 +24,10 @@ npm test
 npm run validate
 ```
 
-For a prepared release candidate, also record:
+For an archived Open-Science release candidate, include the check below.
 
 ```text
-npm run release:check -- --dir <staged-directory> --expected-commit <tag-commit>
+npm run archive:release:check -- --dir <staged-directory> --expected-commit <tag-commit>
 ```
 
 Repository validation does not substitute for the v1.4.5 desktop benchmark or independent mathematical review.

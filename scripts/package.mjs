@@ -5,7 +5,7 @@ import { stageRelease } from './lib/release.mjs';
 
 await main(async () => {
   const { values } = options(process.argv.slice(2), { file: { type: 'string' }, evidence: { type: 'string' }, notes: { type: 'string' }, dir: { type: 'string' }, 'film-html': { type: 'string' }, 'film-mp4': { type: 'string' } });
-  if (values.help) return console.log('Usage: npm run package -- --file .local/case.science --evidence .local/run/report.json --notes .local/notes.md [--dir dist/v0.2.0] [--film-html film.html] [--film-mp4 film.mp4]\nStages an existing native export; it never constructs or rewrites .science contents. Requires a clean committed source tree and completed acceptance evidence.');
+  if (values.help) return console.log('Usage: npm run archive:package -- --file .local/case.science --evidence .local/run/report.json --notes .local/notes.md [--dir dist/v0.2.0] [--film-html film.html] [--film-mp4 film.mp4]\nStages an existing native export; it never constructs or rewrites .science contents. Requires a clean committed source tree and completed acceptance evidence.');
   assert(values.file && values.evidence && values.notes, '--file, --evidence and --notes are required.');
   const { project, baseline } = await loadProject();
   const sourceCommit = gitHead();

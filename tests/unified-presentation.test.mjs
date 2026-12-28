@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,mkdir,rm,symlink,readFile} from 'node:fs/promises';
+import {copyFile,mkdtemp,writeFile,mkdir,rm,symlink,readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {gunzipSync} from 'node:zlib';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve,basename} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {assembleUnifiedData, getUnifiedSourcePaths} from '../scripts/build-unified-presentation.mjs';
-import {getCheckedInDataPaths} from '../scripts/local-presentation.mjs';
 import {hash,createResources,inputWithin,parseEmbeddedStudy,parseStringArray,parseCsv,validateData,mimeType} from '../presentation/adapters/common.mjs';
 import {compileResourceCatalog,validateSemanticCatalog} from '../presentation/adapters/catalog-resources.mjs';
 import {readPrecisionRun} from '../presentation/adapters/zero-precision.mjs';
@@ -126,7 +125,7 @@ test('standalone HostBridge reads embedded resources, caches decoded media, and 
   doc:{id:'doc',path:'docs/a.md',storagePath:'docs/a.md',mimeType:'text/markdown',sha256:'abc',bytes:5,text:'# Hi\n'},
   bin:{id:'bin',path:'scene/room.glb',mimeType:'model/gltf-binary',base64:Buffer.from([1,2,3,4]).toString('base64')}
  }};
- const filmItem={id:'film:1',content:{access:'native-film',inlinePlayable:true,embeddedMediaId:'media:film:1'}};
+ const filmItem={id:'film:1',content:{access:'embedded-html',inlinePlayable:true,embeddedMediaId:'media:film:1'}};
  const standalone=bridgeApi.createStandaloneHostBridge({
   data:sampleData,
   findMediaScript:id=>id==='media:film:1'?{textContent:'FAKE_GZIP_B64'}:null,
@@ -134,7 +133,7 @@ test('standalone HostBridge reads embedded resources, caches decoded media, and 
  });
  assert.equal(standalone.id,'standalone-offline');
  assert.equal(standalone.capabilities.readResource,true);
- assert.equal(standalone.capabilities.forkSession,false);
+ assert(!('forkSession' in standalone.capabilities));
  assert.equal(await standalone.readText('doc'),'# Hi\n');
  assert.deepEqual([...await standalone.readBinary('bin')],[1,2,3,4]);
  assert(standalone.getAssetUrlSync('bin').startsWith('data:model/gltf-binary;base64,'));
@@ -142,63 +141,24 @@ test('standalone HostBridge reads embedded resources, caches decoded media, and 
  assert.equal(await standalone.loadMediaHtml(filmItem),'<html>FAKE_GZIP_B64</html>');
  assert.equal(await standalone.loadMediaHtml(filmItem),'<html>FAKE_GZIP_B64</html>');
  assert.equal(decodeCalls,1);
- const actionRes=await standalone.invokeAction('forkSession',{itemId:'film:1'});
- assert.equal(actionRes.ok,false);
- assert.equal(actionRes.supported,false);
+ assert(!('invokeAction' in standalone));
 });
 
-test('mock OpenScienceHostBridge serves unembedded package assets and gates capabilities cleanly',async()=>{
- const bridgeApi=await loadHostBridgeModule();
- const slimData={resources:{
-  doc:{id:'doc',path:'research/guide.md',storagePath:'research/guide.md',mimeType:'text/markdown',sha256:'111',bytes:12},
-  fallbackDoc:{id:'fallbackDoc',path:'docs/embedded.md',mimeType:'text/markdown',text:'embedded fallback'},
-  glb:{id:'glb',path:'scene/classroom.glb',mimeType:'model/gltf-binary'}
- }};
- const filmItem={id:'film:native',content:{access:'native-film',inlinePlayable:false,storagePath:'.research-films/film-1/player.html'}};
- const standalone=bridgeApi.createStandaloneHostBridge({data:slimData,findMediaScript:()=>null,decodeGzipBase64:async()=>''});
- assert.equal(standalone.hasInlineMedia(filmItem),false);
- assert.equal(await standalone.readText('doc'),null);
-
- const invoked=[];
- const mockHost={
-  version:1,
-  id:'open-science-desktop-mock',
-  capabilities:{readResource:true,readMedia:true,openFilm:true,openFile:true,openRun:false,forkSession:true,mutateCatalog:false},
-  readText:async id=>id==='doc'?'# Streamed from .science archive':null,
-  readBinary:async id=>id==='glb'?new Uint8Array([0x67,0x6c,0x54,0x46]):null,
-  getAssetUrl:async id=>id==='fig'?'open-science://session/figures/residuals.svg':'',
-  loadMediaHtml:async item=>item.id==='film:native'?'<!doctype html><html><body>Host Film</body></html>':null,
-  invokeAction:async(type,payload)=>{invoked.push({type,payload});return {message:`dispatched ${type}`};}
- };
-
- const resolved=bridgeApi.resolveHostBridge({externalHost:mockHost,fallback:standalone});
- assert.equal(resolved.id,'open-science-desktop-mock');
- assert.equal(resolved.capabilities.forkSession,true);
- assert.equal(resolved.capabilities.openRun,false);
- assert.equal(await resolved.readText('doc'),'# Streamed from .science archive');
- assert.equal(await resolved.readText('fallbackDoc'),'embedded fallback');
- assert.deepEqual([...await resolved.readBinary('glb')],[0x67,0x6c,0x54,0x46]);
- assert.equal(await resolved.getAssetUrl('fig'),'open-science://session/figures/residuals.svg');
- assert.equal(resolved.hasInlineMedia(filmItem),true);
- assert.equal(await resolved.loadMediaHtml(filmItem),'<!doctype html><html><body>Host Film</body></html>');
-
- const forkRes=await resolved.invokeAction('forkSession',{itemId:'deliverable:experiment:openai-7-8'});
- assert.equal(forkRes.ok,true);
- assert.equal(forkRes.supported,true);
- assert.equal(forkRes.message,'dispatched forkSession');
- assert.equal(invoked.length,1);
-
- const deniedRes=await resolved.invokeAction('openRun',{runId:'run-n40'});
- assert.equal(deniedRes.ok,false);
- assert.equal(deniedRes.supported,false);
- assert.equal(invoked.length,1);
+test('a read-only resource host cannot expose package actions',async()=>{
+ const bridge=await loadHostBridgeModule();
+ const fallback=bridge.createStandaloneHostBridge({data:{resources:{guide:{text:'local'}}}});
+ const externalHost={capabilities:{forkSession:true},invokeAction(){throw Error('not allowed');},readText:id=>id==='remote'?'text':null};
+ const host=bridge.resolveHostBridge({fallback,externalHost});
+ assert.equal(await host.readText('guide'),'local');
+ assert.equal(await host.readText('remote'),'text');
+ assert(!('forkSession' in host.capabilities));
+ assert(!('invokeAction' in host));
 });
 
 test('semantic catalog accepts guide and book kinds with level tiers and rejects unknown levels',async()=>{
  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
  const catalog=JSON.parse(await readFile(join(root,'presentation/catalog.json'),'utf8'));
  const d=minimalData();
- d.studies.push({id:'openai-7-8',kind:'reading',title:'OpenAI stub',attribution:'Stub',chapters:[],sources:[],documents:[],records:[],figures:[],runs:[],history:[]});
  const store=createResources();
  const {catalog:compiled}=await compileResourceCatalog({studies:d.studies,declaredResources:catalog.resources,projectRoot:root,store,inputs:[],coverage:[]});
  validateSemanticCatalog(compiled,{studies:d.studies,resources:{...d.resources,...store.resources}});
@@ -231,105 +191,65 @@ test('semantic catalog accepts guide and book kinds with level tiers and rejects
   }),/Unknown resource section/);
 });
 
-test('unified presentation scripts stay inline-safe and media auto-loop hook enforces loop and muted fallback',async()=>{
+test('unified presentation scripts stay inline-safe',async()=>{
   const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
   for(const rel of ['presentation/unified/app.js','presentation/unified/scene.js','presentation/unified/stage-fx.js','presentation/unified/host-bridge.js','presentation/unified/explorable.js']){
     const text=await readFile(join(root,rel),'utf8');
     assert(!/<\/script>/i.test(text),`Inline template script must not contain literal </script>: ${rel}`);
   }
-  const appText=await readFile(join(root,'presentation/unified/app.js'),'utf8');
-  const hookStart=appText.indexOf('const MEDIA_AUTOLOOP_HOOK = [');
-  const fnEnd=appText.indexOf('function renderMediaContent',hookStart);
-  assert(hookStart>0&&fnEnd>hookStart,'MEDIA_AUTOLOOP_HOOK and enhanceMediaHtmlForAutoLoop must exist');
-  const snippet=appText.slice(hookStart,fnEnd)+'\nwindow.enhanceMediaHtmlForAutoLoop = enhanceMediaHtmlForAutoLoop;';
-  const harness={window:{},globalThis:{}};
-  harness.window=harness;
-  runInNewContext(snippet,harness,{filename:'auto-loop-helper.js'});
-  const rawFilm='<!doctype html><meta http-equiv="Content-Security-Policy" content="script-src \'unsafe-inline\'"><div id="controls"></div><script>window.DATA={};<\/script>';
-  const enhanced=harness.enhanceMediaHtmlForAutoLoop(rawFilm);
-  const firstScriptIdx=enhanced.indexOf('<script>');
-  const origScriptIdx=enhanced.indexOf('<script>window.DATA=');
-  assert(firstScriptIdx>0&&firstScriptIdx<origScriptIdx,'Auto-loop hook must be injected before the player script');
-
-  const hookCode=enhanced.slice(firstScriptIdx+8,enhanced.indexOf('</script>',firstScriptIdx));
-  const playCalls=[];
-  const createdButtons=[];
-  const controlsChildren=[];
-  const playBtn={
-    textContent:'Play',
-    _clickListeners:[],
-    onclick:null,
-    addEventListener(t,fn){if(t==='click')this._clickListeners.push(fn);},
-    click(){
-      for(const fn of this._clickListeners)fn();
-      if(this.onclick)this.onclick();
-    }
-  };
-  controlsChildren.push(playBtn);
-  const controlsEl={
-    querySelectorAll:sel=>sel==='button'?controlsChildren:[],
-    appendChild:el=>{createdButtons.push(el);controlsChildren.push(el);}
-  };
-  class FakeAudio{
-    constructor(src){this.src=src;this.loop=false;this.autoplay=false;this.muted=false;this.paused=true;this.currentTime=0;}
-    addEventListener(){}
-    play(){
-      playCalls.push({muted:this.muted,loop:this.loop});
-      if(!this.muted){
-        const err=new Error('play() failed because the user did not interact');
-        err.name='NotAllowedError';
-        return Promise.reject(err);
-      }
-      this.paused=false;
-      return Promise.resolve();
-    }
-  }
-  const listeners={};
-  const vmCtx={
-    Audio:FakeAudio,
-    Promise,
-    queueMicrotask,
-    __ready:Promise.resolve(),
-    document:{
-      readyState:'complete',
-      querySelectorAll:()=>[],
-      getElementById:id=>id==='controls'?controlsEl:null,
-      createElement:()=>({style:{},dataset:{},addEventListener(){},remove(){}}),
-      addEventListener:(t,fn)=>{listeners[t]=fn;}
-    }
-  };
-  vmCtx.window=vmCtx;
-  runInNewContext(hookCode,vmCtx,{filename:'hook-runtime.js'});
-  const audio=new vmCtx.Audio('mix.wav');
-  playBtn.onclick=()=>{playBtn.textContent='Pause';void audio.play();};
-  await new Promise(r=>setTimeout(r,20));
-  assert.equal(audio.loop,true);
-  assert.equal(playCalls.length,2);
-  assert.equal(playCalls[0].muted,false);
-  assert.equal(playCalls[1].muted,true);
-  assert.equal(audio.paused,false);
-  assert.equal(playBtn.textContent,'Pause');
-  assert.equal(createdButtons.length,1);
 });
 
-test('checked-in data/ directory assembles slim unified presentation with verified hashes',async()=>{
+test('classroom builds from current sources without native packages or archived runs',async()=>{
   const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-  const inputs=getCheckedInDataPaths(root);
-  const {data,mediaPayloads}=await assembleUnifiedData({
-    runDirectories:inputs.runDirectories,
-    projectRoot:root
-  });
-  assert.equal(data.studies.length,1);
-  assert.equal(data.studies[0].kind,'zero-precision');
-  assert.equal(data.studies[0].slim,true);
+  const sources=await getUnifiedSourcePaths();
+  for(const path of sources){
+    assert(!/^(data|research|upstream|benchmark|release|[.]local)\//.test(path),path);
+    assert(!['science-project.json','presentation/content.json','presentation/adapters/legacy.mjs','presentation/adapters/zero-precision.mjs'].includes(path),path);
+  }
+  const {data,mediaPayloads}=await assembleUnifiedData({projectRoot:root});
+  assert.deepEqual(data.studies,[]);
+  assert.throws(()=>validateData({...data,catalog:{deliverables:[],references:[]}}));
   assert.equal(data.mathData.zeros.length,100);
   assert(data.mathData.primes.length>0);
+  assert.equal(data.mathData.primes[0][2],Math.log(2));
+  const oldConfig={schemaVersion:1,project:data.project,studies:[{kind:'zero-precision'}]};
+  await assert.rejects(assembleUnifiedData({catalogObject:oldConfig}),/source readings only/);
+  for(const resource of [
+    {access:'package-ref'}, {access:'native-film'},
+    {kind:'native-film',access:'external-link'},
+    {kind:'guide',access:'embedded-markdown',storagePath:'old/session.md'}
+  ]){
+    const catalogObject={...oldConfig,studies:[],resources:[resource]};
+    await assert.rejects(assembleUnifiedData({catalogObject}),/independent reader/);
+  }
   assert.equal(data.coverage.filter(x=>x.id.startsWith('legacy-file:')).length,0);
   assert.equal(Object.keys(mediaPayloads).length,0);
-  const exp=data.catalog.deliverables.find(x=>x.id==='deliverable:experiment:openai-7-8');
-  assert(exp&&exp.process.records.length===0&&exp.process.evidenceIds.length===0);
+  assert.deepEqual(data.catalog.deliverables,[]);
+  const isolated=await mkdtemp(join(tmpdir(),'riemann-standalone-'));
+  const outDir=join(isolated,'output');
+  try{
+    // Assemble only the declared inputs and the local preview driver, without a .git tree,
+    // historic runs, old package tooling, research notebooks or installed npm packages.
+    for(const path of [...sources,'scripts/local-presentation.mjs','mcp/bridge.mjs','mcp/tts.mjs','mcp/film-store.mjs']){
+      await mkdir(dirname(join(isolated,path)),{recursive:true});
+      await copyFile(join(root,path),join(isolated,path));
+    }
+    const {buildLocalPresentation}=await import(pathToFileURL(join(isolated,'scripts/local-presentation.mjs')).href);
+    await mkdir(outDir);
+    await writeFile(join(outDir,'keep.txt'),'untouched');
+    await buildLocalPresentation({outDir});
+    assert.equal(await readFile(join(outDir,'keep.txt'),'utf8'),'untouched');
+    const html=await readFile(join(outDir,'presentation.html'),'utf8');
+    assert(!html.includes('openai-7-8'),'The historical study identifier must stay out of the page');
+    for(const token of ['__OPEN_SCIENCE_HOST__','open-science-presentation','Open-Science','openScienceFilmSteps','forkSession','native-film','deliverable:experiment:openai-7-8','run_zero_precision.py','archive:project-zero-precision','src:project-n40','runSelect','data/runs/','data/legacy-classroom/','film:classroom-cut','film:riemann-zeros-residuals','edPlayFilmBtn','welcomeFilmBtn','65 秒动画','89.5 秒研究短片']){
+      assert(!html.includes(token),'Archived entry point in HTML: '+token);
+    }
+    const metadata=JSON.parse(await readFile(join(outDir,'build-record.json'),'utf8'));
+    assert(metadata.inputs.every(x=>x.path.startsWith('presentation/')));
+    assert.equal(metadata.outputs[0].sha256,hash(Buffer.from(html)));
+  }finally{await rm(isolated,{recursive:true,force:true});}
   const all=[...data.catalog.deliverables,...data.catalog.references];
-  assert.equal(all.length,23);
+  assert.equal(all.length,22);
   assert(JSON.stringify(data).length<3*1024*1024,'Slim presentation data JSON must stay under 3 MB');
 });
 
@@ -344,9 +264,9 @@ test('explorable comprehension module math matches real stored zeros, respects c
   const api=sandbox.window.RiemannExplorable;
   assert(api,'RiemannExplorable must attach to window');
 
-  const csv=await readFile(join(root,'data/legacy-classroom/results/zeros.csv'),'utf8');
+  const csv=await readFile(join(root,'presentation/assets/zeros-100.csv'),'utf8');
   const rows=parseCsv(csv).map(r=>[r.index||r.n||Object.values(r)[0],r.gamma||r.height||r.imaginary||Object.values(r)[1]]);
-  const zeros=api.extractLegacyZeros({studies:[{kind:'legacy',legacyData:{zeros:[...rows].reverse()}}]});
+  const zeros=api.extractZeros({mathData:{zeros:[...rows].reverse()}});
   assert.equal(zeros.length,100);
   assert.equal(zeros[0].index,1);
   assert.equal(zeros[99].index,100);
@@ -369,7 +289,7 @@ test('explorable comprehension module math matches real stored zeros, respects c
 
   // Graceful degradation on source-only studies without legacy zeros or precision runs
   const empty=minimalData();
-  assert.deepEqual([...api.extractLegacyZeros(empty)],[]);
+  assert.deepEqual([...api.extractZeros(empty)],[]);
   assert.equal(api.renderPrimeWaveLab(null,{data:empty}),false);
   assert.equal(api.renderZeroFreeTimeline(null,{data:empty}),false);
 

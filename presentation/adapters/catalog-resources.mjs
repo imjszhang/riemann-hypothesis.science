@@ -75,8 +75,9 @@ export function getDeclaredResourcePaths(config) {
 
 export function validateSemanticCatalog(catalog, { studies, resources }) {
   assert(catalog && typeof catalog === 'object', 'Semantic catalog required');
-  assert(Array.isArray(catalog.deliverables) && catalog.deliverables.length, 'Catalog deliverables required');
+  assert(Array.isArray(catalog.deliverables), 'Catalog deliverables array required');
   assert(Array.isArray(catalog.references), 'Catalog references array required');
+  assert(catalog.deliverables.length || catalog.references.length, 'Empty resource catalog');
   const studyIds = new Set((studies ?? []).map(s => s.id));
   const seen = new Set();
   const checkRes = id => assert(id && resources[id], 'Unresolved catalog resource: ' + id);

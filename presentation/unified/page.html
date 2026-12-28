@@ -570,17 +570,20 @@ button.vista-toggle[aria-expanded=true]{
 }
 .ed-subgroup-head h3{margin:0;font-size:16px;font-weight:700;color:var(--ink-strong)}
 .ed-subgroup-head .muted{font-size:12px}
-.fork-steps{
+#mathToolDialog{width:min(760px,94vw);max-height:88dvh;overflow:auto;border:1px solid var(--rr-hairline);border-radius:20px;background:var(--rr-bg);color:var(--rr-ink);padding:clamp(16px,3vw,28px);font:14px/1.5 var(--rr-font);box-shadow:0 24px 70px #071b2240;margin:auto;overscroll-behavior:contain}
+#mathToolDialog::backdrop{background:rgba(10,25,25,.48);backdrop-filter:blur(6px)}
+#mathToolClose{position:sticky;top:0;z-index:1;float:right;margin-left:12px;background:var(--rr-card)}
+.explore-steps{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
   margin:16px 0 22px;
 }
-.fork-step{
+.explore-step{
   background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;
   padding:13px 14px;display:flex;flex-direction:column;gap:4px;
 }
-.fork-step-num{font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ochre);letter-spacing:.08em}
-.fork-step strong{font-size:14px;color:var(--ink-strong)}
-.fork-step span{font-size:12.2px;color:var(--muted);line-height:1.48}
+.explore-step-num{font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ochre);letter-spacing:.08em}
+.explore-step strong{font-size:14px;color:var(--ink-strong)}
+.explore-step span{font-size:12.2px;color:var(--muted);line-height:1.48}
 .ed-cross-nav{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
   margin-top:28px;padding-top:20px;border-top:1px solid var(--line-strong);
@@ -673,7 +676,6 @@ caption{text-align:left;padding:9px 11px;color:var(--muted);white-space:normal;b
 .document-box h1{font-size:23px}.document-box h2{font-size:19px;margin-top:18px}.document-box h3{font-size:16px}
 .document-box code{font-family:ui-monospace,monospace;background:var(--soft);padding:1px 4px;border-radius:4px}
 .document-box th,.document-box td{white-space:normal;font-family:inherit}
-.proof-frame{border:1px solid var(--line-strong);border-radius:10px;width:100%;height:min(66vh,620px);min-height:460px;background:#f6f1e6;margin-top:6px;display:block}
 .video-frame{border:1px solid var(--line-strong);border-radius:11px;width:100%;height:min(60vh,550px);min-height:420px;background:#0e221c;margin:4px 0 8px;display:block}
 .video-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
 .video-loading{
@@ -711,11 +713,6 @@ pre{
 .timeline li{position:relative;padding:0 0 14px 18px;overflow-wrap:anywhere}
 .timeline li:before{content:'';position:absolute;left:-6px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--sage);border:2px solid var(--paper)}
 .timeline time{font:11px ui-monospace,monospace;color:var(--muted)}
-.run-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
-.run-box{
-  border:1px solid var(--line-strong);background:var(--surface);border-radius:10px;padding:12px;
-}
-.run-box.is-active{border-color:var(--dark);background:var(--soft)}
 details{margin:12px 0;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--surface)}
 summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink-strong)}
 .inventory{max-height:300px;overflow:auto;margin-top:8px}
@@ -904,14 +901,6 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
   display:inline-block;padding:3px 8px;border-radius:6px;margin:2px 0 6px;
 }
 .expl-milestone-detail p{font-size:12.8px;margin:6px 0 0;line-height:1.55}
-.expl-dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
-.expl-dual-box{
-  display:flex;flex-direction:column;gap:5px;align-items:flex-start;
-  padding:10px 12px;border-radius:10px;background:var(--soft-warm);border:1px solid var(--line-strong);
-}
-.expl-dual-box strong{font-size:13.5px;color:var(--ink-strong)}
-.expl-dual-box p{font-size:12px;color:var(--ink);margin:0;line-height:1.5}
-.expl-dual-box > button{margin-top:4px;font-size:11.5px;padding:4px 9px;border-radius:999px}
 
 /* Honesty Strip, Flip Cards, Ledger & Next Steps */
 .honesty-strip{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 12px}
@@ -927,12 +916,7 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
 .honesty-chip.is-amber .honesty-dot{color:#b97722}
 .honesty-chip.is-gray{background:#eceee9;border-color:rgba(70,84,78,.28);color:#42504a}
 .honesty-chip.is-gray .honesty-dot{color:#6f7d77}
-.expl-n40-snap{
-  margin-bottom:12px;padding:10px 12px;border-radius:10px;
-  background:#e3f1e8;border:1px solid rgba(31,98,78,.3);
-}
-.expl-n40-snap p{font-size:12.5px;margin:4px 0 8px;color:var(--ink-strong);line-height:1.5}
-.expl-n40-snap button{font-size:12px;padding:5px 10px}
+
 .expl-quiz-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:8px}
 .expl-quiz-list.is-stack{grid-template-columns:1fr}
 .expl-quiz-card{
@@ -995,7 +979,7 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
   body.has-tour .hud-bottom{z-index:26}
   .hud-subdock{padding:3px 5px;gap:2px;max-width:calc(100vw - 16px)}
   .hud-subdock button{padding:3px 7px;font-size:11px}
-  .fork-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .explore-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ed-cross-nav{grid-template-columns:1fr}
   .hud-dock{padding:4px 6px;gap:4px;max-width:calc(100vw - 16px)}
   .dock-group{flex-wrap:wrap;justify-content:center}
@@ -1017,7 +1001,7 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
   .gallery-split{grid-template-columns:1fr}
   .list-col{flex-direction:row;max-height:none;overflow:auto;padding-bottom:4px}
   .list-col button{min-width:155px;flex:none}
-  .expl-controls,.expl-quiz-list,.expl-dual,.expl-metrics{grid-template-columns:1fr}
+  .expl-controls,.expl-quiz-list,.expl-metrics{grid-template-columns:1fr}
   .expl-milestone-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ed-header-inner{padding:8px 12px}
   .ed-controls{flex-wrap:wrap;gap:6px}
@@ -1026,7 +1010,7 @@ body.has-companion .tour-bar{width:min(760px,calc(100vw - 506px))}
 }
 @media(max-width:600px){
   .brand-section-tag{display:none}
-  .fork-steps{grid-template-columns:1fr}
+  .explore-steps{grid-template-columns:1fr}
   .drawer,.drawer.is-theater{top:88px}
   .tour-hint{display:none}
   .tour-bar,body.has-companion .tour-bar{padding:8px 10px;gap:6px}
@@ -1407,11 +1391,6 @@ body.mode-story .drawer-backdrop.is-visible{background:rgba(20,32,26,.22)}
 }
 .drawer.is-theater .drawer-body.is-edge-frame{padding:12px 24px 18px}
 .drawer-body.is-edge-frame > *{animation:none}
-.drawer-body.is-edge-frame .proof-frame{
-  flex:1;min-height:0;height:100%;margin-top:0;
-  border-radius:14px;border:1px solid rgba(30,42,36,.14);
-  box-shadow:0 8px 26px -14px rgba(16,36,28,.22);
-}
 
 /* Back-navigation & Breadcrumb Row */
 .drawer-crumb-row{
@@ -1762,11 +1741,6 @@ body.mode-story .drawer-backdrop.is-visible{background:rgba(20,32,26,.22)}
 }
 
 /* Proof Reader Slim Bar */
-.proof-slim-bar{
-  flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
-  margin-bottom:10px;
-}
-.proof-slim-note{font-size:12px;color:#5E6B64;line-height:1.45}
 
 /* Modern Citation Card (Books / Papers / External Courses) */
 .ref-card{
@@ -2260,15 +2234,6 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
 .fig-zh-box strong{display:block;font-size:14px;color:#162A21;margin-bottom:2px}
 .fig-zh-box span{display:block;font-size:12.5px;line-height:1.5;color:#2D4037}
 .fig-en-orig{font-size:12px;color:#5E6B64;margin-top:4px}
-.lean-zh-fold{
-  flex:none;margin:0 0 10px;border:1px solid rgba(31,58,46,.16);border-radius:12px;
-  background:#fff;padding:8px 13px;
-}
-.lean-zh-fold > summary{font-size:12.5px;font-weight:600;color:#1F3A2E;cursor:pointer}
-.lean-zh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px;max-height:210px;overflow:auto}
-.lean-zh-item{padding:8px 10px;border-radius:9px;background:#F6F2E9;border:1px solid rgba(30,42,36,.1)}
-.lean-zh-item code{display:block;font:600 11px/1.3 ui-monospace,monospace;color:#3D5A80;margin-bottom:3px;word-break:break-all}
-.lean-zh-item span{display:block;font-size:12px;line-height:1.45;color:#223029}
 
 /* Inline Glossary Chips & Popover */
 .glossary-bar{
@@ -3009,7 +2974,6 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
     <p class="wr-hook">这间教室，是后人研究黎曼那一页纸的地方。先听他的故事，再来翻书。</p>
     <div class="wr-actions">
       <button type="button" id="welcomeStartBtn" class="wr-main">从头听黎曼的故事</button>
-      <button type="button" id="welcomeFilmBtn" class="wr-sub">▶ 65 秒动画</button>
       <button type="button" id="welcomeDismissBtn" class="wr-ghost">自己逛</button>
     </div>
   </div>
@@ -3116,7 +3080,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 
     <div class="hud-tr">
       <button type="button" id="guideToggle" class="hud-pill cr-head-btn is-guide" title="从头听黎曼的故事" aria-label="听故事" hidden><span class="guide-l">听故事</span></button>
-      <button type="button" id="catalogToggle" class="hud-pill cr-head-btn is-lib" title="打开资料库（全部内容可搜）" aria-label="资料库"><span class="rail-lib-lbl">资料</span><span class="rail-lib-count">23</span></button>
+      <button type="button" id="catalogToggle" class="hud-pill cr-head-btn is-lib" title="打开资料库（全部内容可搜）" aria-label="资料库"><span class="rail-lib-lbl">资料</span><span class="rail-lib-count"></span></button>
       <div class="more-wrap">
         <button type="button" id="moreMenuBtn" class="hud-pill cr-head-btn" aria-expanded="false" aria-controls="moreMenu" title="更多设置">更多 ▾</button>
         <div id="moreMenu" class="more-menu" hidden role="menu" aria-label="更多设置">
@@ -3220,7 +3184,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
           <circle cx="12" cy="19.5" r="2" fill="#e6b86a"/>
         </svg>
         <div>
-          <h1 id="edProjectTitle">Riemann Hypothesis.science</h1>
+          <h1 id="edProjectTitle">黎曼猜想.science</h1>
           <div class="muted" id="edProjectIdentity"></div>
         </div>
       </div>
@@ -3247,11 +3211,10 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 
     <div class="ed-hero">
       <div class="eyebrow" id="edHeroEyebrow">黎曼猜想 · 交互式科普与数值实验</div>
-      <h2 id="edHeroTitle">围绕黎曼猜想的两段独立研究实录</h2>
+      <h2 id="edHeroTitle">互动展厅与资料总览</h2>
       <p id="edProjectSummary" class="muted" style="font-size:14px"></p>
       <div id="edHonestyStrip"></div>
       <div class="ed-hero-actions">
-        <button type="button" id="edPlayFilmBtn" class="primary" hidden>▶ 看 89.5 秒研究短片</button>
         <button type="button" id="edJumpLabBtn" class="primary" hidden>↓ 10 秒动手玩零点滑块</button>
         <button type="button" id="edEnterRoomBtn">进入 3D 教室</button>
       </div>
@@ -3271,7 +3234,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
       <section class="ed-section" style="margin-top:8px">
         <div class="ed-section-head">
           <h2>实验与讲义</h2>
-          <span class="muted">点击任意卡片即可互动体验，并在详情中查看数据与文献来源</span>
+          <span class="muted">选择一项互动实验，或展开下方的参考来源与文献</span>
         </div>
         <div id="edWorkspaceGroups"></div>
       </section>
@@ -3295,7 +3258,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
         <button type="button" class="ed-cross-btn" data-jump-section="continue">
           <span class="eyebrow">动手探索</span>
           <strong>去参与：亲手跑一个小实验 →</strong>
-          <small>复制指令给 AI 助手，或改 1 个参数运行 Python 探索脚本。</small>
+          <small>从前 100 个零点出发，比较相邻零点的间距。</small>
         </button>
       </div>
     </div>
@@ -3328,7 +3291,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
         <button type="button" class="ed-cross-btn" data-jump-section="workspace">
           <span class="eyebrow">实验与讲义</span>
           <strong>← 回到「实验与讲义」</strong>
-          <small>查看经典推导、7/8 无零区高精度计算实验与讲解短片。</small>
+          <small>阅读数学导读，对照零点表，观看讲解短片。</small>
         </button>
         <button type="button" class="ed-cross-btn" data-jump-section="continue">
           <span class="eyebrow">动手探索</span>
@@ -3340,24 +3303,24 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 
     <!-- Pillar 3: Continue / Explore -->
     <div id="edContinueView" hidden>
-      <div class="fork-steps" aria-label="四步动手探索路线">
-        <div class="fork-step">
-          <span class="fork-step-num">STEP 01</span>
-          <strong>只读查看数据</strong>
-          <span>原始计算数据与文献默认只读保护，放心点击浏览。</span>
+      <div class="explore-steps" aria-label="四步动手探索路线">
+        <div class="explore-step">
+          <span class="explore-step-num">STEP 01</span>
+          <strong>查看零点表</strong>
+          <span>从第一个零点开始，找出相邻两盏灯的高度差。</span>
         </div>
-        <div class="fork-step">
-          <span class="fork-step-num">STEP 02</span>
-          <strong>复制可写工作区</strong>
-          <span>在本地复制一份独立工作区，放心改参数，不覆盖原有结果。</span>
+        <div class="explore-step">
+          <span class="explore-step-num">STEP 02</span>
+          <strong>选一组零点</strong>
+          <span>换一组零点，看看间距有什么变化。</span>
         </div>
-        <div class="fork-step">
-          <span class="fork-step-num">STEP 03</span>
+        <div class="explore-step">
+          <span class="explore-step-num">STEP 03</span>
           <strong>改参数或问 AI</strong>
-          <span>直接复制指令让 AI 讲解，或改 1 个参数运行 Python 探索脚本。</span>
+          <span>在间距统计里更改分组数，或请 AI 解释分布图。</span>
         </div>
-        <div class="fork-step">
-          <span class="fork-step-num">STEP 04</span>
+        <div class="explore-step">
+          <span class="explore-step-num">STEP 04</span>
           <strong>保存你的新结果</strong>
           <span>把新结果存到独立目录并保留运行记录，方便对比与分享。</span>
         </div>
@@ -3375,7 +3338,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
         <button type="button" class="ed-cross-btn" data-jump-section="workspace">
           <span class="eyebrow">实验与讲义</span>
           <strong>← 回到「实验与讲义」对照已有结果</strong>
-          <small>对比高精度小数误差与前 100 个零点数据。</small>
+          <small>查看前 100 个零点与间距分布。</small>
         </button>
         <button type="button" class="ed-cross-btn" data-jump-section="topic">
           <span class="eyebrow">主题背景</span>
@@ -3399,7 +3362,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 
 <!-- Resource Directory Companion Panel -->
 <aside id="catalogDrawer" class="drawer fn-sheet" data-spec="" aria-hidden="true" aria-label="探索与资料目录">
-  <div class="fn-spine" aria-hidden="true"><span class="fn-spine-lbl" id="catalogSpineLbl">资料 · 43</span></div>
+  <div class="fn-spine" aria-hidden="true"><span class="fn-spine-lbl" id="catalogSpineLbl">资料</span></div>
   <div class="fn-main">
     <div class="drawer-head">
       <div class="drawer-crumb-row" id="catalogCrumbRow" hidden>
@@ -3410,7 +3373,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
         <div style="min-width:0">
           <div class="drawer-badges"><span class="drawer-prov" data-kind="ours">全站典藏目录</span></div>
           <h2>资料库</h2>
-          <p class="drawer-sub" id="dirSummary">5 个问题 · 共 23 项</p>
+          <p class="drawer-sub" id="dirSummary">五站资料与互动实验</p>
         </div>
         <div class="drawer-win-btns">
           <button type="button" id="closeCatalog" class="fn-icon-btn is-close" title="收起资料库" aria-label="收起资料库"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/></svg></button>
@@ -3485,13 +3448,11 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   </div>
   <p id="glossaryBody"></p>
 </div>
+<dialog id="mathToolDialog" class="research-room" aria-label="数学实验">
+  <button id="mathToolClose" type="button" class="rt-btn">关闭</button>
+  <div id="mathToolPanel"></div>
+</dialog>
 <div id="uiToast" class="ui-toast" role="status" aria-live="polite" hidden></div>
-
-<!-- Hidden accessible compatibility hooks -->
-<div class="sr-only" aria-hidden="true">
-  <select id="studySelect" tabindex="-1"></select>
-  <select id="runSelect" tabindex="-1"></select>
-</div>
 
 <script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script><script type="application/json" id="research-archives">/*ARCHIVES*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*RESEARCHARCHIVES*/</script><script>/*RESEARCHTOOLS*/</script><script>/*RESEARCHMEDIA*/</script><script>/*RESEARCHDOSSIER*/</script><script>/*RESEARCHUPDATE*/</script><script>/*BOOKREADER*/</script><script>/*RESEARCHROOM*/</script><script>/*APP*/</script>
 </body>

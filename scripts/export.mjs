@@ -7,7 +7,7 @@ import { exportArguments, classifyExportResponse, verifyRuntimeStatus } from './
 
 await main(async () => {
   const { values } = options(process.argv.slice(2), { project: { type: 'string' }, session: { type: 'string' }, output: { type: 'string' }, cli: { type: 'string' }, 'timeout-ms': { type: 'string' }, 'dry-run': { type: 'boolean' } });
-  if (values.help) return console.log('Usage: npm run export -- --project PROJECT --session SESSION --output .local/case.science [--cli /path/to/open-science-or-cli.mjs] [--timeout-ms 300000] [--dry-run]\nRequires a running configured v1.4.5 profile and an idle real session. This invokes the native CLI; it never builds a .science archive itself.');
+  if (values.help) return console.log('Usage: npm run archive:export -- --project PROJECT --session SESSION --output .local/case.science [--cli /path/to/open-science-or-cli.mjs] [--timeout-ms 300000] [--dry-run]\nRequires a running configured v1.4.5 profile and an idle real session. This invokes the native CLI; it never builds a .science archive itself.');
   assert(values.project && values.session && values.output, '--project, --session and --output are required.');
   const { baseline } = await loadProject();
   const output = resolve(values.output);

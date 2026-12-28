@@ -21,9 +21,10 @@ async function loadPure(file, extra = {}) {
 test('research archives data is validated at build time: references, dates, anchors, duplicates and stale counts', async () => {
   const { obj, summary } = await loadResearchArchives(root);
   assert.equal(summary.snapshotAsOf, '2026-12-27');
-  assert.equal(summary.archives, 7);
+  assert.equal(summary.archives, 6);
   assert.equal(summary.storyboards, 3);
-  assert(summary.updates >= 7 && summary.sources >= 20 && summary.claims >= 9);
+  assert.equal(summary.sources, 18);
+  assert(summary.updates >= 7 && summary.claims >= 9);
   const mutate = fn => { const d = structuredClone(obj); fn(d); return d; };
   assert.throws(() => validateResearchArchives(mutate(d => d.counts.archives += 1)), /Stale count/);
   assert.throws(() => validateResearchArchives(mutate(d => d.archives[0].sourceIds.push('src:missing'))), /missing source/);
@@ -33,8 +34,23 @@ test('research archives data is validated at build time: references, dates, anch
   assert.throws(() => validateResearchArchives(mutate(d => d.updates[0].type = 'rumor')), /unknown value/);
   assert.throws(() => validateResearchArchives(mutate(d => d.archives[0].storyboardId = 'sb:missing')), /missing storyboard/);
   assert.throws(() => validateResearchArchives(mutate(d => d.map.edges[0].to = 'node:missing')), /missing node/);
+  assert.throws(() => validateResearchArchives(mutate(d => d.map.nodes[0].archiveId = 'archive:missing')), /missing archive/);
   assert.throws(() => validateResearchArchives(mutate(d => d.storyboards[0].shots[0].visual.type = 'decorative-background')), /invalid visual type/);
   assert.throws(() => validateResearchArchives(mutate(d => d.archives[0].relations.advances = ['node:missing'])), /missing node/);
+});
+
+test('classroom archives only reference standalone assets and published sources', async () => {
+  const { obj, raw } = await loadResearchArchives(root);
+  assert.doesNotMatch(raw, /open-science|N20|N40|project-zero-precision|data\/(runs|legacy-classroom)\//i);
+  for (const path of new Set(obj.archives.flatMap(a => a.data))) {
+    assert.match(path, /^presentation\/assets\/[\w.-]+$/);
+    assert((await readFile(join(root, path))).length > 0);
+  }
+  for (const src of obj.sources) assert.equal(new URL(src.url).protocol, 'https:');
+  const finite = obj.claims.find(c => c.id === 'claim:finite-not-proof');
+  assert.deepEqual(finite.sourceIds, ['src:mpmath-doc']);
+  assert.match(finite.statement, /无法据此排除线外零点/);
+  assert.match(finite.statement, /不能证明黎曼猜想或 7\/8/);
 });
 
 test('archives index supports search, source anchors, comparison, relations, citations and BibTeX', async () => {
@@ -106,14 +122,23 @@ test('research tools math matches frozen zeros, mpmath reference values and spac
   // every tool generates a real Python command
   for (const id of ['zero-calculator', 'zeta-viewer', 'prime-zero-workbench', 'spacing-stats', 'data-table']) {
     const cmd = ResearchTools.pythonCommand(id);
-    assert.match(cmd, /^python3 (research\/starters\/|research\/experiment\/)/, `${id} command`);
+    assert.match(cmd, /^python3 research\/starters\//, `${id} command`);
   }
-  assert.match(ResearchTools.pythonCommand('prime-zero-workbench'), /--zeros-csv presentation\/assets\/zeros-100\.csv/);
+  const waves = ResearchTools.pythonCommand('prime-zero-workbench', { maxX: 100, zeroCount: 40 });
+  assert.match(waves, /--max-x 100 --ks 0,20,40 --out-dir explore-prime-waves-out$/);
+  assert.doesNotMatch(waves, /--zeros-csv/);
+  const { BookReader } = await loadPure('book-reader.js');
+  const plotScripts = BookReader.CODE_SCRIPTS.filter(s => s.title.startsWith('explore_'));
+  assert.equal(plotScripts.length, 2);
+  for (const { cmd } of plotScripts) {
+    assert.match(cmd, /--out-dir \S+/);
+    assert.doesNotMatch(cmd, /--zeros-csv/);
+  }
   assert.match(ResearchTools.pythonCommand('zero-calculator'), /--first 300 --last 500/);
   assert.match(ResearchTools.pythonCommand('spacing-stats'), /--first 300 --last 500 --bins 15/);
 });
 
-test('storyboard import validates format and size; AI task sheet and Open-Science steps are concrete', async () => {
+test('standalone storyboard import validates format, size and AI source references', async () => {
   const { obj } = await loadResearchArchives(root);
   const { ResearchMedia } = await loadPure('research-media.js');
   const sb = obj.storyboards.find(x => x.id === 'sb:family-384');
@@ -134,8 +159,8 @@ test('storyboard import validates format and size; AI task sheet and Open-Scienc
   assert.match(sheet, /src:arxiv-41354#abstract/);
   assert.match(sheet, /不证明任何次数/);
   assert.match(sheet, /只返回 JSON/);
-  assert(ResearchMedia.openScienceFilmSteps().length >= 4);
-  assert(ResearchMedia.openScienceFilmSteps().join('').includes('1.4.5'));
+  assert(!('openScienceFilmSteps' in ResearchMedia));
+  assert.doesNotMatch(sheet, /Open-Science|\.science\b/i);
   assert.equal(ResearchMedia.VISUAL_TYPES.length, 10);
 });
 

@@ -129,6 +129,6 @@ test('workflow trust boundaries remain explicit and official actions remain SHA-
   assert.match(draft, /github\.ref != format\('refs\/heads\/\{0\}', github\.event\.repository\.default_branch\)/);
   assert.match(draft, /ref:\s*\$\{\{ github\.sha \}\}/);
   assert.doesNotMatch(draft, /ref:\s*\$\{\{\s*inputs\./);
-  assert.match(draft, /npm run release:check -- --dir "\$STAGED_DIR" --expected-commit "\$TAG_COMMIT"/);
+  assert.match(draft, /npm run archive:release:check -- --dir "\$STAGED_DIR" --expected-commit "\$TAG_COMMIT"/);
   assert.doesNotMatch(draft, /gh release (?:create|upload|edit|delete)|release\.mjs (?:draft|publish)/);
 });

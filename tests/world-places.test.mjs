@@ -66,7 +66,7 @@ test('no surface keeps its own idea of the current place', async () => {
 });
 
 test('from the classroom window the hundred lamps are a row, and only the front makes them one star', async () => {
-  const { CriticalLine } = await load('explorable', 'critical-line', 'world-places'), gammas = (await read('data/legacy-classroom/results/zeros.csv')).trim().split('\n').slice(1).map(l => Number(l.split(',')[1]));
+  const { CriticalLine } = await load('explorable', 'critical-line', 'world-places'), gammas = (await read('presentation/assets/zeros-100.csv')).trim().split('\n').slice(1).map(l => Number(l.split(',')[1]));
   for (const portrait of [false, true]) {
     const L = CriticalLine.math.makeLayout(portrait), F = CriticalLine.places.observatoryFrame(L), eye = F.toWorld(CriticalLine.places.WINDOW.gate);
     const spread = from => { const d = gammas.map(g => L.lampPos(g).map((v, i) => v - from[i])).map(v => { const n = Math.hypot(...v); return v.map(q => q / n); }); let m = 1; for (const a of d) for (const b of d) m = Math.min(m, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]); return (Math.acos(Math.min(1, m)) * 180) / Math.PI; };

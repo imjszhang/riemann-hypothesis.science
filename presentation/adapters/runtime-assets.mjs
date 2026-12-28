@@ -34,7 +34,7 @@ export async function adaptRuntimeAssets({ root, config, store, inputs }) {
 
   const primesBytes = await inputWithin(root, config.primesCsv);
   const primesRows = parseCsv(primesBytes.toString('utf8'));
-  const primes = primesRows.map(r => [Number(r.x), Number(r.pi)]);
+  const primes = primesRows.map(r => [Number(r.x), Number(r.pi), Number(r.psi)]);
   assert(primes.length > 0, 'Expected non-empty primes table in scene.primesCsv');
   inputs.push({ scope: 'runtime', path: config.primesCsv, sha256: hash(primesBytes), bytes: primesBytes.length });
 

@@ -149,10 +149,10 @@ test('MCP stdio server supports handshake, tools, resources, search, board ops a
     const searchData = JSON.parse(search.result.content[0].text);
     assert(searchData.archives.some(a => a.id === 'archive:alpoge-rh'));
 
-    // Legacy N20/N40 stays hidden from MCP search
+    // The same standalone data feeds the catalog, search and direct reads.
     const legacy = await rpcCall(proc, { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'research_search', arguments: { query: 'N20' } } });
     const legacyData = JSON.parse(legacy.result.content[0].text);
-    assert.equal(legacyData.archives.length, 0);
+    for (const key of ['archives', 'books', 'sources', 'claims']) assert.deepEqual(legacyData[key], []);
 
     // Board pin & list via MCP
     const pin = await rpcCall(proc, {
@@ -172,7 +172,7 @@ test('MCP stdio server supports handshake, tools, resources, search, board ops a
   }
 });
 
-test('createMcpHandler enforces hidden archive boundaries and reads shelf catalog resource', async () => {
+test('MCP exposes all six standalone archives and 23 books without any package-only entries', async () => {
   const mcp = await createMcpHandler({ rootDir: root, autoServe: false });
   try {
     const res = await mcp.handleMessage({ jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri: 'riemann://shelf/catalog' } });
@@ -181,8 +181,15 @@ test('createMcpHandler enforces hidden archive boundaries and reads shelf catalo
     assert(books.some(b => b.id === 'book:open-questions'));
     assert(!books.some(b => b.id === 'archive:project-zero-precision'));
 
-    const hidden = await mcp.handleMessage({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'research_read', arguments: { id: 'archive:project-zero-precision' } } });
-    assert.equal(hidden.result.isError, true);
+    const summary = await mcp.handleMessage({ jsonrpc: '2.0', id: 2, method: 'resources/read', params: { uri: 'riemann://archives/summary' } });
+    const { archives } = JSON.parse(summary.result.contents[0].text);
+    assert.equal(archives.length, 6);
+    assert.deepEqual(archives.map(a => a.id).sort(), books.map(b => b.id).filter(id => id.startsWith('archive:')).sort());
+    for (const id of ['archive:project-zero-precision', 'src:project-n40', 'src:open-science-145', 'deliverable:experiment:openai-7-8']) {
+      const missing = await mcp.handleMessage({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'research_read', arguments: { id } } });
+      assert.equal(missing.result.isError, true);
+      assert.match(missing.result.content[0].text, /Unknown research id/);
+    }
   } finally {
     await mcp.close();
   }
@@ -201,8 +208,12 @@ test('companion CLI supports offline catalog/search/read commands and rejects un
   const search = await runCli(['search', 'Alpöge'], { rootDir: root });
   assert(search.data.archives.some(a => a.id === 'archive:alpoge-rh'));
 
-  const legacy = await runCli(['search', 'N20'], { rootDir: root });
-  assert.equal(legacy.data.archives.length, 0);
+  for (const term of ['N20', 'N40', 'Open-Science']) {
+    const result = await runCli(['search', term], { rootDir: root });
+    for (const key of ['archives', 'books', 'sources', 'claims']) assert.deepEqual(result.data[key], []);
+  }
+  const method = await runCli(['search', 'mpmath.zetazero'], { rootDir: root });
+  assert(method.data.claims.some(c => c.id === 'claim:finite-not-proof'));
 
   const readRes = await runCli(['read', 'archive:alpoge-rh'], { rootDir: root });
   assert.equal(readRes.data.kind, 'archive');

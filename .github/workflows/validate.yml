@@ -44,5 +44,7 @@ jobs:
       - name: Validate repository configuration
         run: npm run validate
 
-      # These checks validate the starter repository and release tooling.
+      - name: Check historical package tooling separately
+        run: npm run archive:validate
+
       # A passing run is not a scientific review or an Open-Science desktop benchmark.

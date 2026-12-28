@@ -1,27 +1,29 @@
 # 发布操作指南
 
+> 本文仅用于[早期原生包归档](../docs/archive/open-science/README.md)。新版教室请看[网页使用说明](../presentation/README.md)。
+
 本目录管理 GitHub 发行附件，不定义 `.science` 内部格式。v0.1.0 是可下载源码初始化包；首个可导入研究包完成前，不创建声称包含科研成果的正式发行。
 
 ## 与产品打包的边界
 
 先读 [Open-Science 1.4.5 边界](../architecture/open-science-boundary.md)。本目录的 `package` 整理包外发行附件；产品的 `session export` 才生成原生 `.science`。源码、主要成果的 Artifact 发布、支持文件入包和 GitHub 发行分别处理。原生导出不会依据本仓库的 `.gitignore` 决定收录。
 
-需要续做的输入保存到真实 Session 的 Notebook data，主要成果按 [展示交付说明](../presentation/README.md#发布到真实-session) 发布并核对 MIME 与真实 producer。支持文件不必全部发布为 Artifact；以实际 inventory、omissions 和导入/Fork 结果核对交付完整性。
+需要续做的输入保存到真实 Session 的 Notebook data，主要成果按 [展示交付说明](../docs/archive/open-science/presentation.md#发布到真实-session) 发布并核对 MIME 与真实 producer。支持文件不必全部发布为 Artifact；以实际 inventory、omissions 和导入/Fork 结果核对交付完整性。
 
 ## 一次完整发行
 
 1. 完成真实 Open-Science 1.4.5 主会话。模型／Notebook 的安装和配置由本机完成。
-2. 选择案例版本。用 `npm run version:set -- 0.2.0-alpha.1` 同步版本，更新实际阶段、CHANGELOG 和研究文件，提交源码。
-3. 原生导出到 `.local/`。可使用桌面，或 `npm run export -- --project ID --session ID --output .local/riemann.science`。
+2. 选择案例版本。用 `npm run archive:version:set -- 0.2.0-alpha.1` 设置 `science-project.json` 的版本，独立教室版本保持不变。更新实际阶段、CHANGELOG 和研究文件，提交源码。
+3. 原生导出到 `.local/`。可使用桌面，或 `npm run archive:export -- --project ID --session ID --output .local/riemann.science`。
 4. 运行只读预检，生成 benchmark 待执行报告；对**这些精确字节**完成实际导入、检查、Fork、续做、重新导出和二次导入。
 5. 将截图、文本记录、执行日志保存到报告目录内，用相对路径引用；核对科学叙述。不要将凭证或他人私有数据放入发行附件。
-6. 使用 `npm run package` 准备附件；源代码必须是干净的 Git 提交。该命令复制原生 `.science`，不会改写其内部内容。
-7. 用 `npm run release:check` 复算所有附件、manifest 与证据。
+6. 使用 `npm run archive:package` 准备附件；源代码必须是干净的 Git 提交。该命令复制原生 `.science`，不会改写其内部内容。
+7. 用 `npm run archive:release:check` 复算所有附件、manifest 与证据。
 8. 明确创建并推送已验收源码的 tag。draft 命令需要该远端 tag 已存在，并解析为相同提交。
-9. `release:draft` 先预演，再用同一命令加 `--execute` 创建 draft。可手动触发 GitHub 的 **Validate existing draft release** 工作流。
-10. `release:publish` 先预演，再显式执行。它会下载远端 draft 附件、重新校验并核对 tag，最后公开该版本。
+9. `archive:release:draft` 先预演，再用同一命令加 `--execute` 创建 draft。可手动触发 GitHub 的 **Validate existing draft release** 工作流。
+10. `archive:release:publish` 先预演，再显式执行。它会下载远端 draft 附件、重新校验并核对 tag，最后公开该版本。
 
-完整命令见根 [README](../README.md)。这些是操作者主动执行的命令，不需要另设仓库外审批服务。
+当前工具入口见[归档索引](../docs/archive/open-science/README.md)。这些是操作者主动执行的命令，不需要另设仓库外审批服务。
 
 ## 运行环境
 

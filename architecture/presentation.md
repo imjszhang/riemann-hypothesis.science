@@ -1,5 +1,7 @@
 # 研究展示层
 
+> 本文保留早期原生包的设计和验收约定。当前独立网页的构建与运行见[新版教室说明](../presentation/README.md)，旧工具见[归档索引](../docs/archive/open-science/README.md)。
+
 状态：项目级约定与首个构建器已实现；N20→N40 原生交接已有绑定固定源码与包哈希的本地通过记录。它不是 Open-Science 已有标准，不改变原生 `.science` schema。首个实现采用 [3D 教室](interactive-classroom.md)。
 
 产品原生规则与本项目交付约定以 [Open-Science 边界](open-science-boundary.md) 为准。Artifact 发布不是所有文件入包的唯一通道；本项目将主要成果发布为 Artifact，并将续做支持材料保存在真实 Session Notebook data。
@@ -87,6 +89,6 @@ scripts/
 
 第一轮发行把 HTML 放在原生包内。现有 release manifest 没有独立 presentation 附件角色，不把 HTML 冒充 film 或 evidence 附件绕过约束。若后续要在 GitHub 单独下载或在线预览页面，再增加附件角色及包内/包外 HTML 身份核对，并评估证据内容的分发范围。
 
-实际发布字段、MIME 与 producerRunId 规则见 [发布到真实 Session](../presentation/README.md#发布到真实-session)。元数据修正保留产物旧版本；新包复验，不改写旧报告。
+实际发布字段、MIME 与 producerRunId 规则见 [发布到真实 Session](../docs/archive/open-science/presentation.md#发布到真实-session)。元数据修正保留产物旧版本；新包复验，不改写旧报告。
 
 当前发布脚本只校验报告、文件和哈希，不自动验证页面含义和交互。首轮用真实展示页审阅记录作为已有检查的证据，待实际暴露重复问题后再增加机器检查。

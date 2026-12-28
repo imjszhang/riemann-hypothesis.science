@@ -9,8 +9,6 @@
     home: { label: '总览', q: '核心进展、脉络对比与空间导航' },
     feed: { label: '动态', q: 'Agent 实时研究结果、实验结论与核对卡片' }
   };
-  const HIDDEN_ARCHIVE_IDS = new Set(['archive:project-zero-precision']);
-  const HIDDEN_NODE_IDS = new Set(['node:project-n40']);
   const CORE_ARCHIVE_ORDER = ['archive:oai-family-003', 'archive:alpoge-rh', 'archive:oai-family-384'];
   const CORE_KICKERS = {
     'archive:oai-family-003': '2026-09-30 · 准黎曼猜想',
@@ -74,7 +72,7 @@
       const a = archives.archive(id);
       if (a) out.push(a);
     }
-    return out.length ? out : archives.archives.filter(x => !HIDDEN_ARCHIVE_IDS.has(x.id)).slice(0, 3);
+    return out.length ? out : archives.archives.slice(0, 3);
   }
   function getCards(ctx) {
     const raw = ctx.getBoardCards ? ctx.getBoardCards() : [];
@@ -317,9 +315,7 @@
     const { archives } = ctx, map = archives.map;
     const layers = { statement: 0, result: 1, proof: 1, paper: 1, project: 1, verification: 2, direction: 3 };
     const byLayer = new Map();
-    const visibleNodes = map.nodes.filter(n => !HIDDEN_NODE_IDS.has(n.id));
-    const visibleEdges = map.edges.filter(e => !HIDDEN_NODE_IDS.has(e.from) && !HIDDEN_NODE_IDS.has(e.to));
-    for (const n of visibleNodes) { const l = layers[n.kind] ?? 1; if (!byLayer.has(l)) byLayer.set(l, []); byLayer.get(l).push(n); }
+    for (const n of map.nodes) { const l = layers[n.kind] ?? 1; if (!byLayer.has(l)) byLayer.set(l, []); byLayer.get(l).push(n); }
     const W = 920, H = 640, colX = [90, 330, 560, 790];
     const pos = new Map();
     for (const [l, list] of byLayer) { const n = list.length; list.forEach((node, i) => { pos.set(node.id, { x: colX[l], y: 70 + (i + 0.5) * ((H - 130) / n) }); }); }
@@ -333,14 +329,14 @@
     const defs = mk('defs', {}, svg);
     const marker = mk('marker', { id: 'rr-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
     mk('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: '#5a6c64' }, marker);
-    for (const e of visibleEdges) {
+    for (const e of map.edges) {
       const a = pos.get(e.from), b = pos.get(e.to); if (!a || !b) continue;
       const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
       const sx = a.x + dx / len * 44, sy = a.y + dy / len * 18, ex = b.x - dx / len * 44, ey = b.y - dy / len * 18;
       const mx = (sx + ex) / 2, my = (sy + ey) / 2 - (dx === 0 ? 0 : 10);
       mk('path', { d: `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`, fill: 'none', stroke: e.kind === 'verifies' ? '#1f5d8a' : (e.kind === 'compares' ? '#94691f' : 'rgba(27,51,44,.42)'), 'stroke-width': e.kind === 'verifies' || e.kind === 'advances' ? 2 : 1.3, 'stroke-dasharray': e.kind === 'compares' || e.kind === 'related' ? '5 4' : '', 'marker-end': 'url(#rr-arrow)' }, svg);
     }
-    for (const n of visibleNodes) {
+    for (const n of map.nodes) {
       const p = pos.get(n.id), selected = state.overview.node === n.id;
       const g = mk('g', { class: 'rr-map-node' + (selected ? ' is-selected' : ''), tabindex: 0, role: 'button', 'aria-label': `${n.label}：${n.summary}` }, svg);
       const w = 150, h = 42;
@@ -371,7 +367,7 @@
   function renderMapTimeline(parent, ctx) {
     const { archives } = ctx;
     const list = el('ol', 'rr-timeline', null, parent);
-    const events = archives.map.timeline.filter(t => !HIDDEN_NODE_IDS.has(t.nodeId)).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const events = archives.map.timeline.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
     for (const t of events) {
       const li = el('li', 'rr-timeline-item', null, list);
       el('span', 'rr-timeline-date', t.date, li);
@@ -392,7 +388,7 @@
       const w = el('label', 'rr-field', null, row);
       el('span', '', label, w);
       const s = el('select', 'rr-select', null, w);
-      for (const a of archives.archives.filter(x => !HIDDEN_ARCHIVE_IDS.has(x.id))) {
+      for (const a of archives.archives) {
         const o = el('option', '', a.title, s);
         o.value = a.id;
         if (a.id === value) o.selected = true;

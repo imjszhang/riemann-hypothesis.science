@@ -3,7 +3,7 @@
   "snapshot": {
     "asOf": "2026-12-27",
     "staleAfterDays": 14,
-    "note": "内置快照：资料核对到 2026-12-27。页面是离线文件，不会自动联网；需要新内容时请用“检查更新”（仅 GitHub API）或更新程序/更新文件，候选先进入待核对。"
+    "note": "资料核对到 2026-12-27。页面可离线阅读。更新程序收集的候选资料须经核对后才能加入档案。"
   },
   "evidenceStatuses": [
     "author-declaration",
@@ -228,18 +228,6 @@
       "evidenceStatus": ["published"]
     },
     {
-      "id": "src:project-n40",
-      "title": "本项目 N20/N40 30 位与 60 位零点精度实验（冻结运行记录）",
-      "author": "riemann-hypothesis.science 项目",
-      "date": "2026-12-02",
-      "accessedAt": "2026-12-27",
-      "url": "data/runs/n40/run.json",
-      "version": "data/runs/n40 & data/runs/n20（冻结）",
-      "kind": "project-run",
-      "anchors": ["run:parameters", "run:rows", "report:summary"],
-      "evidenceStatus": ["project-run"]
-    },
-    {
       "id": "src:mpmath-doc",
       "title": "mpmath · zeta functions 文档（zetazero）",
       "author": "mpmath",
@@ -249,18 +237,6 @@
       "version": "docs accessed 2026-12-27",
       "kind": "documentation",
       "anchors": ["section:zetazero"],
-      "evidenceStatus": ["published"]
-    },
-    {
-      "id": "src:open-science-145",
-      "title": "Open-Science v1.4.5 发布页",
-      "author": "aipoch/open-science",
-      "date": "2026-12-20",
-      "accessedAt": "2026-12-27",
-      "url": "https://github.com/aipoch/open-science/releases/tag/v1.4.5",
-      "version": "v1.4.5（commit 82fe6d4844b3dd3b916e8c8669d7f4aab598345b）",
-      "kind": "product",
-      "anchors": ["doc:readme"],
       "evidenceStatus": ["published"]
     }
   ],
@@ -283,7 +259,7 @@
       "sourceIds": ["src:oai-003-doc", "src:oai-003-paper", "src:oai-003-alt"],
       "checkedBy": "author",
       "projectExecution": "not-run",
-      "notes": "原 CLAIMS.md 中“不能说 OpenAI 证明了完整黎曼猜想”针对的是 7/8 材料，须保留；Family 384 是另一项较晚的声明，两者不能混用。"
+      "notes": "Family 003 的 7/8 结果只涉及部分区域。Family 384 是另一项较晚的声明，引用时应分开注明来源和范围。"
     },
     {
       "id": "claim:alpoge-rh",
@@ -298,7 +274,7 @@
     {
       "id": "claim:mit-384-unsupported",
       "statement": "截至 2026-12-27，查到的 MIT 核对页面（/~drew/grh/ 与 /~drew/shortgrh/）核对的是 Alpöge 的原证明与较短证明；没有直接证据显示 MIT 页面核对 OpenAI Family 384 的扩展黎曼猜想。",
-      "scope": "旧视频脚本给 OpenAI 扩展黎曼猜想标注的“MIT 验证 ✓”不得沿用；如日后找到对应页面再更新。",
+      "scope": "MIT 的两份核对记录仅适用于 Alpöge 的两项证明。Family 384 的外部核对情况须另查。",
       "evidenceStatus": ["external-check", "project-not-run"],
       "sourceIds": ["src:mit-main", "src:mit-short"],
       "checkedBy": "project",
@@ -317,20 +293,20 @@
     },
     {
       "id": "claim:finite-not-proof",
-      "statement": "有限个零点数值实验、mpmath.zetazero 沿 1/2 线的输出、以及 N20/N40 精度对比，只说明计算与观察，不证明黎曼猜想或 7/8 无零定理；zetazero 本身沿 1/2 线寻找，不能排除线外零点。",
+      "statement": "mpmath.zetazero 沿实部为 1/2 的临界线求零点，无法据此排除线外零点。有限次计算不能证明黎曼猜想或 7/8 无零定理。",
       "scope": "本项目全部数值工具与 Python 起始脚本。",
-      "evidenceStatus": ["published", "project-run"],
-      "sourceIds": ["src:mpmath-doc", "src:project-n40"],
+      "evidenceStatus": ["published"],
+      "sourceIds": ["src:mpmath-doc"],
       "checkedBy": "project",
-      "projectExecution": "run",
-      "notes": "N20/N40 运行记录与脚本为本项目冻结数据；浏览器工具为独立重算，不替代证明。"
+      "projectExecution": "not-run",
+      "notes": "本条依据 mpmath 文档说明方法的适用范围。预置的前 100 个零点供观察与对照，独立运行脚本时应另记参数和结果。"
     },
     {
       "id": "claim:project-not-run",
       "statement": "本项目没有自行重跑任何 Lean 证明或 Comparator/内核检查；所有 Lean 结论在本项目中保持 not-run。",
       "scope": "本项目展示层与文档。",
       "evidenceStatus": ["project-not-run"],
-      "sourceIds": ["src:open-science-145", "src:oai-384-doc", "src:mit-main"],
+      "sourceIds": ["src:oai-384-doc", "src:mit-main"],
       "checkedBy": "project",
       "projectExecution": "not-run",
       "notes": "如需改变该状态，须新增真实运行记录（环境、命令、输出、哈希）。"
@@ -388,7 +364,7 @@
         ],
         "closeReading": [
           { "ref": "src:oai-history#section:2026-12-12", "plain": "history.md 的 2026-12-12 条目记录：OpenAI/math 提交 Family 384，声称证明并形式化所有数域 Dedekind ζ 的扩展黎曼猜想；这是作者方的更新记录。", "terms": ["history.md", "提交"], "prereq": "知道 GitHub 仓库提交与作者声明不是外部核对。" },
-          { "ref": "src:mit-main#section:summary", "plain": "MIT 核对页（更新于 2026-11-27）核对的是 Alpöge 的证明，不是 OpenAI Family 384；旧视频里的“MIT 验证 ✓”不能套到 Family 384 上。", "terms": ["外部核对", "Alpöge"], "prereq": "知道核对页的标题与摘要写的是哪一份证明。" },
+          { "ref": "src:mit-main#section:summary", "plain": "MIT 核对页（更新于 2026-11-27）核对的是 Alpöge 的证明，未提供针对 OpenAI Family 384 的核对记录。", "terms": ["外部核对", "Alpöge"], "prereq": "知道核对页的标题与摘要写的是哪一份证明。" },
           { "ref": "src:oai-384-paper#abstract", "plain": "摘要一句话：对每个数域 K，ζ_K(s) 在 0<Re(s)<1 内的每个零点实部都是 1/2。", "terms": ["数域", "Dedekind ζ 函数", "临界带"], "prereq": "知道黎曼 ζ 函数与它的非平凡零点在 0<Re(s)<1 内。" },
           { "ref": "src:oai-384-paper#theorem:1.1", "plain": "定理 1.1 把上面的断言写成正式定理；K=Q 时 ζ_K 就是 ζ，因此得到经典黎曼猜想的一个新证明（作者语）。", "terms": ["Dedekind ζ 函数", "理想范数"], "prereq": "知道数域的整数环与素理想分解。" },
           { "ref": "src:oai-384-paper#corollary:1.2", "plain": "推论 1.2：在开临界带内，有限阶 Hecke L 函数的零点、Artin L 函数的零点与极点都在 Re(s)=1/2 上；作者明确说没有排除临界线上的极点。", "terms": ["Hecke L 函数", "Artin L 函数", "极点"], "prereq": "知道 L 函数的欧拉乘积与解析延拓。" },
@@ -423,11 +399,11 @@
       },
       "storyboardId": "sb:family-384",
       "tools": ["zero-calculator", "zeta-viewer", "prime-zero-workbench", "spacing-stats", "data-table"],
-      "data": ["presentation/assets/zeros-100.csv", "data/runs/n40/run.json"],
+      "data": ["presentation/assets/zeros-100.csv"],
       "topics": ["erh", "formalization", "prime-distribution"],
       "level": "research",
-      "version": "2026-12-27.1",
-      "updatedAt": "2026-12-27",
+      "version": "2026-12-28.1",
+      "updatedAt": "2026-12-28",
       "bibtex": { "entryType": "misc", "key": "OAI384-2026", "author": "{OpenAI}", "title": "The extended Riemann hypothesis for Dedekind zeta functions", "year": "2026", "howpublished": "OpenAI Math Release preprint, commit 2c4c41bc28c6b9ea621a8ca587988cfff55c269c" },
       "humanReviewed": false
     },
@@ -457,7 +433,7 @@
           "为什么重要：这是 167 年来把无零区域往左推得最远的公开结果之一，而且形式化覆盖 ζ、Dirichlet L 与 Q(√-3) 上的有限阶 Hecke L。",
           "新在哪里：7/8 比经典的无零区域更靠近临界线；10 月 5 日另有 11/12 的替代证明，日期更晚不表示结论更强。",
           "还不能说明什么：7/8 这条线本身不在结论里，1/2 线更不在；不能写成“完成了 87.5%”。它也不是后来 Family 384 的扩展黎曼猜想。",
-          "怎么核对：读 lean/docs/003.md 的 Scope 与四条 Comparator 链接；本项目的 7/8 排雷图与精度实验只是辅助理解。"
+          "读 lean/docs/003.md 的 Scope 与四条 Comparator 链接，可以核对形式化陈述的范围。红线场景中的 7/8 示意图只帮助理解边界。"
         ],
         "closeReading": [
           { "ref": "src:oai-003-doc#doc:scope", "plain": "范围说明：θ=7/8，对 ζ 与所有 Dirichlet L 一致成立，并对 Q(√-3) 上有限阶 Hecke L 成立；主特征极点在 Dirichlet/Hecke 陈述中排除；论文后续应用未包含。", "terms": ["Dirichlet L 函数", "Hecke L 函数", "主特征极点"], "prereq": "知道 Dirichlet L 函数与欧拉乘积。" },
@@ -477,11 +453,11 @@
       },
       "storyboardId": "sb:family-003",
       "tools": ["zero-calculator", "zeta-viewer", "prime-zero-workbench", "spacing-stats", "data-table"],
-      "data": ["presentation/assets/zeros-100.csv", "data/runs/n40/run.json"],
+      "data": ["presentation/assets/zeros-100.csv"],
       "topics": ["qrh", "prime-distribution", "formalization"],
       "level": "intermediate",
-      "version": "2026-12-27.1",
-      "updatedAt": "2026-12-27",
+      "version": "2026-12-28.1",
+      "updatedAt": "2026-12-28",
       "bibtex": { "entryType": "misc", "key": "OAI003-2026", "author": "{OpenAI}", "title": "The Quasi-Riemann Hypothesis", "year": "2026", "howpublished": "OpenAI Math Release preprint, commit 3344da59991ed94f9ba711217b29c1d760badfa6" },
       "humanReviewed": false
     },
@@ -681,54 +657,6 @@
       "updatedAt": "2026-12-27",
       "bibtex": { "entryType": "misc", "key": "Eto2026Tensor", "author": "{Tokuhiro Eto}", "title": "The Integers We Thought We Knew: Arithmetic Tensor Geometry through the Proofs of Alp{\"o}ge and OpenAI", "year": "2026", "howpublished": "arXiv:2612.39031" },
       "humanReviewed": false
-    },
-    {
-      "id": "archive:project-zero-precision",
-      "title": "本项目：N20/N40 零点精度实验与 100 个零点数据",
-      "oneLine": "本项目用 mpmath 在 30 位与 60 位精度下求前 20/40 个临界线零点，并在 80 位精度下代回验算；前 100 个零点与素数表作为冻结数据提供浏览与工具输入。",
-      "date": "2026-12-02",
-      "shelfCategory": "data",
-      "scope": "前 20/40 个零点（30/60 位精度）与预置前 100 个零点；只沿 1/2 线构造，不证明 RH，也不排除线外零点。",
-      "statement": "N20/N40 运行记录（冻结）与 data/legacy-classroom/results/zeros.csv 前 100 个零点；浏览器工具可独立重算前 1000 个零点并与冻结数据比对。",
-      "sourceIds": ["src:project-n40", "src:mpmath-doc"],
-      "evidenceStatus": ["project-run"],
-      "checks": [
-        { "who": "本项目（历史会话）", "what": "N20/N40 运行记录、30/60 位求根与 80 位验算", "date": "2026-12-02", "status": "project-run", "sourceIds": ["src:project-n40"] },
-        { "who": "本项目（本轮）", "what": "浏览器重算前 100 个零点并与冻结数据逐项比对；更高序号与线外 ζ 值用 mpmath 抽样核对", "date": "2026-12-27", "status": "project-run", "sourceIds": ["src:project-n40"] }
-      ],
-      "relations": { "buildsOn": [], "advances": ["node:project-n40"], "updatedBy": [], "comparesWith": [] },
-      "interpretations": {
-        "oneLine": "这是本项目的有限数值实验：算得更准、更多，但不证明黎曼猜想。",
-        "threeMinute": [
-          "为什么重要：给“零点在哪里、相邻间距怎么分布”提供可复算的数据与工具。",
-          "新在哪里：30 位到 60 位精度把最大验算误差从 10^-29 量级降到 10^-59 量级；工具台可在浏览器离线重算前 1000 个零点。",
-          "还不能说明什么：mpmath.zetazero 沿 1/2 线寻找；有限样本不覆盖无穷，也不排除线外零点。",
-          "怎么核对：用工具台的零点计算器或 research/starters/zero_calculator.py 复算并对比 presentation/assets/zeros-100.csv。"
-        ],
-        "closeReading": [
-          { "ref": "src:project-n40#report:summary", "plain": "N40 运行报告：30 位与 60 位求根后在 80 位下验算，比较最大残差；这是精度实验。", "terms": ["dps", "残差", "mpmath.zetazero"], "prereq": "知道浮点精度与零点数值求根。" },
-          { "ref": "src:mpmath-doc#section:zetazero", "plain": "mpmath 文档定义 zetazero 返回临界线上的零点近似；因此它不能独立排除线外零点。", "terms": ["zetazero"], "prereq": "无。" }
-        ],
-        "structure": {
-          "premises": ["mpmath 高精度算术与 zetazero 沿 1/2 线的零点构造。"],
-          "steps": [
-            { "text": "在 30 位与 60 位精度下求前 N 个零点。", "verified": true },
-            { "text": "在 80 位精度下代回 ζ(s) 计算残差。", "verified": true },
-            { "text": "比较误差阶并记录运行 JSON/CSV。", "verified": true }
-          ],
-          "conclusion": "有限精度实验记录；不证明任何无限范围命题。",
-          "unverified": []
-        }
-      },
-      "storyboardId": null,
-      "tools": ["zero-calculator", "zeta-viewer", "prime-zero-workbench", "spacing-stats", "data-table"],
-      "data": ["data/runs/n20/run.json", "data/runs/n40/run.json", "presentation/assets/zeros-100.csv", "presentation/assets/primes.csv"],
-      "topics": ["numerical", "zeros"],
-      "level": "intermediate",
-      "version": "2026-12-27.1",
-      "updatedAt": "2026-12-27",
-      "bibtex": { "entryType": "misc", "key": "ProjectN40-2026", "author": "{riemann-hypothesis.science}", "title": "N20/N40 zero precision experiment", "year": "2026", "howpublished": "data/runs/n40/run.json" },
-      "humanReviewed": false
     }
   ],
   "storyboards": [
@@ -806,8 +734,8 @@
         },
         {
           "id": "s8",
-          "narration": "它和 Alpöge 的成果是两条独立路线。比较两者、复现验证，都要回到原文和形式化陈述，不能拿旧视频里的 MIT 验证标签套过来。",
-          "narrationEn": "It is a separate route from Alpöge's result. Compare and verify through the paper and formal statements; do not transfer an old 'MIT verified' label.",
+          "narration": "它和 Alpöge 的成果是两条独立路线。比较时，请分别查阅论文和形式化陈述。MIT 对 Alpöge 的核对只适用于他的证明。",
+          "narrationEn": "Compare the papers and formal statements for these two independent approaches. MIT’s checks of Alpöge’s work apply only to his proofs.",
           "visual": { "type": "claim-scope-compare", "params": { "items": [{ "label": "OpenAI Family 384：ERH", "kind": "line", "at": 0.5, "note": "作者声明 + Lean，未找到外部核对" }, { "label": "Alpöge：完整 RH", "kind": "line", "at": 0.5, "note": "Lean 联合声明 + MIT 核对页" }] } },
           "sourceRef": "src:oai-384-paper#section:1.2",
           "data": { "comparison": "arXiv:2612.39031" },
@@ -1091,7 +1019,6 @@
       { "id": "node:arxiv-41354", "label": "arXiv:2612.41354", "kind": "paper", "date": "2026-12-24", "summary": "自守 L 函数 QRH 判据；不证明 QRH。", "archiveId": "archive:arxiv-2612-41354" },
       { "id": "node:arxiv-39589", "label": "arXiv:2612.39589", "kind": "paper", "date": "2026-12-23", "summary": "假设 RH 下的 zeta champions 计算。", "archiveId": "archive:arxiv-2612-39589" },
       { "id": "node:arxiv-39031", "label": "arXiv:2612.39031", "kind": "paper", "date": "2026-12-23", "summary": "Alpöge 与 OpenAI 证明路线的张量几何比较。", "archiveId": "archive:arxiv-2612-39031" },
-      { "id": "node:project-n40", "label": "本项目 N20/N40 精度实验", "kind": "project", "date": "2026-12-02", "summary": "30/60 位零点精度对比；有限实验不是证明。", "archiveId": "archive:project-zero-precision" },
       { "id": "node:qrh-direction", "label": "准黎曼猜想方向", "kind": "direction", "date": null, "summary": "寻找 Re(s)>θ（θ<1）的无零半平面。", "archiveId": null },
       { "id": "node:dir-primes", "label": "素数分布", "kind": "direction", "date": null, "summary": "零点如何控制素数计数与阶梯误差。", "archiveId": null },
       { "id": "node:dir-zeros", "label": "零点统计", "kind": "direction", "date": null, "summary": "零点间距、排斥与极大值分布。", "archiveId": null },
@@ -1114,8 +1041,6 @@
       { "from": "node:arxiv-41354", "to": "node:qrh-direction", "kind": "related", "label": "判据（非证明）" },
       { "from": "node:oai-78", "to": "node:qrh-direction", "kind": "example", "label": "θ=7/8" },
       { "from": "node:arxiv-39589", "to": "node:dir-zeros", "kind": "related", "label": "假设 RH 的 champions" },
-      { "from": "node:project-n40", "to": "node:dir-compute", "kind": "example", "label": "有限精度实验" },
-      { "from": "node:project-n40", "to": "node:dir-zeros", "kind": "related", "label": "间距统计输入" },
       { "from": "node:oai-384", "to": "node:dir-formal", "kind": "example", "label": "Lean 形式化" },
       { "from": "node:alpoge-rh", "to": "node:dir-formal", "kind": "example", "label": "Lean 形式化" },
       { "from": "node:oai-78", "to": "node:dir-primes", "kind": "related", "label": "无零半平面" }
@@ -1134,13 +1059,13 @@
     ]
   },
   "counts": {
-    "sources": 20,
+    "sources": 18,
     "claims": 9,
-    "archives": 7,
+    "archives": 6,
     "storyboards": 3,
     "updates": 7,
-    "mapNodes": 19,
-    "mapEdges": 19,
+    "mapNodes": 18,
+    "mapEdges": 17,
     "timeline": 10
   }
 }

@@ -43,7 +43,8 @@ export function parseStringArray(code,name){
   return values;
 }
 export function validateData(data){
-  assert.equal(data.schemaVersion,2);assert(data.project?.id&&data.project?.name,'Project identity missing');assert(Array.isArray(data.studies)&&data.studies.length,'Study catalog empty');
+  assert.equal(data.schemaVersion,2);assert(data.project?.id&&data.project?.name,'Project identity missing');assert(Array.isArray(data.studies),'Study catalog required');
+  assert(data.studies.length || (data.mathData?.zeros?.length && data.catalog?.references?.length), 'Classroom needs math data and references when no studies are configured');
   const studies=new Set(),runs=new Set(),types=new Set(['legacy','zero-precision','reading']),widgets=new Set(['zeros','primes','surface','chain','proof','precision']);
   const resource=id=>assert(id&&data.resources[id],'Unresolved resource: '+id);
   for(const study of data.studies){

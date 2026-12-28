@@ -1,8 +1,10 @@
-# 版本与发行政策
+# 历史原生包的版本与发行政策
+
+独立教室从 `package.json` 读取版本，配套校验 `package-lock.json`。早期案例曾同步修改两者和 `science-project.json`。自 2026-12-28 起，两套版本分别管理。
 
 ## 分别管理四个版本
 
-1. **项目版本**：`package.json` 与 `science-project.json`，由 `version:set` 同步。
+1. **研究案例版本**保存在 `science-project.json`，可通过 `archive:version:set` 设置。
 2. **上游软件基准**：Open-Science v1.4.5 及固定源码提交。
 3. **原生包 schema**：从真实包读取，当前基准为 1。
 4. **本项目验收协议**：`benchmark/specification.md` v0.1.0。

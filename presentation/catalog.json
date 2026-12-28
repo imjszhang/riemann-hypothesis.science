@@ -1,7 +1,9 @@
 {
   "schemaVersion": 1,
   "project": {
-    "summary": "黎曼猜想互动展示与分层学习资料库：从素数阶梯、零点声波、天文台找灯与 7/8 边界到精选入门书目、公开视频课与经典前沿论文。"
+    "id": "riemann-hypothesis",
+    "name": "黎曼猜想.science",
+    "summary": "从素数台阶、零点波与临界线走到研究教室，在五站探索中阅读来源、比较主张、观察数值。"
   },
   "scene": {
     "glb": "presentation/assets/classroom.glb",
@@ -9,20 +11,7 @@
     "zerosCsv": "presentation/assets/zeros-100.csv",
     "primesCsv": "presentation/assets/primes.csv"
   },
-  "studies": [
-    {
-      "id": "openai-7-8",
-      "kind": "zero-precision",
-      "slim": true,
-      "title": "30 位与 60 位零点精度实验",
-      "summary": "前 20 / 40 个临界线零点在 30 位与 60 位小数精度下的验算误差对比。",
-      "runKeys": [
-        "n20",
-        "n40"
-      ],
-      "defaultRunKey": "n40"
-    }
-  ],
+  "studies": [],
   "resources": [
     {
       "id": "guide:beginner-start",
@@ -35,7 +24,7 @@
       "attribution": "本站自编导读（离线可读）；用于降低理解门槛，不代替严格数学证明。",
       "access": "embedded-markdown",
       "path": "presentation/guides/beginner-start.md",
-      "sha256": "5a08c012a6c94be6b12e6bda18e762325e8055608c936358f05f7a181b46c984",
+      "sha256": "60358967f43d35c9ffada9020732fb99d286f9d024998eddd9b6ec0b47e45d72",
       "meta": {
         "section": "topic",
         "level": "beginner",
@@ -76,21 +65,21 @@
       "id": "kb:source-guide",
       "category": "reference",
       "kind": "knowledge",
-      "scope": "openai-7-8",
+      "scope": "global",
       "title": "7/8 无零半平面与临界线零点导读",
       "subtitle": "核心概念辨析 · Re(s)=1/2 与 Re(s)>7/8 的区别",
-      "summary": "解释 OpenAI/math Family 003 的 7/8 边界含义、mpmath.zetazero 的构造前提，以及 30 位与 60 位求根误差对比的局限。",
+      "summary": "解释 OpenAI/math Family 003 的 7/8 边界、mpmath.zetazero 的计算前提，以及前 100 个零点能说明什么。",
       "attribution": "本站自编概念导读（离线可读）；不是新的数学证明执行。",
       "access": "embedded-markdown",
       "path": "presentation/guides/seven-eighths-guide.md",
-      "sha256": "76205bf8e4cee3f3a932e1617aa0e29643e6006980f3078098478d0cde8000c6",
+      "sha256": "e1d230fc8be5aa2752b37e3be2a6fa32eaf4d2e640c3a238c72315d0e5691133",
       "meta": {
         "section": "provenance",
         "level": "intermediate",
         "tags": [
           "概念导读",
           "7/8 边界",
-          "精度误差"
+          "零点间距"
         ]
       }
     },
@@ -211,7 +200,7 @@
       "id": "course:mit-18-785-number-theory-1",
       "category": "reference",
       "kind": "course-video",
-      "scope": "openai-7-8",
+      "scope": "global",
       "title": "MIT OCW 18.785 — Number Theory I",
       "subtitle": "麻省理工研究生公开课 · 现代数论与 L-函数衔接",
       "summary": "MIT OpenCourseWare 研究生核心数论课程（Andrew Sutherland），为理解 Dirichlet L-函数与现代解析工具提供系统脉络。",
@@ -356,7 +345,7 @@
       "id": "book:titchmarsh-zeta",
       "category": "reference",
       "kind": "book",
-      "scope": "openai-7-8",
+      "scope": "global",
       "title": "The Theory of the Riemann Zeta-Function (2nd ed.)",
       "subtitle": "E. C. Titchmarsh (rev. D. R. Heath-Brown) · 解析数论标准研究专著",
       "summary": "解析数论领域经典参考书，系统阐述 ζ 函数零点分布、经典无零区域、零点密度估计与临界线理论。",
@@ -471,7 +460,7 @@
       "id": "lit:openai-quasi-rh-2026",
       "category": "reference",
       "kind": "literature",
-      "scope": "openai-7-8",
+      "scope": "global",
       "title": "The Quasi-Riemann Hypothesis (2026-09-30)",
       "subtitle": "OpenAI/math Family 003 主稿 · Re(s) > 7/8 无零半平面",
       "summary": "OpenAI/math 公布的 7/8 无零半平面主稿与形式化范围说明（固定版本）。",

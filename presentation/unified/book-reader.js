@@ -30,7 +30,7 @@
     { id: 'book:titchmarsh-zeta', tier: 1, display: 'spine', shortTitle: 'ζ 函数理论', color: '#3d4f63', accent: '#e7d2aa' },
 
     // Tier 2: 综述论文与复现代码 (8 books: 1 face-out cover + 7 wide spines)
-    { id: 'book:python-starters', tier: 2, display: 'cover', shortTitle: 'Python 手册', coverTitle: 'Python 手册', coverSub: '5 套独立复现脚本', authorHint: '可在本机与实验台复现', color: '#1d463a', accent: '#9ae3c4', motif: 'code' },
+    { id: 'book:python-starters', tier: 2, display: 'cover', shortTitle: 'Python 手册', coverTitle: 'Python 手册', coverSub: '5 套独立复现脚本', authorHint: '可在本机运行', color: '#1d463a', accent: '#9ae3c4', motif: 'code' },
     { id: 'lit:bombieri-clay-2000', tier: 2, display: 'spine', shortTitle: 'Bombieri 综述', color: '#7a3726', accent: '#f0ca82' },
     { id: 'lit:conrey-ams-2003', tier: 2, display: 'spine', shortTitle: 'Conrey 综述', color: '#6a3b2a', accent: '#f0ca82' },
     { id: 'archive:arxiv-2612-41354', tier: 2, display: 'spine', shortTitle: 'Sono · QRH', color: '#514366', accent: '#e7d2aa' },
@@ -44,8 +44,8 @@
     { title: 'zero_calculator.py', tool: 'zero-calculator', path: 'research/starters/zero_calculator.py', summary: '按序号或高度范围计算临界线零点（独立脚本，只依赖 mpmath）。', cmd: 'python3 research/starters/zero_calculator.py --first 1 --last 100 --dps 15' },
     { title: 'zero_spacing.py', tool: 'spacing-stats', path: 'research/starters/zero_spacing.py', summary: '计算标准化零点间距并与 Poisson / GUE 近似曲线比较。', cmd: 'python3 research/starters/zero_spacing.py --first 1 --last 100 --bins 15' },
     { title: 'zeta_value.py', tool: 'zeta-viewer', path: 'research/starters/zeta_value.py', summary: '输入任意 σ+it 用 mpmath 计算 ζ 值。', cmd: 'python3 research/starters/zeta_value.py --sigma 0.5 --t 14.134725' },
-    { title: 'explore_prime_waves.py', tool: 'prime-zero-workbench', path: 'research/starters/explore_prime_waves.py', summary: '用显式公式叠加零点波重建素数阶梯；需带 --zeros-csv。', cmd: 'python3 research/starters/explore_prime_waves.py --zeros-csv presentation/assets/zeros-100.csv --max-x 100 --ks 0,20,50 --out-dir explore-prime-waves-out' },
-    { title: 'explore_critical_strip_map.py', tool: 'zeta-viewer', path: 'research/starters/explore_critical_strip_map.py', summary: '绘制临界带 |ζ(s)| 地形图。', cmd: 'python3 research/starters/explore_critical_strip_map.py --out-dir strip-map-out --zeros-csv presentation/assets/zeros-100.csv' }
+    { title: 'explore_prime_waves.py', tool: 'prime-zero-workbench', path: 'research/starters/explore_prime_waves.py', summary: '用显式公式叠加零点波重建素数阶梯。', cmd: 'python3 research/starters/explore_prime_waves.py --max-x 100 --ks 0,20,50 --out-dir explore-prime-waves-out' },
+    { title: 'explore_critical_strip_map.py', tool: 'zeta-viewer', path: 'research/starters/explore_critical_strip_map.py', summary: '绘制临界带 |ζ(s)| 地形图。', cmd: 'python3 research/starters/explore_critical_strip_map.py --out-dir strip-map-out' }
   ]);
 
   const READER_GUIDE_NOTES = Object.freeze({
@@ -184,7 +184,7 @@
               btn('去后墙大幕看短片', acts, () => ctx.onOpenCinema(a.id), 'br-btn is-primary');
             }
             if (a.tools && a.tools.length && ctx.onOpenLab) {
-              btn('去 iPad 实验台验证 ›', acts, () => ctx.onOpenLab(a.tools[0]), 'br-btn is-accent');
+              btn('查看 Agent 研究动态 ›', acts, () => ctx.onOpenLab('feed'), 'br-btn is-accent');
             }
             btn('复制引用', acts, () => copy(archives.citation(a.id), '已复制引用'), 'br-btn');
             btn('复制给 AI 追问', acts, () => copy(buildAiPromptForArchive(a, archives), '已复制给 AI 追问'), 'br-btn');
@@ -283,6 +283,7 @@
             el('div', 'br-badges', null, body).append(el('span', 'br-badge is-ok', '5 套独立脚本'), el('span', 'br-badge', '离线可复现'));
             el('h2', 'br-title', 'Python 复现实验脚本集', body);
             el('p', 'br-para', '本书收录全部 5 套独立 Python 实验脚本（零点求根、间距统计、ζ 值计算、素数波重建与临界带地形图）。', body);
+            el('p', 'br-para', '在仓库根目录运行命令。两套绘图脚本默认读取前 100 个零点，也可用 --zeros-csv 指定自己的表。再次绘图时请换一个新的输出目录。', body);
             const ol = el('ol', 'br-ol', null, body);
             CODE_SCRIPTS.forEach(s => el('li', '', `${s.title} — ${s.summary}`, ol));
             const acts = el('div', 'br-actions', null, body);
@@ -342,7 +343,7 @@
             el('h3', 'br-h3', '为什么算再多零点也不等于证明？', body);
             el('p', 'br-para', '数值计算能帮我们建立直觉、发现规律并排查反例，例如观察素数阶梯怎样被零点波一层层勾勒出来，或检验零点间距是否呈现排斥趋势。', body);
             el('div', 'br-callout', '然而，临界线上的非平凡零点有无穷多个。任何沿 Re(s) = 1/2 搜寻的有限高度验算，都无法从逻辑上排除在更高处或临界线外存在零点的可能。', body);
-            el('p', 'br-para', '想亲手体验这种直觉与边界，可以在教室桌角的 iPad 实验台直接调节零点范围和波浪个数，感受局部规律与严格证明之间的距离。', body);
+            el('p', 'br-para', '到「波」调节叠加的波数，再到「灯」观察零点间距。也可以翻开架上的《Python 手册》，在本机计算另一段零点的间距。', body);
             const acts = el('div', 'br-actions', null, body);
             if (ctx.onOpenLab) {
               btn('查看 Agent 研究看板 ›', acts, () => ctx.onOpenLab('feed'), 'br-btn is-primary');
@@ -354,7 +355,7 @@
 
       // 3. Claims & Sources registry book
       if (entry.id === 'book:claims-registry' && archives) {
-        const claimsList = (archives.claims || []).filter(c => !/N20|N40|Open-Science/.test(`${c.id} ${c.statement} ${c.scope} ${c.notes || ''}`));
+        const claimsList = archives.claims || [];
         stops.push({ label: '主张边界', page: 0 });
         out.push({
           kicker: '边界与声明登记',
@@ -387,7 +388,7 @@
           });
         }
         stops.push({ label: '来源登记', page: out.length });
-        const srcs = (archives.sources || []).filter(s => s.id !== 'src:project-n40' && s.id !== 'src:open-science-145');
+        const srcs = archives.sources || [];
         for (let i = 0; i < srcs.length; i += 6) {
           const slice = srcs.slice(i, i + 6);
           out.push({

@@ -1,15 +1,5 @@
-/*
- * Story presentation driver & reusable visual widgets.
- *
- * Exports on window.RiemannStory:
- *   - buildCriticalStripWidget({ latest, chipEl, compact })
- *   - buildPrecisionLadderWidget({ summaries, initialRunIndex, initialZeroIndex, onRunChange, onZeroChange, onResultLine, compact })
- *   - buildForkCommandWidget({ latest, latestRun, scriptPath, chipEl, onViewScript, compact })
- *   - createStoryPresentation({ root, data, services }) — iPad-style 2D App Desktop (2D 版 & No-WebGL fallback)
- *   - formatSci, commonPrefixDigits, summarizeRun, scanText, superscript, BANNED_FIRST_LAYER, FORBIDDEN_CLAIMS
- *
- * All numbers are read from embedded run data at load time; nothing is hand-typed.
- * No WebGL, no network: complete inside a sandboxed iframe.
+/* The five-place iPad view and its offline, no-WebGL fallback.
+ * The critical strip and the 2D cards share the classroom's embedded zero table.
  */
 (() => {
   'use strict';
@@ -18,8 +8,7 @@
   const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   let hatchSeq = 0;
 
-  // Words that describe the package's internal bookkeeping. They may appear inside an
-  // opened original or evidence drawer, never in the first layer.
+  // Keep internal bookkeeping out of the first layer.
   const BANNED_FIRST_LAYER = [
     '本包实作', '继承基线', '成果本体', '过程与溯源', 'HONESTY LEDGER', 'ACTUAL RUN SNAPSHOT',
     'dps', 'not-run', 'Claims Register', '核查归档'
@@ -29,21 +18,6 @@
     /87\.5\s*%/, /证明了\s*(RH|黎曼猜想)/, /验证了\s*7\/8/, /验证了\s*(RH|黎曼猜想)/,
     /黎曼猜想(已|已经)被?(证明|解决)/, /RH\s*(已|已经)被?(证明|解决)/, /黎曼猜想仍未解决/
   ];
-
-  const LEGACY_SUBTITLES = {
-    'critical-strip': '零点住在哪一条带子里',
-    'zeta-function': 'ζ 函数怎样延伸到整个平面',
-    'zero-ordinates': '前 100 个零点的高度',
-    'prime-counts': '零点怎样牵动素数的分布',
-    'proof-structure': '形式化证明的骨架',
-    'verification': '5 条 Lean 声明的核对记录'
-  };
-
-  const PROVENANCE = {
-    ours: { label: '实测数据', title: '本教室实际计算得到的结果' },
-    author: { label: '经典资料', title: '收录的黎曼猜想经典推导与图表' },
-    ext: { label: '外部进展', title: '公开学术文献或外部声明，未在此重跑验证' }
-  };
 
   // ── Pure helpers (exported for tests & scene.js) ──
   function parseNumber(value) {
@@ -63,40 +37,6 @@
     let exp = exponent;
     if (Number(mantissa) >= 10) { mantissa = (Number(mantissa) / 10).toFixed(Math.max(0, digits - 1)); exp += 1; }
     return { mantissa, exponent: exp, text: `${mantissa} × 10${superscript(exp)}`, order: `10${superscript(exp)}` };
-  }
-
-  function commonPrefixDigits(a, b) {
-    const x = String(a ?? ''), y = String(b ?? '');
-    let digits = 0;
-    for (let i = 0; i < Math.min(x.length, y.length); i++) {
-      if (x[i] !== y[i]) break;
-      if (/\d/.test(x[i])) digits++;
-    }
-    return digits;
-  }
-
-  function summarizeRun(run) {
-    const precisions = (run?.parameters?.precisions || []).slice().sort((a, b) => a - b);
-    const byIndex = new Map();
-    const maxByPrecision = {};
-    for (const row of run?.rows || []) {
-      const entry = byIndex.get(row.index) || { index: row.index };
-      entry['h' + row.rootDps] = String(row.height);
-      entry['r' + row.rootDps] = parseNumber(row.evaluationResidual);
-      byIndex.set(row.index, entry);
-      const r = parseNumber(row.evaluationResidual);
-      if (Number.isFinite(r)) maxByPrecision[row.rootDps] = Math.max(maxByPrecision[row.rootDps] ?? 0, r);
-    }
-    const zeros = [...byIndex.values()].sort((a, b) => a.index - b.index);
-    const [low, high] = [precisions[0], precisions[precisions.length - 1]];
-    for (const z of zeros) z.agree = commonPrefixDigits(z['h' + low], z['h' + high]);
-    return {
-      id: run?.id, label: run?.label, n: run?.parameters?.n ?? zeros.length,
-      precisions, low, high, evaluationDps: run?.parameters?.evaluationDps,
-      maxByPrecision, zeros,
-      improvementOrders: Number.isFinite(maxByPrecision[low] / maxByPrecision[high])
-        ? Math.round(Math.log10(maxByPrecision[low] / maxByPrecision[high])) : null
-    };
   }
 
   function scanText(text) {
@@ -135,12 +75,12 @@
   }
   const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ── Reusable Widget 1: Live Critical Strip (1/2 vs 7/8 open half-plane + rising zeros) ──
-  function buildCriticalStripWidget({ latest, chipEl = null, compact = false, startFilled = false } = {}) {
+  // ── Live Critical Strip (1/2 vs 7/8 open half-plane + rising zeros) ──
+  function buildCriticalStripWidget({ data, chipEl = null, compact = false, startFilled = false } = {}) {
     const hatchId = `stHatch-${++hatchSeq}`;
     const W = 560, H = compact ? 420 : 610, padL = 56, padR = 24, padT = 36, padB = 50;
     const reMin = -0.12, reMax = 1.12;
-    const zeros = (latest?.zeros || []).map(z => ({ index: z.index, t: parseNumber(z['h' + latest.high]) })).filter(z => Number.isFinite(z.t));
+    const zeros = (data?.mathData?.zeros || []).map(([index, height]) => ({ index, t: Number(height) })).filter(z => Number.isFinite(z.t) && z.t > 0);
     const tMax = Math.max(60, Math.ceil(((zeros.at(-1)?.t) || 120) / 25) * 25);
     const x = re => padL + (re - reMin) / (reMax - reMin) * (W - padL - padR);
     const y = t => H - padB - t / tMax * (H - padT - padB);
@@ -201,7 +141,7 @@
         h('span', { class: 'st-key st-key-half' }, '1/2 临界线'),
         h('span', { class: 'st-key st-key-78' }, '7/8 线'),
         h('span', { class: 'st-key st-key-hatch' }, '稿件声称无零的区域'),
-        h('span', { class: 'st-key st-key-zero' }, '零点（实测数据）', chipEl)),
+        h('span', { class: 'st-key st-key-zero' }, '零点（预置数据）', chipEl)),
       h('p', { class: 'st-footnote' }, '这些点由数值工具直接在 1/2 线上算出，只用来示意零点的高度，不能当作“零点都在线上”的证据。')
     );
     return {
@@ -223,180 +163,6 @@
         requestAnimationFrame(step);
       }
     };
-  }
-
-  // ── Reusable Widget 2: Precision Digit Ladder + Residual Bars (drives 3D instrument cursor) ──
-  function buildPrecisionLadderWidget({
-    summaries,
-    initialRunIndex,
-    initialZeroIndex = 1,
-    onRunChange = null,
-    onZeroChange = null,
-    onResultLine = null,
-    compact = false
-  } = {}) {
-    const list = Array.isArray(summaries) ? summaries : [];
-    const latest = list[list.length - 1] || null;
-    const state = {
-      runIndex: Math.min(Math.max(0, initialRunIndex ?? list.length - 1), Math.max(0, list.length - 1)),
-      zeroIndex: Math.max(1, Number(initialZeroIndex) || 1)
-    };
-    const seg = h('div', { class: 'st-seg', role: 'group', 'aria-label': '选择运行' });
-    const segButtons = list.map((sm, i) => {
-      const b = h('button', {
-        type: 'button',
-        'aria-pressed': String(i === state.runIndex),
-        onclick: () => {
-          state.runIndex = i;
-          state.zeroIndex = Math.min(state.zeroIndex, sm.n);
-          render();
-          onRunChange?.(sm, i);
-          onZeroChange?.(state.zeroIndex, sm);
-        }
-      },
-      h('strong', { text: `${sm.n} 个零点` }),
-      h('span', { text: i === 0 ? '前 20 个' : '前 40 个' }));
-      seg.append(b);
-      return b;
-    });
-    const zeroRange = h('input', { type: 'range', min: 1, max: latest?.n ?? 40, step: 1, value: state.zeroIndex, class: 'st-range', 'aria-label': '选择第几个零点' });
-    zeroRange.addEventListener('input', () => {
-      state.zeroIndex = Number(zeroRange.value);
-      render();
-      onZeroChange?.(state.zeroIndex, list[state.runIndex]);
-    });
-    const zeroLabel = h('span', { class: 'st-control-value' });
-    const digitsLow = h('div', { class: 'st-digits' });
-    const digitsHigh = h('div', { class: 'st-digits' });
-    const agreeLine = h('p', { class: 'st-agree' });
-    const barTagLow = h('span', { class: 'st-bar-tag is-low', text: `${latest?.low ?? 30} 位` });
-    const barTagHigh = h('span', { class: 'st-bar-tag is-high', text: `${latest?.high ?? 60} 位` });
-    const barLow = h('div', { class: 'st-bar-fill is-low' });
-    const barHigh = h('div', { class: 'st-bar-fill is-high' });
-    const barLowVal = h('span', { class: 'st-bar-val' });
-    const barHighVal = h('span', { class: 'st-bar-val' });
-    const maxLow = h('strong', { class: 'st-stat-num' });
-    const maxHigh = h('strong', { class: 'st-stat-num' });
-    const maxLowLabel = h('span', { class: 'st-stat-label' });
-    const maxHighLabel = h('span', { class: 'st-stat-label' });
-    const scaleMax = 64;
-    const axis = h('div', { class: 'st-bar-axis', 'aria-hidden': 'true' },
-      [0, 16, 32, 48, 64].map(o => h('span', { style: `left:${o / scaleMax * 100}%`, text: o === 0 ? '1' : `10${superscript(-o)}` })));
-
-    function digitsRow(container, label, value, agree, cls) {
-      container.replaceChildren();
-      container.append(h('span', { class: `st-digits-tag ${cls}`, text: label }));
-      const str = String(value || '');
-      const shown = str.slice(0, compact ? 54 : 66);
-      let digitCount = 0;
-      const matched = h('span', { class: 'st-d-match' });
-      const rest = h('span', { class: 'st-d-rest' });
-      for (const ch of shown) {
-        if (/\d/.test(ch)) digitCount++;
-        (digitCount <= agree ? matched : rest).append(ch);
-      }
-      container.append(h('span', { class: 'st-d-value' }, matched, rest, str.length > shown.length ? h('span', { class: 'st-d-more', text: '…' }) : null));
-    }
-
-    function render() {
-      const sm = list[state.runIndex];
-      if (!sm) return;
-      segButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === state.runIndex)));
-      zeroRange.max = String(sm.n);
-      if (state.zeroIndex > sm.n) state.zeroIndex = sm.n;
-      zeroRange.value = String(state.zeroIndex);
-      const z = sm.zeros[state.zeroIndex - 1];
-      if (!z) return;
-      zeroLabel.textContent = `第 ${z.index} 个零点（共 ${sm.n} 个）`;
-      digitsRow(digitsLow, `算到 ${sm.low} 位小数`, z['h' + sm.low], z.agree, 'is-low');
-      digitsRow(digitsHigh, `算到 ${sm.high} 位小数`, z['h' + sm.high], z.agree, 'is-high');
-      agreeLine.replaceChildren('两次独立计算，前 ', h('strong', { text: String(z.agree) }), ' 位绿色数字完全一致；后面的灰色数字超出了那次计算的精度。');
-      barTagLow.textContent = `${sm.low} 位`;
-      barTagHigh.textContent = `${sm.high} 位`;
-      const lo = z['r' + sm.low], hi = z['r' + sm.high];
-      const ordersLo = Number.isFinite(lo) && lo > 0 ? -Math.log10(lo) : 0;
-      const ordersHi = Number.isFinite(hi) && hi > 0 ? -Math.log10(hi) : 0;
-      barLow.style.width = `${Math.min(100, ordersLo / scaleMax * 100)}%`;
-      barHigh.style.width = `${Math.min(100, ordersHi / scaleMax * 100)}%`;
-      barLowVal.textContent = `≈ ${formatSci(lo).text}`;
-      barHighVal.textContent = `≈ ${formatSci(hi).text}`;
-      maxLow.textContent = formatSci(sm.maxByPrecision[sm.low]).text;
-      maxHigh.textContent = formatSci(sm.maxByPrecision[sm.high]).text;
-      maxLowLabel.textContent = `${sm.low} 位小数 · ${sm.n} 个里最大验算误差`;
-      maxHighLabel.textContent = `${sm.high} 位小数 · ${sm.n} 个里最大验算误差`;
-      onResultLine?.(sm);
-    }
-
-    const figure = h('figure', { class: `st-figure st-figure-precision${compact ? ' is-compact' : ''}` },
-      h('div', { class: 'st-control-row st-precision-head' }, seg, zeroLabel),
-      zeroRange,
-      h('div', { class: 'st-panel' },
-        h('div', { class: 'st-panel-title', text: '把同一个零点算两遍，看看哪几位靠谱' }),
-        digitsLow, digitsHigh, agreeLine),
-      h('div', { class: 'st-panel' },
-        h('div', { class: 'st-panel-title', text: '把零点代回公式验算：结果离 0 越近越准（条越长 = 越准）' }),
-        h('div', { class: 'st-bar' }, barTagLow, h('div', { class: 'st-bar-track' }, barLow), barLowVal),
-        h('div', { class: 'st-bar' }, barTagHigh, h('div', { class: 'st-bar-track' }, barHigh), barHighVal),
-        axis),
-      h('div', { class: 'st-stats' },
-        h('div', { class: 'st-stat' }, maxLow, maxLowLabel),
-        h('div', { class: 'st-stat is-high' }, maxHigh, maxHighLabel)),
-      h('figcaption', { class: 'st-footnote' }, '数值算法本来就在 1/2 线上构造零点；有限次计算证明不了黎曼猜想，也证明不了 7/8 结论。'));
-    render();
-    return {
-      element: figure,
-      figure,
-      render,
-      setZero(index) {
-        const sm = list[state.runIndex];
-        if (!sm) return;
-        state.zeroIndex = Math.min(sm.n, Math.max(1, Number(index) || 1));
-        render();
-      },
-      setRun(idx) {
-        state.runIndex = Math.min(Math.max(0, Number(idx) || 0), Math.max(0, list.length - 1));
-        render();
-      },
-      getState: () => ({ ...state })
-    };
-  }
-
-  // ── Reusable Widget 3: 3-Step Fork Continuation + Copyable Real Script Command ──
-  function buildForkCommandWidget({ latest, latestRun, scriptPath = 'run_zero_precision.py', chipEl = null, onViewScript = null, compact = false } = {}) {
-    const nextN = (latest?.n ?? 40) + 20;
-    const command = `python ${scriptPath} --n ${nextN} --out-dir runs/n${nextN} --execution-context open-science-notebook${latestRun?.id ? ` --previous-run-id ${latestRun.id}` : ''}`;
-    const codeEl = h('code', { class: 'st-code-text', text: command });
-    const copyState = h('span', { class: 'st-copy-state', 'aria-live': 'polite' });
-    const copyBtn = h('button', { type: 'button', class: 'st-copy', onclick: () => copyCommand() }, '复制');
-    function copyCommand() {
-      const select = () => {
-        const range = document.createRange();
-        range.selectNodeContents(codeEl);
-        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
-      };
-      const done = msg => { copyState.textContent = msg; setTimeout(() => { copyState.textContent = ''; }, 2400); };
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(command).then(() => done('已复制'), () => { select(); done('已选中，按 ⌘C / Ctrl+C 复制'); });
-      } else { select(); done('已选中，按 ⌘C / Ctrl+C 复制'); }
-    }
-    const steps = [
-      ['复制可写项目', '在 Open-Science 中打开并复制一份属于你的可写副本（Fork），放心改参数，不会改动原有数据。'],
-      ['改一个参数', `把零点个数从 ${latest?.n ?? 40} 改成 ${nextN}（也可以换一组小数精度）。`],
-      ['运行并出新图', '在工作目录里运行下面命令即可生成新结果，完成后可按指引更新展示页。']
-    ];
-    const foot = h('p', { class: 'st-footnote' },
-      '这就是本次实验实际使用的 Python 计算脚本',
-      chipEl,
-      onViewScript ? h('button', { type: 'button', class: 'st-link', style: 'margin-left:8px', onclick: () => onViewScript() }, '查看 Python 脚本') : null);
-    const wrap = h('div', { class: `st-figure st-figure-steps${compact ? ' is-compact' : ''}` },
-      h('ol', { class: 'st-steps' }, steps.map(([t, d], i) => h('li', { class: 'st-step' },
-        h('span', { class: 'st-step-num', text: String(i + 1) }),
-        h('div', null, h('strong', { text: t }), h('p', { text: d }))))),
-      h('div', { class: 'st-code' },
-        h('div', { class: 'st-code-head' }, h('span', { text: '在终端里运行' }), h('span', { class: 'st-code-actions' }, copyState, copyBtn)),
-        h('pre', null, codeEl)),
-      foot);
-    return { element: wrap, command, nextN };
   }
 
   // ── Pure inline fallback for Guardian Prime Widget (used only if svc.analyzeUserNumber is absent) ──
@@ -2027,19 +1793,15 @@
   const CHAPTER_CARDS = [
     { label: '第一、二幕', title: '素数为什么难捉摸', text: '每遇到一个素数，台阶就上一级。', go: null, goLabel: '' },
     { label: '第三幕', title: '台阶是怎么叠出来的', text: '每盏灯送出一道波。把波一道道加上去，坡就折成了台阶。', go: 'wave', goLabel: '打开素数声波' },
-    { label: '第四幕', title: '黎曼猜了什么', text: '他猜：所有这样的灯，都在同一条直线上。', go: 'gauge', goLabel: '打开 60 位验算台' },
+    { label: '第四幕', title: '黎曼猜了什么', text: '他猜：所有这样的灯，都在同一条直线上。', go: 'ruler', goLabel: '查看前 100 个零点' },
     { label: '第五幕', title: '如果有一盏灯不在线上', text: '', go: 'map78', goLabel: '打开 7/8 排雷图' },
     { label: '第六、七幕', title: '后来的人怎样接过这盏灯', text: '从 1859 到 2026，人们怎样算、怎样证、怎样查。', go: null, goLabel: '' }
   ];
 
   function createStoryPresentation({ root, data, services }) {
     const svc = services || {};
-    const run = (data?.studies || []).find(st => st.id === 'openai-7-8')?.runs?.at?.(-1) || null;
-    const latest = run ? summarizeRun(run) : null;
-    const zeroCount = latest?.n || 40;
-    const lowDigits = latest?.low || 30;
-    const highDigits = latest?.high || 60;
-    const catalogCount = typeof svc.libraryTotal === 'function' ? svc.libraryTotal() : (((data?.catalog?.deliverables?.length || 0) + (data?.catalog?.references?.length || 0)) || 39);
+    const zeroCount = data?.mathData?.zeros?.length || 0;
+    const catalogCount = svc.libraryTotal?.() ?? ((data?.catalog?.deliverables?.length || 0) + (data?.catalog?.references?.length || 0));
     const state = {
       act: 1,
       chapter: 0,
@@ -2057,7 +1819,7 @@
       chapters: STAGE_CHAPTERS.length,
       apps: 10,
       acts: STAGE_CHAPTERS.length,
-      latestRunId: latest?.id || null,
+      zeroCount,
       sculpture: null
     };
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -2080,11 +1842,10 @@
         svc.setLaunchOrigin(r.left + r.width / 2, r.top + r.height / 2);
       }
       switch (id) {
-        case 'wave': return svc.openStoryBoard?.('story:strip');
-        case 'map78': return svc.openStoryBoard?.('story:seven-eighths');
-        case 'quiz': return svc.openStoryBoard?.('story:limits');
-        case 'repel': return svc.openStoryBoard?.('story:legacy');
-        case 'gauge': return svc.openItem?.('deliverable:experiment:openai-7-8');
+        case 'wave': return svc.openItem?.('lab:prime-wave');
+        case 'map78': return svc.openItem?.('lab:strip-78');
+        case 'quiz': return svc.openItem?.('lab:myth-cards');
+        case 'repel': return svc.openItem?.('lab:zero-repulsion');
         case 'ruler': return svc.openItem?.('lab:zero-table');
         case 'beginner': return svc.openItem?.('guide:beginner-start');
         case 'roadmap': return svc.openItem?.('guide:resource-roadmap');
@@ -2349,10 +2110,10 @@
     function chapterStats(idx) {
       switch (idx) {
         case 0: return [[String(state.primeResult?.n ?? '—'), '你输入的数字'], [String(state.primeResult?.nearestPrime ?? '—'), '离它最近的素数']];
-        case 1: return [['½', '零点都该站的那条红线'], [String(zeroCount), '个零点，用两种精度各算一遍']];
-        case 2: return [['3', '个点开就能玩的实验'], ['100', '个零点排成的音阶尺']];
+        case 1: return [['½', '零点都该站的那条红线'], [String(zeroCount), '个零点给出波的频率']];
+        case 2: return [['3', '个点开就能玩的实验'], [String(zeroCount), '个零点排成的音阶尺']];
         case 3: return [['7/8', '外部论文声明的边界'], ['25%', '右半边被推进的部分']];
-        default: return [['6', '块从 1859 到 2026 的黑板'], ['3', '个区：黑板、实验台、书架']];
+        default: return [['6', '块从 1859 到 2026 的黑板'], ['3', '个去处 · 书架、放映厅、看板']];
       }
     }
     function renderStats(idx) {
@@ -2396,7 +2157,7 @@
           h('div', { class: 'ipad-card-figure', 'aria-hidden': 'true' }, waveFigure()),
           h('p', { class: 'ipad-card-meta' },
             h('i', { class: 'ipad-dot' }),
-            `前 ${zeroCount} 个零点 · ${lowDigits} 位与 ${highDigits} 位精度对照`
+            `前 ${zeroCount} 个零点 · 试着把波一道道叠起来`
           )
         );
       } else if (ch.id === 'truth') {
@@ -2426,9 +2187,9 @@
         cardBody.append(tabsWrap, h('div', { class: 'ipad-truth-box' }, chipEl, detailEl));
       } else if (ch.id === 'labs') {
         cardBody.append(launchList([
-          ['I', 'gauge', '60位验算台', `前 ${zeroCount} 个零点，两种精度对比`],
-          ['II', 'ruler', '百点音阶尺', '前 100 个零点和素数表'],
-          ['III', 'repel', '零点排斥', '像原子核一样彼此躲开']
+          ['I', 'ruler', '百点音阶尺', `前 ${zeroCount} 个零点和素数表`],
+          ['II', 'repel', '零点排斥', '比较相邻两盏灯之间的距离'],
+          ['III', 'quiz', '真假翻牌', '看见的规律能当作证明吗？']
         ]));
       } else if (ch.id === 'prime') {
         const bigEl = h('span', { class: 'ipad-prime-big' });
@@ -2488,13 +2249,13 @@
             ['II', 'board:1896', '1896 · 坡度被证明了', '素数定理不是黎曼猜想'],
             ['III', 'board:1932', '1932 · 旧稿里的算法', 'Riemann–Siegel 公式'],
             ['IV', 'board:machine', '机器点亮更多的灯', '算得再多也不等于证明'],
-            ['V', 'board:2026', '2026 · 两项独立的成果', 'OpenAI 的 7/8 与 Alpöge / Lean'],
-            ['VI', 'board:you', '你也可以接过这盏灯', '一个小问题与续做指南']
+            ['V', 'board:2026', '2026 · 研究进展', 'Family 003、Alpöge 与 Family 384'],
+            ['VI', 'board:you', '你也可以接过这盏灯', '找一个想亲自探索的问题']
           ]));
         } else if (z === 'bench') {
           cardBody.append(launchList([
             ['I', 'ruler', '前 100 盏灯的尺子', '前 100 个零点与素数计数'],
-            ['II', 'gauge', '30 位与 60 位精度实验', '误差缩小，但不证明'],
+            ['II', 'wave', '素数声波', '叠加不同数量的波，观察素数阶梯'],
             ['III', 'repel', '灯的间距', '相邻零点互相排斥'],
             ['IV', 'quiz', '真假翻牌', '三张卡片分清观察与证明']
           ]));
@@ -2570,7 +2331,7 @@
           btn('ipad-btn is-ghost', '真假翻牌', ev => launchDestination('quiz', ev), { 'data-app-id': 'quiz' })
         );
       } else if (ch.id === 'labs') {
-        row.append(btn('ipad-btn is-primary', '从验算台开始 →', ev => launchDestination('gauge', ev), { 'data-spec': '' }));
+        row.append(btn('ipad-btn is-primary', '查看百点音阶尺 →', ev => launchDestination('ruler', ev), { 'data-spec': '' }));
       } else if (ch.id === 'prime') {
         row.append(btn('ipad-btn is-ghost', '✦ 去台阶上看它', () => svc.enterPlanetarium?.()));
       } else {
@@ -2845,11 +2606,7 @@
   const api = {
     createStoryPresentation,
     buildCriticalStripWidget,
-    buildPrecisionLadderWidget,
-    buildForkCommandWidget,
     formatSci,
-    commonPrefixDigits,
-    summarizeRun,
     scanText,
     superscript,
     BANNED_FIRST_LAYER,

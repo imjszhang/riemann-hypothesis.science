@@ -208,6 +208,9 @@ export function validateResearchArchives(obj, { checkFiles = null } = {}) {
     archiveById.set(a.id, a);
   }
   for (const sb of storyboards) assert(archiveById.has(sb.archiveId), `Storyboard ${sb.id} points to missing archive ${sb.archiveId}`);
+  for (const node of nodes) {
+    if (node.archiveId != null) assert(archiveById.has(node.archiveId), `Map node ${node.id} points to missing archive ${node.archiveId}`);
+  }
 
   const updates = arr(obj.updates) ? obj.updates : assert.fail('updates array required');
   unique(updates.map(u => u.id), 'update id');

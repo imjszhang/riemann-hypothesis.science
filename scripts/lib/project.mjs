@@ -9,10 +9,9 @@ const execFileAsync = promisify(execFile);
 export const BASELINE_COMMIT = '82fe6d4844b3dd3b916e8c8669d7f4aab598345b';
 export async function loadProject(root = ROOT) {
   const project = await readJson(resolve(root, 'science-project.json'));
-  const pkg = await readJson(resolve(root, 'package.json'));
   const baseline = await readJson(resolve(root, 'upstream/baseline.json'));
   assert(project.schemaVersion === 1 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.id), 'Invalid project identity.');
-  assert(SEMVER.test(project.version) && pkg.version === project.version, 'Project/package versions differ; use npm run version:set.');
+  assert(SEMVER.test(project.version), 'Invalid archival project version. Use npm run archive:version:set.');
   assert(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(project.repository), 'Invalid repository owner/name.');
   assert(['bootstrap', 'research', 'candidate', 'published'].includes(project.stage), 'Invalid project stage.');
   assert(project.baseline === 'upstream/baseline.json', 'Use the checked-in upstream baseline.');
@@ -25,7 +24,7 @@ export async function loadProject(root = ROOT) {
   assert(project.release.previousVersion === null || SEMVER.test(project.release.previousVersion), 'Invalid previousVersion.');
   assert(Array.isArray(project.release.derivedFrom), 'derivedFrom must be an explicit array.');
   assert(COMMIT.test(baseline.commit), 'An exact upstream commit is required.');
-  return { project, pkg, baseline };
+  return { project, baseline };
 }
 export async function validateRepository(root = ROOT) {
   const data = await loadProject(root);
@@ -33,14 +32,21 @@ export async function validateRepository(root = ROOT) {
     const st = await lstat(resolve(root, file));
     assert(st.isFile() && st.size > 0, `Missing project document: ${file}`);
   }
+  await checkWorkspace(root, await readJson(resolve(root, 'package.json')));
+  const template = await readJson(resolve(root, 'benchmark/run.template.json'));
+  assert(template.checks.every(check => check.status === 'not-run' || check.status === 'not-applicable'), 'The benchmark template must never claim a completed run.');
+  return { kind: 'repository-validation', status: 'passed', version: data.project.version, baseline: data.baseline.tag, nativeImportTested: false, scienceCaseReleased: false };
+}
+
+// Shared repository hygiene for both the independent classroom and the archived tooling.
+export async function checkWorkspace(root, pkg) {
+  assert(SEMVER.test(pkg.version), 'Invalid classroom version.');
   const lock = await readJson(resolve(root, 'package-lock.json'));
-  assert(lock.version === data.project.version && lock.packages?.['']?.version === data.project.version, 'package-lock version is stale.');
-  for (const [name, value] of Object.entries(data.pkg.dependencies ?? {})) {
+  assert(lock.version === pkg.version && lock.packages?.['']?.version === pkg.version, 'package-lock version is stale.');
+  for (const [name, value] of Object.entries({...pkg.dependencies,...pkg.devDependencies})) {
     assert(/^\d+\.\d+\.\d+$/.test(value), `Pin the exact dependency version: ${name}`);
     assert(lock.packages?.[`node_modules/${name}`]?.version === value, `Dependency lock mismatch: ${name}`);
   }
-  const template = await readJson(resolve(root, 'benchmark/run.template.json'));
-  assert(template.checks.every(check => check.status === 'not-run' || check.status === 'not-applicable'), 'The benchmark template must never claim a completed run.');
   const gitignore = await readFile(resolve(root, '.gitignore'), 'utf8');
   assert(gitignore.includes('*.science'), 'Keep research package binaries out of source Git history.');
   assert(gitignore.includes('.local/'), 'Keep .local workspace files (including user films) out of Git history.');
@@ -53,5 +59,4 @@ export async function validateRepository(root = ROOT) {
   } catch (err) {
     if (err?.code !== 'ENOENT') throw err;
   }
-  return { kind: 'repository-validation', status: 'passed', version: data.project.version, baseline: data.baseline.tag, nativeImportTested: false, scienceCaseReleased: false };
 }

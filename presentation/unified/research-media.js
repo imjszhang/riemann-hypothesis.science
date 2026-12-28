@@ -1175,17 +1175,7 @@
     };
   }
 
-  function openScienceFilmSteps() {
-    return [
-      '打开 Open-Science 1.4.5（本项目的目标产品版本），进入包含本次研究档案的会话。',
-      '在会话中确认或新增一次真实运行（Run），保存输入、参数、输出与来源；不要把离线导出的 Markdown/JSON 改名为 .science。',
-      '从产品实际提供的 Research Film 入口，以该会话为输入生成研究影片（导出请求没有分支筛选参数）。',
-      '核对产品存储的影片产物、预览与来源记录；影片可播放不等于科学审核通过，本项目仍需人工审阅解读与结论范围。',
-      '如果当前宿主没有声明支持影片能力，此入口不显示按钮，请按上述步骤在 Open-Science 产品内操作。'
-    ];
-  }
-
-  const api = Object.freeze({ VISUAL_TYPES, createPlayer, aiTaskSheet, parseStoryboardJSON, openScienceFilmSteps, drawVisual });
+  const api = Object.freeze({ VISUAL_TYPES, createPlayer, aiTaskSheet, parseStoryboardJSON, drawVisual });
   if (typeof window !== 'undefined') window.ResearchMedia = api;
   if (typeof globalThis !== 'undefined') globalThis.ResearchMedia = api;
 })();

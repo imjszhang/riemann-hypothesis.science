@@ -8,7 +8,7 @@ import { gh, resolveRemoteTag, draftArguments, publishArguments } from './lib/gi
 
 await main(async () => {
   const { values, positionals } = options(process.argv.slice(2), { dir: { type: 'string' }, execute: { type: 'boolean' }, 'expected-commit': { type: 'string' } }, true);
-  if (values.help || !positionals.length) return console.log('Usage: node scripts/release.mjs check|draft|publish --dir dist/v0.2.0 [--execute] [--expected-commit SHA]\n       npm run release:list\nDraft/publish default to local dry runs. Explicit --execute makes the requested GitHub write. Tags must already exist remotely and match sourceCommit. Publish downloads and rechecks the actual draft assets first.');
+  if (values.help || !positionals.length) return console.log('Usage: node scripts/release.mjs check|draft|publish --dir dist/v0.2.0 [--execute] [--expected-commit SHA]\n       npm run archive:release:list\nDraft/publish default to local dry runs. Explicit --execute makes the requested GitHub write. Tags must already exist remotely and match sourceCommit. Publish downloads and rechecks the actual draft assets first.');
   const action = positionals[0];
   assert(['check', 'draft', 'publish', 'list'].includes(action) && positionals.length === 1, 'Unknown release action.');
   const { project, baseline } = await loadProject();

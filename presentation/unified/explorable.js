@@ -1,9 +1,5 @@
-/* Interactive Comprehension Widgets (Phase 1 & 2)
- * - Domain-specific widgets (Prime Wave & Counterfactual Lab, Zero-Free Timeline) read only verified
- *   stored records from `data.studies` and gracefully skip rendering when absent.
- * - Reusable orientation widgets (Misconception Flip Cards, 3-tier Honesty Ledger, Tour Wrap-Up)
- *   separate plain-language intuition from provenance & formal verification status.
- * Strictly offline, zero external dependencies, never fabricates scientific runs or proofs. */
+/* Offline teaching widgets. The wave and spacing plots share the embedded zero
+ * table, while the timeline and quiz describe the scope of the cited claims. */
 (() => {
   'use strict';
 
@@ -26,9 +22,8 @@
   };
 
   // ── Pure Mathematical Helpers (mirroring research/starters/explore_prime_waves.py) ──
-  function extractLegacyZeros(data) {
-    const legacy = (data?.studies || []).find(s => s.kind === 'legacy');
-    const raw = data?.mathData?.zeros || legacy?.legacyData?.zeros;
+  function extractZeros(data) {
+    const raw = data?.mathData?.zeros;
     if (!Array.isArray(raw) || !raw.length) return [];
     const parsed = [];
     for (const row of raw) {
@@ -144,7 +139,7 @@
 
   // ── Widget A: Prime Waves & Counterfactual Lab ──
   function renderPrimeWaveLab(container, { data, compact = false, initialK = 20, initialMaxX = 60, quickDetune = false, onZeroCountChange = null, initialSigma = 0.5, onStateChange = null, bindState = null } = {}) {
-    const zeros = extractLegacyZeros(data);
+    const zeros = extractZeros(data);
     if (!zeros.length) return false;
     const gammas = zeros.map(z => z.gamma);
     const maxK = gammas.length;
@@ -741,11 +736,8 @@
     }
   ];
 
-  function renderZeroFreeTimeline(container, { data, compact = false, onSwitchDeck = null, onOpenItem = null } = {}) {
-    const hasModern = (data?.studies || []).some(s => s.kind === 'zero-precision');
-    const hasLegacy = (data?.studies || []).some(s => s.kind === 'legacy');
-    if (!hasModern && !hasLegacy) return false;
-
+  function renderZeroFreeTimeline(container, { compact = false } = {}) {
+    if (!container) return false;
     let activeId = '2026';
     const card = el('section', null, container, compact ? 'expl-card is-compact' : 'expl-card');
     card.dataset.explWidget = 'timeline';
@@ -853,35 +845,6 @@
     }
     renderState();
 
-    // Dual independent study lines card (hidden in compact beginner Board 02 view)
-    if (!compact && hasLegacy && hasModern) {
-      const dual = el('div', null, card, 'expl-dual');
-      const left = el('div', null, dual, 'expl-dual-box');
-      el('span', '资料线 A · 独立来源', left, 'eyebrow');
-      el('strong', '经典英文推导与 5 条形式化声明', left);
-      el('p', '收录关于完整黎曼猜想的 6 章推导、21 幅插图、前 100 个零点与 5 条计算机证明声明（外部资料，未在此验证）。', left);
-      if (onSwitchDeck) {
-        const b = el('button', '看经典推导黑板', left);
-        b.type = 'button';
-        b.addEventListener('click', () => onSwitchDeck('legacy-rh'));
-      }
-
-      const right = el('div', null, dual, 'expl-dual-box');
-      el('span', '资料线 B · 独立来源', right, 'eyebrow');
-      el('strong', '7/8 无零区专题 & 高精度实验', right);
-      el('p', 'OpenAI 2026 年 7/8 无零区主稿导读，以及前 20 / 前 40 个零点的 30 位与 60 位小数精度对比。', right);
-      const rActs = el('div', null, right, 'expl-pills');
-      if (onSwitchDeck) {
-        const b = el('button', '看 7/8 专题黑板', rActs);
-        b.type = 'button';
-        b.addEventListener('click', () => onSwitchDeck('openai-7-8'));
-      }
-      if (onOpenItem) {
-        const b2 = el('button', '打开高精度实验', rActs, 'primary');
-        b2.type = 'button';
-        b2.addEventListener('click', () => onOpenItem('deliverable:experiment:openai-7-8'));
-      }
-    }
     return true;
   }
 
@@ -900,10 +863,10 @@
       detail: '所有非平凡零点已知都位于 0 到 1 的临界带内，且关于正中线 1/2 对称。真正需要从右边界 1 向临界线 1/2 清理的半宽只有 0.500。从 1 推进到 7/8（0.875）跨过了 0.125，恰好是这段半宽的 1/4——而且解析数论中越逼近 1/2，技术难度通常越陡峭。'
     },
     {
-      id: 'residual-vs-verification',
-      question: '把前 40 个零点算到小数点后 60 位、代回检查几乎等于 0，为什么还不能验证猜想？',
-      shortAnswer: '因为计算程序按构造就在 1/2 线上找根，并未排查线外区域。',
-      detail: '计算程序直接在临界线 Re(s) = 1/2 上构造近似零点。代回检查的误差从约 10⁻²⁹ 降到约 10⁻⁵⁹，只说明这 40 个近似值的小数更准了，并没有对 1/2 < Re(s) < 1 整片区域做独立排查。'
+      id: 'construction-vs-verification',
+      question: '这 100 盏灯都在 1/2 线上，能排除线外还有零点吗？',
+      shortAnswer: '不能。生成这张表时，计算程序就沿着 1/2 线找零点。',
+      detail: '用 mpmath.zetazero 求得的近似值可以展示零点的高度和间距。它沿临界线寻找零点，无法独立排查线外区域。'
     }
   ];
 
@@ -911,7 +874,7 @@
     const strip = el('div', null, container, 'honesty-strip');
     strip.dataset.honestyStrip = 'true';
     const items = [
-      ['is-green', '●', '已实算：前 20 / 40 个零点高精度误差验证'],
+      ['is-green', '●', '预置数据 · 前 100 个零点与素数计数'],
       ['is-amber', '●', '外部进展：7/8 论文与 Alpöge/Lean 独立介绍'],
       ['is-gray', '○', '未运行计算机证明检查器']
     ];
@@ -923,25 +886,9 @@
     return strip;
   }
 
-  function renderMisconceptionsAndLedger(container, { showCards = true, showLedger = true, compact = false, n40Run = null, onOpenItem = null } = {}) {
+  function renderMisconceptionsAndLedger(container, { showCards = true, showLedger = true, compact = false, onOpenItem = null } = {}) {
     const wrap = el('section', null, container, compact ? 'expl-card is-compact' : 'expl-card');
     wrap.dataset.explWidget = 'honesty';
-
-    if (n40Run) {
-      const precs = n40Run.parameters?.precisions || [];
-      const summaries = precs.map(d => {
-        const rs = (n40Run.rows || []).filter(r => r.rootDps === d).map(r => Number(r.evaluationResidual)).filter(Number.isFinite);
-        return rs.length ? `${d} 位小数 → 最大验算误差 ${Math.max(...rs).toExponential(2)}` : null;
-      }).filter(Boolean);
-      const snap = el('div', null, wrap, 'expl-n40-snap');
-      el('div', '实验数据概览 · 高精度算零点', snap, 'eyebrow');
-      el('p', `共 ${n40Run.rows?.length ?? 0} 行实测记录（80 位高精度验算）：${summaries.join('；')}（误差指代入后接近 0 的数值，如 e-59 ≈ 小数点后 58 个 0，仅反映小数精度，不证明猜想）。`, snap);
-      if (onOpenItem) {
-        const btn = el('button', '打开高精度算零点实验台', snap, 'primary');
-        btn.type = 'button';
-        btn.addEventListener('click', () => onOpenItem('deliverable:experiment:openai-7-8'));
-      }
-    }
 
     if (showCards) {
       el('div', 'CHECK YOUR INTUITION · 打破“看懂的错觉”', wrap, 'eyebrow');
@@ -972,9 +919,9 @@
     if (showLedger) {
       const ledger = el('div', null, wrap, 'expl-ledger');
       ledger.dataset.honestyLedger = 'true';
-      el('div', '研究边界一览 · 哪些是实算，哪些尚未验证', ledger, 'eyebrow');
+      el('div', '研究边界一览 · 数据、论文与验证', ledger, 'eyebrow');
       const rows = [
-        ['is-green', '已实际计算', '前 20 / 前 40 个零点在 30 位与 60 位小数精度下的验算误差对比。'],
+        ['is-green', '预置数据', '前 100 个临界线零点的高度可以用来观察间距和叠加波形。有限样本不能证明猜想。'],
         ['is-amber', '外部进展（未验证）', '分别收录 OpenAI/math 2026 年 7/8 论文介绍与 Alpöge / Lean 完整猜想声明，两条线索彼此独立。'],
         ['is-gray', '未运行计算机证明检查器', 'Lean 等形式化证明检查器未在此运行；阅读资料或查看外部声明不等于已完成证明验证。']
       ];
@@ -998,7 +945,7 @@
     return true;
   }
 
-  function renderNextStepsCard(container, { hasInlineFilm = false, onOpenItem = null, onSwitchDeck = null } = {}) {
+  function renderNextStepsCard(container, { onOpenItem = null } = {}) {
     const card = el('section', null, container, 'expl-card is-compact');
     card.dataset.explWidget = 'next-steps';
     el('div', 'NEXT STEPS · 按你的兴趣继续探索', card, 'eyebrow');
@@ -1019,9 +966,9 @@
         run: () => onOpenItem?.('guide:beginner-start')
       },
       {
-        title: '🔬 30 位与 60 位零点精度实验',
-        desc: '对比前 20 / 40 个零点在 80 位验算下的误差变化与局限。',
-        run: () => onOpenItem?.('deliverable:experiment:openai-7-8')
+        title: '🔬 零点和素数表',
+        desc: '查看前 100 盏灯的高度和素数计数。',
+        run: () => onOpenItem?.('lab:zero-table')
       },
       {
         title: '📚 书目、课程与论文选读路线',
@@ -1056,7 +1003,7 @@
   }
 
   function renderZeroSpacingLab(container, { data, compact = false, onOpenQuest = null } = {}) {
-    const zeros = extractLegacyZeros(data);
+    const zeros = extractZeros(data);
     const spacings = computeNormalizedSpacings(zeros);
     if (spacings.length < 10) return false;
 
@@ -1136,7 +1083,7 @@
   }
 
   const api = Object.freeze({
-    extractLegacyZeros,
+    extractZeros,
     sievePrimes,
     buildGrid,
     computeExactPsi,

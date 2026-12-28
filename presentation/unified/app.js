@@ -16,7 +16,7 @@
 
   async function decodeGzipBase64(b64) {
     if (typeof DecompressionStream !== 'function') {
-      throw new Error('当前浏览器不支持原生 gzip 解压，请改用 Open-Science 原生播放器查看');
+      throw new Error('此浏览器不支持 gzip 解压。');
     }
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
@@ -27,15 +27,12 @@
   }
 
   const bridgeFactory = window.PresentationHostBridge;
-  const standaloneHost = bridgeFactory.createStandaloneHostBridge({
+  const host = bridgeFactory.createStandaloneHostBridge({
     data: embeddedData,
     findMediaScript,
     decodeGzipBase64
   });
-  const host = bridgeFactory.resolveHostBridge({
-    externalHost: window.__OPEN_SCIENCE_HOST__,
-    fallback: standaloneHost
-  });
+
   const data = host.getData() || embeddedData;
   const explorable = window.RiemannExplorable || null;
 
@@ -57,7 +54,7 @@
     drawerMode: null,
     drawerTab: 'content',
     studyId: null,
-    runId: null,
+
     n: null,
     rows: 0,
     figures: 0,
@@ -83,11 +80,7 @@
     b.addEventListener('click', fn);
     return b;
   };
-  const option = (label, value, parent) => {
-    const o = add('option', label, parent);
-    o.value = value;
-    return o;
-  };
+
   const resourceMeta = id => host.getResourceMeta(id) || data.resources?.[id] || null;
   const resPath = id => resourceMeta(id)?.storagePath ?? resourceMeta(id)?.path ?? id;
   function applyImageResource(img, resourceId) {
@@ -109,28 +102,7 @@
       else onEmpty?.();
     }).catch(() => { if (pass === renderPassToken && targetEl.isConnected) onEmpty?.(); });
   }
-  async function triggerHostAction(btn, feedbackParent, type, payload) {
-    const orig = btn.textContent;
-    btn.disabled = true;
-    try {
-      const res = await host.invokeAction(type, payload);
-      const noteText = res?.message || (res?.ok ? `已由宿主 ${host.id} 执行：${type}` : (res?.reason || `宿主未执行操作：${type}`));
-      let statusEl = feedbackParent.querySelector(`.host-action-status[data-action="${type}"]`);
-      if (!statusEl) {
-        statusEl = add('p', noteText, feedbackParent, 'muted host-action-status');
-        statusEl.dataset.action = type;
-      } else {
-        statusEl.textContent = noteText;
-      }
-      return res;
-    } catch (err) {
-      add('p', `宿主操作失败：${err?.message || err}`, feedbackParent, 'notice');
-      return { ok: false, supported: true, action: type, error: String(err?.message || err) };
-    } finally {
-      btn.disabled = false;
-      btn.textContent = orig;
-    }
-  }
+
   const shortTime = iso => {
     if (!iso) return '时间未记录';
     const m = String(iso).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
@@ -142,7 +114,7 @@
     gallery: '模型与图集',
     document: '研究文档',
     'proof-reader': '报告与证明',
-    'native-film': '原生短片',
+
     'html-video': 'HTML 视频',
     'course-video': '课程视频',
     guide: '学习指引',
@@ -178,27 +150,7 @@
       }
     }
   };
-  const CHAPTER_SUBTITLES = {
-    'critical-strip': '临界带与非平凡零点',
-    'zeta-function': 'ζ 函数的解析延拓与函数方程',
-    'zero-ordinates': '前 100 个零点的纵坐标分布',
-    'prime-counts': '素数计数与零点振荡',
-    'proof-structure': '形式化证明结构与链长平衡',
-    'verification': '五条声明与历史核查记录',
-    'question': 'Re(s) > 7/8 与 RH 的区别',
-    'zeros': '本机实算零点坐标浏览',
-    'precision': '30 位与 60 位求根残差对比',
-    'evidence': '运行参数、源码与文件哈希',
-    'limits': '有限数值实验的明确边界',
-    'continue': '延伸阅读与小实验'
-  };
-  const chapterSub = c => CHAPTER_SUBTITLES[String(c?.id || '').split(':').at(-1)] || '';
-  const shortDeckName = s => {
-    if (s.kind === 'section-deck') return s.title;
-    if (s.kind === 'legacy') return '经典推导（英文）';
-    if (s.kind === 'zero-precision') return 'OpenAI · 7/8';
-    return s.title;
-  };
+  const shortDeckName = s => s.title;
   const PRIMARY_SECTIONS = ['workspace', 'topic', 'continue'];
   const VALID_SECTIONS = new Set(PRIMARY_SECTIONS);
   const VALID_DIR_FILTERS = new Set(['all', 'workspace', 'topic', 'continue', 'provenance']);
@@ -222,27 +174,8 @@
     if (item?.kind === 'source-snapshot') return 'provenance';
     return 'topic';
   };
-  const groupWorkspaceItems = items => {
-    const buckets = [
-      { key: 'openai-new', title: '7/8 无零区前沿专题与高精度实验', badge: '前沿专题', badgeClass: 'is-level-beginner', items: [] },
-      { key: 'legacy-base', title: '经典黎曼猜想推导与 21 幅插图', badge: '经典资料 · 独立归因', badgeClass: 'is-snapshot', items: [] },
-      { key: 'other-study', title: '其他研究专题', badge: '', badgeClass: '', items: [] },
-      { key: 'session-media', title: '科普与讲解短片', badge: '65 秒科普 / 89.5 秒英文讲解', badgeClass: 'is-media', items: [] },
-      { key: 'other-del', title: '其他实验与讲义', badge: '', badgeClass: '', items: [] }
-    ];
-    for (const item of items) {
-      if (item.kind === 'native-film' || item.kind === 'html-video') {
-        buckets[3].items.push(item);
-        continue;
-      }
-      const study = studyById.get(item.scope);
-      if (study?.kind === 'zero-precision') buckets[0].items.push(item);
-      else if (study?.kind === 'legacy') buckets[1].items.push(item);
-      else if (study) buckets[2].items.push(item);
-      else buckets[4].items.push(item);
-    }
-    return buckets.filter(b => b.items.length);
-  };
+  const groupWorkspaceItems = items => items.length ? [{ key: 'reading', title: '研究专题', items }] : [];
+
   const groupTopicItems = items => {
     const buckets = [
       { key: 'topic-guides', title: '主题入门导读', note: '离线可用，快速建立整体画面', items: [] },
@@ -260,7 +193,7 @@
   };
   const groupProvenanceItems = items => {
     const buckets = [
-      { key: 'prov-docs', title: '边界与方法说明', note: '主张边界、来源注册表与精度实验导读', items: [] },
+      { key: 'prov-docs', title: '边界与方法说明', note: '研究范围与来源导读', items: [] },
       { key: 'prov-snapshots', title: '参考文献与上游工具链接', note: '外部来源说明与公开文档链接', items: [] }
     ];
     for (const item of items) {
@@ -270,17 +203,9 @@
     return buckets.filter(b => b.items.length);
   };
 
-  if (!Array.isArray(data.studies) || !data.studies.length) {
-    add('div', '展示内容没有研究专题。', document.body, 'fatal');
-    return;
-  }
-
   const pickFirstItemId = (...ids) => ids.find(id => id && itemById.has(id)) || allItems[0]?.id || null;
   function buildSectionDecks() {
-    const hasBeginnerGuide = itemById.has('guide:beginner-start');
-    const hasPrecisionStudy = data.studies.some(s => s.kind === 'zero-precision');
-    const hasLegacyStudy = data.studies.some(s => s.kind === 'legacy');
-    if (!hasBeginnerGuide && !hasPrecisionStudy && !hasLegacyStudy) return new Map();
+    if (!itemById.has('guide:beginner-start')) return new Map();
 
     const map = new Map();
     const blankBoard = id => ({ id, layout: 'blank', clickable: false });
@@ -297,7 +222,7 @@
           clickable: false,
           eyebrow: '黎曼猜想.science',
           title: '互动展厅总览',
-          subtitle: '五站探索 · 零点精度实验 · 精选资料'
+          subtitle: '五站探索 · 零点间距 · 精选资料'
         },
         blankBoard('ws:blank-r'),
         {
@@ -306,12 +231,13 @@
           slotLabel: '01',
           tag: '实验',
           category: 'workspace',
-          title: '零点精度实验',
-          subtitle: '前 20 / 40 个零点精度对比',
-          actionLabel: '打开实验 →',
-          hoverHint: '前往查看 30 位与 60 位小数精度对比',
+          title: '零点间距',
+          subtitle: '相邻的灯相隔多远？',
+          actionLabel: '比较间距 →',
+          hoverHint: '观察前 100 个零点的间距分布',
           targetAction: 'labs',
-          targetItemId: pickFirstItemId('deliverable:experiment:openai-7-8')
+          targetItemId: 'lab:zero-repulsion'
+
         },
         {
           id: 'ws:zeros',
@@ -355,7 +281,7 @@
           clickable: false,
           eyebrow: 'RESEARCH TOPIC · 独立背景与文献',
           title: '黎曼猜想是什么',
-          subtitle: '外部数学背景与文献 · 独立于本包产出'
+          subtitle: '外部数学背景与文献 · 独立来源'
         },
         blankBoard('topic:blank-r'),
         {
@@ -407,7 +333,7 @@
       id: 'continue-overview',
       kind: 'section-deck',
       section: 'continue',
-      title: '动手续做',
+      title: '动手探索',
       chapters: [
         blankBoard('cont:blank-l'),
         {
@@ -454,7 +380,7 @@
           title: '7/8 与临界线导读',
           subtitle: '分清 1/2 与 >7/8 边界',
           actionLabel: '查看导读 →',
-          hoverHint: '含精度实验前提与局限',
+          hoverHint: '含有限数值观察的局限',
           targetAction: 'board',
           targetItemId: pickFirstItemId('kb:source-guide')
         }
@@ -466,44 +392,12 @@
   const storyApi = window.RiemannStory || null;
   /* 旧六块历史黑板已移除：历史只作为研究地图里的时间线；这里保留一个空的 section deck 兼容内部索引。 */
   function buildClassroomStoryDeck() {
-    const precisionStudy = data.studies.find(s => s.kind === 'zero-precision') || null;
-    const latestRun = precisionStudy ? ((precisionStudy.runs || []).slice().sort((a, b) => (a.parameters?.n ?? 0) - (b.parameters?.n ?? 0)).at(-1) || null) : null;
-    return { id: 'classroom-story', kind: 'section-deck', section: 'workspace', title: '研究地图', run: latestRun, chapters: [] };
+
+    return { id: 'classroom-story', kind: 'section-deck', section: 'workspace', title: '研究地图', chapters: [] };
   }
   const classroomStoryDeck = buildClassroomStoryDeck();
   sectionDecks.set('classroom-story', classroomStoryDeck);
 
-  const localizeOpenAiChapter = ch => ch;
-
-  const TRUTH_HUB_CARDS = [
-    {
-      key: 'rh',
-      label: '1859 猜想',
-      provKind: 'author',
-      provLabel: '标准表述',
-      headline: '所有非平凡零点都落在红色 1/2 线上吗？',
-      detail: '黎曼在 1859 年提出：决定素数分布节拍的所有非平凡零点，横向坐标都落在正中 1/2 红色临界线上。看左侧 3D 地形，前 5 颗发光探针标出的深谷全都排在这条红线上（有限零点不构成证明；即便将来被证明，也不会立刻破解银行密码）。',
-      fact: '100 万处误差量级约 ±1,000'
-    },
-    {
-      key: 'openai',
-      label: 'OpenAI >7/8',
-      provKind: 'ext',
-      provLabel: '外部论文 · 未复核',
-      headline: '严格大于 7/8（不含 7/8 线本身）无零点声明',
-      detail: '2026 年 OpenAI/math 论文声称在实部严格大于 7/8 的开半平面内没有零点——不含 7/8 线本身，仅推进了右半边（1 → 1/2）的 25%（≠ 87.5%）。换算到 100 万处，素数计数误差量级仍高达 ±177,828，比黎曼猜想对应的 ±1,000 宽约 177 倍。此为外部论文，本项目未复核。',
-      fact: '右半边 25%（≠ 87.5%） · 误差 ±177,828 vs ±1,000'
-    },
-    {
-      key: 'lean',
-      label: 'Alpöge · Lean',
-      provKind: 'ext',
-      provLabel: '独立来源 · 未复核',
-      headline: '独立于 OpenAI 7/8 的完整 RH 形式化记录',
-      detail: '这是另一条完全独立的前沿工作，记录了 Alpöge 与 Lean 社区针对完整黎曼猜想的 5 条形式化声明。两条研究线严格分开归因，不与 OpenAI 7/8 混用证明、日志或机构背书；此为外部形式化记录，本项目未运行证明检查器。',
-      fact: '独立归因 · 未运行本地 Lean 检查器'
-    }
-  ];
   const resolveBoardId = id => BOARD_ALIASES[id] || id;
   const findBoardDeck = id => {
     const resolved = resolveBoardId(id);
@@ -513,34 +407,14 @@
     const list = [];
     const wsOverview = sectionDecks.get('workspace-overview');
     if (wsOverview) list.push(wsOverview);
-    const orderedStudies = [
-      ...data.studies.filter(s => s.kind === 'zero-precision'),
-      ...data.studies.filter(s => s.kind === 'legacy'),
-      ...data.studies.filter(s => s.kind !== 'zero-precision' && s.kind !== 'legacy')
-    ];
-    for (const s of orderedStudies) list.push(s);
+    list.push(...data.studies);
     return list;
   };
-  const getDefaultBoardDeckId = () => sectionDecks.has('classroom-story') ? 'classroom-story' : data.studies[0].id;
+  const getDefaultBoardDeckId = () => classroomStoryDeck.id;
   const sectionForBoardDeck = deck => (deck?.kind === 'section-deck' ? deck.section : 'workspace');
 
   // Application State
-  const activeRuns = new Map();
   const zeroIndices = new Map();
-  const activePrecisions = new Map();
-  for (const s of data.studies) {
-    const defRun = (s.runs || []).find(r => r.id === s.defaultRunId) || (s.runs || []).at(-1) || null;
-    if (defRun) {
-      activeRuns.set(s.id, defRun.id);
-      activePrecisions.set(s.id, defRun.parameters?.precisions?.[0] ?? null);
-    }
-    zeroIndices.set(s.id, 1);
-  }
-  const currentRun = studyId => {
-    const s = studyById.get(studyId);
-    const rid = activeRuns.get(studyId);
-    return (s?.runs || []).find(r => r.id === rid) || null;
-  };
 
   // ── 唯一的地点状态。Where the viewer stands and what the world, the room and the iPad all show is read from here only. ──
   const PlaceState = window.PlaceState;
@@ -1298,7 +1172,7 @@
     const prog = Math.max(0, Math.min(1, at.local / durs[at.i]));
     classroomDriver?.drawMediaScreenFrame?.((ctx, W, H) => {
       window.ResearchMedia?.drawVisual?.(ctx, W, H, shot, prog, {
-        zeros100: legacyZeros(),
+        zeros100: classroomZeros(),
         math: window.ResearchTools?.math,
         playing: cinema.playing,
         shotIndex: at.i,
@@ -1714,7 +1588,7 @@
   function researchRoomCtx(extra = {}) {
     return {
       archives: researchArchives, data, catalog,
-      zeros100: legacyZeros(), primes: mathPrimes(),
+      zeros100: classroomZeros(), primes: mathPrimes(),
       dossier: researchDossier, updater: researchUpdater,
       soundOn: () => Boolean(store.get('sound')),
       toggleSound: toggleSiteSound,
@@ -1738,12 +1612,12 @@
       download: (name, text, mime) => {
         try { const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500); showToast('已导出 ' + name); return true; } catch { showToast('下载受限：请复制文本自行保存。'); return false; }
       },
-      filmSupported: Boolean(host.capabilities && host.capabilities.openFilm),
-      openFilm: id => host.invokeAction('openFilm', { itemId: id }),
+
       ...extra
     };
   }
   function openResearchView(view, opts = {}) {
+    if (opts.tool) return openMathTool(opts.tool);
     if (inRoom()) {
       if (opts.bookId) { openClassroomBook(opts.bookId); return true; }
       if (view === 'shelf' && !opts.archiveId && !opts.catalogId) { focusClassroomShelf(); return true; }
@@ -1759,7 +1633,7 @@
     const go = () => {
       if (opts.archiveId) window.ResearchRoom.navigate('archive', { ...opts, archiveId: opts.archiveId });
       else if (opts.catalogId) window.ResearchRoom.navigate('catalog', { ...opts, catalogId: opts.catalogId });
-      else if (opts.tool) window.ResearchRoom.navigate('bench', { ...opts, tool: opts.tool });
+
       else window.ResearchRoom.navigate(view, opts);
       animateResearchRoom(true);
     };
@@ -1791,9 +1665,9 @@
   }
   document.querySelector('#researchRoom .rr-ipad-backdrop')?.addEventListener('click', () => closeResearchRoom());
   const worldReady = () => registry.has('critical');
-  const mathZeros = () => data.mathData?.zeros || data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [];
-  const mathPrimes = () => data.mathData?.primes || data.studies.find(s => s.kind === 'legacy')?.legacyData?.primes || [];
-  const legacyStudyKey = data.studies.find(st => st.kind === 'legacy')?.id || 'legacy-rh';
+  const mathPrimes = () => data.mathData.primes;
+  const zeroTableKey = 'zero-table';
+
   let storyDriver = null;
   let storyAct = 1;
   let activeStation = 'overview';
@@ -1813,7 +1687,7 @@
   let hasExplicitBootFocus = false;
   let activeItemId = null;
   let activeIntroWidget = null;
-  let activeIntroN40Summary = false;
+
   let tourActive = false;
   let tourStep = 0;
   let tourTransitioning = false;
@@ -1825,38 +1699,21 @@
   let theaterMode = false;
   let catalogOpen = false;
   let focusOpen = false;
-  let activeChapterId = data.studies[0].chapters?.[0]?.id ?? null;
-  let precisionSubTab = 'lab';
-  let legacySubTab = 'zeros';
-  let proofSubTab = 'reader';
-  let selectedFigureId = null, allFiguresChecked = false, figureFilterChapter = '';
+  let activeChapterId = null;
+
   let selectedProcessRecordId = null, selectedDocId = null;
   let dirFilter = 'all', dirLevel = 'all', dirQuery = '', dirGroupFilter = 'all', dirTypeFilter = 'all', edRefLevel = 'all', refShelfFilter = 'all';
-  let tableSearch = '', tablePrecision = 'all';
+
   let viewHistory = [];
   let lightboxEntries = [], lightboxIndex = 0;
   let toastTimer = null;
-  let activeGalleryEntries = null, activeGalleryIdx = 0;
+
   let welcomeDismissed = false, exploreUnlocked = false, guidedActive = false, guidedStop = 0, surface78Visible = true, surfaceHighlightZero = null;
   let guidedTransitioning = false;
   let truthSubTab = 'truth', truthActiveCard = 'openai';
   let primeGalaxyActive = false, preGalaxyAtmosphere = 'day', galaxyMoodManualOverride = false, preTourAtmosphere = 'day';
   let activeQuestId = 'twin-primes', questTier = 'explore', questBg = 'beginner', questOutMode = 'ai', questParamChoice = null;
-  const CHAPTER_ZH_LABELS = {
-    'legacy-rh:critical-strip': '临界带',
-    'legacy-rh:zeta-function': 'ζ 函数地形',
-    'legacy-rh:zero-ordinates': '零点位置',
-    'legacy-rh:prime-counts': '素数分布',
-    'legacy-rh:proof-structure': '形式化声明',
-    'legacy-rh:verification': '核对记录'
-  };
-  const QUEST_TIER_OF = {
-    'twin-primes': 'explore',
-    'strip-map': 'explore',
-    'spacing-500': 'explore',
-    'precision-extend': 'compute',
-    'ai-tutor': 'tutor'
-  };
+
   const appendGlossaryFold = (parent, terms, label = '名词小词典（点词看大白话解释）') => {
     const fold = add('details', null, parent, 'cc-evidence-fold');
     fold.style.marginTop = '8px';
@@ -1865,41 +1722,6 @@
     appendGlossaryBar(inner, terms);
     return { fold, inner };
   };
-
-  // ── Bilingual Museum Layer, Glossary & Research Quest Studio Data ──
-  const FIGURE_ZH_GUIDE = {
-    'fig-01': { zhTitle: '临界带里的前 11 个零点', plain: '把前 11 个零点画在竖直带子里，可以看到它们全都排在正中 1/2 这条红线上。' },
-    'fig-02': { zhTitle: '临界线上 ζ 函数的实部与虚部', plain: '两条曲线必须“同时”穿过 0，才算真正的零点；只有一条过零不算。' },
-    'fig-03': { zhTitle: 'Hardy Z 函数：把找零点变成“正负变号”', plain: 'Z(t) 是一条上下起伏的实数曲线，每次从正变负（或反过来）就夹住一个零点。' },
-    'fig-04': { zhTitle: 'ζ 函数的海拔地形图', plain: '颜色越深、海拔越低的地方接近零点，对应教室中央那座 3D 绿色曲面。' },
-    'fig-05': { zhTitle: '临界带里的相位（方向角）', plain: '用颜色表示复数转动的角度；到了真正的零点位置，所有颜色会像风车中心一样挤在一起。' },
-    'fig-06': { zhTitle: '前 100 个零点的高度曲线', plain: '第 100 个零点高度约 236.52，随着序号增大，零点高度稳步上升但越来越密。' },
-    'fig-07': { zhTitle: '和外部参考表的数值差', plain: '把算出的零点和公开数据库 LMFDB 逐个对比，差异停在参考表小数位数的量级。' },
-    'fig-08': { zhTitle: '数一数：零点总共有多少个？', plain: '阶梯线是实际数到的零点个数，光滑曲线是经典预测公式，两者整体贴得很紧。' },
-    'fig-09': { zhTitle: '零点计数围绕预测线的抖动', plain: '把光滑趋势减掉后，剩下的误差像温和的小波浪一样在 0 附近上下晃动。' },
-    'fig-10': { zhTitle: '相邻零点的间距分布（排斥现象）', plain: '把 99 个相邻间隔画成直方图，在 0 附近几乎空了——零点会像带电粒子一样互相避开。' },
-    'fig-11': { zhTitle: '素数是如何一级级跳出来的', plain: '每遇到一个素数就往上一级台阶，近看毫无规律，远看却紧贴光滑曲线。' },
-    'fig-12': { zhTitle: '素数个数近似公式对比', plain: 'Li(x) 光滑曲线比 x/log x 更贴近一百万以内的真实素数总数（78,498 个）。' },
-    'fig-13': { zhTitle: '近似公式和真实素数个数的误差', plain: '展示估算减去真实值的差值，看不同近似在哪个方向偏高或偏低。' },
-    'fig-14': { zhTitle: '素数幂阶梯 ψ(x) 的误差波动', plain: '把素数和素数的平方、立方也算进来，这个总和正是“素数声波”公式直接还原的对象。' },
-    'fig-15': { zhTitle: 'Euler 乘积收敛有多慢', plain: '越往 1 这条边靠近，需要乘进来的素数越多，曲线贴近真实值就越慢。' },
-    'fig-16': { zhTitle: '函数方程的对称精度检验', plain: '检验 ζ 函数左右对称公式两边算出的差值，差值越小说明数值计算越自洽。' },
-    'fig-17': { zhTitle: 'Lean 主定理入口的文件引用关系', plain: '展示检查过的 3 个 Lean 源码文件之间的 import 连线（不是完整依赖证明）。' },
-    'fig-18': { zhTitle: '五条导出定理用了哪些公理', plain: '整理自外部声明，标出三条标准公理与声明对应关系；此处未重跑 Lean 验证。' },
-    'fig-19': { zhTitle: '完整 RH 论证的阅读路线图', plain: '把长篇分析论证拆成 13 个输入假设到 (M) 再到 RH 的概念结构（外部论证导图，未在此验证）。' },
-    'fig-20': { zhTitle: '数值核对的时间线', plain: '记录当时运行计算、对比和校验的时间顺序与耗时。' },
-    'fig-21': { zhTitle: '链长平衡曲线 X/m + m', plain: '演示怎么选中间参数 m 让两项代价之和最小（X=10,000 时 m=100 达到最低点 200）。' }
-  };
-
-  const figureZh = id => FIGURE_ZH_GUIDE[id] || FIGURE_ZH_GUIDE[String(id || '').split(':').at(-1)] || null;
-
-  const LEAN_DECLARATIONS_ZH = [
-    { name: 'riemannHypothesis', plain: '完整黎曼猜想：沿用 Mathlib 标准定义，所有非平凡零点实部都等于 1/2。' },
-    { name: 'riemannZeta_eq_zero_re', plain: '把 RH 展开成直白句子：ζ(s)=0 且排除负偶数与 1 后，s 的实部等于 1/2。' },
-    { name: 'LFunction_ne_zero_of_half_lt_re', plain: '推广到所有 Dirichlet L 函数：实部严格大于 1/2 的右半平面没有零点。' },
-    { name: 'LFunction_eq_zero_re', plain: '临界带里所有 Dirichlet L 函数的零点都落在实部 1/2 的直线上。' },
-    { name: 'LFunction_eq_zero_re_of_isPrimitive', plain: '针对本原特征（primitive character）版本的 L 函数临界线零点陈述。' }
-  ];
 
   /* 先说人话，再给名字：不懂数学也能读。同一样东西沿用故事里的叫法。 */
   const GLOSSARY_TERMS = {
@@ -1911,7 +1733,7 @@
     '解析延拓': '黎曼的公式原本只在右边一块地方算得出来。这个办法能把它唯一地、平滑地接到其他地方，海才铺得开。',
     '残差': '把算出来的灯的位置代回公式，看离“沉到底”还差多少。差得越小，算得越准。但算得再准，也不是证明。',
     'Lean': '一种让计算机逐行检查证明的语言。哪一步没有依据，它就不让通过。它查的是推理，题目有没有写对还要人来看。',
-    'Fork': '复制一份属于你自己的研究副本。随便改、随便试，原来的那份不会动。'
+
   };
 
   function closeGlossary() {
@@ -1953,7 +1775,6 @@
   }
 
   let renderPassToken = 0;
-  let mediaLoadToken = 0;
   const eventListeners = new Map();
   function onEvent(event, fn) {
     if (typeof fn !== 'function') return () => {};
@@ -1974,7 +1795,7 @@
     }
     if (window.parent && window.parent !== window && event === 'statechange') {
       try {
-        window.parent.postMessage({ namespace: 'open-science-presentation', version: 1, event, state: detail }, '*');
+        window.parent.postMessage({ namespace: 'riemann-classroom', version: 1, event, state: detail }, '*');
       } catch {
         // Ignore cross-origin postMessage restrictions
       }
@@ -1994,7 +1815,6 @@
     continue: allItems.filter(x => itemSection(x) === 'continue').length,
     provenance: allItems.filter(x => itemSection(x) === 'provenance').length
   };
-  $('edFooterContext').textContent = `${sectionCounts.workspace} 项实验与讲义 · ${sectionCounts.topic} 份主题资料 · ${sectionCounts.continue} 项探索指引 · ${sectionCounts.provenance} 项来源`;
   if ($('catalogCount')) $('catalogCount').textContent = `${allItems.length} 项`;
   const dirFilterLabels = {
     all: `全部 (${allItems.length})`,
@@ -2007,23 +1827,6 @@
     const lbl = dirFilterLabels[b.dataset.dirFilter];
     if (lbl) b.textContent = lbl;
   });
-
-  for (const s of data.studies) option(s.title, s.id, $('studySelect'));
-  function syncCompatSelectors(studyId) {
-    const s = studyById.get(studyId);
-    if (!s) return;
-    $('studySelect').value = s.id;
-    const r = currentRun(s.id);
-    $('runSelect').replaceChildren();
-    for (const run of s.runs || []) option(run.label, run.id, $('runSelect'));
-    if (r) $('runSelect').value = r.id;
-    diagnostics.studyId = s.id;
-    diagnostics.runId = r?.id ?? null;
-    diagnostics.n = r?.parameters?.n ?? (s.legacyData?.zeros?.length || null);
-    diagnostics.rows = r?.rows?.length ?? s.legacyData?.zeros?.length ?? 0;
-    diagnostics.figures = (s.figures?.length ?? 0) + (r?.figures?.length ?? 0);
-  }
-  syncCompatSelectors(data.studies[0].id);
 
   // ── Modern UI Helpers: Toast, Copy, Hash Pill, Back-Stack & Lightbox ──
   function showToast(msg) {
@@ -2340,11 +2143,10 @@
     if (activeCompanionMode === 'media') return '书架';
     if (activeCompanionMode === 'shelf-hub') return '书架';
     const item = activeItemId ? itemById.get(activeItemId) : null;
-    if (item?.kind === 'study-narrative' && item.content?.studyId === 'openai-7-8') return '红线 · 04';
-    if (item?.kind === 'study-narrative' || item?.kind === 'native-film' || item?.kind === 'html-video') return '教室';
+    if (item?.kind === 'study-narrative' || item?.kind === 'html-video') return '教室';
     if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? '书架' : '红线 · 04';
     if (item?.kind === 'gallery') return '实验台';
-    if (item?.kind === 'experiment' || item?.kind === 'precision-lab' || item?.kind === 'legacy-experiment') return '实验台';
+    if (item?.kind === 'experiment') return '实验台';
     return '教室';
   }
 
@@ -2459,7 +2261,6 @@
     if (!tourTransitioning) exitTour({ silent: true });
     if (primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
     renderPassToken++;
-    mediaLoadToken++;
     if (opts.fromBack !== true) {
       viewHistory = [];
       dirQuery = typeof opts.query === 'string' ? opts.query : '';
@@ -2490,8 +2291,7 @@
     activeCompanionMode = null;
     activeStoryChapterId = null;
     activeIntroWidget = null;
-    activeIntroN40Summary = false;
-    activeGalleryEntries = null;
+
     diagnostics.activeItemId = null;
     catalogOpen = true;
     const catSpine = $('catalogSpineLbl');
@@ -2505,7 +2305,6 @@
 
   function closeDrawers(easeCameraHome = false, opts = {}) {
     renderPassToken++;
-    mediaLoadToken++;
     if (!opts.keepPrimeGalaxy && primeGalaxyActive) exitPrimeGalaxyStation({ restoreAtmosphere: true });
     const wasFocus = focusOpen;
     const prevItemId = activeItemId;
@@ -2516,8 +2315,7 @@
     activeCompanionMode = null;
     activeStoryChapterId = null;
     activeIntroWidget = null;
-    activeIntroN40Summary = false;
-    activeGalleryEntries = null;
+
     viewHistory = [];
     diagnostics.activeItemId = null;
     // Immediately stop any active sandboxed film/video audio instead of waiting for fade-out cleanup.
@@ -2768,7 +2566,8 @@
     ctx.fillStyle = sub; ctx.fillRect(14, H - 40, 98, 0.8);
     ctx.fillStyle = ink;
     ctx.font = '200 15px "Helvetica Neue", system-ui, sans-serif';
-    const statVals = { 1: ['½', '40'], 2: ['7/8', '25%'], 3: ['3', '100'], 4: ['2026', '2027'], 5: ['21', '5'] };
+    const zeroCount = String(data.mathData.zeros.length);
+    const statVals = { 1: ['½', zeroCount], 2: ['7/8', '25%'], 3: ['3', zeroCount], 4: ['2026', '2027'], 5: [String(allItems.length), String(INTERACTIVE_LAB_ENTRIES.length)] };
     (statVals[act] || statVals[1]).forEach((v, vi) => ctx.fillText(v, 14 + vi * 52, H - 27));
     ctx.fillStyle = sub;
     ctx.fillRect(14, H - 15, 30, 2); ctx.fillRect(66, H - 15, 30, 2);
@@ -2886,11 +2685,10 @@
     activeSection = sectionForBoardDeck(s);
     if (activeSection === 'workspace') workspaceDeckId = s.id;
     renderBoardControls();
-    const rawSlice = s.chapters.slice(boardPage * 6, boardPage * 6 + 6);
-    const slice = s.id === 'openai-7-8' ? rawSlice.map(localizeOpenAiChapter) : rawSlice;
+    const slice = s.chapters.slice(boardPage * 6, boardPage * 6 + 6);
     const isSynthetic = s.kind === 'section-deck';
-    const deckRun = s.id === 'classroom-story' ? s.run : (isSynthetic ? null : currentRun(s.id));
-    classroomDriver?.setBoardDeck(s, deckRun, slice);
+    classroomDriver?.setBoardDeck(s, null, slice);
+
     if (!isSynthetic && focusOpen && itemById.get(activeItemId)?.kind === 'study-narrative') {
       const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === s.id);
       if (nar) openItem(nar.id, { tab: 'content', chapterId: slice[0]?.id, focusScene: false });
@@ -2971,27 +2769,27 @@
         classroomDriver?.focusBoard(ch.id);
       }
     }
-    if (ch.targetItemId && itemById.has(ch.targetItemId)) {
+    if (ch.targetItemId) {
       return openItem(ch.targetItemId, {
         tab: 'content',
         mode: 'companion',
         focusScene: false,
         introWidget: ch.introWidget || null,
-        includeN40Summary: Boolean(ch.includeN40Summary)
+
       });
     }
     return false;
   }
 
-  // ── Non-Blocking 4-Step Layered Classroom Tour (本包实作 → 主题背景 → 动手续做) ──
+  // ── Non-Blocking 4-Step Layered Classroom Tour (教室总览 → 主题背景 → 动手探索) ──
   const TOUR_STEPS = [
     {
-      badge: '1 / 4 · 本包实作',
+      badge: '1 / 4 · 教室总览',
       title: '这间教室里实际做了什么',
-      hint: '先分清继承基线 RH 2026、新增 OpenAI N40 与本包诚实状态灯',
+      hint: '从零点表和研究导读入手，分清数值观察、文献主张与证明。',
       itemId: () => pickFirstItemId('kb:source-guide', 'guide:beginner-start'),
       introWidget: 'workspace-overview',
-      includeN40Summary: true,
+
       focus() {
         if (sectionDecks.has('workspace-overview') && boardStudyId !== 'workspace-overview') switchBoardDeck('workspace-overview', 0, { silent: true });
         activeVista = 'labs';
@@ -3003,9 +2801,9 @@
       badge: '2 / 4 · 主题背景',
       title: '30 秒直觉：素数为什么像声波',
       hint: '拖动 K 叠加真实零点，或拖动 σ 看假设反例如何放大误差波',
-      itemId: () => pickFirstItemId('guide:beginner-start', `deliverable:narrative:${data.studies[0].id}`),
+      itemId: () => pickFirstItemId('guide:beginner-start'),
       introWidget: 'prime-wave',
-      includeN40Summary: false,
+
       focus() {
         if (sectionDecks.has('topic-overview') && boardStudyId !== 'topic-overview') switchBoardDeck('topic-overview', 0, { silent: true });
         activeVista = '';
@@ -3019,7 +2817,7 @@
       hint: '切换 1859 → 2026 外部进展坐标，分清完整猜想与 7/8 边界',
       itemId: () => pickFirstItemId('guide:beginner-start', 'kb:source-guide'),
       introWidget: 'timeline',
-      includeN40Summary: false,
+
       focus() {
         if (sectionDecks.has('topic-overview') && boardStudyId !== 'topic-overview') switchBoardDeck('topic-overview', 0, { silent: true });
         activeVista = '';
@@ -3029,12 +2827,12 @@
       }
     },
     {
-      badge: '4 / 4 · 动手续做',
+      badge: '4 / 4 · 动手探索',
       title: '挑本书、看公开课，或接着算更多',
       hint: '左侧 3D 视口正对东墙放映幕与分级书架，可看片、选书或跑模板',
       itemId: () => pickFirstItemId('guide:resource-roadmap', 'guide:beginner-start'),
       introWidget: 'next-steps',
-      includeN40Summary: false,
+
       focus() {
         if (sectionDecks.has('continue-overview') && boardStudyId !== 'continue-overview') switchBoardDeck('continue-overview', 0, { silent: true });
         activeVista = '';
@@ -3058,7 +2856,7 @@
     $('tourStepTitle').textContent = step.title;
     $('tourStepHint').textContent = step.hint;
     $('tourPrevBtn').disabled = tourStep === 0;
-    $('tourNextBtn').textContent = tourStep === TOUR_STEPS.length - 1 ? '完成并返回本包实作' : '下一步 →';
+    $('tourNextBtn').textContent = tourStep === TOUR_STEPS.length - 1 ? '完成并返回教室总览' : '下一步 →';
   }
   function goToTourStep(idx) {
     if (!sectionDecks.size || !explorable || !inRoom()) return false;
@@ -3079,7 +2877,7 @@
           mode: 'companion',
           focusScene: false,
           introWidget: step.introWidget,
-          includeN40Summary: step.includeN40Summary
+
         });
       }
     } finally {
@@ -3118,26 +2916,7 @@
     else goToTourStep(tourStep + 1);
   });
   $('tourExitBtn')?.addEventListener('click', () => exitTour({ closeDrawer: false, easeHome: false }));
-  function selectRun(studyId, runId, opts = {}) {
-    const study = studyById.get(studyId);
-    const run = (study?.runs || []).find(r => r.id === runId || r.label?.toLowerCase() === String(runId).toLowerCase());
-    if (!study || !run) return false;
-    activeRuns.set(study.id, run.id);
-    activePrecisions.set(study.id, run.parameters?.precisions?.[0] ?? null);
-    zeroIndices.set(study.id, 1);
-    syncCompatSelectors(study.id);
-    classroomDriver?.updateModernRun(study, run);
-    if (boardStudyId === study.id) switchBoardDeck(study.id, boardPage);
-    if (focusOpen && activeItemId) {
-      const cur = itemById.get(activeItemId);
-      if (cur && (cur.scope === study.id || cur.content?.studyId === study.id)) {
-        openItem(cur.id, { tab: opts.tab ?? drawerTab, focusScene: false });
-      }
-    }
-    emitEvent('runchange', { studyId: study.id, runId: run.id, label: run.label });
-    emitEvent('statechange', getPublicState());
-    return true;
-  }
+
   $('prevBoardPage').addEventListener('click', () => switchBoardDeck(boardStudyId, Math.max(0, boardPage - 1)));
   $('nextBoardPage').addEventListener('click', () => switchBoardDeck(boardStudyId, boardPage + 1));
 
@@ -4050,7 +3829,7 @@
       classroomDriver?.setPrimeGalaxyState?.({ lockNumber: st.lucky });
       storyDriver?.setPrimeNumber?.(st.lucky);
     }
-    if ('zero' in changed) { zeroIndices.set(legacyStudyKey, st.zero); if (inRoom()) classroomDriver?.selectZero?.(legacyStudyKey, st.zero, false); }
+    if ('zero' in changed) { zeroIndices.set(zeroTableKey, st.zero); if (inRoom()) classroomDriver?.selectZero?.(zeroTableKey, st.zero, false); }
     if ('detuned' in changed && !guidedActive) classroomDriver?.triggerSurfaceHeartbeat?.({ active: st.detuned, detuned: st.detuned });
     if ('era' in changed) classroomDriver?.setSurfaceHistoryYear?.(st.era);
     if ('host' in changed || 'story' in changed || 'sound' in changed || 'beneath' in changed) syncRoomAmbient();
@@ -4058,7 +3837,7 @@
     if ('host' in changed && !inWorld()) endWindowPeek();
     if ('settled' in changed || 'place' in changed || 'host' in changed || 'story' in changed || 'travelling' in changed || 'inside' in changed) syncPlaceChrome();
   });
-  const pickZero = (studyId, n) => { if (studyId === legacyStudyKey) store.set({ zero: n }); else zeroIndices.set(studyId, n); };
+  const pickZero = (studyId, n) => { if (studyId === zeroTableKey) store.set({ zero: n }); else zeroIndices.set(studyId, n); };
   /* The same wave lab sits on the blackboard, in the drawers and in the field note; all of them hold one shared pair of values. */
   const sharedWaveLab = (extra = {}) => ({
     initialK: store.get('waves'), initialSigma: store.get('detuned') ? 0.78 : 0.5,
@@ -4287,9 +4066,8 @@
     const is2D = onIpad();
     const openMode = is2D ? 'theater' : 'companion';
     if (name === 'labs') {
-      const target = itemById.get('deliverable:experiment:openai-7-8');
-      if (!is2D) classroomDriver?.focusVista('labs');
-      if (target) openItem(target.id, { mode: openMode, focusScene: false });
+      return openItem('lab:zero-table');
+
     } else if (name === 'surface-proof') {
       openTruthHub({ subTab: 'truth', mode: openMode });
     } else if (name === 'media') {
@@ -4472,7 +4250,7 @@
   // ── Library: one searchable list in four plain groups ──
   // Layer-2 beginner-friendly display labels (never modifies catalog-resources.mjs or data/)
   const READER_LABELS = {
-    'deliverable:experiment:openai-7-8': { title: '30 位与 60 位零点精度实验', subtitle: '前 20 / 40 个零点 · 80 位高精度验算对比 + 图表' },
+
     'guide:beginner-start': { title: '零基础入门与游览地图', subtitle: '无需高等数学 · 3 分钟看懂素数台阶、零点波、1/2 线与 7/8 边界' },
     'guide:resource-roadmap': { title: '配套书目、课程与论文选读路线', subtitle: '按零基础 → 进阶 → 前沿整理的学习资料总表' },
     'kb:source-guide': { title: '7/8 无零半平面与临界线零点导读', subtitle: '辨析 Re(s)=1/2 与 Re(s)>7/8 的区别与局限' },
@@ -4495,8 +4273,7 @@
     if (item.kind === 'source-snapshot') return { kind: 'ext', label: '外部声明' };
     if (item.category === 'deliverable') {
       if (item.kind === 'proof-reader') return { kind: 'author', label: '外部声明' };
-      if (item.scope === 'legacy-rh') return { kind: 'author', label: '经典资料' };
-      if (item.kind === 'native-film') return { kind: 'ours', label: '英文短片' };
+
       if (item.kind === 'html-video') return { kind: 'ours', label: '科普短片' };
       if (item.kind === 'experiment') return { kind: 'ours', label: '实测数据' };
       return { kind: 'ours', label: '专题导读' };
@@ -4505,12 +4282,12 @@
     return { kind: 'ext', label: '外部文献' };
   }
   /* 资料库：第一层按观众的问题（五站）分组，类型只作筛选。每项只有一个家，引用不重复计数。 */
-  function libraryTotal() { return allItems.length; }
+  function libraryTotal() { return allItems.length + INTERACTIVE_LAB_ENTRIES.length; }
   const LIBRARY_HOMES = PlaceState.STATIONS;
   const LIBRARY_HOME_OF = {
     'guide:beginner-start': 'isles', 'book:mazur-stein-primes-rh': 'isles', 'course:quanta-rh-explained': 'isles',
     'lab:prime-wave': 'waves', 'lab:zero-table': 'waves', 'course:3b1b-zeta-analytic': 'waves',
-    'deliverable:experiment:openai-7-8': 'lamps', 'lab:zero-repulsion': 'lamps',
+    'lab:zero-repulsion': 'lamps',
     'lit:riemann-1859-wilkins': 'lamps', 'lit:bombieri-clay-2000': 'lamps', 'lit:conrey-ams-2003': 'lamps',
     'book:du-sautoy-music-of-the-primes': 'lamps', 'book:derbyshire-prime-obsession': 'lamps', 'book:edwards-riemanns-zeta': 'lamps',
     'book:titchmarsh-zeta': 'lamps', 'course:numberphile-rh-frenkel': 'lamps', 'course:mit-18-781-number-theory': 'lamps',
@@ -4604,12 +4381,14 @@
       keywords: '真假翻牌 翻牌 辟谣 踩坑 误区 银行密码 有限数值验算 观察 证明 互动自测 myth quiz'
     }
   ];
+  $('catalogSpineLbl').textContent = `资料 · ${libraryTotal()}`;
+  $('edFooterContext').textContent = `${INTERACTIVE_LAB_ENTRIES.length} 项互动实验 · ${allItems.length} 份资料`;
   function libraryEntries() {
     const labs = INTERACTIVE_LAB_ENTRIES.map(lab => ({
       id: lab.id, kind: 'lab', title: lab.title, subtitle: lab.subtitle, lab,
       prov: { kind: lab.provKind, label: lab.provLabel }
     }));
-    const items = allItems.filter(item => item.id !== 'deliverable:experiment:openai-7-8').map(item => {
+    const items = allItems.map(item => {
       const disp = readerLabel(item);
       return { id: item.id, kind: item.kind, category: item.category, title: disp.title, subtitle: disp.subtitle || item.summary || '', item, prov: provenanceOf(item) };
     });
@@ -4782,20 +4561,7 @@
     fold.addEventListener('toggle', () => { if (fold.open) ensure(); });
     return fold;
   }
-  function appendResourceMeta(parent, resourceId, run = null, extraRows = []) {
-    const r = resourceId ? resourceMeta(resourceId) : null;
-    const dl = add('dl', null, parent, 'cc-meta-kv');
-    const rows = [
-      ...extraRows,
-      r ? ['文件', (run?.key && (r.storagePaths || []).find(p => p.includes(`/${run.key}/`))) || r.storagePath || r.path] : null,
-      r?.sha256 ? ['SHA-256', r.sha256] : null
-    ].filter(Boolean);
-    for (const [k, v] of rows) {
-      add('dt', k, dl);
-      add('dd', v, dl, (k === '文件' || k === 'SHA-256') ? 'is-mono' : '');
-    }
-    return r;
-  }
+
   function appendStepNav(parent, { prevLabel, onPrev, counter, nextLabel, onNext }) {
     const nav = add('div', null, parent, 'cc-step-nav');
     const prevBtn = button(prevLabel || '← 上一站', nav, () => onPrev?.());
@@ -4818,24 +4584,7 @@
       onNext: () => goToStation(nextKey || 'overview')
     });
   }
-  function precisionContext() {
-    const study = data.studies.find(s => s.kind === 'zero-precision') || null;
-    const runs = (study?.runs || []).slice().sort((a, b) => (a.parameters?.n ?? 0) - (b.parameters?.n ?? 0));
-    const summaries = storyApi?.summarizeRun ? runs.map(storyApi.summarizeRun) : [];
-    const latestRun = runs[runs.length - 1] || null;
-    const latest = summaries[summaries.length - 1] || null;
-    const pickSuffix = (run, suffix) => (run?.evidenceIds || []).find(rid => {
-      const r = resourceMeta(rid);
-      return r && (r.paths || [r.path]).some(p => String(p).endsWith(suffix));
-    }) || null;
-    const scriptId = pickSuffix(latestRun, 'code/run_zero_precision.py');
-    const reportId = pickSuffix(latestRun, 'run-report.md');
-    const r = scriptId ? resourceMeta(scriptId) : null;
-    const scriptPath = r ? ((latestRun?.key && (r.storagePaths || []).find(p => p.includes(`/${latestRun.key}/`))) || r.storagePath || r.path) : 'run_zero_precision.py';
-    return { study, runs, summaries, latestRun, latest, scriptId, reportId, scriptPath };
-  }
 
-  /* 旧“来源与真假”侧卡已移除：来源登记、主张边界和研究问题并入书架。 */
   function openTruthHub(opts = {}) { return openResearchView('shelf'); }
 
   const LEGACY_BOARD_TARGETS = {
@@ -4845,41 +4594,43 @@
     'story:seven-eighths': { archiveId: 'archive:oai-family-003' }, 'story:legacy': { view: 'bench', tool: 'spacing-stats' },
     'story:precision': { view: 'bench', tool: 'zero-calculator' }, 'story:limits': { view: 'shelf' }, 'story:continue': { view: 'shelf' }
   };
-  /* 旧黑板、真假翻牌和旧任务台已清理；旧入口转到最接近的新位置，不出现空白页。 */
+  // Keep existing bookmarks usable with the independent classroom tools.
   function openStoryBoard(chapterId, opts = {}) {
+    if (chapterId === 'story:seven-eighths') return openMathTool('strip-78');
+    if (chapterId === 'story:limits') return openMathTool('myth-cards');
     const target = LEGACY_BOARD_TARGETS[chapterId];
     if (!target) return false;
     if (target.archiveId) return openResearchView('archive', { archiveId: target.archiveId });
     return openResearchView(target.view, target.tool ? { tool: target.tool } : {});
   }
 
-  function openEvidenceScript(ctx) {
-    if (!ctx?.scriptId) return;
-    pushHistorySnapshot(captureCurrentSnapshot());
-    activeCompanionMode = 'story-board';
-    activeItemId = null;
-    activeGalleryEntries = null;
-    focusOpen = true;
-    theaterMode = true;
-    setCardHeader({ provKind: 'ours', provLabel: '实测脚本', title: 'run_zero_precision.py', subtitle: '本次实验使用的 Python 计算脚本' });
-    syncSurfaceLayout();
-    const body = $('drawerBody');
-    body.classList.remove('is-edge-frame');
-    body.replaceChildren();
-    const r = resourceMeta(ctx.scriptId);
-    const metaBar = add('div', null, body, 'doc-footer-meta');
-    metaBar.style.cssText = 'margin:0 0 12px;padding:0;border:0';
-    if (r?.sha256) appendHashPill(metaBar, 'SHA-256', r.sha256);
-    if (r?.storagePath || r?.path) appendHashPill(metaBar, '路径', r.storagePath || r.path, '已复制文件路径');
-    const holder = add('div', null, body);
-    add('p', '正在读取脚本…', holder, 'muted');
-    applyTextResource(ctx.scriptId, holder, text => {
-      holder.replaceChildren();
-      appendCodeFrame(holder, text, { lang: 'python', copyLabel: '已复制完整脚本' });
-    }, () => { holder.replaceChildren(); add('p', '无法读取脚本。', holder, 'muted'); });
+  // The numerical tools use the classroom's own tables, also when opened from a static HTML file.
+  function openMathTool(id) {
+    const dialog = $('mathToolDialog');
+    const panel = $('mathToolPanel');
+    if (id === 'strip-78' || id === 'myth-cards') {
+      panel.replaceChildren();
+      if (id === 'strip-78') explorable.renderZeroFreeTimeline(panel, {data});
+      else explorable.renderMisconceptionsAndLedger(panel, {onOpenItem: itemId => { dialog.close(); openItem(itemId); }});
+    } else if (!window.ResearchTools?.render(panel, id, researchRoomCtx({ openTool: openMathTool }))) return false;
+    dialog.scrollTop = 0;
+    if (!dialog.open) dialog.showModal();
+    return true;
   }
+  $('mathToolClose').addEventListener('click', () => $('mathToolDialog').close());
+  $('mathToolDialog').addEventListener('close', () => {
+    if (!$('mathToolDialog').open) $('mathToolPanel').replaceChildren();
+  });
+  // Changing a data tab replaces the focused button. Handle Escape even if focus moved to the body.
+  window.addEventListener('keydown', e => {
+    const dialog = $('mathToolDialog');
+    if (!dialog.open || e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    dialog.close();
+  }, true);
+  $('mathToolDialog').addEventListener('keydown', e => e.stopPropagation());
 
-  /* 旧任务台、RESEARCH_QUESTS 与只会 print 的假命令已删除；工具台与书桌接管这些用途。 */
   function openBenchHub(opts = {}) { return openResearchView('bench'); }
   function openShelfHub(opts = {}) { return openResearchView('shelf'); }
 
@@ -4915,23 +4666,18 @@
     if (opts.fromBack !== true && (catalogOpen || (focusOpen && (activeItemId !== item.id || activeCompanionMode !== 'item')))) {
       pushHistorySnapshot(captureCurrentSnapshot());
     }
-    const switchedItem = activeItemId !== item.id;
+
     activeItemId = item.id;
     activeCompanionMode = 'item';
     activeStoryChapterId = null;
-    activeGalleryEntries = null;
+
     activeIntroWidget = opts.introWidget ?? null;
-    activeIntroN40Summary = Boolean(opts.includeN40Summary);
+
     diagnostics.activeItemId = item.id;
     const hasProcess = Boolean(item.category === 'deliverable' && ((item.process?.records?.length || 0) + (item.process?.evidenceIds?.length || 0) > 0));
     drawerTab = hasProcess && opts.tab === 'process' ? 'process' : 'content';
     diagnostics.drawerTab = drawerTab;
 
-    if (switchedItem) {
-      precisionSubTab = 'lab';
-      legacySubTab = 'zeros';
-      proofSubTab = 'reader';
-    }
     if (item.category === 'reference' && refShelfFilter !== 'all' && item.kind !== refShelfFilter) {
       refShelfFilter = 'all';
     }
@@ -4940,7 +4686,6 @@
       const s = studyById.get(item.content.studyId);
       if (s && !s.chapters.some(c => c.id === activeChapterId)) activeChapterId = s.chapters[0]?.id ?? null;
     }
-    if (item.content?.studyId) syncCompatSelectors(item.content.studyId);
 
     const requestedTheater = typeof opts.mode === 'string'
       ? (opts.mode === 'theater' ? true : opts.mode === 'companion' ? false : undefined)
@@ -4960,8 +4705,8 @@
           boardPage = targetPage;
           renderBoardControls();
           const rawSlice = s.chapters.slice(boardPage * 6, boardPage * 6 + 6);
-          const slice = s.id === 'openai-7-8' ? rawSlice.map(localizeOpenAiChapter) : rawSlice;
-          classroomDriver?.setBoardDeck(s, currentRun(s.id), slice);
+          classroomDriver?.setBoardDeck(s, null, rawSlice);
+
         }
         if (activeChapterId) classroomDriver?.focusBoard(activeChapterId);
         else classroomDriver?.focusItem(item);
@@ -4991,7 +4736,7 @@
   function renderStudyNarrativeContent(item, parent) {
     const study = studyById.get(item.content.studyId);
     if (!study) return;
-    const run = currentRun(study.id);
+
     const chapters = study.chapters || [];
     let idx = chapters.findIndex(c => c.id === activeChapterId);
     if (idx < 0) idx = 0;
@@ -5013,16 +4758,12 @@
       renderFocusBody();
     };
 
-    const isOpenAi = study.id === 'openai-7-8';
-    const zhFor = c => null;
-    const activeZh = zhFor(chapter);
-
-    // Compact numbered pill stepper (replaces legacy native <select>)
+    // Compact numbered chapter stepper
     const stepper = add('div', null, parent, 'stepper-pills');
     stepper.setAttribute('role', 'group');
     stepper.setAttribute('aria-label', '选择黑板章节');
     chapters.forEach((c, i) => {
-      const cTitle = zhFor(c)?.title || c.title;
+      const cTitle = c.title;
       const b = button('', stepper, () => jumpToChapter(i));
       b.setAttribute('aria-pressed', String(i === idx));
       b.title = cTitle;
@@ -5030,38 +4771,13 @@
       if (theaterMode) add('span', cTitle, b);
     });
 
-    add('div', activeZh?.eyebrow || chapter.eyebrow || study.title, parent, 'eyebrow');
-    add('h2', activeZh?.title || chapter.title, parent);
-    if (!isOpenAi) {
-      const sub = chapterSub(chapter);
-      if (sub) add('p', sub, parent, 'muted');
-    }
-    add('p', activeZh?.body || chapter.body, parent);
-    if (activeZh) {
-      const origFold = add('details', null, parent, 'cc-evidence-fold');
-      origFold.style.margin = '0 0 10px';
-      add('summary', '查看英文原文与实验记录详情', origFold);
-      const origIn = add('div', null, origFold, 'cc-ev-inner');
-      if (chapter.eyebrow) add('div', chapter.eyebrow, origIn, 'eyebrow');
-      add('strong', chapter.title, origIn);
-      add('p', chapter.body, origIn, 'muted');
-    }
-
-    const wBox = add('div', null, parent, 'widget');
-    renderChapterWidget(study, run, chapter, wBox);
+    add('div', chapter.eyebrow || study.title, parent, 'eyebrow');
+    add('h2', chapter.title, parent);
+    if (chapter.subtitle) add('p', chapter.subtitle, parent, 'muted');
+    add('p', chapter.body, parent);
 
     const actions = add('div', null, parent, 'actions');
-    if (study.kind === 'legacy') {
-      const gal = catalog.deliverables.find(d => d.kind === 'gallery' && d.scope === study.id);
-      const prf = catalog.deliverables.find(d => d.kind === 'proof-reader' && d.scope === study.id);
-      if (gal) button('查看关联图集', actions, () => { figureFilterChapter = chapter.id; allFiguresChecked = false; classroomDriver?.focusItem(gal); openItem(gal.id); });
-      if (prf && (chapter.widget === 'proof' || chapter.widget === 'chain')) {
-        button('打开五条声明阅读器', actions, () => openItem(prf.id, { theater: true }), 'primary');
-      }
-    } else if (study.kind === 'zero-precision') {
-      const exp = catalog.deliverables.find(d => d.kind === 'experiment' && d.scope === study.id);
-      if (exp) button('打开高精度算零点实验台', actions, () => { classroomDriver?.focusItem(exp); openItem(exp.id); }, 'primary');
-    }
+
     if (inRoom()) {
       button('重播黑板', actions, () => classroomDriver?.replayBoard(chapter.id));
     }
@@ -5071,483 +4787,6 @@
     bPrev.disabled = idx === 0;
     const bNext = button(idx < chapters.length - 1 ? `下一板 ${String(idx + 2).padStart(2, '0')} →` : '已是末板', foot, () => jumpToChapter(idx + 1));
     bNext.disabled = idx === chapters.length - 1;
-  }
-
-  function renderChapterWidget(study, run, chapter, parent) {
-    const kind = chapter.widget;
-    if (kind === 'zeros' || kind === 'precision') {
-      const legacy = study.legacyData?.zeros;
-      const rows = run?.rows || [];
-      const count = run?.parameters?.n || legacy?.length || 0;
-      if (!count) return;
-      let idx = Math.min(count, Math.max(1, zeroIndices.get(study.id) || 1));
-      let prec = activePrecisions.get(study.id) ?? run?.parameters?.precisions?.[0] ?? null;
-      if (run?.parameters?.precisions?.length) {
-        const l = add('label', '计算精度', parent); l.htmlFor = 'rootPrecision';
-        const sel = add('select', null, parent); sel.id = 'rootPrecision';
-        for (const d of run.parameters.precisions) option(`${d} 位小数`, d, sel);
-        sel.value = prec;
-        sel.addEventListener('change', () => { prec = Number(sel.value); activePrecisions.set(study.id, prec); paint(); });
-      }
-      rangeControl('zeroIndex', `选择已记录零点（1 – ${count}）`, count, idx, parent, n => {
-        idx = n; pickZero(study.id, n); paint();
-        classroomDriver?.selectZero(study.id, n, false);
-      }, 1);
-      const val = add('p', null, parent, 'metric'); val.id = 'zeroValue';
-      const chart = miniChart(parent, 'zeroPlot', '记录的零点索引与高度');
-      function paint() {
-        const r = run ? rows.find(x => x.index === idx && x.rootDps === prec) : null;
-        const z = legacy?.find(x => Number(x[0]) === idx);
-        val.textContent = r
-          ? `#${r.index} · 高度 = ${r.height}\n80 位高精度验算误差 = ${r.evaluationResidual}\n计算精度 ${r.rootDps} 位 · 验算精度 ${r.evaluationDps} 位`
-          : z ? `#${z[0]} · 高度 = ${z[1]}` : '无记录';
-        chart(run ? rows.filter(x => x.rootDps === prec).sort((a, b) => a.index - b.index).map(x => [x.index, x.height]) : legacy, idx - 1);
-      }
-      paint();
-      if (kind === 'precision' && run) {
-        for (const d of run.parameters.precisions || []) {
-          const rs = rows.filter(x => x.rootDps === d).map(x => Number(x.evaluationResidual));
-          add('p', `${d} 位小数 · 最大验算误差 ${Math.max(...rs).toExponential(4)}`, parent, 'metric');
-        }
-      }
-      add('p', '拖动滑块将同步移动左侧 3D 零点仪游标（仅读取已保存数据，不重新计算）。', parent, 'muted');
-    } else if (kind === 'primes') {
-      const vals = study.legacyData?.primes || [];
-      if (!vals.length) return;
-      const out = add('p', null, parent, 'metric'); out.id = 'primeValue';
-      const chart = miniChart(parent, 'primePlot', '历史素数计数记录');
-      const paint = i => {
-        const p = vals[i];
-        out.textContent = `x = ${Number(p[0]).toLocaleString()} · π(x) = ${Number(p[1]).toLocaleString()}`;
-        chart(vals.map(v => [Math.log10(Number(v[0])), v[1]]), i);
-      };
-      rangeControl('primeIndex', '历史素数计数上界', vals.length - 1, vals.length - 1, parent, paint);
-      paint(vals.length - 1);
-    } else if (kind === 'surface') {
-      add('p', '3D 零点地形网格：49 个实部 × 131 个高度；σ ∈ [0, 1]，t ∈ [10, 36]。', parent, 'metric');
-      const b = button('旋转左侧 3D ζ 曲面模型', parent, () => classroomDriver?.rotateSurface(), 'primary');
-      b.id = 'rotateSurface';
-      b.disabled = !inRoom();
-    } else if (kind === 'chain') {
-      const out = add('p', null, parent, 'metric'); out.id = 'chainValue';
-      const paint = m => { out.textContent = `m = ${m} · X/m + m = ${(10000 / m + m).toFixed(2)} · X = 10,000`; };
-      rangeControl('chainLength', '链长 m · 原阅读平衡演示', 500, 100, parent, paint, 20);
-      paint(100);
-    }
-  }
-
-  function renderLegacyExperimentContent(item, parent) {
-    const study = studyById.get(item.content.studyId);
-    if (!study) return;
-    add('p', '如果把素数比作一首乐曲，每个零点就像一根琴弦，“高度”就是这根弦的音高——第 1 根音高 14.13，越往后音越高、波浪越密。拖动滑块可以联动左侧 3D 尺子上的游标。', parent, 'story-hook');
-
-    const tabs = add('div', null, parent, 'seg-control');
-    tabs.setAttribute('role', 'tablist');
-    tabs.style.marginBottom = '10px';
-    const mkTab = (key, label) => {
-      const b = button(label, tabs, () => { legacySubTab = key; renderFocusBody(); });
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(legacySubTab === key));
-    };
-    mkTab('zeros', `前 ${study.legacyData?.zeros?.length ?? 100} 个零点`);
-    mkTab('primes', '100 万以内有多少素数');
-
-    const w = add('div', null, parent, 'widget');
-    if (legacySubTab === 'primes') {
-      const vals = study.legacyData?.primes || [];
-      if (vals.length) {
-        const hero = add('div', null, w, 'stat-hero');
-        const main = add('span', '', hero, 'stat-hero-main');
-        const sub = add('span', '', hero, 'stat-hero-sub');
-        const chart = miniChart(w, 'primePlot', '素数个数随上界增长');
-        const paint = i => {
-          const p = vals[i];
-          main.textContent = `${Number(p[0]).toLocaleString()} 以内有 ${Number(p[1]).toLocaleString()} 个素数`;
-          sub.textContent = `平均每 ${(Number(p[0]) / Math.max(1, Number(p[1]))).toFixed(1)} 个数里出现 1 个素数（越往后越稀疏）`;
-          chart(vals.map(v => [Math.log10(Number(v[0])), v[1]]), i);
-        };
-        rangeControl('primeIndex', '拖动上界查看素数个数增长', vals.length - 1, vals.length - 1, w, paint);
-        paint(vals.length - 1);
-      }
-    } else {
-      const zeros = study.legacyData?.zeros || [];
-      if (zeros.length) {
-        let idx = Math.min(zeros.length, Math.max(1, zeroIndices.get(study.id) || 1));
-        const hero = add('div', null, w, 'stat-hero');
-        const main = add('span', '', hero, 'stat-hero-main');
-        const sub = add('span', '', hero, 'stat-hero-sub');
-        const chart = miniChart(w, 'zeroPlot', '零点序号与高度');
-        const paint = () => {
-          const z = zeros.find(x => Number(x[0]) === idx) || zeros[0];
-          main.textContent = `第 #${z[0]} 个零点高度 ${Number(z[1]).toFixed(6)}`;
-          const nIdx = Number(z[0]);
-          sub.textContent = nIdx === 1
-            ? `最低的一根基准琴弦 · 共 ${zeros.length} 个`
-            : nIdx <= 10
-              ? `低频主波段，决定素数阶梯的大轮廓 · 共 ${zeros.length} 个`
-              : `高频细波段，负责刻画更密集的素数台阶 · 共 ${zeros.length} 个`;
-          chart(zeros, idx - 1);
-        };
-        rangeControl('zeroIndex', `选择零点（第 1 – ${zeros.length} 个）`, zeros.length, idx, w, n => {
-          idx = n; pickZero(study.id, n); paint();
-          classroomDriver?.selectZero(study.id, n, false);
-        }, 1);
-        paint();
-        add('p', '拖动滑块将同步移动左侧 3D 音阶尺上的游标（仅浏览已保存数据）。', w, 'muted');
-      }
-    }
-
-    const acts = add('div', null, parent, 'cc-actions');
-    const modern = itemById.get('deliverable:experiment:openai-7-8');
-    if (modern) button('看前排高精度算零点实验 →', acts, () => goToStation('labs'));
-    appendEvidenceFold(parent, {
-      label: `查看原始数据表、参数与来源（共 ${study.legacyData?.zeros?.length ?? 0} 行）`,
-      build: ev => {
-        renderZeroTable(study, null, ev);
-        renderDeliverableProcess(item, ev);
-      }
-    });
-    appendStationNav(parent, 'labs');
-  }
-
-  function renderPrecisionExperimentContent(item, parent) {
-    const study = studyById.get(item.content.studyId);
-    const ctx = precisionContext();
-    if (!study || !ctx.runs.length) return;
-    const curRun = currentRun(study.id) || ctx.latestRun;
-    const initRunIdx = Math.max(0, ctx.runs.findIndex(r => r.id === curRun?.id));
-    const initZero = zeroIndices.get(study.id) || 1;
-    add('p', '算出一个零点后，怎么知道算得准不准？就像小学做完除法要乘回去验算一样，我们把零点代回公式算一遍——结果离 0 越近，说明小数位越准。', parent, 'story-hook');
-    const resultLine = add('p', '', parent, 'cc-take');
-    const updateLine = sm => {
-      if (!sm || !storyApi?.formatSci) return;
-      resultLine.textContent = `从 ${sm.low} 位算到 ${sm.high} 位小数后，验算误差从约 ${storyApi.formatSci(sm.maxByPrecision[sm.low]).order} 缩到约 ${storyApi.formatSci(sm.maxByPrecision[sm.high]).order}（相当于把一粒沙子再缩到比质子还小一亿倍）。但这只说明前 ${sm.n} 个算得更准，不能证明猜想。`;
-    };
-    if (storyApi?.buildPrecisionLadderWidget) {
-      const widget = storyApi.buildPrecisionLadderWidget({
-        summaries: ctx.summaries,
-        initialRunIndex: initRunIdx,
-        initialZeroIndex: initZero,
-        compact: true,
-        onResultLine: updateLine,
-        onRunChange: sm => {
-          const targetRun = ctx.runs.find(r => r.id === sm.id);
-          if (targetRun) {
-            activeRuns.set(study.id, targetRun.id);
-            classroomDriver?.updateModernRun(study, targetRun);
-            emitEvent('statechange', getPublicState());
-          }
-        },
-        onZeroChange: index => {
-          pickZero(study.id, index);
-          classroomDriver?.selectZero(study.id, index, false);
-        }
-      });
-      parent.append(widget.element);
-    } else {
-      const w = add('div', null, parent, 'widget');
-      renderChapterWidget(study, curRun, { widget: 'precision' }, w);
-    }
-    const acts = add('div', null, parent, 'cc-actions');
-    button('看前 100 个零点与素数表 →', acts, () => {
-      openStoryBoard('story:zero-table', { mode: onIpad() ? 'theater' : 'companion' });
-    });
-    if (itemById.has('kb:source-guide')) {
-      button('读 7/8 与临界线导读', acts, () => openItem('kb:source-guide', { mode: 'theater' }));
-    }
-    appendGlossaryFold(parent, ['残差', '非平凡零点', '实部']);
-    const hasProcess = ((item.process?.records?.length || 0) + (item.process?.evidenceIds?.length || 0)) > 0;
-    appendEvidenceFold(parent, {
-      label: '查看图表与数据表',
-      build: ev => {
-        const activeR = currentRun(study.id) || curRun;
-        if (ctx.runs.length > 1) {
-          const sw = add('div', null, ev, 'pill-strip');
-          sw.style.marginBottom = '10px';
-          for (const r of ctx.runs) {
-            const b = button(`前 ${r.parameters?.n ?? r.label} 个零点`, sw, () => {
-              activeRuns.set(study.id, r.id);
-              classroomDriver?.updateModernRun(study, r);
-              renderFocusBody();
-            });
-            b.setAttribute('aria-pressed', String(r.id === activeR?.id));
-          }
-        }
-        for (const f of activeR?.figures || []) {
-          const card = add('article', null, ev, 'figure-card');
-          add('h4', f.title, card);
-          const img = add('img', null, card);
-          img.alt = f.title;
-          applyImageResource(img, f.resourceId);
-        }
-        if (activeR) renderZeroTable(study, activeR, ev);
-        if (hasProcess) renderDeliverableProcess(item, ev);
-      }
-    });
-    appendStationNav(parent, 'labs');
-  }
-
-  function renderZeroTable(study, run, parent) {
-    const rows = run?.rows || mathZeros();
-    if (!rows.length) return;
-    const shell = add('div', null, parent, 'dt-shell');
-    const toolbar = add('div', null, shell, 'dt-toolbar');
-    const left = add('div', null, toolbar, 'dt-toolbar-left');
-
-    const search = add('input', null, left, 'dt-search');
-    search.type = 'search';
-    search.placeholder = '筛选序号或高度…';
-    search.setAttribute('aria-label', '筛选零点数据');
-    search.value = tableSearch;
-
-    let precMode = tablePrecision;
-    if (run && (run.parameters?.precisions || []).length > 1) {
-      const pWrap = add('div', null, left, 'seg-control');
-      const setPrec = v => { precMode = v; tablePrecision = v; paint(); };
-      for (const [val, lbl] of [['all', '全部'], ...run.parameters.precisions.map(d => [String(d), `${d} 位`])]) {
-        const b = button(lbl, pWrap, () => setPrec(val));
-        b.dataset.dtPrec = val;
-        b.setAttribute('aria-pressed', String(precMode === val));
-      }
-    }
-
-    const countEl = add('span', '', toolbar, 'dt-count');
-    const headers = run
-      ? ['序号', '计算精度', '验算精度', '零点高度 Im(ρ)', '工作精度误差', '高精度验算误差']
-      : ['序号', '零点高度'];
-    const rowValues = row => run
-      ? ['index', 'rootDps', 'evaluationDps', 'height', 'workingResidual', 'evaluationResidual'].map(k => row[k])
-      : row;
-
-    const getFiltered = () => {
-      const q = (search.value || '').trim().toLowerCase();
-      return rows.filter(row => {
-        if (run && precMode !== 'all' && String(row.rootDps) !== precMode) return false;
-        if (!q) return true;
-        return rowValues(row).some(v => String(v).toLowerCase().includes(q));
-      });
-    };
-
-    button('复制 CSV', toolbar, () => {
-      const filtered = getFiltered();
-      const csv = [headers.join(','), ...filtered.map(r => rowValues(r).map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
-      void copyText(csv, `已复制 ${filtered.length} 行 CSV`);
-    }, 'dt-copy-btn');
-
-    const wrap = add('div', null, shell, 'table-wrap');
-    const table = add('table', null, wrap);
-    const head = add('thead', null, table), tr = add('tr', null, head);
-    headers.forEach(h => add('th', h, tr));
-    const tbody = add('tbody', null, table);
-
-    const paint = () => {
-      toolbar.querySelectorAll('[data-dt-prec]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dtPrec === precMode)));
-      const filtered = getFiltered();
-      const curZero = zeroIndices.get(study.id) || 1;
-      countEl.textContent = `${filtered.length} / ${rows.length} 行`;
-      tbody.replaceChildren();
-      for (const row of filtered) {
-        const vals = rowValues(row);
-        const rIdx = Number(run ? row.index : row[0]);
-        const rtr = add('tr', null, tbody);
-        if (rIdx === curZero) rtr.classList.add('is-selected');
-        vals.forEach(v => add('td', v, rtr));
-        rtr.addEventListener('click', () => {
-          pickZero(study.id, rIdx);
-          tbody.querySelectorAll('tr.is-selected').forEach(x => x.classList.remove('is-selected'));
-          rtr.classList.add('is-selected');
-          classroomDriver?.selectZero(study.id, rIdx, false);
-          showToast(`已定位到第 #${rIdx} 个零点`);
-        });
-      }
-    };
-    search.addEventListener('input', () => { tableSearch = search.value; paint(); });
-    paint();
-    add('div', '点击任意一行可定位左侧 3D 零点仪游标 · 原样读取保存数值，不证明 RH 或 7/8 定理', shell, 'dt-hint');
-  }
-
-  function renderGalleryContent(item, parent) {
-    const study = studyById.get(item.content.studyId);
-    if (!study) return;
-
-    if (item.content.hasSurfaceModel && inRoom() && !theaterMode) {
-      const lab = add('div', null, parent, 'surface-lab-bar');
-      add('p', '把左侧这座绿色山脉想象成海拔地形图：海拔一路掉到 0（扎进底座）的深坑，就是一个零点。5 颗发光探针标出了前 5 个深坑，它们全都排在正中的红色 1/2 线上；金色玻璃片标出 2026 年稿件声称无零点的严格大于 7/8 区域（不含 7/8 线本身）。', lab);
-      const row = add('div', null, lab, 'surface-lab-row');
-      button('俯视临界带', row, () => classroomDriver?.setSurfaceView?.('top'));
-      button('平视深谷', row, () => classroomDriver?.setSurfaceView?.('valley'));
-      const rot = button('↻ 旋转', row, () => classroomDriver?.rotateSurface(), 'primary');
-      rot.id = 'rotateSurface';
-      const z78Btn = button('7/8 金色区', row, () => {
-        surface78Visible = !surface78Visible;
-        z78Btn.setAttribute('aria-pressed', String(surface78Visible));
-        classroomDriver?.setSurface78Zone?.(surface78Visible);
-        showToast(surface78Visible ? '已显示 >7/8 声明无零区' : '已隐藏 >7/8 声明无零区');
-      });
-      z78Btn.setAttribute('aria-pressed', String(surface78Visible));
-
-      const legacyZeros = mathZeros().slice(0, 5);
-      if (legacyZeros.length) {
-        const vRow = add('div', null, lab, 'surface-valley-row');
-        add('span', '定位深谷：', vRow, 'sv-lbl');
-        for (const z of legacyZeros) {
-          const zIdx = Number(z[0]), zT = Number(z[1]);
-          const b = button(`#${zIdx} (${zT.toFixed(2)})`, vRow, () => {
-            surfaceHighlightZero = zIdx;
-            vRow.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.szIdx) === zIdx)));
-            classroomDriver?.highlightSurfaceZero?.(zIdx);
-            showToast(`已在曲面高亮零点深谷 #${zIdx}`);
-          });
-          b.dataset.szIdx = String(zIdx);
-          b.setAttribute('aria-pressed', String(surfaceHighlightZero === zIdx));
-        }
-      }
-      const leanRef = itemById.get('ref:lean-joint-statement');
-      if (leanRef) button('看 Lean 联合声明 ↗', row, () => {
-        openItem(leanRef.id, { mode: 'companion', focusScene: false });
-      });
-    } else if (!theaterMode) {
-      const topActs = add('div', null, parent, 'cc-actions');
-      topActs.style.marginTop = '0';
-      const leanRef = itemById.get('ref:lean-joint-statement');
-      if (leanRef) button('看 Lean 联合声明 ↗', topActs, () => {
-        openItem(leanRef.id, { mode: 'companion', focusScene: false });
-      });
-    }
-
-    // Horizontal filter pills (replaces legacy <select> + raw checkbox)
-    const filterBar = add('div', null, parent, 'pill-strip');
-    filterBar.setAttribute('role', 'group');
-    filterBar.setAttribute('aria-label', '筛选图集');
-    const mkFilter = (label, active, fn) => {
-      const b = button(label, filterBar, fn);
-      b.setAttribute('aria-pressed', String(active));
-    };
-    mkFilter('全部', !allFiguresChecked && !figureFilterChapter, () => {
-      allFiguresChecked = false; figureFilterChapter = ''; selectedFigureId = null; renderFocusBody();
-    });
-    mkFilter('含高精度实算图', allFiguresChecked, () => {
-      allFiguresChecked = true; figureFilterChapter = ''; selectedFigureId = null; renderFocusBody();
-    });
-    for (const c of study.chapters) {
-      mkFilter(CHAPTER_ZH_LABELS[c.id] || c.title, !allFiguresChecked && figureFilterChapter === c.id, () => {
-        allFiguresChecked = false; figureFilterChapter = c.id; selectedFigureId = null; renderFocusBody();
-      });
-    }
-
-    const entries = allFiguresChecked
-      ? data.studies.flatMap(s => [
-          ...(s.figures || []).map(f => ({ f, s, r: null })),
-          ...(s.runs || []).flatMap(r => (r.figures || []).map(f => ({ f, s, r })))
-        ])
-      : (study.figures || []).map(f => ({ f, s: study, r: null }));
-    const filtered = allFiguresChecked || !figureFilterChapter
-      ? entries
-      : entries.filter(e => e.f.chapterId === figureFilterChapter || (study.chapters.find(c => c.id === figureFilterChapter)?.figureIds || []).includes(e.f.id));
-
-    let fIdx = filtered.findIndex(e => e.f.id === selectedFigureId);
-    if (fIdx < 0) fIdx = 0;
-    const active = filtered[fIdx];
-    const lbEntries = filtered.map(e => {
-      const zh = figureZh(e.f.id);
-      return {
-        title: zh ? `${zh.zhTitle} · ${e.f.title}` : e.f.title,
-        note: zh ? `${zh.plain}（原注：${e.f.note || '—'}）` : (e.f.note || ''),
-        resourceId: e.f.resourceId,
-        metaLine: `数据：${e.f.data || '见来源记录'} · ${e.s.title}${e.r ? ' · ' + e.r.label : ''}`
-      };
-    });
-    activeGalleryEntries = {
-      items: filtered,
-      lbEntries,
-      setIndex: nextIdx => {
-        const clamped = Math.max(0, Math.min(filtered.length - 1, nextIdx));
-        selectedFigureId = filtered[clamped].f.id;
-        renderFocusBody();
-      }
-    };
-    activeGalleryIdx = fIdx;
-
-    if (!filtered.length) {
-      add('p', '当前筛选下没有图片。', parent, 'muted');
-      return;
-    }
-
-    const buildHeroAndCaption = (entry, idx, hostEl) => {
-      selectedFigureId = entry.f.id;
-      const hero = add('div', null, hostEl, 'gal-hero');
-      const img = add('img', null, hero);
-      img.alt = entry.f.title;
-      applyImageResource(img, entry.f.resourceId);
-      add('span', '⤢ 全屏看原图', hero, 'gal-zoom-pill');
-      hero.addEventListener('click', () => openLightbox(lbEntries, idx));
-
-      const cap = add('div', null, hostEl, 'gal-caption');
-      const zh = figureZh(entry.f.id);
-      if (zh) {
-        const zhBox = add('div', null, cap, 'fig-zh-box');
-        add('strong', zh.zhTitle, zhBox);
-        add('span', zh.plain, zhBox);
-      }
-      add('h4', entry.f.title, cap);
-      if (entry.f.note) add('p', entry.f.note, cap, zh ? 'fig-en-orig' : '');
-      const srcFold = add('details', null, cap, 'cc-evidence-fold');
-      srcFold.style.marginTop = '8px';
-      add('summary', '查看图片来源与归因', srcFold);
-      const srcInner = add('div', null, srcFold, 'cc-ev-inner');
-      add('div', `数据：${entry.f.data || '见来源记录'} · ${resPath(entry.f.resourceId)}`, srcInner, 'gal-meta');
-      add('div', `归因：${entry.s.title}${entry.r ? ' · ' + entry.r.label : ''} · ${entry.s.attribution}`, srcInner, 'gal-meta');
-    };
-
-    if (theaterMode) {
-      const wb = add('div', null, parent, 'gal-workbench');
-      const rail = add('div', null, wb, 'gal-rail');
-      filtered.forEach((e, i) => {
-        const b = button('', rail, () => { selectedFigureId = e.f.id; renderFocusBody(); }, 'gal-rail-item');
-        b.setAttribute('aria-pressed', String(i === fIdx));
-        const th = add('img', null, b);
-        th.alt = '';
-        th.loading = 'lazy';
-        applyImageResource(th, e.f.resourceId);
-        const tx = add('div', null, b, 'gr-text');
-        add('span', String(i + 1).padStart(2, '0'), tx, 'gr-num');
-        add('span', e.f.title, tx, 'gr-title');
-        if (i === fIdx) requestAnimationFrame(() => {
-          const top = b.offsetTop - rail.offsetTop;
-          if (top < rail.scrollTop) rail.scrollTop = top;
-          else if (top + b.offsetHeight > rail.scrollTop + rail.clientHeight) rail.scrollTop = top + b.offsetHeight - rail.clientHeight;
-        });
-      });
-      const stage = add('div', null, wb);
-      const bar = add('div', null, stage, 'gal-stage-bar');
-      const nav = add('div', null, bar, 'seg-control');
-      const prevBtn = button('← 上一张', nav, () => { selectedFigureId = filtered[Math.max(0, fIdx - 1)].f.id; renderFocusBody(); });
-      prevBtn.disabled = fIdx === 0;
-      const nextBtn = button('下一张 →', nav, () => { selectedFigureId = filtered[Math.min(filtered.length - 1, fIdx + 1)].f.id; renderFocusBody(); });
-      nextBtn.disabled = fIdx === filtered.length - 1;
-      const rightMeta = add('div', null, bar);
-      rightMeta.style.cssText = 'display:inline-flex;align-items:center;gap:8px';
-      add('span', `${fIdx + 1} / ${filtered.length}`, rightMeta, 'gal-counter');
-      button('⤢ 灯箱预览', rightMeta, () => openLightbox(lbEntries, fIdx), 'dt-copy-btn');
-      buildHeroAndCaption(active, fIdx, stage);
-    } else {
-      buildHeroAndCaption(active, fIdx, parent);
-      const strip = add('div', null, parent, 'gal-filmstrip');
-      strip.setAttribute('aria-label', '图集缩略图');
-      filtered.forEach((e, i) => {
-        const b = button('', strip, () => { selectedFigureId = e.f.id; renderFocusBody(); }, 'gal-thumb');
-        b.setAttribute('aria-pressed', String(i === fIdx));
-        b.title = e.f.title;
-        const th = add('img', null, b);
-        th.alt = '';
-        th.loading = 'lazy';
-        applyImageResource(th, e.f.resourceId);
-        add('span', `${String(i + 1).padStart(2, '0')} · ${e.f.title}`, b);
-        if (i === fIdx) requestAnimationFrame(() => {
-          strip.scrollLeft = Math.max(0, b.offsetLeft - strip.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2);
-        });
-      });
-    }
   }
 
   function renderDocWorkbench(text, resourceId, parent, extraMetaRows = []) {
@@ -5593,79 +4832,12 @@
     for (const [k, v] of extraMetaRows) appendHashPill(foot, k, v, `已复制${k}`);
     if (r?.storagePath || r?.path) appendHashPill(foot, '文件路径', r.storagePath || r.path, '已复制文件路径');
     if (r?.sha256) appendHashPill(foot, 'SHA-256', r.sha256);
-    if (host.capabilities.openFile && r) {
-      const btn = button('在 Open-Science 打开原文件 ↗', foot, () => triggerHostAction(btn, foot, 'openFile', {
-        resourceId,
-        storagePath: r.storagePath || r.path,
-        sha256: r.sha256 || null
-      }), 'dt-copy-btn');
-    }
+
     return wb;
   }
 
-  function renderProofAndDocsContent(item, parent) {
+  function renderStudyDocuments(item, parent) {
     const docs = item.content.documents || [];
-    const hasReader = Boolean(item.content.readerResourceId);
-    const bar = add('div', null, parent, 'proof-slim-bar');
-
-    if (hasReader && docs.length) {
-      const seg = add('div', null, bar, 'seg-control');
-      seg.setAttribute('role', 'tablist');
-      [['reader', '五条声明交互阅读器'], ['docs', `研究报告文档（${docs.length} 篇）`]].forEach(([k, lbl]) => {
-        const b = button(lbl, seg, () => { proofSubTab = k; renderFocusBody(); });
-        b.setAttribute('role', 'tab');
-        b.setAttribute('aria-selected', String(proofSubTab === k));
-      });
-    } else if (!hasReader) {
-      proofSubTab = 'docs';
-    }
-
-    if (proofSubTab === 'reader' && hasReader) {
-      if (!theaterMode && inRoom()) {
-        add('p', '就像代码写错语法会被编译器立刻抓出来一样，数学家也可以用一种叫 Lean 的程序语言，让电脑逐行检查证明有没有漏步。这里收录了 5 条关于黎曼猜想的外部形式化声明（未在此重跑验证）。', parent, 'story-hook');
-        const preview = add('div', null, parent, 'lean-preview-list');
-        LEAN_DECLARATIONS_ZH.slice(0, 2).forEach(dec => {
-          const itemBox = add('div', null, preview, 'lean-preview-item');
-          add('code', dec.name, itemBox);
-          add('span', dec.plain, itemBox);
-        });
-        const moreFold = add('details', null, parent, 'cc-evidence-fold');
-        add('summary', '展开其余 3 条声明的人话速览', moreFold);
-        const moreInner = add('div', null, moreFold, 'cc-ev-inner');
-        LEAN_DECLARATIONS_ZH.slice(2).forEach(dec => {
-          const itemBox = add('div', null, moreInner, 'lean-preview-item');
-          add('code', dec.name, itemBox);
-          add('span', dec.plain, itemBox);
-        });
-        const acts = add('div', null, parent, 'cc-actions');
-        button('⤢ 打开全屏 5 条声明阅读器', acts, () => { theaterMode = true; syncSurfaceLayout(); renderFocusBody(); }, 'primary');
-        if (docs.length) button(`看英文研究报告（${docs.length} 篇）`, acts, () => { proofSubTab = 'docs'; renderFocusBody(); });
-        button('← 回看 7/8 与临界线', acts, () => goToStation('surface-proof'));
-        appendEvidenceFold(parent, {
-          label: '查看文件哈希与来源说明',
-          build: ev => renderDeliverableProcess(item, ev)
-        });
-        appendStationNav(parent, activeStation === 'shelf' ? 'shelf' : 'surface-proof');
-        return;
-      }
-      add('span', '外部 Lean 形式化声明（未重跑验证）', bar, 'proof-slim-note');
-      add('p', '就像代码写错语法会被编译器抓出来一样，数学家也能用 Lean 语言让电脑逐行检查证明。下面先看 5 条声明各自在说什么；想核对英文原稿与源代码可点下方展开。', parent, 'story-hook');
-      const grid = add('div', null, parent, 'lean-zh-grid');
-      grid.style.marginBottom = '14px';
-      for (const dec of LEAN_DECLARATIONS_ZH) {
-        const card = add('div', null, grid, 'lean-zh-item');
-        add('code', dec.name, card);
-        add('span', dec.plain, card);
-      }
-      const rawFold = add('details', null, parent, 'lean-zh-fold');
-      add('summary', '展开英文原版 5 条声明交互阅读器与 Lean 代码', rawFold);
-      const iframe = add('iframe', null, rawFold, 'proof-frame');
-      iframe.id = 'proofFrame';
-      iframe.title = '五条 Lean 声明的历史交互阅读器';
-      iframe.setAttribute('sandbox', 'allow-scripts');
-      applyTextResource(item.content.readerResourceId, iframe, html => { iframe.srcdoc = html; });
-      return;
-    }
 
     if (docs.length) {
       const strip = add('div', null, parent, 'pill-strip');
@@ -5685,227 +4857,20 @@
         activeDoc.resourceId,
         box,
         text => { box.replaceChildren(); renderDocWorkbench(text, activeDoc.resourceId, box); },
-        () => { box.replaceChildren(); add('p', '支持附件，请按包内路径查阅原件。', box, 'muted'); }
+        () => { box.replaceChildren(); add('p', '当前页面没有收录这份文档。', box, 'muted'); }
       );
     }
   }
 
-  // Instant one-click Auto-Loop Cinema Playback (via HostBridge: supports standalone gzip OR future Open-Science host stream)
-  const MEDIA_AUTOLOOP_HOOK = [
-    '(() => {',
-    '  if (window.__OPEN_SCIENCE_AUTOLOOP_HOOKED__) return;',
-    '  window.__OPEN_SCIENCE_AUTOLOOP_HOOKED__ = true;',
-    '  const OrigAudio = window.Audio;',
-    '  const trackedMedia = new Set();',
-    '  let mutedByPolicy = false;',
-    '  let userPaused = false;',
-    '  let isAutoTrigger = false;',
-    '  let unmuteChip = null;',
-    '  function hideUnmuteChip() { if (unmuteChip) { unmuteChip.remove(); unmuteChip = null; } }',
-    '  function unmuteAll() {',
-    '    mutedByPolicy = false;',
-    '    for (const m of trackedMedia) {',
-    '      m.muted = false;',
-    '      if (m.paused && !userPaused) { try { void m.play(); } catch {} }',
-    '    }',
-    '    hideUnmuteChip();',
-    '  }',
-    '  function showUnmuteChip() {',
-    '    if (unmuteChip) return;',
-    '    const btn = document.createElement("button");',
-    '    btn.type = "button";',
-    '    btn.dataset.autoloopUnmute = "true";',
-    '    btn.textContent = "🔇 已静音循环 · 点击开启声音";',
-    '    btn.style.cssText = "background:#a85030;color:#fff;border:0;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600;margin-left:6px;";',
-    '    btn.addEventListener("click", e => { e.stopPropagation(); unmuteAll(); });',
-    '    const controls = document.getElementById("controls");',
-    '    if (controls) controls.appendChild(btn);',
-    '    else {',
-    '      btn.style.position = "fixed"; btn.style.top = "12px"; btn.style.right = "12px"; btn.style.zIndex = "9999";',
-    '      document.body?.appendChild(btn);',
-    '    }',
-    '    unmuteChip = btn;',
-    '    const unlockOnGesture = e => {',
-    '      if (!mutedByPolicy) return;',
-    '      if (e.target?.closest?.("#controls") && e.target !== unmuteChip) {',
-    '        mutedByPolicy = false;',
-    '        for (const m of trackedMedia) m.muted = false;',
-    '        hideUnmuteChip();',
-    '        return;',
-    '      }',
-    '      unmuteAll();',
-    '    };',
-    '    document.addEventListener("pointerdown", unlockOnGesture, { once: true, capture: true });',
-    '  }',
-    '  function attachMedia(m) {',
-    '    if (!m || trackedMedia.has(m)) return m;',
-    '    trackedMedia.add(m);',
-    '    m.loop = true;',
-    '    m.autoplay = true;',
-    '    if ("playsInline" in m) m.playsInline = true;',
-    '    const origPlay = m.play.bind(m);',
-    '    m.play = function () {',
-    '      m.loop = true;',
-    '      const res = origPlay();',
-    '      if (res && typeof res.catch === "function") {',
-    '        return res.catch(err => {',
-    '          const msg = String(err?.message || "");',
-    '          if (!userPaused && !m.muted && (err?.name === "NotAllowedError" || /not allowed|gesture|interact|autoplay/i.test(msg))) {',
-    '            m.muted = true;',
-    '            mutedByPolicy = true;',
-    '            showUnmuteChip();',
-    '            return origPlay();',
-    '          }',
-    '          throw err;',
-    '        });',
-    '      }',
-    '      return res;',
-    '    };',
-    '    m.addEventListener("ended", () => {',
-    '      if (!userPaused && m.loop) {',
-    '        try {',
-    '          m.currentTime = 0;',
-    '          const p = m.play();',
-    '          if (p && typeof p.catch === "function") p.catch(() => {});',
-    '        } catch {}',
-    '      }',
-    '    });',
-    '    return m;',
-    '  }',
-    '  if (typeof OrigAudio === "function") {',
-    '    window.Audio = function AudioAutoLoop(src) {',
-    '      return attachMedia(new OrigAudio(src));',
-    '    };',
-    '    window.Audio.prototype = OrigAudio.prototype;',
-    '  }',
-    '  async function autoStartPlayback() {',
-    '    for (const el of document.querySelectorAll("video, audio")) attachMedia(el);',
-    '    try { if (window.__ready && typeof window.__ready.then === "function") await window.__ready; } catch {}',
-    '    const controls = document.getElementById("controls");',
-    '    const playBtn = controls ? [...controls.querySelectorAll("button")].find(b => b.textContent.trim() === "Play" || b.textContent.trim() === "Pause") : null;',
-    '    if (playBtn) {',
-    '      playBtn.addEventListener("click", () => {',
-    '        if (isAutoTrigger) return;',
-    '        userPaused = playBtn.textContent.trim() === "Pause";',
-    '        if (!userPaused && mutedByPolicy) unmuteAll();',
-    '      }, true);',
-    '      if (playBtn.textContent.trim() === "Play" && !userPaused) {',
-    '        isAutoTrigger = true;',
-    '        try { playBtn.click(); } finally { isAutoTrigger = false; }',
-    '      }',
-    '      return;',
-    '    }',
-    '    for (const el of trackedMedia) {',
-    '      if (el.paused && !userPaused) { try { await el.play(); } catch {} }',
-    '    }',
-    '  }',
-    '  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { void autoStartPlayback(); });',
-    '  else queueMicrotask(() => { void autoStartPlayback(); });',
-    '})();'
-  ].join('\n');
-
-  function enhanceMediaHtmlForAutoLoop(html) {
-    if (typeof html !== 'string' || !html.trim()) return html;
-    const tag = '\x3cscript>' + MEDIA_AUTOLOOP_HOOK + '\x3c/script>';
-    const firstScript = html.search(/<script\b/i);
-    if (firstScript >= 0) return html.slice(0, firstScript) + tag + html.slice(firstScript);
-    if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, tag + '</body>');
-    if (/<\/html>/i.test(html)) return html.replace(/<\/html>/i, tag + '</html>');
-    return html + tag;
-  }
-
   function renderMediaContent(item, parent) {
-    const mediaKinds = new Set(['native-film', 'html-video', 'course-video']);
-    const mediaList = allItems.filter(x => mediaKinds.has(x.kind));
-    const coreFilms = ['film:classroom-cut', 'film:riemann-zeros-residuals'].map(id => itemById.get(id)).filter(Boolean);
-    if (coreFilms.length >= 1) {
-      const sw = add('div', null, parent, 'cc-media-switch');
-      sw.setAttribute('role', 'group');
-      sw.setAttribute('aria-label', '切换教室影片');
-      for (const f of coreFilms) {
-        const label = f.id === 'film:classroom-cut' ? '65 秒科普短片' : '89.5 秒英文讲解短片';
-        const b = button(label, sw, () => openItem(f.id, { mode: theaterMode ? 'theater' : 'companion', focusScene: false }));
-        b.setAttribute('aria-pressed', String(f.id === item.id));
-      }
-    } else if (mediaList.length > 1) {
-      const nav = add('div', null, parent, 'compact-nav');
-      const sel = add('select', null, nav);
-      sel.setAttribute('aria-label', '切换影片');
-      for (const m of mediaList) {
-        option(`${m.category === 'deliverable' ? '[研究]' : '[参考]'} ${m.title}${m.meta?.duration ? ' · ' + m.meta.duration : ''}`, m.id, sel);
-      }
-      sel.value = item.id;
-      sel.addEventListener('change', () => openItem(sel.value, { theater: theaterMode }));
-    }
-
-    const renderNativeFilmHostAction = container => {
-      if (item.kind !== 'native-film' || !host.capabilities.openFilm) return;
-      const acts = add('div', null, container, 'actions');
-      const btn = button('在 Open-Science 原生播放器打开 ↗', acts, () => triggerHostAction(btn, container, 'openFilm', {
-        filmId: item.meta?.nativeFilmId || null,
-        itemId: item.id,
-        storagePath: item.content?.storagePath || null
-      }), 'primary');
-    };
-
-    if (host.hasInlineMedia(item)) {
-      if (item.content.access === 'embedded-html' && item.content.resourceId) {
-        const frame = add('iframe', null, parent, 'video-frame');
-        frame.id = 'mediaFrame';
-        frame.title = item.title;
-        frame.setAttribute('allow', 'autoplay');
-        frame.setAttribute('sandbox', 'allow-scripts');
-        applyTextResource(item.content.resourceId, frame, html => { frame.srcdoc = item.kind === 'native-film' ? enhanceMediaHtmlForAutoLoop(html) : html; });
-        add('p', item.attribution, parent, 'muted');
-        renderNativeFilmHostAction(parent);
-        return;
-      }
-
-      const token = ++mediaLoadToken;
-      const stage = add('div', null, parent);
-      const loading = add('div', null, stage, 'video-loading');
-      add('div', `${item.kind === 'native-film' ? '英文研究短片' : '教室放映幕'} · ${item.meta?.duration || ''}`, loading, 'eyebrow').style.color = '#e5b86d';
-      add('strong', `正在准备放映：${readerLabel(item).title}…`, loading);
-      add('span', host.id === 'standalone-offline' ? '正在实时解压已校验的离线 HTML 影片，马上自动循环放映' : `正在通过宿主 ${host.id} 载入影片，马上自动循环放映`, loading, 'muted').style.color = '#c7dac7';
-
-      host.loadMediaHtml(item).then(html => {
-        if (token !== mediaLoadToken || !focusOpen || activeItemId !== item.id || drawerTab !== 'content') return;
-        if (!html) throw new Error('宿主未返回影片内容');
-        diagnostics.decodedMediaId = item.content.embeddedMediaId || item.id;
-        stage.replaceChildren();
-        const frame = add('iframe', null, stage, 'video-frame');
-        frame.id = 'mediaFrame';
-        frame.title = readerLabel(item).title;
-        frame.setAttribute('allow', 'autoplay');
-        frame.setAttribute('sandbox', 'allow-scripts');
-        frame.srcdoc = item.kind === 'native-film' ? enhanceMediaHtmlForAutoLoop(html) : html;
-      }).catch(err => {
-        if (token !== mediaLoadToken) return;
-        stage.replaceChildren();
-        add('div', `无法加载内嵌影片：${err.message}`, stage, 'notice');
-      });
-
-      const readerCaption = item.id === 'film:classroom-cut'
-        ? '65 秒中文科普短片 · 快速串起素数节拍、1/2 临界线与 2026 年 7/8 边界（属科普传播，不代表证明通过）'
-        : (item.kind === 'native-film'
-          ? '89.5 秒英文研究讲解短片（带英文字幕）· 介绍零点精度实验与局限（属科普传播，不代表证明通过）'
-          : item.attribution);
-      const metaFoot = add('p', readerCaption, parent, 'cc-body');
-      metaFoot.style.marginTop = '8px';
-      renderNativeFilmHostAction(parent);
-    } else if (item.content.access === 'native-film') {
-      const poster = add('div', null, parent, 'film-poster');
-      add('div', `${item.kind === 'native-film' ? '英文研究短片' : '教室放映幕'} · ${item.meta?.duration || ''}`, poster, 'eyebrow').style.color = '#e5b86d';
-      add('h3', item.title, poster);
-      add('p', item.summary, poster);
-      if (item.meta?.chapters?.length) {
-        const grid = add('div', null, poster, 'chapter-chips');
-        for (const ch of item.meta.chapters) add('div', ch, grid, 'chapter-chip');
-      }
-      renderNativeFilmHostAction(parent);
-      if (!host.capabilities.openFilm) {
-        add('div', '当前构建未注入离线短片载荷；在 Open-Science 1.4.5 中导入含片版 .science 包后，点击 View research film 即可播放（或在构建时传入 --media-file 启用教室内直接播放）。', parent, 'notice');
-      }
+    if (item.content.access === 'embedded-html' && item.content.resourceId) {
+      const frame = add('iframe', null, parent, 'video-frame');
+      frame.id = 'mediaFrame';
+      frame.title = item.title;
+      frame.setAttribute('allow', 'autoplay');
+      frame.setAttribute('sandbox', 'allow-scripts');
+      applyTextResource(item.content.resourceId, frame, html => { frame.srcdoc = html; });
+      add('p', item.attribution, parent, 'muted');
     } else if (item.content.access === 'external-link') {
       if (item.meta?.authors?.length || item.meta?.duration || item.meta?.language || item.meta?.venue || item.meta?.tags?.length) {
         const tags = add('div', null, parent, 'meta-tags');
@@ -5925,7 +4890,7 @@
       add('div', item.attribution, parent, 'notice');
     } else {
       add('p', item.summary, parent);
-      add('p', `包内路径：${item.content.storagePath || '见科研包记录'}`, parent, 'hash');
+
     }
   }
 
@@ -5944,33 +4909,16 @@
     },
     'next-steps': {
       title: '4 站导览已完成核心脉络：',
-      text: '直接点下方入口播放自动循环短片、查看新手 Python 模板，或切换硬核黑板墙核对源码与哈希；完整选读地图收起在下方。'
+      text: '从下方选读地图找到感兴趣的主题，在教室书架继续阅读。'
     }
   };
-
-  function getPrecisionSnapshotRun() {
-    const study = data.studies.find(s => s.kind === 'zero-precision');
-    if (!study) return null;
-    return (study.runs || []).find(r => r.label === 'N40' || r.parameters?.n === 40) || currentRun(study.id);
-  }
 
   function renderIntroWidgetBundle(kind, parent) {
     if (!kind || !explorable) return false;
     const mount = document.createElement('div');
-    const legacyStudyId = data.studies.find(s => s.kind === 'legacy')?.id || 'legacy-rh';
-    const filmItem = null;
-    const jumpDeck = deckId => {
-      exitTour({ silent: true });
-      switchBoardDeck(deckId, 0);
-      const deck = findBoardDeck(deckId);
-      const first = deck?.chapters?.[0];
-      if (first) {
-        if (inRoom()) classroomDriver?.focusBoard(first.id);
-        const nar = catalog.deliverables.find(d => d.kind === 'study-narrative' && d.content?.studyId === deckId);
-        if (nar) openItem(nar.id, { tab: 'content', mode: 'companion', chapterId: first.id, focusScene: false });
-      }
-    };
+
     const jumpItem = (id, opts = {}) => {
+      if (id.startsWith('lab:')) return openItem(id, opts);
       const target = itemById.get(id);
       if (!target) return;
       exitTour({ silent: true });
@@ -5992,29 +4940,24 @@
         add('strong', title, b);
         add('small', desc, b);
       };
-      if (itemById.has('deliverable:experiment:openai-7-8')) {
-        addLine('① 高精度实验', 'is-new', '7/8 无零区专题与高精度算零点实验', '对比前 20 / 40 个零点在 30 位与 60 位小数精度下的验算误差。', () => jumpItem('deliverable:experiment:openai-7-8', { mode: 'companion' }));
-      }
-      if (studyById.has('legacy-rh')) {
-        addLine('② 经典资料', '', '经典推导（英文 6 章 · 21 图 · 100 零点）', '收录 Alpöge / Lean 完整 RH 外部声明与五条声明速览，不与 OpenAI 混用。', () => jumpDeck('legacy-rh'));
-      }
-      if (filmItem) {
-        addLine('③ 讲解短片', 'is-media', '89.5 秒英文讲解短片', '英文旁白 + 字幕，点击全屏播放。', () => jumpItem(filmItem.id, { mode: 'theater' }));
-      }
+      addLine('① 数据', 'is-new', '前 100 个零点', '查阅零点高度和素数计数。', () => openItem('lab:zero-table'));
+      addLine('② 导读', '', '临界线与 7/8 边界', '把数学命题与数值观察分开。', () => jumpItem('kb:source-guide'));
+      addLine('③ 资料', 'is-media', '书籍、课程与论文', '找到下一份适合自己的读物。', () => jumpItem('guide:resource-roadmap'));
+
       const ledgerMount = add('div', null, mount);
       ledgerMount.style.marginTop = '10px';
       explorable.renderMisconceptionsAndLedger(ledgerMount, {
         showCards: false,
         showLedger: true,
         compact: true,
-        n40Run: activeIntroN40Summary ? getPrecisionSnapshotRun() : null,
+
         onOpenItem: id => jumpItem(id, { mode: 'companion' })
       });
       if (!tourActive) {
         const nav = add('div', null, card, 'expl-pills');
         nav.style.marginTop = '8px';
         button('不了解黎曼猜想？去「主题背景」→', nav, () => setSection('topic', { closeDrawer: true, easeHome: true }), 'primary');
-        button('去「动手续做」→', nav, () => setSection('continue', { closeDrawer: true, easeHome: true }));
+        button('去「动手探索」→', nav, () => setSection('continue', { closeDrawer: true, easeHome: true }));
       }
       rendered = true;
     } else if (kind === 'cross-doors') {
@@ -6028,8 +4971,8 @@
       add('strong', '进入「主题背景」· 黎曼猜想是什么？', bTopic);
       add('small', '纯讲素数阶梯、零点声波滑块、167 年外部进展坐标与分级书课（零工程噪音）。', bTopic);
       const bCont = button('', list, () => setSection('continue', { closeDrawer: true, easeHome: true }), 'expl-next-btn');
-      add('strong', '进入「动手续做」· 在 Open-Science 接着做', bCont);
-      add('small', '查看 4 步 Fork 路线、AI 协学提问起手话术、2 份 Python 探索模板与开放问题。', bCont);
+      add('strong', '动手探索', bCont);
+      add('small', '从零点表出发，改变参数，比较前后两次的观察。', bCont);
       rendered = true;
     } else if (kind === 'prime-wave') {
       rendered = explorable.renderPrimeWaveLab(mount, {
@@ -6042,20 +4985,20 @@
       rendered = explorable.renderZeroFreeTimeline(mount, {
         data,
         compact: true,
-        onSwitchDeck: jumpDeck,
+
         onOpenItem: id => jumpItem(id, { mode: 'companion' })
       });
     } else if (kind === 'honesty') {
       rendered = explorable.renderMisconceptionsAndLedger(mount, {
         compact: true,
-        n40Run: activeIntroN40Summary ? getPrecisionSnapshotRun() : null,
+
         onOpenItem: id => jumpItem(id, { mode: 'companion' })
       });
     } else if (kind === 'next-steps') {
       rendered = explorable.renderNextStepsCard(mount, {
-        hasInlineFilm: Boolean(filmItem && host.hasInlineMedia(filmItem)),
+
         onOpenItem: (id, opts) => jumpItem(id, opts || { mode: 'companion' }),
-        onSwitchDeck: jumpDeck
+
       });
     }
     if (!rendered) return false;
@@ -6079,9 +5022,9 @@
       } else if (kind === 'timeline') {
         const prevCh = findDeckCh('topic-overview', 'topic:primes');
         if (prevCh) button('← 上一板：素数声波', nav, () => openSectionBoardAction(prevCh));
-        button('回到「本包实作」→', nav, () => setSection('workspace', { closeDrawer: true, easeHome: true }), 'primary');
+        button('回到「教室总览」→', nav, () => setSection('workspace', { closeDrawer: true, easeHome: true }), 'primary');
       } else if (kind === 'honesty') {
-        button('去看 OpenAI N40 仪台 →', nav, () => jumpItem('deliverable:experiment:openai-7-8', { mode: 'companion' }), 'primary');
+        button('查看前 100 个零点 →', nav, () => openItem('lab:zero-table'), 'primary');
         button('补看「主题背景」', nav, () => setSection('topic', { closeDrawer: true, easeHome: true }));
       }
     }
@@ -6103,7 +5046,7 @@
     if (showShelfNav && inRoom() && !viewHistory.length) {
       const bar = add('div', null, parent, 'cc-actions');
       bar.style.marginTop = '0';
-      button('← 返回东墙书架与续做', bar, () => {
+      button('← 返回东墙书架', bar, () => {
         classroomDriver?.focusVista('shelf');
         openShelfHub();
       });
@@ -6167,13 +5110,7 @@
       const foot = add('div', null, card, 'doc-footer-meta');
       if (r?.storagePath || r?.path) appendHashPill(foot, '路径', r.storagePath || r.path, '已复制路径');
       if (r?.sha256) appendHashPill(foot, 'SHA-256', r.sha256);
-      if (host.capabilities.openFile && r) {
-        const btn = button('在 Open-Science 打开原文件 ↗', foot, () => triggerHostAction(btn, foot, 'openFile', {
-          resourceId: item.content.resourceId,
-          storagePath: r.storagePath || r.path,
-          sha256: r.sha256 || null
-        }), 'dt-copy-btn');
-      }
+
       if (item.content.url) {
         const cta = add('div', null, card, 'ref-card-cta');
         const a = add('a', '访问原始外部链接（需联网） ↗', cta, 'ref-primary-link');
@@ -6214,37 +5151,7 @@
     const proc = item.process || {};
     add('div', proc.note || item.attribution, parent, 'notice');
 
-    if (proc.runs?.length) {
-      const study = studyById.get(item.scope);
-      add('h3', '实验演进历史（切换历史运行对比）', parent);
-      const grid = add('div', null, parent, 'run-compare');
-      for (const rid of proc.runs) {
-        const r = (study?.runs || []).find(x => x.id === rid);
-        if (!r) continue;
-        const isCurrent = activeRuns.get(study.id) === r.id;
-        const box = add('div', null, grid, isCurrent ? 'run-box is-active' : 'run-box');
-        add('strong', `${r.label}${isCurrent ? '（当前展示）' : ''}`, box);
-        add('div', shortTime(r.completedAt), box, 'muted');
-        add('p', `N = ${r.parameters.n} · 求根 ${r.parameters.precisions.join('/')} 位 · ${r.parameters.evaluationDps} 位重评估 · ${r.rows.length} 行`, box, 'muted');
-        add('div', r.id, box, 'hash');
-        if (r.previousRunId) add('div', `前序运行：${r.previousRunId}`, box, 'hash');
-        const acts = add('div', null, box, 'actions');
-        if (!isCurrent) {
-          button(`切换到 ${r.label} 查看成果`, acts, () => {
-            selectRun(study.id, r.id, { tab: 'content' });
-          }, 'primary');
-        }
-        if (host.capabilities.openRun) {
-          const runBtn = button('跳转到 Notebook 运行单元格 ↗', acts, () => triggerHostAction(runBtn, box, 'openRun', {
-            studyId: study.id,
-            runId: r.id,
-            label: r.label
-          }));
-        }
-      }
-    }
-
-    if (proc.history?.length && !proc.runs?.length) {
+    if (proc.history?.length) {
       add('h3', '历史执行与审计时间线', parent);
       const ol = add('ol', null, parent, 'timeline');
       for (const h of proc.history) {
@@ -6304,22 +5211,14 @@
       for (const lim of proc.limitations) add('li', lim, ul);
     }
     if (proc.continuation) {
-      add('h3', '如何基于本交付物 Fork 续做', parent);
+      add('h3', '继续探索', parent);
       add('p', proc.continuation, parent);
-      if (host.capabilities.forkSession) {
-        const acts = add('div', null, parent, 'actions');
-        const forkBtn = button('在 Open-Science 中一键 Fork 续做 ↗', acts, () => triggerHostAction(forkBtn, parent, 'forkSession', {
-          itemId: item.id,
-          scope: item.scope,
-          runId: activeRuns.get(item.scope) || null,
-          continuation: proc.continuation
-        }), 'primary');
-      }
+
     }
 
     const deep = add('details', null, parent);
-    add('summary', `包级构建身份与全包覆盖核对（${data.coverage?.length ?? 0} 条记录）`, deep);
-    add('p', '以下为本展示页构建身份与全包支持文件映射（与科学实验运行分开记录）。', deep, 'muted');
+    add('summary', `页面构建信息与资料核对（${data.coverage?.length ?? 0} 条记录）`, deep);
+    add('p', '以下为本展示页构建身份与页面资源映射（与科学实验运行分开记录）。', deep, 'muted');
     add('pre', JSON.stringify({ ...data.buildIdentity, hostId: host.id, hostVersion: host.version }, null, 2), deep);
     if (data.coverage?.length) {
       const inv = add('div', null, deep, 'inventory');
@@ -6346,16 +5245,9 @@
     if (r.bytes != null) add('span', `${r.bytes.toLocaleString()} B`, metaRow, 'ref-host-pill');
     if (r.mimeType) add('span', r.mimeType, metaRow, 'ref-host-pill');
     for (const o of r.origins || []) {
-      add('p', `${o.attribution || item.attribution} · ${o.externalStorage ? '' : 'Notebook data/'}${o.storagePath || o.path}`, viewer, 'muted');
+      add('p', `${o.attribution || item.attribution} · ${o.path}`, viewer, 'muted');
     }
-    if (host.capabilities.openFile) {
-      const acts = add('div', null, viewer, 'actions');
-      const openBtn = button('在 Open-Science 中打开原文件 ↗', acts, () => triggerHostAction(openBtn, viewer, 'openFile', {
-        resourceId: activeId,
-        storagePath: r.storagePath || r.path,
-        sha256: r.sha256 || null
-      }));
-    }
+
     const isImage = /^image\//.test(r.mimeType || '');
     const isTextLike = /^(text\/|application\/(json|javascript|xml))/.test(r.mimeType || '') || host.readTextSync(activeId) !== null;
     if (isImage) {
@@ -6374,33 +5266,21 @@
         activeId,
         holder,
         text => { holder.replaceChildren(); appendCodeFrame(holder, text, { lang: ext === 'py' ? 'python' : ext, copyLabel: '已复制文件内容' }); },
-        () => { holder.replaceChildren(); appendCodeFrame(holder, `包内支持附件：${r.storagePath || r.path}\n页面不会执行或原地编辑该附件。`, { lang: 'attachment', wrap: true }); }
+        () => { holder.replaceChildren(); appendCodeFrame(holder, `本地文件：${r.storagePath || r.path}\n页面不会执行或原地编辑该附件。`, { lang: 'attachment', wrap: true }); }
       );
     } else {
-      appendCodeFrame(viewer, `包内支持附件：${r.storagePath || r.path}\n页面不会执行或原地编辑该二进制附件。`, { lang: 'binary', wrap: true });
+      appendCodeFrame(viewer, `本地文件：${r.storagePath || r.path}\n页面不会执行或原地编辑该二进制附件。`, { lang: 'binary', wrap: true });
     }
   }
 
   function renderFocusBody() {
     renderPassToken++;
-    mediaLoadToken++;
     const body = $('drawerBody');
     body.classList.remove('is-intro-compact', 'is-edge-frame');
     body.replaceChildren();
     body.scrollTop = 0;
-    if (activeCompanionMode === 'truth-hub') {
-      renderTruthHubBody(body);
-      return;
-    }
-    if (activeCompanionMode === 'bench-hub') {
-      renderBenchHubBody(body);
-      return;
-    }
     const item = itemById.get(activeItemId);
     if (!item) return;
-    if (theaterMode && item.content?.access === 'proof-and-documents' && proofSubTab === 'reader' && drawerTab === 'content') {
-      body.classList.add('is-edge-frame');
-    }
 
     if (item.category === 'deliverable' && drawerTab === 'process') {
       renderDeliverableProcess(item, body);
@@ -6415,14 +5295,11 @@
 
     switch (item.content?.access) {
       case 'study-chapters': renderStudyNarrativeContent(item, body); break;
-      case 'legacy-experiment': renderLegacyExperimentContent(item, body); return;
-      case 'precision-experiment': renderPrecisionExperimentContent(item, body); return;
-      case 'figure-gallery': renderGalleryContent(item, body); break;
-      case 'proof-and-documents': renderProofAndDocsContent(item, body); return;
-      case 'study-documents': renderProofAndDocsContent(item, body); return;
-      case 'native-film':
+
+      case 'study-documents': renderStudyDocuments(item, body); return;
+
       case 'embedded-html':
-      case 'package-ref':
+
       case 'external-link': renderMediaContent(item, body); break;
       default:
         add('p', item.summary || item.attribution, body);
@@ -6491,7 +5368,7 @@
       edHasTimelineWidget = Boolean(explorable.renderZeroFreeTimeline(tlMount, {
         data,
         compact: false,
-        onSwitchDeck: switchDeckFromEssay,
+
         onOpenItem: openFromEssay
       }));
     }
@@ -6499,7 +5376,7 @@
       honestyMount.replaceChildren();
       edHasHonestyWidget = Boolean(explorable.renderMisconceptionsAndLedger(honestyMount, {
         compact: false,
-        n40Run: getPrecisionSnapshotRun(),
+
         onOpenItem: openFromEssay
       }));
     }
@@ -6511,10 +5388,7 @@
     $('edOpenCatalog')?.addEventListener('click', () => openCatalogDrawer({ filter: 'all' }));
     $('edGoTopicFromBar')?.addEventListener('click', () => setSection('topic'));
     document.querySelectorAll('[data-jump-section]').forEach(b => b.addEventListener('click', () => setSection(b.dataset.jumpSection)));
-    const filmItem = null;
-    if ($('edPlayFilmBtn') && filmItem) {
-      $('edPlayFilmBtn').addEventListener('click', () => openItem(filmItem.id, { tab: 'content', mode: 'theater', introWidget: null }));
-    }
+
   }
 
   function renderEditorialPresentation() {
@@ -6526,7 +5400,7 @@
     if ($('edHeroTitle')) $('edHeroTitle').textContent = copy.title;
     if ($('edProjectSummary')) $('edProjectSummary').textContent = copy.summary;
     if ($('edHonestyStrip')) $('edHonestyStrip').hidden = activeSection !== 'workspace';
-    if ($('edPlayFilmBtn')) $('edPlayFilmBtn').hidden = true;
+
     if ($('edJumpLabBtn')) $('edJumpLabBtn').hidden = activeSection !== 'topic' || !edHasLabWidget;
     if ($('edStartBar')) $('edStartBar').hidden = activeSection !== 'workspace';
 
@@ -6568,6 +5442,13 @@
 
     if (activeSection === 'workspace') {
       renderSubgroups(groupWorkspaceItems(allItems.filter(x => itemSection(x) === 'workspace')), $('edWorkspaceGroups'));
+      const labGrid = add('div', null, $('edWorkspaceGroups'), 'ed-grid');
+      for (const lab of INTERACTIVE_LAB_ENTRIES) {
+        const card = add('article', null, labGrid, 'res-card');
+        add('h3', lab.title, card);
+        add('p', lab.subtitle, card);
+        button('打开互动', card, () => openItem(lab.id), 'primary');
+      }
       const provItems = allItems.filter(x => itemSection(x) === 'provenance');
       const provFold = $('edProvenanceFold');
       if (provFold) {
@@ -6588,7 +5469,7 @@
       const grid = $('edContinueGrid');
       grid.replaceChildren();
       const contItems = allItems.filter(x => itemSection(x) === 'continue');
-      if (!contItems.length) add('p', '当前包未附带单独的续做指引条目。', grid, 'muted');
+      grid.closest('section').hidden = !contItems.length;
       for (const item of contItems) makeCard(item, grid);
     }
   }
@@ -6663,7 +5544,7 @@
     const st = store.snapshot(), d = classroomDriver;
     if (!d) return;
     if (d.getAtmosphere?.() !== mood()) d.setAtmosphere?.(mood());
-    d.selectZero?.(legacyStudyKey, st.zero, false);
+    d.selectZero?.(zeroTableKey, st.zero, false);
     d.triggerSurfaceHeartbeat?.({ active: st.detuned, detuned: st.detuned });
     d.setSurfaceHistoryYear?.(st.era);
     d.setPrimeGalaxyState?.({ lockNumber: st.lucky });
@@ -6672,7 +5553,7 @@
         if (!classroomPromise) {
           classroomPromise = (async () => {
             if (typeof window.createClassroomPresentation !== 'function') throw new Error('教室展示组件未提供');
-            const initialDeck = findBoardDeck(boardStudyId) || data.studies[0];
+            const initialDeck = findBoardDeck(boardStudyId) || classroomStoryDeck;
             classroomDriver = await window.createClassroomPresentation({
               element: $('sceneStage'),
               data,
@@ -6690,12 +5571,12 @@
                 const it = itemById.get(id);
                 if (hitMeta?.groupKind === 'shelf') {
                   activeStation = 'shelf';
-                } else if (it?.kind === 'experiment' || it?.kind === 'native-film' || it?.kind === 'html-video') {
+                } else if (it?.kind === 'experiment' || it?.kind === 'html-video') {
                   activeStation = it.kind === 'experiment' ? 'labs' : 'overview';
                 } else if (it?.kind === 'gallery' || it?.kind === 'proof-reader') {
                   activeStation = 'surface-proof';
                 }
-                const openMode = (it?.kind === 'native-film' || it?.kind === 'html-video') ? 'theater' : 'companion';
+                const openMode = (it?.kind === 'html-video') ? 'theater' : 'companion';
                 openItem(id, { tab: 'content', mode: openMode, focusScene: false });
                 syncSectionChrome();
               },
@@ -6741,7 +5622,7 @@
                   syncResearchRoom();
                   return;
                 }
-                activatePresentation('story', { notice: '当前设备无法载入 3D 教室；已自动切换至 iPad 交互展台，全部互动实验、短片与资料均可离线使用。' });
+                activatePresentation('story', { notice: '无法载入 3D 教室，已切换到平面视图。内置实验和导读可离线使用，外部资料需联网。' });
               }
             });
             diagnostics.scene = classroomDriver.diagnostics;
@@ -6856,19 +5737,11 @@
 
   // ── 《临界线》 the world, and the main body of the site. Registered only where hardware WebGL2 exists; every older path keeps its behaviour without it. ──
   const criticalSupported = Boolean(window.__criticalBoot?.supported && window.CriticalLine?.mount && window.THREE && window.WorldNotes && $('presentation-critical'));
-  function legacyZeros() {
-    const list = explorable?.extractLegacyZeros?.(data) || [];
+  function classroomZeros() {
+    const list = explorable?.extractZeros?.(data) || [];
     return list.length ? list : [];
   }
-  /* |ζ| left over at each computed zero, [30 digits, 60 digits], straight from the N40 run. */
-  function precisionPairs() {
-    const run = precisionContext().latestRun, out = [];
-    for (const r of run?.rows || []) {
-      const slot = Number(r.rootDps) === 30 ? 0 : Number(r.rootDps) === 60 ? 1 : -1;
-      if (slot >= 0) (out[r.index - 1] ||= [NaN, NaN])[slot] = Math.abs(Number(r.evaluationResidual));
-    }
-    return out;
-  }
+
   // ── 跟着黎曼：序幕加七幕 (world-story.js). One player, on the world where there is one and on eight drawings where there is none. ──
   const HEARD = 'cl-story-heard';
   const heardBefore = () => { try { return localStorage.getItem(HEARD) === '1'; } catch { return false; } };
@@ -6878,11 +5751,11 @@
     const want = Boolean(store.get('sound') && !document.hidden && !storyTeller?.active && (roomFlightMusic || inRoom() || (onIpad() && store.get('beneath') === 'classroom')));
     storyScore?.setRoomAmbient?.(want);
   }
-  const canTell = () => Boolean(window.RiemannStory?.mount && $('presentation-critical') && legacyZeros().length);
+  const canTell = () => Boolean(window.RiemannStory?.mount && $('presentation-critical') && classroomZeros().length);
   const lowMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
   function teller() {
     return storyTeller ||= window.RiemannStory.player = window.RiemannStory.mount({
-      root: $('presentation-critical'), store, gammas: legacyZeros().map(z => z.gamma),
+      root: $('presentation-critical'), store, gammas: classroomZeros().map(z => z.gamma),
       services: {
         still: lowMotion,
         score: storyScore,
@@ -6949,7 +5822,7 @@
   /* A zero's own note: its height read as a pitch. Same offline synthesiser as the classroom, silent until asked for. */
   function playZeroTone(n, gain = 0.15) {
     if (!store.get('sound')) return;
-    const g = legacyZeros()[n - 1]?.gamma;
+    const g = classroomZeros()[n - 1]?.gamma;
     if (!g) return;
     const f = 110 * Math.pow(g / 14.134725, 0.93);
     playExhibitTone({ freqs: [f, f * 2], duration: 0.56, wave: 'sine', gain });
@@ -7010,7 +5883,7 @@
   function ensureWorldNotes() {
     if (worldNotes) return worldNotes;
     worldNotes = window.WorldNotes.mount({
-      root: $('worldNote'), tab: $('worldNoteTab'), store, explorable, data, zeros: legacyZeros(), precision: precisionPairs(), waveLab: sharedWaveLab,
+      root: $('worldNote'), tab: $('worldNoteTab'), store, explorable, data, zeros: classroomZeros(), waveLab: sharedWaveLab,
       services: {
         analyze: n => analyzeUserNumber(n),
         sci: v => storyApi?.formatSci?.(v)?.text || Number(v).toExponential(1),
@@ -7040,13 +5913,13 @@
           if (ok && store.get('sound')) setTimeout(() => playExhibitTone({ freqs: [110, 62], duration: 0.26, wave: 'triangle', gain: 0.18 }), lowMotion() ? 0 : 520);
           return ok;
         },
-        openRuns: () => openResearchView('bench', { tool: 'data-table' })
+
       }
     });
     return worldNotes;
   }
   if (criticalSupported) {
-    const spacings = explorable.computeNormalizedSpacings?.(legacyZeros()) || [];
+    const spacings = explorable.computeNormalizedSpacings?.(classroomZeros()) || [];
     registry.set('critical', {
       id: 'critical',
       label: '临界线',
@@ -7062,9 +5935,9 @@
           criticalStage = window.CriticalLine.mount({
             root: $('presentation-critical'),
             THREE: window.THREE,
-            zeros: legacyZeros(),
+            zeros: classroomZeros(),
             computeExactPsi: explorable.computeExactPsi,
-            residuals: precisionPairs(),
+
             spacings,
             store,
             services: {
@@ -7632,7 +6505,7 @@
           document.body.classList.remove('has-ipad-overlay');
           diagnostics.errors.push(String(err?.message ?? err));
           hideRoomLoadingVeil();
-          await activatePresentation('story', { notice: '当前设备无法载入 3D 教室；已自动切换至 iPad 交互展台，全部互动实验、短片与资料均可离线使用。' });
+          await activatePresentation('story', { notice: '无法载入 3D 教室，已切换到平面视图。内置实验和导读可离线使用，外部资料需联网。' });
           return false;
         }
         await nextTwoFrames();
@@ -7707,7 +6580,7 @@
         return true;
       }
       if (id !== 'story') {
-        await activatePresentation('story', { notice: '当前设备无法载入 3D 教室；已自动切换至 iPad 交互展台，全部互动实验、短片与资料均可离线使用。' });
+        await activatePresentation('story', { notice: '无法载入 3D 教室，已切换到平面视图。内置实验和导读可离线使用，外部资料需联网。' });
       }
     }
     emitEvent('presentationchange', { presentation: store.get('host') });
@@ -7720,7 +6593,6 @@
     pickupIpad();
   });
   $('welcomeStartBtn')?.addEventListener('click', () => startStory(0));
-  $('welcomeFilmBtn')?.addEventListener('click', () => { unlockExploreMode(); goToStation('media'); });
   $('welcomeDismissBtn')?.addEventListener('click', () => unlockExploreMode());
   $('switchToClassroom').addEventListener('click', () => { closeDrawers(false); activatePresentation('classroom'); });
   $('retryClassroom').addEventListener('click', () => { closeDrawers(false); classroomPromise = null; activatePresentation('classroom'); });
@@ -7760,10 +6632,7 @@
       return;
     }
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
-    if (focusOpen && activeGalleryEntries && (itemById.get(activeItemId)?.content?.access === 'figure-gallery' || (activeCompanionMode === 'truth-hub' && truthSubTab === 'gallery'))) {
-      if (e.key === 'ArrowLeft' && activeGalleryIdx > 0) { activeGalleryEntries.setIndex(activeGalleryIdx - 1); return; }
-      if (e.key === 'ArrowRight' && activeGalleryIdx < activeGalleryEntries.items.length - 1) { activeGalleryEntries.setIndex(activeGalleryIdx + 1); return; }
-    }
+
     if (focusOpen && theaterMode) return;
     if (inRoom() && bookReaderOpen && bookReaderCtrl) {
       if (e.key === 'ArrowLeft') { e.preventDefault(); bookReaderCtrl.prevPage(); return; }
@@ -7832,7 +6701,7 @@
       activeCompanionMode,
       truthSubTab,
       exploreUnlocked,
-      activeRuns: Object.fromEntries(activeRuns),
+
       deliverableCount: catalog.deliverables.length,
       referenceCount: catalog.references.length
     };
@@ -8071,12 +6940,12 @@
     unlockExploreMode: () => unlockExploreMode(),
     setSection: (sec, opts = {}) => setSection(sec, opts),
     setBoardDeck: (studyId, page = 0) => switchBoardDeck(studyId, page),
-    selectRun: (studyId, runId, opts = {}) => selectRun(studyId, runId, opts),
+
     startTour,
     exitTour,
     getDeepLink,
     debugInterior: () => null,
-    invokeHostAction: (type, payload = {}) => host.invokeAction(type, payload),
+
     on: onEvent,
     off: offEvent
   });
@@ -8095,17 +6964,14 @@
     goToStation: payload => PresentationApp.goToStation(payload?.station ?? payload?.name),
     setSection: payload => PresentationApp.setSection(payload?.section ?? payload?.id, payload || {}),
     setBoardDeck: payload => PresentationApp.setBoardDeck(payload?.studyId ?? payload?.board, payload?.page ?? 0),
-    selectRun: payload => PresentationApp.selectRun(payload?.studyId, payload?.runId, payload || {}),
+
     getDeepLink: payload => PresentationApp.getDeepLink(payload || {})
   };
 
   window.addEventListener('message', async e => {
-    if (e.source === $('proofFrame')?.contentWindow && e.data === 'proof-reader:home') {
-      closeDrawers(true);
-      return;
-    }
+
     const msg = e.data;
-    if (!msg || typeof msg !== 'object' || msg.namespace !== 'open-science-presentation') return;
+    if (!msg || typeof msg !== 'object' || msg.namespace !== 'riemann-classroom') return;
     if (typeof msg.action !== 'string' || 'ok' in msg || 'event' in msg) return;
     // Security boundary: only accept control commands from parent/opener/self, never sandboxed child iframes!
     const trustedSource = e.source === window.parent || e.source === window.opener || e.source === window;
@@ -8114,7 +6980,7 @@
     const replyOrigin = e.origin && e.origin !== 'null' ? e.origin : '*';
     const reply = body => {
       try {
-        replyTarget?.postMessage({ namespace: 'open-science-presentation', version: 1, requestId: msg.requestId ?? null, action: msg.action, ...body }, replyOrigin);
+        replyTarget?.postMessage({ namespace: 'riemann-classroom', version: 1, requestId: msg.requestId ?? null, action: msg.action, ...body }, replyOrigin);
       } catch {
         // Ignore postMessage target errors
       }
@@ -8148,7 +7014,7 @@
     } else if (presParam && registry.has(presParam)) {
       presentation = presParam;
     }
-    const bare = !presParam && !['view', 'act', 'section', 'vista', 'board', 'boardPage', 'run', 'item', 'tab', 'mode', 'chapter', 'directory', 'zone'].some(k => params.has(k));
+    const bare = !presParam && !['view', 'act', 'section', 'vista', 'board', 'boardPage', 'item', 'tab', 'mode', 'chapter', 'directory', 'zone'].some(k => params.has(k));
     if (bare && registry.has('critical')) presentation = 'critical';
     // ?place= names one of the places; older parameters keep opening exactly what they used to
     const place = bare ? PlaceState.placeFromSearch(search) : null;
@@ -8166,14 +7032,14 @@
     const vista = vistaParam && VALID_VISTAS.has(vistaParam) ? vistaParam : null;
     const board = params.get('board');
     const boardPageParam = Number(params.get('boardPage') || 0);
-    const run = params.get('run');
+
     const item = params.get('item');
     const tab = params.get('tab') === 'process' ? 'process' : 'content';
     const modeParam = params.get('mode');
     const mode = modeParam === 'companion' || modeParam === 'theater' ? modeParam : undefined;
     const chapter = params.get('chapter') || undefined;
     const directory = params.get('directory') === '1' || params.get('directory') === 'true';
-    return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, run, item, tab, mode, chapter, directory, place: story === null ? place : null, inside, zone, isle, zero, story };
+    return { presentation, act, section, notice, vista, board, boardPage: Number.isFinite(boardPageParam) ? Math.max(0, boardPageParam) : 0, item, tab, mode, chapter, directory, place: story === null ? place : null, inside, zone, isle, zero, story };
   }
 
   async function initLocalAgentBridge() {
@@ -8300,7 +7166,7 @@
     await openLink(parseDeepLink(location.search), true);
     if (window.parent && window.parent !== window) {
       try {
-        window.parent.postMessage({ namespace: 'open-science-presentation', version: 1, event: 'ready', state: getPublicState() }, '*');
+        window.parent.postMessage({ namespace: 'riemann-classroom', version: 1, event: 'ready', state: getPublicState() }, '*');
       } catch {
         // Ignore cross-origin postMessage restrictions
       }
@@ -8310,19 +7176,7 @@
   }
 
   async function openLink(link, first = false) {
-    if (link.run) {
-      const [explicitStudy, explicitRun] = link.run.includes(':') ? link.run.split(':') : [null, link.run];
-      if (explicitStudy && explicitRun) {
-        selectRun(explicitStudy, explicitRun);
-      } else {
-        for (const s of data.studies) {
-          if ((s.runs || []).some(r => r.id === link.run || r.label?.toLowerCase() === link.run.toLowerCase())) {
-            selectRun(s.id, link.run);
-            break;
-          }
-        }
-      }
-    }
+
     if (link.section) {
       activeSection = link.section;
       const mappedDeck = sectionDecks.get(`${link.section}-overview`);
@@ -8347,6 +7201,7 @@
     document.documentElement.classList.remove('cl-tale');
     if (link.board && LEGACY_BOARD_TARGETS[link.board]) {
       const t = LEGACY_BOARD_TARGETS[link.board];
+      if (t.tool || link.board.startsWith('story:')) return openStoryBoard(link.board);
       await goToPlace('room', { inside: true, record: false });
       if (t.archiveId) openResearchView('archive', { archiveId: t.archiveId }); else openResearchView(t.view, t.tool ? { tool: t.tool } : {});
       return;
@@ -8358,7 +7213,7 @@
       if (link.item) focusVista(link.vista);
       else goToStation(link.vista);
     }
-    if (link.item && itemById.has(link.item)) {
+    if (link.item && (itemById.has(link.item) || INTERACTIVE_LAB_ENTRIES.some(l => l.id === link.item))) {
       openItem(link.item, {
         tab: link.tab,
         mode: link.mode,

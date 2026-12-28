@@ -1,25 +1,6 @@
-/* Classroom Presentation Driver: maps semantic .science deliverables & references onto a coexisting 3D classroom. */
+/* Classroom renderer for the interactive boards, bookshelf and rear-wall cinema. */
 (() => {
   'use strict';
-
-  // Semantic -> Classroom spatial classification (kept strictly inside the Classroom driver, never in catalog.json).
-  function classifyClassroomResources(data) {
-    const catalog = data.catalog || { deliverables: [], references: [] };
-    const deliverables = catalog.deliverables || [];
-    const references = catalog.references || [];
-    const mediaKinds = new Set(['native-film', 'html-video', 'course-video']);
-    const shelfKinds = new Set(['guide', 'book', 'literature', 'knowledge', 'source-snapshot']);
-
-    const narratives = deliverables.filter(d => d.kind === 'study-narrative');
-    const legacyExperiment = deliverables.find(d => d.kind === 'experiment' && d.meta?.studyKind === 'legacy') || null;
-    const modernExperiment = deliverables.find(d => d.kind === 'experiment' && d.meta?.studyKind === 'zero-precision') || null;
-    const galleryDeliverable = deliverables.find(d => d.kind === 'gallery') || null;
-    const proofDeliverable = deliverables.find(d => d.kind === 'proof-reader' || d.kind === 'document') || null;
-    const mediaItems = [...deliverables, ...references].filter(item => mediaKinds.has(item.kind));
-    const shelfItems = [...references, ...deliverables].filter(item => shelfKinds.has(item.kind));
-
-    return { narratives, legacyExperiment, modernExperiment, galleryDeliverable, proofDeliverable, mediaItems, shelfItems };
-  }
 
   window.createClassroomPresentation = async function createClassroomPresentation({
     element,
@@ -39,7 +20,8 @@
     renderer: sharedRenderer = null
   }) {
     if (!element) throw new Error('A classroom container element is required');
-    const mapped = classifyClassroomResources(data);
+    const zeros = data.mathData?.zeros || [];
+    const shelfCatalog = window.BookReader?.SHELF_CATALOG || [];
     const diagnostics = {
       driver: 'classroom',
       loaded: false,
@@ -47,10 +29,9 @@
       coexistingRoom: true,
       boardStudyId: null,
       boardCount: 0,
-      legacyZeroCount: 0,
-      dynamicZeroCount: 0,
-      mediaItemCount: mapped.mediaItems.length,
-      shelfItemCount: mapped.shelfItems.length,
+      zeroCount: zeros.length,
+      mediaItemCount: (data.catalog?.references || []).filter(item => item.kind === 'course-video').length,
+      shelfItemCount: shelfCatalog.length,
       selectedZero: null,
       chapterId: null,
       surfaceTurns: 0,
@@ -92,8 +73,8 @@
     diagnostics.requestedQuality = requestedQuality;
 
     const controller = new AbortController(), signal = controller.signal;
-    const keys = new Set(), legacyTicks = new Map(), modernTicks = new Map();
-    const boards = [], originalBoardMaterials = [], legacyExhibits = [];
+    const keys = new Set(), rulerTicks = new Map();
+    const boards = [], originalBoardMaterials = [];
     const dynamicMaterials = new Set(), interactiveGroups = [], proceduralTextures = new Set();
     let room, renderer, camera, world, observer, stageFx = null, animation = 0, lastFrame = 0;
     const externalRenderer = Boolean(sharedRenderer);
@@ -103,14 +84,10 @@
     let atmosphere = 'day', targetSpotIntensity = 0;
     const spotTargetGoal = new THREE.Vector3(0, 1.4, 1.5);
     let surfaceHalfMat = null, surfaceZoneGlassMat = null, surface78LineMat = null;
-    let terminalFaceMat = null, modernJewelMat = null;
-    let modernDialCtx = null, modernDialTex = null;
-    let modernFrontTicks = new Map();
-    let boardStudy = null, boardRun = null, boardChapters = [];
-    let modernRun = null, modernRulerGroup = null, modernCursor = null;
-    let mediaScreenGroup = null, shelfGroup = null, legacyPlaquesGroup = null;
+    let boardChapters = [];
+    let mediaScreenGroup = null, shelfGroup = null;
     let mediaScreenCanvas = null, mediaScreenCtx = null, mediaScreenTex = null, mediaScreenMat = null;
-    let legacyCursor = null, surface = null;
+    let rulerCursor = null, surface = null;
     let surfaceOverlayGroup = null, surfaceZone78Mesh = null;
     let surfaceWall1896Mesh = null, surfaceWall1958Mesh = null;
     let surfaceBounds = null, surfaceProbeGroup = null, surfaceProbeOrbMat = null, surfaceProbeRingMesh = null, surfaceProbeRingMat = null, surfaceProbeBeamMat = null;
@@ -126,9 +103,7 @@
     let galaxyMode = 'spiral', galaxyVisible = false, galaxyLockNum = null, galaxyLockCoords = new Map();
     let surface78Visible = true;
     let surfaceTargetRotY = 0;
-    let legacyCursorTargetX = null;
-    let modernCursorTargetPos = null;
-    let activeModernZeroIdx = 1;
+    let rulerCursorTargetX = null;
     let hoverBoardFrame = null, hoverBoardTargetOpacity = 0, hoverShelfBookId = null, openShelfBookId = null, hoverDeskIpad = false;
     let deskIpadGroup = null, deskIpadTablet = null, deskIpadScreenMat = null;
     let backgroundIdle = false, lastIdleRender = 0, forceIdleFrame = false;
@@ -497,7 +472,7 @@
       return shown.length;
     }
 
-    function drawChalkDiagram(ctx, chapter, index, study, run) {
+    function drawChalkDiagram(ctx, chapter, index) {
       const x0 = 835, y0 = 96, w = 545, h = 326;
       const key = chapter.diagram || String(chapter.id || '').split(':').at(-1);
       ctx.save();
@@ -589,11 +564,17 @@
         // Chalk zero-spacing level-repulsion histogram (pure RH math discovery, zero packaging jargon)
         const px = x0 + 52, py = y0 + 54, pw = w - 104, ph = h - 112;
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
-        ctx.fillText('零点互相排斥 · 前 100 个零点', x0 + 36, y0 + 34);
+        ctx.fillText(`零点间距 · 前 ${zeros.length} 个零点`, x0 + 36, y0 + 34);
         ctx.strokeStyle = 'rgba(215,224,207,0.45)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
-        // Schematic normalized gap bars peaking near s = 1.0, empty near s = 0
-        const bars = [0.02, 0.14, 0.42, 0.78, 0.96, 0.84, 0.56, 0.30, 0.14, 0.06];
+        // Density histogram of normalized gaps in the classroom's zero table.
+        const bars = new Array(10).fill(0);
+        const math = window.RiemannExplorable;
+        const gaps = math?.computeNormalizedSpacings(math.extractZeros(data)) || [];
+        for (const gap of gaps) {
+          const bin = Math.floor(gap / 0.25);
+          if (bin < bars.length) bars[bin] += 1 / (gaps.length * 0.25);
+        }
         const slot = pw / bars.length;
         bars.forEach((v, i) => {
           const bw = slot - 10;
@@ -635,41 +616,7 @@
         ctx.fillText('0', px - 4, py + ph + 24);
         ctx.fillText('1.0（平均间距）', px + pw * 0.4 - 52, py + ph + 24);
         ctx.fillText('2.5', px + pw - 22, py + ph + 24);
-      } else if (key === 'story-precision' && run?.rows?.length) {
-        const precs = (run.parameters?.precisions || []).slice().sort((a, b) => a - b);
-        const storyApi = window.RiemannStory;
-        const stats = precs.map(d => {
-          const vals = run.rows.filter(r => r.rootDps === d).map(r => Number(r.evaluationResidual)).filter(v => v > 0);
-          const maxV = vals.length ? Math.max(...vals) : 1e-1;
-          const logV = Math.log10(maxV);
-          const label = storyApi?.formatSci ? storyApi.formatSci(maxV).text : maxV.toExponential(1);
-          return { d, maxV, logV, label };
-        });
-        const px = x0 + 50, py = y0 + 74, pw = w - 100, ph = h - 150;
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
-        ctx.fillText(`代回公式的最大误差（共 ${run.parameters?.n ?? run.rows.length / 2} 个零点）`, x0 + 36, y0 + 42);
-        ctx.strokeStyle = 'rgba(215,224,207,0.35)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
-        stats.forEach((st, i) => {
-          const barW = 152, bx = px + 46 + i * 210;
-          const depth = Math.min(1, Math.max(0.18, Math.abs(st.logV) / 68));
-          const bh = depth * (ph - 22);
-          ctx.fillStyle = i === 0 ? 'rgba(229,184,109,0.72)' : 'rgba(128,204,180,0.82)';
-          ctx.fillRect(bx, py + ph - bh, barW, bh);
-          ctx.strokeStyle = '#f2ebd4'; ctx.lineWidth = 2; ctx.strokeRect(bx, py + ph - bh, barW, bh);
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
-          ctx.fillText(`${st.d} 位小数`, bx + barW / 2, py + ph + 30);
-          ctx.font = 'bold 20px ui-monospace, monospace';
-          ctx.fillStyle = i === 0 ? '#f3cf8e' : '#a8e6d1';
-          ctx.fillText(st.label, bx + barW / 2, py + ph - bh - 12);
-          ctx.textAlign = 'left';
-        });
-        ctx.textAlign = 'center';
-        ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillStyle = 'rgba(215,224,207,0.72)';
-        ctx.fillText('柱子越高 → 误差越小 → 算得越准', px + pw / 2, y0 + h - 10);
-        ctx.textAlign = 'left';
-      } else if (key === 'story-limits') {
+      } else if (key === 'story-limits' || key === 'machine') {
         const cy = y0 + h / 2 - 4;
         ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5;
         ctx.strokeRect(x0 + 28, cy - 86, 200, 172);
@@ -678,7 +625,7 @@
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
         ctx.fillText('有限数值计算', x0 + 52, cy - 36);
         ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#c9dac8';
-        ctx.fillText(`仅 ${run?.parameters?.n ?? 40} 个零点`, x0 + 52, cy + 4);
+        ctx.fillText(`仅 ${zeros.length} 个零点`, x0 + 52, cy + 4);
         ctx.fillText('在 1/2 线上构造', x0 + 52, cy + 36);
         ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 58px Georgia, serif';
         ctx.textAlign = 'center';
@@ -691,11 +638,10 @@
         ctx.fillText('所有无穷个零点', x0 + w - 188, cy + 4);
         ctx.fillText('未运行证明检查器', x0 + w - 188, cy + 36);
       } else if (key === 'story-continue') {
-        const nextN = (run?.parameters?.n ?? 40) + 20;
         const steps = [
-          ['1. 挑一个好奇问题', '书架里有 5 个入门小实验'],
-          ['2. 复制给 AI 的指令', `比如试试前 ${nextN} 个零点`],
-          ['3. 改参数跑出你的新图', '不怕改坏原有结果']
+          ['1. 选两盏相邻的灯', '记下它们在红线上的高度'],
+          ['2. 比较两盏灯的距离', '换一对邻居，间距还一样吗？'],
+          ['3. 多看几个间距', '留意有限样本的局限']
         ];
         steps.forEach(([t, sub], i) => {
           const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
@@ -798,7 +744,7 @@
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px sans-serif';
         ctx.fillText('有限数值实验', x0 + 48, cy - 42);
         ctx.font = '18px sans-serif'; ctx.fillStyle = '#c9dac8';
-        ctx.fillText('N = 40 / 100 零点', x0 + 48, cy + 0);
+        ctx.fillText(`前 ${zeros.length} 个零点`, x0 + 48, cy + 0);
         ctx.fillText('看懂素数与误差', x0 + 48, cy + 32);
         ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 58px Georgia, serif';
         ctx.textAlign = 'center';
@@ -822,9 +768,9 @@
         ctx.fillStyle = '#b65430';
         ctx.beginPath(); ctx.arc(px + 26 + 5 * ((pw - 52) / 13), py + 20, 10, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 19px sans-serif';
-        ctx.fillText('零点音阶尺 · 高精度实验台 · 3D 零点地形', px + 4, py + 132);
+        ctx.fillText('零点音阶尺 · 观察相邻零点的间距', px + 4, py + 132);
         ctx.fillStyle = '#8ad1bb'; ctx.font = '19px sans-serif';
-        ctx.fillText('↙ 点击此板：飞往左侧实验台拖动零点滑块', px + 4, py + 186);
+        ctx.fillText('在「灯」里拖动滑块，选一盏灯', px + 4, py + 186);
       } else if (key === 'intro-route-east') {
         // Cinema play icon + 3-tier bookshelf sketch
         const cx = x0 + 132, cy = y0 + 124;
@@ -834,7 +780,7 @@
         ctx.fillStyle = '#f2ebd4';
         ctx.beginPath(); ctx.moveTo(cx - 15, cy - 24); ctx.lineTo(cx - 15, cy + 24); ctx.lineTo(cx + 26, cy); ctx.closePath(); ctx.fill();
         ctx.font = '17px sans-serif'; ctx.fillStyle = '#c9dac8';
-        ctx.fillText('放映幕自动循环播放', cx - 76, cy + 82);
+        ctx.fillText('后墙大幕 · 专题短片', cx - 76, cy + 82);
         const bx = x0 + 278, by = y0 + 36;
         ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5;
         ctx.strokeRect(bx, by, 224, 144);
@@ -851,12 +797,12 @@
         ctx.fillStyle = '#f2ebd4'; ctx.font = '17px sans-serif';
         ctx.fillText('零基础 / 进阶 / 前沿书架', bx + 14, by + 170);
         ctx.fillStyle = '#8ad1bb'; ctx.font = 'bold 19px sans-serif';
-        ctx.fillText('点击转向东墙放映幕与书架 →', x0 + 136, y0 + h - 18);
+        ctx.fillText('后墙放映厅 · 东墙书架', x0 + 136, y0 + h - 18);
       } else if (key === 'intro-route-archive') {
         const steps = [
           ['1. 看懂概念', '入门导览 · 书课选读'],
-          ['2. 核对严谨资料', '底部可切「经典推导」或「7/8 专题」'],
-          ['3. 亲手续做实验', '改参数跑出你的新图']
+          ['2. 核对严谨资料', '在书架翻阅原始来源与研究档案'],
+          ['3. 动手试一试', '改参数跑出你的新图']
         ];
         steps.forEach(([t, sub], i) => {
           const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
@@ -909,108 +855,34 @@
         ctx.font = 'bold 19px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d'; ctx.fillText('实部 > 7/8 声称无零', px + pw - 8, py + 42);
         ctx.font = '16px "PingFang SC", sans-serif'; ctx.fillStyle = '#d7e0cf'; ctx.fillText('不含 7/8 线 · ≠ 87.5%', px + pw - 8, py + 68);
         ctx.textAlign = 'left';
-      } else if (key === 'zeros' && run?.rows?.length) {
-        const dps = run.parameters?.precisions?.at(-1);
-        const rows = run.rows.filter(r => dps === undefined || r.rootDps === dps).sort((a, b) => a.index - b.index);
+      } else if (key === 'zeros' && zeros.length) {
+        const rows = zeros.map(([, height]) => Number(height));
         const px = x0 + 68, py = y0 + 34, pw = w - 102, ph = h - 86;
-        const maxT = Number(rows.at(-1)?.height || 100);
+        const maxT = rows.at(-1);
         ctx.strokeStyle = '#a8bea9'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
         ctx.strokeStyle = 'rgba(138,209,187,0.55)'; ctx.lineWidth = 2.5;
         ctx.beginPath();
         rows.forEach((r, i) => {
           const rx = px + (i / Math.max(1, rows.length - 1)) * pw;
-          const ry = py + ph - (Number(r.height) / (maxT || 1)) * (ph - 16) - 6;
+          const ry = py + ph - (r / maxT) * (ph - 16) - 6;
           if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
         });
         ctx.stroke();
         ctx.fillStyle = '#e5b86d';
         rows.forEach((r, i) => {
           const rx = px + (i / Math.max(1, rows.length - 1)) * pw;
-          const ry = py + ph - (Number(r.height) / (maxT || 1)) * (ph - 16) - 6;
+          const ry = py + ph - (r / maxT) * (ph - 16) - 6;
           ctx.beginPath(); ctx.arc(rx, ry, rows.length > 25 ? 4 : 5.5, 0, Math.PI * 2); ctx.fill();
         });
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
         ctx.fillText(`已保存前 ${rows.length} 个零点`, px + 14, py + 26);
         ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#b9cbb8';
-        ctx.fillText(`第 1 个 ≈ ${Number(rows[0].height).toFixed(2)}`, px + 14, py + 56);
+        ctx.fillText(`第 1 个 ≈ ${rows[0].toFixed(2)}`, px + 14, py + 56);
         ctx.fillText(`第 ${rows.length} 个 ≈ ${maxT.toFixed(2)}`, px + 14, py + 84);
         ctx.textAlign = 'right';
         ctx.fillText('零点序号', px + pw, py + ph + 32);
         ctx.textAlign = 'left';
-      } else if (key === 'precision' && run?.rows?.length) {
-        const precs = run.parameters?.precisions || [];
-        const stats = precs.map(d => {
-          const vals = run.rows.filter(r => r.rootDps === d).map(r => Number(r.evaluationResidual)).filter(v => v > 0);
-          const maxV = vals.length ? Math.max(...vals) : 1e-1;
-          return { d, maxV, logV: Math.log10(maxV) };
-        });
-        const px = x0 + 54, py = y0 + 54, pw = w - 108, ph = h - 102;
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px "PingFang SC", sans-serif';
-        ctx.fillText('80 位高精度验算最大误差', px, y0 + 36);
-        ctx.strokeStyle = 'rgba(215,224,207,0.35)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
-        stats.forEach((s, i) => {
-          const barW = 148, bx = px + 36 + i * 215;
-          const depth = Math.min(1, Math.max(0.14, Math.abs(s.logV) / 68));
-          const bh = depth * (ph - 26);
-          ctx.fillStyle = i === 0 ? 'rgba(229,184,109,0.78)' : 'rgba(128,204,180,0.82)';
-          ctx.fillRect(bx, py + ph - bh, barW, bh);
-          ctx.strokeStyle = '#f2ebd4'; ctx.lineWidth = 2; ctx.strokeRect(bx, py + ph - bh, barW, bh);
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
-          ctx.fillText(`${s.d} 位小数`, bx + barW / 2, py + ph + 32);
-          ctx.font = '18px "PingFang SC", sans-serif';
-          ctx.fillText(`约 10^${Math.round(s.logV)}`, bx + barW / 2, py + ph - bh - 10);
-          ctx.textAlign = 'left';
-        });
-      } else if (key === 'evidence') {
-        const boxes = [
-          ['计算参数与运行环境', run ? `前 ${run.parameters?.n ?? '—'} 个零点 · ${run.rows?.length ?? 0} 条记录` : '完整参数记录'],
-          ['高精度零点数值表', '精确小数位 · 文件校验指纹'],
-          ['可核查来源档案', '区分实算与浏览 · 未运行证明检查']
-        ];
-        boxes.forEach(([title, sub], i) => {
-          const bx = x0 + 48, by = y0 + 26 + i * 100, bw = w - 96, bh = 72;
-          ctx.strokeStyle = i === 2 ? '#e5b86d' : '#8ad1bb'; ctx.lineWidth = 2.5;
-          ctx.strokeRect(bx, by, bw, bh);
-          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
-          ctx.fillText(title, bx + 20, by + 32);
-          ctx.fillStyle = '#c5d6c5'; ctx.font = '17px "PingFang SC", sans-serif';
-          ctx.fillText(sub, bx + 20, by + 58);
-          if (i < 2) {
-            ctx.strokeStyle = '#d7e0cf';
-            ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + bh + 4); ctx.lineTo(bx + bw / 2, by + bh + 24); ctx.stroke();
-          }
-        });
-      } else if (key === 'limits') {
-        const cy = y0 + h / 2;
-        ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5; ctx.strokeRect(x0 + 28, cy - 86, 200, 172);
-        ctx.strokeStyle = '#e5b86d'; ctx.strokeRect(x0 + w - 228, cy - 86, 200, 172);
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif'; ctx.fillText('有限数值计算', x0 + 46, cy - 38);
-        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#c9dac8';
-        ctx.fillText(`仅前 ${run?.parameters?.n ?? 40} 个零点`, x0 + 46, cy + 2);
-        ctx.fillText('在 1/2 线上构造', x0 + 46, cy + 34);
-        ctx.fillStyle = '#e5b86d'; ctx.textAlign = 'center';
-        ctx.font = 'bold 58px Georgia, serif'; ctx.fillText('⇏', x0 + w / 2, cy + 16);
-        ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillText('不证明定理', x0 + w / 2, cy + 52);
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif'; ctx.fillText('全平面数学定理', x0 + w - 208, cy - 38);
-        ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d';
-        ctx.fillText('覆盖无穷多个零点', x0 + w - 208, cy + 2);
-        ctx.fillText('未运行证明检查', x0 + w - 208, cy + 34);
-      } else if (key === 'continue') {
-        const steps = ['1. 导入研究档案', '2. 复制副本并改参数实算', '3. 保存新记录再导出'];
-        steps.forEach((label, i) => {
-          const bx = x0 + 54, by = y0 + 36 + i * 94, bw = w - 108, bh = 64;
-          ctx.strokeStyle = i === 1 ? '#e5b86d' : '#8ad1bb'; ctx.lineWidth = 2.5;
-          ctx.strokeRect(bx, by, bw, bh);
-          ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
-          ctx.fillText(label, bx + 26, by + 40);
-          if (i < 2) {
-            ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + bh + 4); ctx.lineTo(bx + bw / 2, by + bh + 26); ctx.stroke();
-          }
-        });
       } else if (key === '1859') {
         // 1859 paper page + 1/2 critical line + German quote
         ctx.strokeStyle = 'rgba(242,235,212,0.72)'; ctx.lineWidth = 2.4;
@@ -1076,21 +948,6 @@
         ctx.font = '19px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d';
         ctx.fillText('从旧稿读出的算法 · 让零点算得更快更准', x0 + w / 2, y0 + h - 52);
         ctx.fillStyle = '#f2ebd4'; ctx.fillText('高效算法 ≠ 证明', x0 + w / 2, y0 + h - 22);
-      } else if (key === 'machine') {
-        // 30 vs 60 digit residual bars => not proof
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px "PingFang SC", sans-serif';
-        ctx.fillText('30 位验算误差', x0 + 36, y0 + 82);
-        ctx.fillStyle = '#e5b86d'; ctx.fillRect(x0 + 36, y0 + 98, w * 0.44, 24);
-        ctx.fillStyle = '#f2ebd4'; ctx.font = '17px ui-monospace, monospace'; ctx.fillText('~10⁻²⁹', x0 + 36 + w * 0.44 + 12, y0 + 116);
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px "PingFang SC", sans-serif';
-        ctx.fillText('60 位验算误差', x0 + 36, y0 + 178);
-        ctx.fillStyle = '#8ad1bb'; ctx.fillRect(x0 + 36, y0 + 194, 48, 24);
-        ctx.fillStyle = '#8ad1bb'; ctx.font = '17px ui-monospace, monospace'; ctx.fillText('~10⁻⁵⁹', x0 + 96, y0 + 212);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#e56f53'; ctx.font = 'bold 34px Georgia, serif'; ctx.fillText('⇏', x0 + w * 0.72, y0 + 266);
-        ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 19px "PingFang SC", sans-serif';
-        ctx.fillText('有限样本 ≠ 无穷证明', x0 + w * 0.5, y0 + h - 24);
       } else if (key === '2026') {
         // Two independent 2026 columns
         const mid = x0 + w / 2, top = y0 + 38, bh = h - 98;
@@ -1204,7 +1061,7 @@
       ctx.restore();
     }
 
-    function boardMaterial(chapter, index, study, run) {
+    function boardMaterial(chapter, index, study) {
       const canvas = document.createElement('canvas');
       canvas.width = 1440; canvas.height = 500;
       const ctx = canvas.getContext('2d');
@@ -1278,9 +1135,9 @@
         ctx.fillStyle = '#d3dfd0'; ctx.font = '25px -apple-system, BlinkMacSystemFont, sans-serif';
         wrap(ctx, chapter.body, 56, 168 + titleLines * 58, 740, 38, 4);
         ctx.fillStyle = '#dfba78'; ctx.font = '21px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
-        const foot = chapter.footer || (run ? `实验记录 · 前 ${run.parameters?.n ?? '—'} 个零点 · 30/60 位小数` : `${study.title} · 来源阅读`);
+        const foot = chapter.footer || `${study.title} · 来源阅读`;
         ctx.fillText(foot.slice(0, 68), 56, 452);
-        drawChalkDiagram(ctx, chapter, index, study, run);
+        drawChalkDiagram(ctx, chapter, index);
       }
       const texture = new THREE.CanvasTexture(canvas);
       texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace;
@@ -1357,7 +1214,7 @@
         tag: '验证边界',
         title: '有限计算能做什么，不能做什么',
         lines: [
-          '有限验算：离线实验台可计算前 1000 个零点、素数波与间距排斥',
+          '预置零点表给出前 100 个零点的高度，可观察间距与波形',
           '方法局限：沿 Re(s) = 1/2 搜寻零点，无法排除临界线外存在零点',
           '严格边界：任意有限高度的数值验证，都不构成对黎曼猜想的证明'
         ],
@@ -1561,14 +1418,11 @@
       return material;
     }
 
-    function setBoardDeck(study, run, slice) {
+    function setBoardDeck(study, _unused, slice) {
       if (disposed) return;
       clearChalk();
       clearBoardMaterials();
-      boardStudy = study;
-      boardRun = run;
       boardChapters = slice ?? study.chapters.slice(0, 6);
-      const legacy = study.kind === 'legacy';
       for (let i = 0; i < boards.length; i++) {
         const board = boards[i], chapter = boardChapters[i];
         delete board.userData.boardChapterId;
@@ -1589,9 +1443,7 @@
         }
         board.visible = true;
         const origIdx = study.chapters.findIndex(item => item.id === chapter.id);
-        board.material = legacy && origIdx >= 0 && origIdx < 6
-          ? originalBoardMaterials[origIdx]
-          : boardMaterial(chapter, origIdx >= 0 ? origIdx : i, study, run);
+        board.material = boardMaterial(chapter, origIdx >= 0 ? origIdx : i, study);
         if (chapter.clickable !== false) {
           board.userData.boardChapterId = chapter.id;
           board.userData.boardStudyId = study.id;
@@ -1600,408 +1452,9 @@
       diagnostics.boardStudyId = study.id;
       diagnostics.boardCount = boardChapters.length || boards.length;
       diagnostics.boardMappings = boardChapters.length
-        ? boardChapters.map((c, i) => {
-            const origIdx = study.chapters.findIndex(item => item.id === c.id);
-            return { slot: i + 1, chapterId: c.id, originalTexture: legacy && origIdx >= 0 && origIdx < 6 };
-          })
+        ? boardChapters.map((c, i) => ({ slot: i + 1, chapterId: c.id, originalTexture: false }))
         : boards.map((_, i) => ({ slot: i + 1, researchBoard: RESEARCH_WALL_BOARDS[i % RESEARCH_WALL_BOARDS.length].no, originalTexture: false }));
       stageFx?.syncMaterials(room);
-    }
-
-    function createDeskPlaque({
-      title,
-      subtitle,
-      width = 0.92,
-      height = 0.2,
-      titleFont = 'bold 42px Georgia, "PingFang SC", "Noto Serif SC", serif',
-      subtitleFont = '27px ui-monospace, SFMono-Regular, Menlo, "PingFang SC", sans-serif',
-      userData = {}
-    }) {
-      const plaqueCanvas = document.createElement('canvas');
-      plaqueCanvas.width = 640; plaqueCanvas.height = 140;
-      const pctx = plaqueCanvas.getContext('2d');
-      pctx.fillStyle = '#18392f'; pctx.fillRect(0, 0, 640, 140);
-      pctx.strokeStyle = '#d4b370'; pctx.lineWidth = 7; pctx.strokeRect(6, 6, 628, 128);
-      pctx.fillStyle = '#f5efdb'; pctx.font = titleFont;
-      pctx.fillText(title, 32, 64, 576);
-      pctx.fillStyle = '#e0c282'; pctx.font = subtitleFont;
-      pctx.fillText(subtitle, 32, 108, 576);
-      const plaqueTex = new THREE.CanvasTexture(plaqueCanvas);
-      plaqueTex.colorSpace = THREE.SRGBColorSpace;
-      plaqueTex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
-      const group = new THREE.Group();
-      const depth = 0.018;
-      const backing = new THREE.Mesh(
-        new THREE.BoxGeometry(width, height, depth),
-        new THREE.MeshStandardMaterial({ color: 0x3b2c1d, roughness: 0.72 })
-      );
-      backing.castShadow = true; backing.receiveShadow = true;
-      backing.userData = userData;
-      const face = new THREE.Mesh(
-        new THREE.PlaneGeometry(width, height),
-        new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.58 })
-      );
-      face.position.z = depth * 0.5 + 0.0015;
-      face.userData = userData;
-      group.add(backing, face);
-      group.userData = userData;
-      return group;
-    }
-
-    function buildLegacyPlaques() {
-      if (legacyPlaquesGroup) {
-        const idx = interactiveGroups.indexOf(legacyPlaquesGroup);
-        if (idx >= 0) interactiveGroups.splice(idx, 1);
-        disposeGroup(legacyPlaquesGroup);
-        legacyPlaquesGroup = null;
-      }
-      if (!room) return;
-      room.updateMatrixWorld(true);
-      const group = new THREE.Group();
-      group.name = 'Classroom_Legacy_Nameplates';
-
-      // Attach flush along the front lip of the oak bench top (strictly below Exhibit_Surface's
-      // lowest rotating edge at y≈1.268 so 360° surface rotation never clips the plaque, and
-      // leaving the 100-zero ruler ticks above completely unobstructed).
-      const mountOnBenchFront = ({ baseObj, benchName, width, height, tilt, title, subtitle, userData }) => {
-        if (!baseObj) return;
-        const baseBox = new THREE.Box3().setFromObject(baseObj);
-        if (baseBox.isEmpty()) return;
-        const benchObj = benchName ? room.getObjectByName(benchName) : null;
-        const benchBox = benchObj ? new THREE.Box3().setFromObject(benchObj) : null;
-        const centerX = (baseBox.min.x + baseBox.max.x) * 0.5;
-        const topY = benchBox && !benchBox.isEmpty() ? benchBox.max.y : 1.188;
-        const frontZ = benchBox && !benchBox.isEmpty() ? benchBox.max.z : 1.93;
-        const halfH = height * 0.5;
-        const sinT = Math.sin(tilt), cosT = Math.cos(tilt);
-        const halfDepthZ = 0.009 / cosT;
-        const plaque = createDeskPlaque({
-          title,
-          subtitle,
-          width,
-          height,
-          titleFont: 'bold 44px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif',
-          subtitleFont: '26px -apple-system, BlinkMacSystemFont, "PingFang SC", ui-monospace, monospace',
-          userData
-        });
-        plaque.position.set(centerX, topY - halfH * cosT, frontZ + 0.002 + halfH * sinT + halfDepthZ);
-        plaque.rotation.x = -tilt;
-        group.add(plaque);
-      };
-
-      if (legacyTicks.size && mapped.legacyExperiment) {
-        const rulerBase = room.getObjectByName('Exhibit_RulerBase') || legacyCursor;
-        mountOnBenchFront({
-          baseObj: rulerBase,
-          benchName: 'Bench top',
-          width: 1.32,
-          height: 0.26,
-          tilt: 0.12,
-          title: '前 100 个零点音阶尺',
-          subtitle: '把前 100 个零点按高度排成尺',
-          userData: {
-            itemId: mapped.legacyExperiment.id,
-            groupKind: 'legacy-exhibit',
-            category: 'deliverable',
-            label: '前 100 个零点音阶尺',
-            hint: '点击看前 100 个零点与素数个数'
-          }
-        });
-      }
-      if (surface && mapped.galleryDeliverable) {
-        // Mounted in legacyPlaquesGroup (sibling of surface) so rotating the surface never turns away the nameplate.
-        const surfaceBase = room.getObjectByName('Exhibit_SurfaceBase') || surface;
-        mountOnBenchFront({
-          baseObj: surfaceBase,
-          benchName: 'Bench top.001',
-          width: 1.32,
-          height: 0.26,
-          tilt: 0.12,
-          title: '零点地形图（3D 模型）',
-          subtitle: '每个深谷就是一个零点',
-          userData: {
-            itemId: mapped.galleryDeliverable.id,
-            groupKind: 'legacy-exhibit',
-            category: 'author',
-            label: '零点地形图（3D 模型）',
-            hint: '点击旋转模型、看深谷与 21 幅图'
-          }
-        });
-      }
-      if (mapped.proofDeliverable) {
-        const termBase = room.getObjectByName('Exhibit_TerminalBase') || room.getObjectByName('Exhibit_Terminal');
-        if (termBase) {
-          mountOnBenchFront({
-            baseObj: termBase,
-            benchName: 'Bench top.002',
-            width: 1.32,
-            height: 0.26,
-            tilt: 0.12,
-            title: '计算机怎么验证明',
-            subtitle: '5 条形式化声明 · 外部资料（未验证）',
-            userData: {
-              itemId: mapped.proofDeliverable.id,
-              groupKind: 'legacy-exhibit',
-              category: 'author',
-              label: '计算机怎么验证明',
-              hint: '点击看 5 条声明的大白话解读'
-            }
-          });
-        }
-      }
-      if (!group.children.length) return;
-      legacyPlaquesGroup = group;
-      world.add(legacyPlaquesGroup);
-      interactiveGroups.push(legacyPlaquesGroup);
-      if (stageFx?.state?.active) {
-        stageFx.syncMaterials(legacyPlaquesGroup);
-        stageFx.bakeShadow();
-      }
-    }
-
-    // Crisp Chinese dynamic display texture replacing the blurry English static texture on Exhibit_TerminalFace
-    function buildTerminalDisplay() {
-      const face = room?.getObjectByName('Exhibit_TerminalFace');
-      if (!face?.isMesh) return;
-      const c = document.createElement('canvas');
-      c.width = 1024; c.height = 640;
-      const ctx = c.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, 1024, 640);
-      g.addColorStop(0, '#0f2720'); g.addColorStop(1, '#091813');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 640);
-      ctx.strokeStyle = 'rgba(229,184,109,0.45)'; ctx.lineWidth = 6; ctx.strokeRect(18, 18, 988, 604);
-      ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 26px "PingFang SC", sans-serif';
-      ctx.fillText('● 计算机形式化验证 · 外部声明速览', 52, 76);
-      ctx.strokeStyle = 'rgba(138,209,187,0.32)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(52, 102); ctx.lineTo(972, 102); ctx.stroke();
-
-      const rows = [
-        ['声明 01', '核心零点定理入口', '外部声明（未验证）'],
-        ['声明 02', '临界带对称性与函数方程', '外部声明（未验证）'],
-        ['声明 03', '零点计数与增长估计', '外部声明（未验证）'],
-        ['声明 04', '文件导入与依赖链边界', '外部声明（未验证）'],
-        ['声明 05', '结论适用范围声明', '外部声明（未验证）']
-      ];
-      rows.forEach(([tag, desc, status], i) => {
-        const y = 148 + i * 82;
-        ctx.fillStyle = 'rgba(255,255,255,0.04)';
-        ctx.fillRect(52, y - 26, 920, 62);
-        ctx.fillStyle = '#e5b86d';
-        ctx.beginPath(); ctx.arc(82, y + 5, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#9fe2c2'; ctx.font = 'bold 24px ui-monospace, "PingFang SC", monospace';
-        ctx.fillText(tag, 108, y + 13);
-        ctx.fillStyle = '#f5efdb'; ctx.font = '26px "PingFang SC", sans-serif';
-        ctx.fillText(desc, 232, y + 13);
-        ctx.fillStyle = '#dfba78'; ctx.font = '22px "PingFang SC", sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(status, 948, y + 13);
-        ctx.textAlign = 'left';
-      });
-
-      ctx.fillStyle = 'rgba(229,184,109,0.92)'; ctx.font = 'bold 24px "PingFang SC", sans-serif';
-      ctx.fillText('提示：点击此屏幕，查看 5 条计算机证明声明的大白话解读（未重跑验证）', 52, 586);
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.flipY = false;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
-      proceduralTextures.add(tex);
-      terminalFaceMat = new THREE.MeshStandardMaterial({
-        map: tex,
-        emissiveMap: tex,
-        emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: atmosphere === 'night' ? 0.62 : 0.24,
-        roughness: 0.42,
-        metalness: 0.05
-      });
-      face.material = terminalFaceMat;
-    }
-
-    function updateModernDial(zeroIndex = activeModernZeroIdx) {
-      if (!modernDialCtx || !modernDialTex || !modernRun?.rows?.length) return;
-      const ctx = modernDialCtx;
-      const precs = (modernRun.parameters?.precisions || [30, 60]).slice().sort((a, b) => a - b);
-      const lo = precs[0] ?? 30, hi = precs.at(-1) ?? 60;
-      const rowLo = modernRun.rows.find(r => r.index === zeroIndex && r.rootDps === lo);
-      const rowHi = modernRun.rows.find(r => r.index === zeroIndex && r.rootDps === hi);
-      const fmtExp = r => {
-        const v = Number(r?.evaluationResidual);
-        if (!Number.isFinite(v) || v <= 0) return '—';
-        const e = Math.round(Math.log10(v));
-        return `10^${e}`;
-      };
-      ctx.fillStyle = '#122a22'; ctx.fillRect(0, 0, 384, 192);
-      ctx.strokeStyle = '#d4b370'; ctx.lineWidth = 6; ctx.strokeRect(5, 5, 374, 182);
-      ctx.fillStyle = '#f5efdb'; ctx.font = 'bold 30px "PingFang SC", sans-serif';
-      ctx.fillText(`第 #${zeroIndex} 个零点`, 22, 46);
-      ctx.fillStyle = '#d8b66f'; ctx.font = '22px "PingFang SC", sans-serif';
-      ctx.fillText(`${lo} 位`, 22, 100);
-      ctx.fillStyle = 'rgba(216,168,85,0.22)'; ctx.fillRect(92, 80, 178, 22);
-      ctx.fillStyle = '#d8a855'; ctx.fillRect(92, 80, 82, 22);
-      ctx.fillStyle = '#f3cf8e'; ctx.font = 'bold 20px ui-monospace, monospace';
-      ctx.fillText(fmtExp(rowLo), 282, 99);
-
-      ctx.fillStyle = '#9fe2c2'; ctx.font = '22px "PingFang SC", sans-serif';
-      ctx.fillText(`${hi} 位`, 22, 148);
-      ctx.fillStyle = 'rgba(78,163,135,0.22)'; ctx.fillRect(92, 128, 178, 22);
-      ctx.fillStyle = '#4ea387'; ctx.fillRect(92, 128, 168, 22);
-      ctx.fillStyle = '#a8e6d1'; ctx.font = 'bold 20px ui-monospace, monospace';
-      ctx.fillText(fmtExp(rowHi), 282, 147);
-      modernDialTex.needsUpdate = true;
-    }
-
-    // 旧真假翻牌展台已移除：工具台与书桌接管了这些用途。
-
-    function buildModernInstrument(study, run) {
-      if (modernRulerGroup) {
-        const idx = interactiveGroups.indexOf(modernRulerGroup);
-        if (idx >= 0) interactiveGroups.splice(idx, 1);
-        disposeGroup(modernRulerGroup);
-        modernRulerGroup = null;
-        modernCursor = null;
-        modernCursorTargetPos = null;
-        modernJewelMat = null;
-        modernDialCtx = null;
-        modernDialTex = null;
-        modernTicks.clear();
-        modernFrontTicks.clear();
-      }
-      modernRun = run;
-      if (!run?.rows?.length || !Number.isInteger(run.parameters?.n)) {
-        diagnostics.dynamicZeroCount = 0;
-        return;
-      }
-      const dps = run.parameters.precisions?.at(-1);
-      const rows = run.rows.filter(r => dps === undefined || r.rootDps === dps).sort((a, b) => a.index - b.index);
-      if (!rows.length) return;
-      const first = Number(rows[0].height), last = Number(rows.at(-1).height);
-      const width = 1.92, ox = -3.28, oy = 1.07, oz = 4.55;
-      const itemId = mapped.modernExperiment?.id || `deliverable:experiment:${study.id}`;
-
-      modernRulerGroup = new THREE.Group();
-      modernRulerGroup.name = 'Classroom_OpenAI_PrecisionLab';
-
-      // Procedural smoked-walnut plinth with brass trim rails (Modern Mathematical Museum palette)
-      const walnutTex = makeWoodTexture('#4a3e33', '#2e251e', 11, 2, 1);
-      const plinth = new THREE.Mesh(
-        new THREE.BoxGeometry(width + 0.36, 0.085, 0.56),
-        new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.62, metalness: 0.05 })
-      );
-      plinth.position.set(ox, 0.87, oz);
-      plinth.castShadow = true; plinth.receiveShadow = true;
-      plinth.userData = { itemId, category: 'ours', label: `高精度算零点实验（前 ${run.parameters.n} 个）`, hint: '点击对比 30 位与 60 位小数精度' };
-      modernRulerGroup.add(plinth);
-
-      const brass = new THREE.MeshStandardMaterial({ color: 0xcab072, metalness: 0.62, roughness: 0.34 });
-      // Side & rear brushed-brass trim (front kept flush so slanted plaque & dial sit cleanly without overlap)
-      const rearTrim = new THREE.Mesh(new THREE.BoxGeometry(width + 0.38, 0.02, 0.016), brass);
-      rearTrim.position.set(ox, 0.905, oz - 0.28);
-      rearTrim.userData = plinth.userData;
-      modernRulerGroup.add(rearTrim);
-      for (const s of [-1, 1]) {
-        const sideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.02, 0.56), brass);
-        sideTrim.position.set(ox + s * (width / 2 + 0.18), 0.905, oz);
-        sideTrim.userData = plinth.userData;
-        modernRulerGroup.add(sideTrim);
-      }
-
-      // Dual parallel brass rails: front gold track (30 digits) + rear emerald track (60 digits)
-      const zFront = oz + 0.04, zRear = oz - 0.11;
-      for (const rz of [zFront, zRear]) {
-        for (const side of [-1, 1]) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, rz === zRear ? 0.24 : 0.17, 12), brass);
-          post.position.set(ox + side * (width / 2 + 0.06), 0.91 + (rz === zRear ? 0.12 : 0.085), rz);
-          post.userData = plinth.userData;
-          modernRulerGroup.add(post);
-        }
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, 0.022, 0.022), brass);
-        rail.position.set(ox, rz === zRear ? 1.11 : 1.03, rz);
-        rail.userData = plinth.userData;
-        modernRulerGroup.add(rail);
-      }
-
-      const rearMat = new THREE.MeshStandardMaterial({ color: 0x4ea387, roughness: 0.34, metalness: 0.22 });
-      const frontMat = new THREE.MeshStandardMaterial({ color: 0xd8a855, roughness: 0.36, metalness: 0.38 });
-      for (const row of rows) {
-        const tx = ox - width / 2 + width * (Number(row.height) - first) / (last - first || 1);
-        const meta = {
-          itemId,
-          studyId: study.id,
-          zeroIndex: row.index,
-          category: 'ours',
-          label: `高精度实验 · 第 ${row.index} 个零点`,
-          hint: '点击看小数精度对比'
-        };
-        const rTick = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.19, 0.028), rearMat);
-        rTick.name = `Unified_Zero_${row.index}`;
-        rTick.position.set(tx, 1.01, zRear);
-        rTick.userData = meta;
-        rTick.userData.baseY = 1.01;
-        modernRulerGroup.add(rTick);
-        modernTicks.set(row.index, rTick);
-
-        const fTick = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.12, 0.028), frontMat);
-        fTick.position.set(tx, 0.975, zFront);
-        fTick.userData = { ...meta, baseY: 0.975 };
-        modernRulerGroup.add(fTick);
-        modernFrontTicks.set(row.index, fTick);
-      }
-
-      // Precision bridging caliper yoke + glowing ruby jewel cursor
-      modernCursor = new THREE.Group();
-      modernCursor.name = 'Unified_ZeroCursor';
-      const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.032, 0.22), brass);
-      yoke.position.set(0, 0.14, (zFront + zRear) * 0.5 - zRear);
-      yoke.userData = plinth.userData;
-      modernJewelMat = new THREE.MeshStandardMaterial({ color: 0xd94b34, emissive: 0x992616, emissiveIntensity: atmosphere === 'night' ? 1.5 : 0.45, roughness: 0.22 });
-      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.044, 18, 12), modernJewelMat);
-      jewel.position.set(0, 0.19, (zFront + zRear) * 0.5 - zRear);
-      jewel.userData = plinth.userData;
-      modernCursor.add(yoke, jewel);
-      modernCursor.userData = plinth.userData;
-      modernRulerGroup.add(modernCursor);
-
-      // Slanted dark-slate brass nameplate on left-front edge
-      const plaque = createDeskPlaque({
-        title: '高精度算零点实验',
-        subtitle: `前 ${run.parameters.n} 个零点 · 30 位 vs 60 位小数`,
-        width: 0.92,
-        height: 0.2,
-        userData: plinth.userData
-      });
-      plaque.position.set(ox - 0.36, 0.97, oz + 0.24);
-      plaque.rotation.x = -0.52;
-      modernRulerGroup.add(plaque);
-
-      // Live 3D Readout Dial sitting on right-front edge of the walnut plinth
-      const dc = document.createElement('canvas');
-      dc.width = 384; dc.height = 192;
-      modernDialCtx = dc.getContext('2d');
-      modernDialTex = new THREE.CanvasTexture(dc);
-      modernDialTex.colorSpace = THREE.SRGBColorSpace;
-      const dialBack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.28, 0.022), brass);
-      dialBack.position.set(ox + 0.62, 1.00, oz + 0.22);
-      dialBack.rotation.x = -0.48;
-      dialBack.userData = plinth.userData;
-      const dialFace = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.53, 0.26),
-        new THREE.MeshStandardMaterial({ map: modernDialTex, emissiveMap: modernDialTex, emissive: 0xffffff, emissiveIntensity: 0.18, roughness: 0.35 })
-      );
-      dialFace.position.set(ox + 0.62, 1.004, oz + 0.233);
-      dialFace.rotation.x = -0.48;
-      dialFace.userData = plinth.userData;
-      modernRulerGroup.add(dialBack, dialFace);
-
-      world.add(modernRulerGroup);
-      interactiveGroups.push(modernRulerGroup);
-      diagnostics.dynamicZeroCount = modernTicks.size;
-      selectZero(study.id, activeModernZeroIdx || 1, false);
-      updateModernDial(activeModernZeroIdx || 1);
-      if (stageFx?.state?.active) {
-        stageFx.syncMaterials(modernRulerGroup);
-        stageFx.bakeShadow();
-        syncFxDiagnostics();
-      }
     }
 
     // Rear-Wall Walnut-Framed Cinema Screen (centered on blank white rear wall z=12.37, facing -Z).
@@ -2317,7 +1770,7 @@
       shelfGroup.position.set(x, 0, z);
       shelfGroup.rotation.y = -Math.PI / 2;
 
-      const catalog = (window.BookReader && window.BookReader.SHELF_CATALOG) || [];
+      const catalog = shelfCatalog;
       const tierLabels = (window.BookReader && window.BookReader.TIER_LABELS) || [
         '一 · 核心档案与 2026 进展',
         '二 · 入门导读与经典书目',
@@ -2482,31 +1935,25 @@
       interactiveGroups.push(shelfGroup);
     }
 
-    function selectZero(studyId, index, focus = false) {
+    function selectZero(source, index, focus = false) {
+      if (source !== 'zero-table') return;
       index = Number(index);
-      const isLegacy = data.studies.find(s => s.id === studyId)?.kind === 'legacy';
-      const tick = (isLegacy ? legacyTicks : modernTicks).get(index);
+      const tick = rulerTicks.get(index);
       if (!tick) return;
-      if (isLegacy && legacyCursor) {
-        legacyCursorTargetX = tick.position.x;
-        if (isReducedMotion()) legacyCursor.position.x = tick.position.x;
-      } else if (modernCursor) {
-        activeModernZeroIdx = index;
-        const targetPos = tick.position.clone();
-        modernCursorTargetPos = targetPos;
-        if (isReducedMotion()) modernCursor.position.copy(targetPos);
-        updateModernDial(index);
+      if (rulerCursor) {
+        rulerCursorTargetX = tick.position.x;
+        if (isReducedMotion()) rulerCursor.position.x = tick.position.x;
       }
       diagnostics.selectedZero = index;
       if (focus) {
-        const ticks = [...(isLegacy ? legacyTicks : modernTicks).values()];
+        const ticks = [...rulerTicks.values()];
         if (ticks.length) {
           const first = ticks[0].getWorldPosition(vec(0, 0, 0));
           const last = ticks.at(-1).getWorldPosition(vec(0, 0, 0));
           const target = tick.getWorldPosition(vec(0, 0, 0));
           target.x = (first.x + last.x) / 2;
           overviewActive = false;
-          const dist = isLegacy ? 2.3 : 2.1;
+          const dist = 2.3;
           const pos = [target.x, target.y + 0.65, target.z + dist];
           const tgt = [target.x, target.y, target.z];
           fly(pos, tgt, 50);
@@ -2559,24 +2006,7 @@
         fly([0, 3.05, 7.6], [0, 3.05, -0.13], 52);
         setFocusSpot(null, false);
         onVistaChange('');
-      } else if ((item.kind === 'experiment' && (item.meta?.studyKind === 'legacy' || item.meta?.studyKind === 'zero-precision')) || item.kind === 'gallery') {
-        // Old classroom exhibits were removed; keep a neutral bench view for legacy links.
-        overviewActive = false;
-        const f = { pos: [-1.0, 2.2, 4.6], tgt: [-2.5, 1.58, 1.45], spot: [-2.5, 1.58, 1.45] };
-        if (f) {
-          fly(f.pos, f.tgt, 50);
-          orbit.pending = { target: f.tgt, pos: f.pos, minR: 1.6, maxR: 4.8 };
-          setFocusSpot(f.spot, true);
-        }
-        onVistaChange('labs');
-      } else if (item.kind === 'proof-reader' || item.kind === 'document') {
-        overviewActive = false;
-        const pos = [3.75, 2.02, 3.65], tgt = [3.65, 1.46, 1.47];
-        fly(pos, tgt, 50);
-        orbit.pending = { target: tgt, pos, minR: 1.6, maxR: 4.6 };
-        setFocusSpot(tgt, true);
-        onVistaChange('');
-      } else if (['native-film', 'html-video', 'course-video'].includes(item.kind)) {
+      } else if (item.kind === 'course-video') {
         focusVista('media');
       } else if (['guide', 'book', 'literature', 'knowledge', 'source-snapshot'].includes(item.kind)) {
         focusVista('shelf');
@@ -2608,7 +2038,7 @@
         surfaceHalfMat
       );
       halfLine.position.set((xMin + xMax) * 0.5, yMin + 0.016, zHalf);
-      halfLine.userData = { itemId: mapped.galleryDeliverable?.id, category: 'ext', label: '临界中轴线 Re(s) = 1/2', hint: '黎曼猜想断言所有深谷都在这条线上' };
+      halfLine.userData = { category: 'ext', label: '临界中轴线 Re(s) = 1/2', hint: '黎曼猜想断言所有深谷都在这条线上' };
       surfaceOverlayGroup.add(halfLine);
 
       // Toggleable golden translucent glass slab for Re(s) > 7/8 OpenAI claim zone
@@ -2621,7 +2051,7 @@
         surfaceZoneGlassMat
       );
       glass.position.set((xMin + xMax) * 0.5, yMin + glassH * 0.5, z78 + zoneW * 0.5);
-      glass.userData = { itemId: mapped.galleryDeliverable?.id, category: 'ext', label: 'Re(s) > 7/8 声明无零区', hint: 'OpenAI 稿件声称这 1/8 区域无零（外部声明）' };
+      glass.userData = { category: 'ext', label: 'Re(s) > 7/8 声明无零区', hint: 'OpenAI 稿件声称这 1/8 区域无零（外部声明）' };
       surfaceZone78Mesh.add(glass);
 
       surface78LineMat = new THREE.MeshStandardMaterial({ color: 0xe5b86d, emissive: 0x8b6216, emissiveIntensity: 0.65, roughness: 0.3 });
@@ -2683,8 +2113,7 @@
       surfaceProbeRingMesh.rotation.x = -Math.PI / 2;
       surfaceProbeRingMesh.position.set(0, 0.028, 0);
       surfaceProbeGroup.add(pBeam, pOrb, surfaceProbeRingMesh);
-      const getMathZeros = () => data.mathData?.zeros || data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [];
-      const firstZ = getMathZeros()[0];
+      const firstZ = zeros[0];
       const probeX = firstZ ? (xMin + ((Number(firstZ[1]) - 10) / 26) * xSpan) : (xMin + xSpan * 0.16);
       surfaceProbeGroup.position.set(probeX, yMin, zHalf);
       surfaceProbeGroup.visible = false;
@@ -2729,11 +2158,11 @@
       surfaceOverlayGroup.add(coordStrip);
 
       // Glowing zero-valley beacons at the real stored zeros inside t ∈ [10, 36]
-      const legacyZeros = (data.mathData?.zeros || data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [])
+      const surfaceZeros = zeros
         .map(r => ({ index: Number(r[0]), t: Number(r[1]) }))
         .filter(z => Number.isFinite(z.index) && Number.isFinite(z.t) && z.t >= 10 && z.t <= 36);
 
-      for (const z of legacyZeros) {
+      for (const z of surfaceZeros) {
         const bx = xMin + ((z.t - 10) / 26) * xSpan;
         const stem = new THREE.Mesh(
           new THREE.CylinderGeometry(0.008, 0.008, 0.16, 10),
@@ -3238,8 +2667,6 @@
       if (surfaceHalfMat) surfaceHalfMat.emissiveIntensity = isNight ? 1.65 : 0.75;
       if (surfaceZoneGlassMat) surfaceZoneGlassMat.emissiveIntensity = isNight ? 0.95 : 0.35;
       if (surface78LineMat) surface78LineMat.emissiveIntensity = isNight ? 1.55 : 0.65;
-      if (terminalFaceMat) terminalFaceMat.emissiveIntensity = isNight ? 0.68 : 0.24;
-      if (modernJewelMat) modernJewelMat.emissiveIntensity = isNight ? 1.6 : 0.45;
       if (deskIpadScreenMat) deskIpadScreenMat.emissiveIntensity = surfaceTheaterMode ? 0.16 : (isNight ? 0.72 : 0.44);
       for (const [idx, entry] of surfaceZeroBeacons) {
         const active = idx === diagnostics.surfaceHighlightZero;
@@ -3308,7 +2735,7 @@
     }
 
     function interactiveTargets() {
-      const list = [...boards.filter(b => b.visible), ...legacyExhibits.filter(n => n.isMesh && n.visible), ...skyMeshes.filter(n => n.userData.exhibitAction)];
+      const list = [...boards.filter(b => b.visible), ...Array.from(rulerTicks.values()).filter(tick => tick.visible), ...skyMeshes.filter(n => n.userData.exhibitAction)];
       for (const grp of interactiveGroups) {
         grp.traverse(node => { if (node.isMesh && node.visible) list.push(node); });
       }
@@ -3353,12 +2780,8 @@
       }
       if (obj.name.startsWith('Exhibit_Zero_')) {
         const idx = Number(obj.name.split('_').at(-1));
-        return { key: 'legacy-zero:' + idx, category: 'author', label: `前 100 个零点音阶尺 · #${idx}`, hint: '点击看前 100 个零点与素数个数' };
+        return { key: 'zero-table:' + idx, category: 'author', label: `前 100 个零点音阶尺 · #${idx}`, hint: '点击看前 100 个零点与素数个数' };
       }
-      const n = obj.name || '';
-      if (n.includes('Surface')) return { key: 'legacy-surface', category: 'author', label: '零点地形图（3D 模型）', hint: '点击旋转模型、看深谷与 21 幅图' };
-      if (n.includes('Terminal') || n.includes('Sources') || n.includes('Monitor')) return { key: 'legacy-docs', category: 'author', label: '计算机怎么验证明', hint: '点击看 5 条声明的人话解读（未复核）' };
-      if (n.includes('Ruler') || n.includes('Zero')) return { key: 'legacy-ruler', category: 'author', label: '前 100 个零点音阶尺', hint: '点击看前 100 个零点与素数个数' };
       return null;
     }
 
@@ -3470,53 +2893,25 @@
         onOpenChapter(obj.userData.boardStudyId, obj.userData.boardChapterId);
         return;
       }
-      if (obj.userData.zeroIndex && obj.userData.studyId) {
-        selectZero(obj.userData.studyId, obj.userData.zeroIndex, true);
-        onZeroPick(obj.userData.studyId, obj.userData.zeroIndex);
-        if (obj.userData.itemId) onOpenItem(obj.userData.itemId);
-        return;
-      }
       if (obj.userData.exhibitAction) {
         onExhibitAction(obj.userData.exhibitAction);
         return;
       }
       if (obj.userData.surfaceZeroIndex) {
         highlightSurfaceZero(obj.userData.surfaceZeroIndex);
-        if (mapped.galleryDeliverable) {
-          focusItem(mapped.galleryDeliverable);
-          onOpenItem(mapped.galleryDeliverable.id, obj.userData);
-        }
         return;
       }
       if (obj.userData.itemId) {
         if (obj.userData.groupKind === 'media') focusVista('media');
         else if (obj.userData.groupKind === 'shelf') focusVista('shelf');
-        else if (obj.userData.itemId === mapped.modernExperiment?.id) focusItem(mapped.modernExperiment);
-        else if (obj.userData.itemId === mapped.legacyExperiment?.id) focusItem(mapped.legacyExperiment);
-        else if (obj.userData.itemId === mapped.galleryDeliverable?.id) focusItem(mapped.galleryDeliverable);
         onOpenItem(obj.userData.itemId, obj.userData);
         return;
       }
       if (obj.name.startsWith('Exhibit_Zero_')) {
         const idx = Number(obj.name.split('_').at(-1));
-        const legacyStudy = data.studies.find(s => s.kind === 'legacy');
-        if (legacyStudy) {
-          selectZero(legacyStudy.id, idx, true);
-          onZeroPick(legacyStudy.id, idx);
-        }
-        if (mapped.legacyExperiment) onOpenItem(mapped.legacyExperiment.id);
-        return;
-      }
-      const n = obj.name || '';
-      if (n.includes('Surface') && mapped.galleryDeliverable) {
-        focusItem(mapped.galleryDeliverable);
-        onOpenItem(mapped.galleryDeliverable.id);
-      } else if ((n.includes('Terminal') || n.includes('Sources') || n.includes('Monitor')) && mapped.proofDeliverable) {
-        focusItem(mapped.proofDeliverable);
-        onOpenItem(mapped.proofDeliverable.id);
-      } else if ((n.includes('Ruler') || n.includes('Zero')) && mapped.legacyExperiment) {
-        focusItem(mapped.legacyExperiment);
-        onOpenItem(mapped.legacyExperiment.id);
+        selectZero('zero-table', idx, true);
+        onZeroPick('zero-table', idx);
+        onOpenItem('lab:zero-table');
       }
     }
 
@@ -3586,23 +2981,10 @@
         pitch += (targetPitch - pitch) * damp;
         look();
       }
-      // Tactile micro-animations: cursor glide, active tick lift, smooth surface turn, book pull-out, board hover rim, spotlight
+      // Tactile micro-animations: cursor glide, smooth surface turn, book pull-out, board hover rim, spotlight
       const tDamp = isReducedMotion() ? 1 : (1 - Math.exp(-dt * 11));
-      if (legacyCursor && legacyCursorTargetX !== null && Math.abs(legacyCursorTargetX - legacyCursor.position.x) > 1e-4) {
-        legacyCursor.position.x += (legacyCursorTargetX - legacyCursor.position.x) * tDamp;
-      }
-      if (modernCursor && modernCursorTargetPos && modernCursor.position.distanceTo(modernCursorTargetPos) > 1e-4) {
-        modernCursor.position.lerp(modernCursorTargetPos, tDamp);
-      }
-      for (const [idx, rTick] of modernTicks) {
-        const lift = idx === activeModernZeroIdx ? 0.032 : 0;
-        const gy = (rTick.userData.baseY || 1.01) + lift;
-        if (Math.abs(gy - rTick.position.y) > 1e-4) rTick.position.y += (gy - rTick.position.y) * tDamp;
-        const fTick = modernFrontTicks.get(idx);
-        if (fTick) {
-          const fgy = (fTick.userData.baseY || 0.975) + lift * 0.7;
-          if (Math.abs(fgy - fTick.position.y) > 1e-4) fTick.position.y += (fgy - fTick.position.y) * tDamp;
-        }
+      if (rulerCursor && rulerCursorTargetX !== null && Math.abs(rulerCursorTargetX - rulerCursor.position.x) > 1e-4) {
+        rulerCursor.position.x += (rulerCursorTargetX - rulerCursor.position.x) * tDamp;
       }
       if (surface && Math.abs(surfaceTargetRotY - surface.rotation.y) > 1e-4) {
         surface.rotation.y += (surfaceTargetRotY - surface.rotation.y) * tDamp;
@@ -3883,7 +3265,7 @@
       const canvas = renderer.domElement;
       canvas.tabIndex = 0;
       canvas.className = '';
-      canvas.setAttribute('aria-label', '全屏研究教室：拖动环顾，WASD 移动，点击黑板、实验台、曲面、放映幕或文献书架打开资源');
+      canvas.setAttribute('aria-label', '拖动环顾教室，WASD 移动。点击黑板查看讲义、书架翻书、后墙放映短片或桌角平板查看动态。');
       canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
 
       const hemi = new THREE.HemisphereLight(0xfffdf6, 0xada69a, 1.8);
@@ -3981,12 +3363,12 @@
         node.receiveShadow = true;
         node.castShadow = !/Pendant|Ceiling|ceiling|wall|Terrazzo|Diffuse|glazing|Board_|Window.light/i.test(node.name);
         if (/^(Exhibit_|Ruler post|Monitor stem)/.test(node.name)) {
-          // The observatory round moved these to island 43; the bench keeps only the myth cards.
+          // The classroom model also contains props that are not part of the current room.
           node.visible = false;
         }
         // GLTFLoader sanitizes spaces to underscores (Ruler_post / Monitor_stem).
         if (/^(Ruler_post|Monitor_stem)/.test(node.name)) node.visible = false;
-        if (/^Exhibit_Zero_\d+$/.test(node.name)) legacyTicks.set(Number(node.name.split('_').at(-1)), node);
+        if (/^Exhibit_Zero_\d+$/.test(node.name)) rulerTicks.set(Number(node.name.split('_').at(-1)), node);
         const mList = Array.isArray(node.material) ? node.material : [node.material];
         for (const m of mList) {
           if (!m) continue;
@@ -4004,7 +3386,6 @@
         }
       });
       if (skyMeshes.length && window.RoomWindow) {
-        const zeros = data.mathData?.zeros || data.studies.find(s => s.kind === 'legacy')?.legacyData?.zeros || [];
         westWindow = window.RoomWindow.create({ THREE, panes: skyMeshes, gammas: zeros.map(z => Number(z[1])).filter(Number.isFinite), direct: () => !stageFx?.state?.active });
       }
       for (let i = 1; i <= 6; i++) {
@@ -4013,14 +3394,12 @@
         boards.push(board);
         originalBoardMaterials.push(board.material);
       }
-      legacyCursor = room.getObjectByName('Exhibit_ZeroCursor');
+      rulerCursor = room.getObjectByName('Exhibit_ZeroCursor');
       surface = room.getObjectByName('Exhibit_Surface');
-      if (legacyTicks.size !== 100 || !legacyCursor || !surface) throw new Error('Historical exhibits are incomplete');
-      diagnostics.legacyZeroCount = legacyTicks.size;
-
-      // The observatory on island 43 now holds the ruler, the precision instrument and the ζ surface.
-      // The classroom experiment bench keeps only the truth/lie cards, standing where the ruler used to be.
-      diagnostics.dynamicZeroCount = 0;
+      // The model's ruler is optional. The classroom reads its zero table independently.
+      for (const index of rulerTicks.keys()) {
+        if (!zeros[index - 1]) rulerTicks.delete(index);
+      }
       for (const build of [buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp]) {
         await pause();
         build();
@@ -4042,9 +3421,8 @@
       }
 
       // Default boards (use initialBoardDeck when supplied to avoid redundant initial texture draws)
-      const initDeck = initialBoardDeck || data.studies[0];
-      const initRun = (initDeck.kind === 'intro' || initDeck.kind === 'section-deck') ? null : ((initDeck.runs || []).find(r => r.id === initDeck.defaultRunId) || (initDeck.runs || []).at(-1) || null);
-      setBoardDeck(initDeck, initRun, initDeck.chapters.slice(0, 6));
+      const initDeck = initialBoardDeck || { id: 'classroom-story', chapters: [] };
+      setBoardDeck(initDeck, null, initDeck.chapters.slice(0, 6));
       await pause();
 
       if (fxApi?.createClassroomStageFX) {
@@ -4142,7 +3520,6 @@
 
       return {
         setBoardDeck,
-        updateModernRun: (study, run) => buildModernInstrument(study, run),
         focusBoard,
         focusBoardSlot,
         getResearchBoards,

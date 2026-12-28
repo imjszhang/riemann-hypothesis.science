@@ -13,31 +13,16 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
-import sys
 
+import mpmath as mp
 import numpy as np
 
 
 LIMITATIONS = [
     "本图仅在有限离散网格上计算 |ζ(σ + it)| 的近似高度用于建立几何直觉，不是对无零区域的数学证明。",
     "图中阴影标注的 Re(s) > 7/8 来自固定来源 OpenAI/math Family 003 的文献主张，而非由本次有限网格采样推导得出。",
-    "叠加显示的参考零点来自包内已保存记录；网格最暗点仅代表离散采样中的局部较小值，不构成独立完备零点搜索。",
+    "叠加显示的参考零点来自所选 CSV 数据表；网格最暗点仅代表离散采样中的局部较小值，不构成独立完备零点搜索。",
 ]
-
-
-def import_mpmath():
-    try:
-        import mpmath as mp
-        return mp
-    except ImportError:
-        for candidate in [
-            Path("extensions/openai-7-8/vendor"),
-            Path(__file__).resolve().parents[2] / "vendor",
-        ]:
-            if candidate.is_dir() and str(candidate) not in sys.path:
-                sys.path.insert(0, str(candidate))
-        import mpmath as mp
-        return mp
 
 
 def sha256_file(path: Path) -> str:
@@ -45,12 +30,8 @@ def sha256_file(path: Path) -> str:
 
 
 def load_optional_zeros(csv_path: Path | None) -> tuple[Path | None, list[tuple[int, float]]]:
-    candidates = [csv_path] if csv_path else [
-        Path("results/zeros.csv"),
-        Path("extensions/openai-7-8/runs/n40/zeros.csv"),
-    ]
-    found = next((p for p in candidates if p and p.is_file()), None)
-    if not found:
+    found = csv_path or Path(__file__).resolve().parents[2] / "presentation/assets/zeros-100.csv"
+    if not found.is_file():
         return None, []
     with found.open("r", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
@@ -75,7 +56,6 @@ def run_exploration(
     if out_dir.exists():
         raise FileExistsError(f"输出目录已存在，为避免覆盖历史记录请指定新目录：{out_dir}")
 
-    mp = import_mpmath()
     mp.mp.dps = 18
 
     sigmas = np.linspace(0.0, 1.0, grid_sigma)

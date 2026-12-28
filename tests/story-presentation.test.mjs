@@ -7,9 +7,9 @@ import { runInNewContext } from 'node:vm';
 import { getUnifiedSourcePaths } from '../scripts/build-unified-presentation.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const loadStory = async () => {
+const loadStory = async (dom = {}) => {
   const source = await readFile(join(root, 'presentation/unified/story.js'), 'utf8');
-  const sandbox = { Math, Number, String, Boolean, Array, Map, Object, Promise, RegExp };
+  const sandbox = { Math, Number, String, Boolean, Array, Map, Object, Promise, RegExp, ...dom };
   sandbox.window = sandbox;
   runInNewContext(source, sandbox, { filename: 'story.js' });
   return { api: sandbox.window.RiemannStory, source };
@@ -30,29 +30,24 @@ test('story driver is transported, inline-safe and has exactly one template slot
   }
   const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
   assert(!/<\/script>/i.test(appSource), 'app.js must stay inline-safe');
-  for (let i = 1; i <= 21; i++) {
-    const key = `'fig-${String(i).padStart(2, '0')}'`;
-    assert(appSource.includes(key), `FIGURE_ZH_GUIDE must cover ${key}`);
-  }
+  assert.doesNotMatch(appSource, /FIGURE_ZH_GUIDE|deliverable:gallery:legacy-rh/, 'the old gallery must not be in the classroom');
+  assert.match(appSource, /extractZeros\?\.\(data\)/);
   const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
   assert(!/<\/script>/i.test(sceneSource), 'scene.js must stay inline-safe');
   for (const fn of ['buildSurfaceOverlays', 'setSurfaceView', 'setSurface78Zone', 'highlightSurfaceZero']) {
     assert(sceneSource.includes(fn), `scene.js must include ${fn}`);
   }
-  for (const key of ['story-strip-half', 'story-strip-78', 'story-legacy', 'story-precision', 'story-limits', 'story-continue']) {
+  for (const key of ['story-strip-half', 'story-strip-78', 'story-legacy', 'zeros', 'story-limits', 'story-continue']) {
     assert(sceneSource.includes(`'${key}'`), `scene.js must handle chalk diagram ${key}`);
   }
-  const fnStart = sceneSource.indexOf('function buildModernInstrument');
-  const fnEnd = sceneSource.indexOf('function buildMediaScreen', fnStart);
-  assert(fnStart > 0 && fnEnd > fnStart);
-  const instrumentSlice = sceneSource.slice(fnStart, fnEnd);
-  const plaqueIdx = instrumentSlice.indexOf('createDeskPlaque');
-  assert(plaqueIdx > 0);
-  const plaqueSlice = instrumentSlice.slice(plaqueIdx, instrumentSlice.indexOf('});', plaqueIdx) + 3);
-  assert(!/\bdps\b/i.test(plaqueSlice), 'desk nameplate must not use dps jargon');
+  assert.doesNotMatch(sceneSource, /buildModernInstrument|updateModernDial|updateModernRun|zero-precision|legacyData|data\.studies/);
+  assert.match(sceneSource, /data\.mathData\?\.zeros/);
+  assert.match(sceneSource, /selectZero\('zero-table', idx, true\)/);
   const { api } = await loadStory();
-  for (const fn of ['buildCriticalStripWidget', 'buildPrecisionLadderWidget', 'buildForkCommandWidget']) {
-    assert.equal(typeof api[fn], 'function', `RiemannStory must export ${fn}`);
+  assert.equal(typeof api.buildCriticalStripWidget, 'function');
+  assert.equal(typeof api.createStoryPresentation, 'function');
+  for (const fn of ['summarizeRun', 'buildPrecisionLadderWidget', 'buildForkCommandWidget']) {
+    assert.ok(!(fn in api), `Retired package API ${fn} cannot be invoked`);
   }
 });
 
@@ -65,7 +60,7 @@ test('normalized zero spacings show level repulsion on the frozen 100 zeros', as
   const api = sandbox.window.RiemannExplorable;
   assert.equal(typeof api.renderZeroSpacingLab, 'function');
   assert.equal(typeof api.computeNormalizedSpacings, 'function');
-  const csv = await readFile(join(root, 'data/legacy-classroom/results/zeros.csv'), 'utf8');
+  const csv = await readFile(join(root, 'presentation/assets/zeros-100.csv'), 'utf8');
   const zeros = csv.trim().split(/\r?\n/).slice(1).map(line => {
     const [index, height] = line.split(',');
     return { index: Number(index), gamma: Number(height) };
@@ -79,28 +74,40 @@ test('normalized zero spacings show level repulsion on the frozen 100 zeros', as
   assert.ok(nearZero < nearMean, `expected level repulsion near 0 (${nearZero}) < near mean (${nearMean})`);
 });
 
-test('story numbers are derived from the frozen N40 run, not typed by hand', async () => {
-  const { api } = await loadStory();
-  const run = JSON.parse(await readFile(join(root, 'data/runs/n40/run.json'), 'utf8'));
-  const summary = api.summarizeRun({ id: run.runId, label: 'N40', parameters: run.parameters, rows: run.rows });
-  assert.equal(summary.n, 40);
-  assert.equal(summary.low, 30);
-  assert.equal(summary.high, 60);
-  const report = await readFile(join(root, 'data/runs/n40/run-report.md'), 'utf8');
-  const fromReport = Object.fromEntries([...report.matchAll(/^\| (\d+) \| [^|]+ \| ([0-9.e-]+) \|$/gm)].map(m => [m[1], Number(m[2])]));
-  assert.ok(Math.abs(summary.maxByPrecision[30] / fromReport[30] - 1) < 1e-9, 'max 30-digit residual matches the run report');
-  assert.ok(Math.abs(summary.maxByPrecision[60] / fromReport[60] - 1) < 1e-9, 'max 60-digit residual matches the run report');
-  assert.equal(summary.improvementOrders, 30);
-  assert.ok(summary.zeros.every(z => z.agree >= 28), 'independent 30/60-digit roots share at least 28 leading digits');
-  assert.equal(api.formatSci(summary.maxByPrecision[30]).text, '2.3 × 10⁻²⁹');
+test('the strip reads only the classroom zero table and tracks its height slider', async () => {
+  const circles = [];
+  class Node {
+    constructor(tag) {
+      if (tag === 'circle') circles.push(this);
+      this.classList = { toggle: (name, visible) => { this[name] = visible; } };
+    }
+    setAttribute(name, value) { this[name] = value; }
+    addEventListener() {}
+    append() {}
+  }
+  const document = {
+    createElement: tag => new Node(tag),
+    createElementNS: (_, tag) => new Node(tag),
+    createTextNode: () => new Node()
+  };
+  const { api } = await loadStory({ document, Node });
+  const csv = await readFile(join(root, 'presentation/assets/zeros-100.csv'), 'utf8');
+  const zeros = csv.trim().split(/\r?\n/).slice(1).map(row => row.split(',').slice(0, 2));
+  const data = { mathData: { zeros }, studies: [] };
+  const widget = api.buildCriticalStripWidget({ data, startFilled: true });
+  assert.equal(circles.length, 100);
+  assert.ok(circles.every(c => c['is-on']));
+  widget.setT(20);
+  assert.deepEqual(circles.filter(c => c['is-on']).map(c => c['data-index']), ['1']);
+  widget.setT(0);
+  assert.ok(circles.every(c => !c['is-on']));
   assert.equal(api.formatSci(9.96e-5).text, '1.0 × 10⁻⁴');
-  assert.equal(api.commonPrefixDigits('14.1347', '14.1349'), 5);
 });
 
 test('story copy stays inside the claim register and keeps internal jargon off the first layer', async () => {
   const { api, source } = await loadStory();
   const start = source.indexOf('const BANNED_FIRST_LAYER');
-  const end = source.indexOf('const LEGACY_SUBTITLES');
+  const end = source.indexOf('function parseNumber(');
   assert(start > 0 && end > start);
   const copy = source.slice(0, start) + source.slice(end);
   const literals = [...copy.matchAll(/'([^'\\\n]*(?:\\.[^'\\\n]*)*)'|`([^`]*)`/g)].map(m => m[1] ?? m[2]).filter(t => /[\u4e00-\u9fff]/.test(t)).join('\n');
@@ -126,9 +133,9 @@ test('first-layer beginner copy stays free of repo and packaging jargon', async 
     return src.slice(s, e);
   };
 
-  // 1. scene.js plaques, hover labels & story-legacy/continue chalkboards
+  // 1. The actual classroom boards, shelf, screen and hover copy.
   const sceneChecks = [
-    ['scene plaques & instruments', sliceBetween(sceneSource, 'mountOnBenchFront({', 'function buildMediaScreen', 'scene plaques')],
+    ['research boards', sliceBetween(sceneSource, 'const RESEARCH_WALL_BOARDS =', 'function drawResearchBoardDiagram', 'research boards')],
     ['scene media & shelf labels', sliceBetween(sceneSource, 'const meta = {', 'const frameMat =', 'scene media') + '\n' + sliceBetween(sceneSource, 'const shelfMeta = {', 'const oakMat =', 'scene shelf')],
     ['scene describeHit fallbacks', sliceBetween(sceneSource, 'function describeHit(', 'function probeHover(', 'scene describeHit')],
     ['scene story chalkboards', sliceBetween(sceneSource, "key === 'story-legacy'", "key === 'intro-primes'", 'scene story chalkboards')]
@@ -160,13 +167,13 @@ test('first-layer beginner copy stays free of repo and packaging jargon', async 
   assert.ok(bookSource.includes('扉页') && bookSource.includes('三分钟通读') && bookSource.includes('逐段精读') && bookSource.includes('论证结构') && bookSource.includes('去后墙大幕看短片'), 'book reader offers layered archive pages plus rear-wall cinema link');
 });
 
-test('3D classroom aesthetics upgrade preserves budgets, Chinese cinema/terminal screens, mood toggle and orbit inspect', async () => {
+test('3D classroom aesthetics upgrade preserves budgets, Chinese cinema and board labels, mood toggle and orbit inspect', async () => {
   const fxSource = await readFile(join(root, 'presentation/unified/stage-fx.js'), 'utf8');
   assert.ok(Buffer.byteLength(fxSource, 'utf8') <= 35 * 1024, 'stage-fx.js must stay within 35 KB budget');
   assert.ok(fxSource.includes('setMood'), 'stage-fx.js must support setMood');
 
   const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
-  for (const sym of ['makeWoodTexture', 'applyChalkDust', 'buildTerminalDisplay', 'updateModernDial', 'setAtmosphere', 'setOrbitMode', 'setFocusSpot']) {
+  for (const sym of ['makeWoodTexture', 'applyChalkDust', 'drawResearchBoardDiagram', 'buildMediaScreen', 'setAtmosphere', 'setOrbitMode', 'setFocusSpot']) {
     assert.ok(sceneSource.includes(sym), `scene.js must include ${sym}`);
   }
   assert.ok(!sceneSource.includes('CLASSROOM SCREEN'), 'East-wall cinema screen must not show English CLASSROOM SCREEN label');
@@ -177,7 +184,7 @@ test('3D classroom aesthetics upgrade preserves budgets, Chinese cinema/terminal
   assert.match(pageSource, /class="pin-dot"|pin-dot/, 'page.html must style pulsing hotspot dots');
 });
 
-test('beginner-first opened panels use progressive disclosure and Chinese gallery labels', async () => {
+test('beginner-first opened panels use progressive disclosure and shelf guidance', async () => {
   const explSource = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
   assert.ok(explSource.includes("advFold.dataset.explAdvanced = 'true'"), 'Board 01 must tuck counterfactual controls inside data-expl-advanced fold');
   assert.ok(explSource.includes('深绿折线：') && explSource.includes('青色曲线：'), 'Board 01 must include color look-here legend');
@@ -213,10 +220,10 @@ test('handheld iPad trigger uses a 3D miniature component and mounts a sculptura
   for (const sym of ['createIpadSculptureStage', 'ipad-sculpture-stage', 'ipad-chapter-rail', 'analyzeUserNumber', 'setAtmosphere']) {
     assert.ok(storySource.includes(sym), `story.js must implement ${sym}`);
   }
-  for (const appName of ['素数声波', '前 100 个零点', '7/8 排雷图', '真假翻牌', '零点排斥', '60位验算台', '百点音阶尺', '零基础入门地图', '书单、课程与论文', '7/8 无零半平面导读', '研究起点与提问']) {
+  for (const appName of ['素数声波', '前 100 个零点', '7/8 排雷图', '真假翻牌', '零点排斥', '查看百点音阶尺', '百点音阶尺', '零基础入门地图', '书单、课程与论文', '7/8 无零半平面导读', '研究起点与提问']) {
     assert.ok(storySource.includes(appName), `iPad sculptural stage must include destination ${appName}`);
   }
-  for (const gone of ['65秒短片', '两套讲义', '来源与续做指南', '海面地形模型']) {
+  for (const gone of ['65秒短片', '两套讲义', '来源与续做指南', '海面地形模型', '60位验算台', '两种精度', 'deliverable:experiment:openai-7-8']) {
     assert.ok(!storySource.includes(gone), `iPad sculptural stage must not retain removed destination ${gone}`);
   }
   const jargonRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|explore_prime_waves\.py|run_zero_precision\.py/;
@@ -236,12 +243,12 @@ test('handheld iPad trigger uses a 3D miniature component and mounts a sculptura
   assert.equal(explSource.slice(msStart, msEnd).match(/3344da59|固定提交|上游主稿|本地未复核/), null, 'MILESTONES must not leak internal repo/commit wording');
 
   const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
-  const termStart = sceneSource.indexOf('function buildTerminalDisplay');
-  const termEnd = sceneSource.indexOf('proceduralTextures.add(tex)', termStart);
-  assert.ok(termStart > 0 && termEnd > termStart);
-  assert.equal(sceneSource.slice(termStart, termEnd).match(/已记录 · 未复核|本项目未重跑/), null, 'Terminal screen must stay free of internal wording');
-  const boardSlice = sceneSource.slice(sceneSource.indexOf("key === 'story-precision'"), sceneSource.indexOf("key === 'story-continue'") + 400);
-  assert.equal(boardSlice.match(/剩余值|在副本里|本地未跑/), null, 'Chalkboards 04-06 must stay free of internal wording');
+  const wallStart = sceneSource.indexOf('const RESEARCH_WALL_BOARDS');
+  const wallEnd = sceneSource.indexOf('function drawResearchBoardDiagram', wallStart);
+  assert.ok(wallStart > 0 && wallEnd > wallStart);
+  const boardSlice = sceneSource.slice(wallStart, wallEnd);
+  assert.match(boardSlice, /有限计算能做什么，不能做什么/);
+  assert.doesNotMatch(boardSlice, /剩余值|在副本里|本地未跑|30 位|60 位/);
 
   const libStart = appSource.indexOf('const READER_LABELS =');
   const libEnd = appSource.indexOf('function renderDirQuickTabs', libStart);
@@ -261,7 +268,7 @@ test('first-visit calm welcome card and the eight-scene story fallback stay insi
     assert.ok(sceneSource.includes(sym), `scene.js must include ${sym}`);
   }
   const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
-  for (const sym of ['startGuidedWalkthrough', 'unlockExploreMode', 'analyzeUserNumber', 'focusPrimeGalaxy', 'setPrimeGalaxyState', 'setSurfaceTheaterMode', 'triggerSurfaceHeartbeat', '78,498', '177,828', 'setSurfaceProbe', 'setSurfaceHistoryYear']) {
+  for (const sym of ['startGuidedWalkthrough', 'unlockExploreMode', 'analyzeUserNumber', 'focusPrimeGalaxy', 'setPrimeGalaxyState', 'setSurfaceTheaterMode', 'triggerSurfaceHeartbeat', 'setSurfaceProbe', 'setSurfaceHistoryYear']) {
     assert.ok(appSource.includes(sym), `app.js must include ${sym}`);
   }
   assert.ok(!appSource.includes('const GUIDED_STOPS'), 'the old five-act walkthrough must be gone; the eight-scene story is the fallback');
@@ -371,7 +378,7 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
   assert.ok(!appSource.includes('function renderTruthHubBody('), 'old truth-hub side card is removed');
   assert.ok(appSource.includes("function openTruthHub(opts = {}) { return openResearchView('shelf'); }"), 'truth hub redirects to the shelf (claims & sources)');
   assert.ok(!appSource.includes("['gallery', '3D 地形与 21 图集']"), 'old 21-figure gallery sub-tab must be removed');
-  assert.ok(appSource.includes("if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? '书架' : '红线 · 04';"), 'proof spine label stays');
+  assert.ok(appSource.includes("'kb:source-guide': 'sea'"), 'the 7/8 guide remains at station 04');
 
   // 3. 04 素数 standalone 3D Prime Galaxy station & mobile floating iPad hide rules
   for (const needle of [
@@ -390,10 +397,11 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
 
   // 4. scene.js chalk diagrams remain for the story; the research room keeps claim boundaries in its archive data
   const scene78Start = sceneSource.indexOf("} else if (key === 'question') {");
-  const scene78End = sceneSource.indexOf('} else {', scene78Start + 100);
+  const scene78End = sceneSource.indexOf("} else if (key === 'zeros'", scene78Start + 100);
   assert.ok(scene78Start > 0 && scene78End > scene78Start, 'scene.js must contain openai-7-8 drawChalkDiagram branches');
   const scene78Slice = sceneSource.slice(scene78Start, scene78End);
-  assert.ok(scene78Slice.includes('不含 7/8 线') && scene78Slice.includes('≠ 87.5%') && scene78Slice.includes('不证明定理'));
+  assert.ok(scene78Slice.includes('不含 7/8 线') && scene78Slice.includes('≠ 87.5%'));
+  assert.ok(sceneSource.includes('不证明定理'));
 
   // 5. slim presentation removes legacy package/video/Open-Science-guide targets across UI modules
   const [notesSource, storyUiSource, explUiSource] = await Promise.all([
@@ -406,7 +414,15 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
       assert.ok(!src.includes(removed), `${name} must not target removed item ${removed}`);
     }
   }
-  assert.ok(appSource.includes('openShelfHub({ mode: openMode })'), "goToStation('media') must fall back to shelf hub");
+  for (const src of [appSource, sceneSource, notesSource, storyUiSource, explUiSource]) {
+    assert.doesNotMatch(src, /open[-_]science|native-film|zero-precision|deliverable:experiment:openai-7-8|run_zero_precision|\bN(20|40)\b/i);
+  }
+  for (const lab of ['lab:zero-table', 'lab:prime-wave', 'lab:zero-repulsion', 'lab:myth-cards', 'lab:strip-78']) {
+    assert.ok(storyUiSource.includes(`svc.openItem?.('${lab}')`), `2D view must open ${lab}`);
+    assert.ok(appSource.includes(`id: '${lab}'`), `${lab} must exist in the classroom`);
+  }
+  assert.equal(notesSource.split("services.openItem('lab:zero-table')").length - 1, 4, 'both layouts link waves and lamps to the classroom table');
+
   const mediaStart = appSource.indexOf('function renderMediaContent(');
   const mediaEnd = appSource.indexOf('const INTRO_WIDGET_LEADS =', mediaStart);
   assert.ok(mediaStart > 0 && mediaEnd > mediaStart);
@@ -415,7 +431,7 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
   assert.ok(!mediaSlice.includes('去片头 4K'), 'renderMediaContent must not expose 去片头 4K engineering copy');
 });
 
-test('targeted review fixes preserve responsive theater clearance, 1024px galaxy clearance, localized openItem boards, night-mode zeta-bridge contrast and state hygiene', async () => {
+test('targeted review fixes preserve responsive theater clearance, 1024px galaxy clearance, standalone table access, night-mode zeta-bridge contrast and state hygiene', async () => {
   const [appSource, cssSource] = await Promise.all([
     readFile(join(root, 'presentation/unified/app.js'), 'utf8'),
     readFile(join(root, 'presentation/unified/story.css'), 'utf8')
@@ -448,12 +464,12 @@ test('targeted review fixes preserve responsive theater clearance, 1024px galaxy
     '1180px media query must hide floating mini-iPad during guided and galaxy modes'
   );
 
-  // M-2: openItem focusScene path must localize openai-7-8 boards
-  const openItemStart = appSource.indexOf('if (item.kind === \'study-narrative\') {');
-  const openItemEnd = appSource.indexOf('classroomDriver?.setBoardDeck(s, currentRun(s.id),', openItemStart);
-  assert.ok(openItemStart > 0 && openItemEnd > openItemStart);
-  const openItemSlice = appSource.slice(openItemStart, openItemEnd + 100);
-  assert.ok(openItemSlice.includes("s.id === 'openai-7-8' ? rawSlice.map(localizeOpenAiChapter) : rawSlice"), 'openItem focusScene must localize openai-7-8 board slice');
+  // M-2: the classroom can reach the mathematical tools without a recorded session.
+  assert.ok(appSource.includes("const zeroTableKey = 'zero-table';"));
+  assert.ok(appSource.includes("selectZero?.(zeroTableKey, st.zero, false)"));
+  assert.ok(appSource.includes("if (opts.tool) return openMathTool(opts.tool);"));
+  assert.ok(appSource.includes("window.ResearchTools?.render(panel, id"));
+  assert.doesNotMatch(appSource, /updateModernRun|deliverable:experiment:openai-7-8/);
 
   // M-3: night-mode light Field-Note overrides for zeta-bridge-card inside .fn-sheet
   for (const sel of [
@@ -479,9 +495,12 @@ test('targeted review fixes preserve responsive theater clearance, 1024px galaxy
   assert.ok(appSource.includes("$('switchToEditorial').addEventListener('click', () => {") && appSource.includes('pickupIpad();'), 'the desk iPad opens the room iPad in-classroom and uses pickupIpad outside');
   assert.ok(appSource.includes('if (primeGalaxyActive) galaxyMoodManualOverride = true;'), 'iPad toggleAtmosphere must flag manual galaxy mood override');
 
-  // m-5: East wall mesh film theater mode, openai-7-8 spine label, >7/8 gallery copy, no dead appendStationNav('media')
-  assert.ok(appSource.includes("const openMode = (it?.kind === 'native-film' || it?.kind === 'html-video') ? 'theater' : 'companion';"), '3D mesh onOpenItem must open films in theater mode');
-  assert.ok(appSource.includes("if (item?.kind === 'study-narrative' && item.content?.studyId === 'openai-7-8') return '红线 · 04';"), 'resolveFocusSpineLabel uses the new station names');
-  assert.ok(appSource.includes('严格大于 7/8 区域（不含 7/8 线本身）') && appSource.includes('已显示 >7/8 声明无零区'), 'renderGalleryContent must use >7/8 wording consistently');
+  // m-5: the rear-wall cinema and guide work independently of old media and gallery entries.
+  assert.ok(appSource.includes("classroomDriver?.focusVista?.('media');"));
+  const catalog = JSON.parse(await readFile(join(root, 'presentation/catalog.json'), 'utf8'));
+  const guide = catalog.resources.find(item => item.id === 'kb:source-guide');
+  const text = await readFile(join(root, guide.path), 'utf8');
+  assert.match(text, /Re\(s\) > 7\/8.*开半平面.*7\/8 这条边界本身也没包括在内/, 'linked guide must retain the open half-plane boundary');
+  assert.doesNotMatch(appSource, /native-film|film:classroom-cut|film:riemann-zeros-residuals/);
   assert.ok(!appSource.includes("appendStationNav(parent, 'media')"), 'dead appendStationNav(parent, media) call must be removed');
 });

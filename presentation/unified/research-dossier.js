@@ -95,7 +95,7 @@
       return lines.join('\n');
     }
     function exportData() {
-      // machine-readable data-only export (never named .science)
+      // Export just the research data for reuse.
       return JSON.stringify({ exportedAt: nowISO(), question, data: items.filter(x => x.data !== null && x.data !== undefined).map(x => ({ title: x.title, source: x.source, params: x.params, createdAt: x.createdAt, data: x.data })) }, null, 2) + '\n';
     }
 

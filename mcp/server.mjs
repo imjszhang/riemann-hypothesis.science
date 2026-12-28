@@ -49,10 +49,6 @@ const ALLOWLISTED_SCRIPTS = {
   explore_critical_strip_map: 'research/starters/explore_critical_strip_map.py'
 };
 
-const HIDDEN_ARCHIVE_IDS = new Set(['archive:project-zero-precision']);
-const HIDDEN_SOURCE_IDS = new Set(['src:project-n40', 'src:open-science-145']);
-const HIDDEN_CATALOG_IDS = new Set(['deliverable:experiment:openai-7-8']);
-
 const TOOL_DEFS = [
   {
     name: 'classroom_get_state',
@@ -131,7 +127,7 @@ const TOOL_DEFS = [
   },
   {
     name: 'research_search',
-    description: '按关键词检索项目档案、东墙书架藏书、原始来源与主张边界（自动过滤已清理的历史 N20/N40 条目）。',
+    description: '按关键词检索研究档案、东墙书架藏书、原始来源与主张边界。',
     inputSchema: {
       type: 'object',
       required: ['query'],
@@ -308,7 +304,7 @@ async function resolvePythonBin(rootDir) {
   return 'python3';
 }
 
-function buildScriptArgs(script, params, tmpOutDir, rootDir) {
+function buildScriptArgs(script, params, tmpOutDir) {
   const dps = Math.round(numArg(params.dps, 'dps', 10, 80, script === 'zeta_value' ? 30 : 15));
   if (script === 'zero_calculator') {
     if (params.tMin !== undefined || params.tMax !== undefined) {
@@ -335,10 +331,10 @@ function buildScriptArgs(script, params, tmpOutDir, rootDir) {
     const maxX = Math.round(numArg(params.maxX, 'maxX', 10, 500, 100));
     const ksRaw = String(params.ks || '0,20,50').trim();
     if (!/^\d+(,\d+)*$/.test(ksRaw)) throw new Error('Invalid ks parameter: expected comma-separated integers');
-    return ['--zeros-csv', join(rootDir, 'presentation/assets/zeros-100.csv'), '--max-x', String(maxX), '--ks', ksRaw, '--out-dir', tmpOutDir];
+    return ['--max-x', String(maxX), '--ks', ksRaw, '--out-dir', tmpOutDir];
   }
   if (script === 'explore_critical_strip_map') {
-    return ['--out-dir', tmpOutDir, '--zeros-csv', join(rootDir, 'presentation/assets/zeros-100.csv')];
+    return ['--out-dir', tmpOutDir];
   }
   throw new Error(`Unsupported script: ${script}`);
 }
@@ -461,23 +457,21 @@ export async function createMcpHandler({
         const match = str => String(str || '').toLowerCase().includes(q);
         const books = SHELF_BOOKS.filter(b => match(b.id) || match(b.title)).slice(0, limit);
         const foundArchives = (archives.archives || [])
-          .filter(a => !HIDDEN_ARCHIVE_IDS.has(a.id) && (match(a.id) || match(a.title) || match(a.oneLine) || match(a.statement) || match(a.scope)))
+          .filter(a => match(a.id) || match(a.title) || match(a.oneLine) || match(a.statement) || match(a.scope))
           .map(a => ({ id: a.id, title: a.title, date: a.date, oneLine: a.oneLine, evidenceStatus: a.evidenceStatus }))
           .slice(0, limit);
         const foundSources = (archives.sources || [])
-          .filter(s => !HIDDEN_SOURCE_IDS.has(s.id) && (match(s.id) || match(s.title) || match(s.author) || match(s.url)))
+          .filter(s => match(s.id) || match(s.title) || match(s.author) || match(s.url))
           .map(s => ({ id: s.id, title: s.title, author: s.author, date: s.date, url: s.url }))
           .slice(0, limit);
         const foundClaims = (archives.claims || [])
-          .filter(c => !/N20|N40|Open-Science/.test(`${c.id} ${c.statement} ${c.scope}`) && (match(c.id) || match(c.statement) || match(c.scope)))
+          .filter(c => match(c.id) || match(c.statement) || match(c.scope))
           .slice(0, limit);
         return { query: args.query, books, archives: foundArchives, sources: foundSources, claims: foundClaims };
       }
       case 'research_read': {
         const id = String(args.id || '').trim();
-        if (!id || HIDDEN_ARCHIVE_IDS.has(id) || HIDDEN_SOURCE_IDS.has(id) || HIDDEN_CATALOG_IDS.has(id)) {
-          throw new Error(`Item not found or hidden: ${id}`);
-        }
+        if (!id) throw new Error('Research id is required');
         const arch = (archives.archives || []).find(a => a.id === id);
         if (arch) return { kind: 'archive', data: arch };
         const sb = (archives.storyboards || []).find(s => s.id === id);
@@ -498,7 +492,8 @@ export async function createMcpHandler({
         const pyBin = await resolvePythonBin(rootDir);
         const tmpOut = await mkdtemp(join(tmpdir(), 'rh-mcp-'));
         try {
-          const pyArgs = [absPath, ...buildScriptArgs(script, args, tmpOut, rootDir)];
+          // Plotting scripts require an unused output directory to protect existing results.
+          const pyArgs = [absPath, ...buildScriptArgs(script, args, join(tmpOut, 'results'))];
           const { stdout, stderr } = await execFileAsync(pyBin, pyArgs, {
             cwd: rootDir,
             timeout: 20000,
@@ -579,7 +574,7 @@ export async function createMcpHandler({
         if (uri === 'riemann://shelf/catalog') {
           result = { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(SHELF_BOOKS, null, 2) }] };
         } else if (uri === 'riemann://archives/summary') {
-          const list = (archives.archives || []).filter(a => !HIDDEN_ARCHIVE_IDS.has(a.id)).map(a => ({ id: a.id, title: a.title, date: a.date, oneLine: a.oneLine, scope: a.scope, evidenceStatus: a.evidenceStatus }));
+          const list = (archives.archives || []).map(a => ({ id: a.id, title: a.title, date: a.date, oneLine: a.oneLine, scope: a.scope, evidenceStatus: a.evidenceStatus }));
           result = { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify({ asOf: archives.snapshot?.asOf, archives: list }, null, 2) }] };
         } else if (uri === 'riemann://classroom/state') {
           const st = await bridgeGet('/api/classroom/state');

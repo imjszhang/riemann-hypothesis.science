@@ -14,7 +14,7 @@ async function load() {
   const sandbox = { console }; sandbox.window = sandbox; sandbox.globalThis = sandbox;
   runInNewContext(await read('presentation/unified/explorable.js'), sandbox, { filename: 'explorable.js' });
   runInNewContext(await read('presentation/unified/critical-line.js'), sandbox, { filename: 'critical-line.js' });
-  const gammas = (await read('data/legacy-classroom/results/zeros.csv')).trim().split('\n').slice(1).map(l => Number(l.split(',')[1]));
+  const gammas = (await read('presentation/assets/zeros-100.csv')).trim().split('\n').slice(1).map(l => Number(l.split(',')[1]));
   return { ...sandbox.CriticalLine, computeExactPsi: sandbox.RiemannExplorable.computeExactPsi, gammas };
 }
 /* Minimal reader for the stored float64 .npz mesh. */

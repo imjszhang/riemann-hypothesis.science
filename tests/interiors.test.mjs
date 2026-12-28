@@ -72,7 +72,7 @@ test('library map lists every research archive, catalog item, tool and starter s
   for (const a of archives.archives) assert.ok(ids.includes(a.id), `missing archive ${a.id}`);
   for (const it of catalogItems) assert.ok(ids.includes(it.id), `missing catalog item ${it.id}`);
   for (const tool of ['zero-calculator', 'zeta-viewer', 'prime-zero-workbench', 'spacing-stats', 'data-table']) assert.ok(ids.includes(tool), `missing tool ${tool}`);
-  for (const script of ['zero_calculator.py', 'zero_spacing.py', 'zeta_value.py', 'explore_prime_waves.py', 'explore_critical_strip_map.py', 'run_zero_precision.py']) assert.ok(map.includes(script), `missing script ${script}`);
+  for (const script of ['zero_calculator.py', 'zero_spacing.py', 'zeta_value.py', 'explore_prime_waves.py', 'explore_critical_strip_map.py']) assert.ok(map.includes(script), `missing script ${script}`);
   for (const sb of archives.storyboards) assert.ok(ids.includes(sb.id), `missing storyboard ${sb.id}`);
   assert.ok(map.includes('资料截至 2026-12-27'));
 });

@@ -1,5 +1,7 @@
 # Open-Science 与本项目的边界
 
+> 本文保留早期原生包的设计和验收约定。当前独立网页的构建与运行见[新版教室说明](../presentation/README.md)，旧工具见[归档索引](../docs/archive/open-science/README.md)。
+
 > **基准切换（2026-12-20）**：用户决定将产品基准定为 `v1.4.5`（tag 对象 `3181ed2a16870e0ea5a4f69c35d689053d3883e5` → 提交 `82fe6d4844b3dd3b916e8c8669d7f4aab598345b`，`package.json` 版本 1.4.5；经 GitHub API 与该提交源码核对）。下文第 1–7 节是 2026-12-02 对 v1.4.0 源码的逐项阅读，尚未对 1.4.5 逐条重审。已核对的 1.4.5 差异：
 >
 > - manifest 顶层字段、inventory kind、`session export` CLI 语法与 `--timeout-ms`（1–300000）不变；`riemann-screen145.science`（1.4.5 实际导出）通过本仓库预检。
@@ -67,7 +69,7 @@
 
 字段格式和版本行为以固定源码及实际返回为准。不是所有上游导出文件都必须经过这一发布接口；本项目通过它让主要成果可发现、可预览、可按版本追溯。
 
-本次 N40 首次发布没有 MIME，导入后 HTML 预览以 `application/octet-stream` 返回并触发 sandbox 下载阻断。补正 MIME、保留同字节和原 producer 的第2版本后恢复。该观察不把可选字段改成上游强制字段，也不能描述为“导入丢失 MIME”。详见 [GAP-002](../upstream/gaps/GAP-002-artifact-mime-preview.md)；具体发布步骤见 [展示交付说明](../presentation/README.md#发布到真实-session)。
+本次 N40 首次发布没有 MIME，导入后 HTML 预览以 `application/octet-stream` 返回并触发 sandbox 下载阻断。补正 MIME、保留同字节和原 producer 的第2版本后恢复。该观察不把可选字段改成上游强制字段，也不能描述为“导入丢失 MIME”。详见 [GAP-002](../upstream/gaps/GAP-002-artifact-mime-preview.md)；具体发布步骤见 [展示交付说明](../docs/archive/open-science/presentation.md#发布到真实-session)。
 
 ## 5. 原生导出与项目发行的边界
 

@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFile, rm, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildUnifiedPresentation } from './build-unified-presentation.mjs';
@@ -25,7 +25,6 @@ function parseArgs(argv) {
   const opts = {
     serve: false,
     noBuild: false,
-    noFilm: false,
     outDir: DEFAULT_OUT_DIR,
     port: DEFAULT_PORT
   };
@@ -35,13 +34,12 @@ function parseArgs(argv) {
       console.log([
         'Usage: node scripts/local-presentation.mjs [options]',
         '',
-        'Builds the unified presentation from checked-in data/ assets into .local/build/',
+        'Builds the unified presentation from presentation/ assets into .local/build/',
         'and optionally serves it on 127.0.0.1 for local browsing.',
         '',
         'Options:',
         '  --serve        Start a local static HTTP server after building',
         '  --no-build     Skip rebuilding and serve existing .local/build/ directly (with --serve)',
-        '  --no-film      Build lightweight presentation.html without offline films',
         '  --out-dir DIR  Output directory (default: .local/build)',
         '  --port PORT    Preferred localhost port for --serve (default: 4173; falls back to free port)'
       ].join('\n'));
@@ -50,8 +48,6 @@ function parseArgs(argv) {
       opts.serve = true;
     } else if (flag === '--no-build') {
       opts.noBuild = true;
-    } else if (flag === '--no-film') {
-      opts.noFilm = true;
     } else if (flag === '--out-dir') {
       if (!argv[i + 1]) throw new Error('Missing value for --out-dir');
       opts.outDir = resolve(argv[++i]);
@@ -66,22 +62,8 @@ function parseArgs(argv) {
   return opts;
 }
 
-export function getCheckedInDataPaths(base = root) {
-  return {
-    runDirectories: {
-      n20: resolve(base, 'data/runs/n20'),
-      n40: resolve(base, 'data/runs/n40')
-    }
-  };
-}
-
-export async function buildLocalPresentation({ outDir = DEFAULT_OUT_DIR, base = root } = {}) {
-  const inputs = getCheckedInDataPaths(base);
-  await rm(outDir, { recursive: true, force: true });
-  return buildUnifiedPresentation({
-    runDirectories: inputs.runDirectories,
-    outDir
-  });
+export async function buildLocalPresentation({ outDir = DEFAULT_OUT_DIR } = {}) {
+  return buildUnifiedPresentation({ outDir, replaceBuild: true });
 }
 
 function listenOnPort(server, port) {
@@ -156,7 +138,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const opts = parseArgs(process.argv.slice(2));
     if (!opts.noBuild) {
-      const result = await buildLocalPresentation({ outDir: opts.outDir, includeFilm: !opts.noFilm });
+      const result = await buildLocalPresentation({ outDir: opts.outDir });
       console.log(JSON.stringify(result, null, 2));
     }
     if (opts.serve) {

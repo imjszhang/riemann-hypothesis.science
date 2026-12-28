@@ -80,8 +80,8 @@ test('the library count is one unified total and the library map covers archives
   assert.equal(new Set(ids).size, ids.length, 'every entry has one primary home');
   for (const a of archives.archives) assert.ok(ids.includes(a.id), `archive home missing for ${a.id}`);
   for (const it of catalogItems) assert.ok(ids.includes(it.id), `catalog home missing for ${it.id}`);
-  assert.ok(app.includes('function libraryTotal() { return allItems.length; }'), 'one unified total: catalog items');
-  assert.ok(page.includes('<span class="rail-lib-count">23</span>'), 'static library count matches the 23 catalog items');
+  assert.ok(app.includes('function libraryTotal() { return allItems.length + INTERACTIVE_LAB_ENTRIES.length; }'), 'include classroom labs and catalog items exactly once');
+  assert.ok(page.includes('<span class="rail-lib-count"></span>'), 'no stale hardcoded count before hydration');
   assert.ok(app.includes("dirGroupFilter !== 'all' && libraryHomeOf(e) !== dirGroupFilter") && app.includes('LIBRARY_TOP'));
   assert.ok(app.includes("const currentHome = (inWorld() || store.get('inside')) ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"));
   for (const kind of ['动手', '读物', '来源']) assert.ok(app.includes(`label: '${kind}'`), `type filter ${kind}`);

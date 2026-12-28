@@ -1,5 +1,7 @@
 # Lifecycle Benchmark Specification
 
+> 本文仅用于[早期原生包归档](../docs/archive/open-science/README.md)。新版教室请看[网页使用说明](../presentation/README.md)。
+
 ## 目的与范围
 
 用同一个真实案例检查 Open-Science **1.4.5** 的原生导出、导入、检查、Fork、续做、再导出和再导入，并把产品体验与科学说明分别审核。它是一个具体研究案例的生命周期记录，不是对所有 `.science` 文件或所有科学结论的通用认证。
@@ -30,8 +32,8 @@ v0.1.0 只有协议与模板，所有检查尚未执行。源码静态检查、�
 取得真实原生包，并将要验收的案例源码提交到 Git 后，可以在仓库根目录运行以下命令。示例路径须替换为实际文件；它们不是原生导出命令。
 
 ```sh
-npm run benchmark -- init --file .local/case.science --out .local/run/report.json
-npm run benchmark -- check --file .local/case.science --report .local/run/report.json
+npm run archive:benchmark -- init --file .local/case.science --out .local/run/report.json
+npm run archive:benchmark -- check --file .local/case.science --report .local/run/report.json
 ```
 
 `init` 检查输入包并填入包哈希、当前仓库 HEAD、项目 ID 和固定产品基线，创建一个新的未执行记录；它不会操作 Open-Science 或运行数学实验，也不会覆盖已存在的输出文件。随后将真实执行证据保存在报告目录内，填写实际环境、执行者、时间与检查结果，再运行 `check`。
