@@ -1,63 +1,112 @@
-# 黎曼猜想.science · 临界线
+<p align="center">
+  <a href="https://riemann-hypothesis.science/?lang=zh-CN"><img src="docs/images/cover-zh.jpg" width="100%" alt="临界线 · 黎曼猜想.science — 一间探索黎曼猜想的 3D 教室"></a>
+</p>
 
-[English](README.md) · **简体中文**
+<p align="center">
+  <a href="README.md">English</a> · <strong>简体中文</strong>
+</p>
 
-4 和 9 都不是素数，为什么素数阶梯在这两处也会升高？试着把黎曼 ζ 函数零点对应的波一道道叠起来，看台阶逐渐浮现。再去「灯」里比较 100 个零点的间距，到教室翻开档案，核对每个结论的出处。
+<p align="center">
+  <a href="https://riemann-hypothesis.science/?lang=zh-CN"><strong>官网</strong></a> ·
+  <a href="https://riemann-hypothesis.science/classroom.tar.gz"><strong>下载教室 v0.3.0</strong></a> ·
+  <a href="https://riemann-hypothesis.science/?lang=zh-CN#start">升级旧版</a> ·
+  <a href="CHANGELOG.md">更新日志</a> ·
+  <a href="classroom/SHA256SUMS">校验值</a>
+</p>
 
-**《临界线》可以作为单个 HTML 文件独立打开。** 浏览内置内容无需安装桌面研究软件、配置 AI 服务或准备历史数据。要让 Agent 带你翻书、切换镜头或把计算结果放到教室的 iPad 上，再启动本地预览。
+**4 和 9 都不是素数，为什么素数台阶到了这里还会升高？** 因为它们都是素数的幂。教室里这座台阶有个特别的计数规则。走到 2、4、8 时，台阶每次都升高同样的高度，恰好是 ln 2。再往前走，试试能不能用一道道波勾勒出这些台阶。
 
-## 开始体验
+《临界线》从素数讲起，一路带你走到黎曼 ζ 函数的零点。**整间教室装在一个 HTML 文件里**，开场故事、23 册书和 3 部短片都能离线观看。
 
-已安装官方 `0.2.0-alpha.1` 的用户可在官网[使用方法](https://riemann-hypothesis.science/?lang=zh-CN#start)点**复制升级提示词**，发给能操作本机的 Agent。沿用原浏览器配置和预览地址，才能看到浏览器里保存的资料。
+## 进教室
 
-[教室本地发行记录](classroom/README.md)里有离线页面和下载包的位置、校验值及回退方法。
+- **自己逛**　[下载教室](https://riemann-hypothesis.science/classroom.tar.gz)，解压后用浏览器打开 `presentation.html`，无需安装软件。[备用下载](https://imjszhang.github.io/riemann-hypothesis.science/classroom.tar.gz)
+- **让 AI 助手带路**　把下面的网址发给 Codex 或其他能在你电脑上运行命令的 Agent。它询问是否安装时，回复「好」用中文开始，回复「yes」用英文开始。如果它只介绍了项目，补一句「帮我在本机部署」即可。
 
-首次打开默认显示英文。点右上角的「中文」或「EN」即可切换，故事、翻到的书页和短片进度都会保留。浏览器允许本地存储时会记住手动或 Agent 的选择。分享时可指定[英文开场](http://127.0.0.1:4173/presentation.html?story=0&lang=en)或[中文开场](http://127.0.0.1:4173/presentation.html?story=0&lang=zh-CN)，这些链接使用下方预览服务的默认端口。
+```text
+https://riemann-hypothesis.science/?lang=zh-CN
+```
 
-已有 `presentation.html` 的读者可以直接用浏览器打开。使用源码时，准备 Node.js 22.13 或更高版本，在仓库根目录运行以下命令。
+每次打开都会从开场故事讲起，想自己逛就点**跳过**。首次直接打开默认英文，点右上角的 **中文** 或 **EN** 可以随时切换，阅读和播放进度都会保留。
+
+> **已经装过教室？** 在官网点[复制升级提示词](https://riemann-hypothesis.science/?lang=zh-CN#start)，粘贴给 Agent。官方解压版 `0.2.0-alpha.1`、`.2` 和 `.3` 都能直接升级。继续使用原来的浏览器配置和预览地址，就能读到之前保存在浏览器里的内容。[备份与回退](classroom/README.md)
+
+## 可以怎么玩
+
+| 看波怎样叠出台阶 | 在黑板前提问 |
+| :--- | :--- |
+| [![用滑杆调节波的数量，观察波形和素数台阶](docs/images/waves-zh.jpg)](docs/images/waves-zh.jpg) | [![六块黑板前只留一张研究桌，桌上方悬着智能球](docs/images/classroom-zh.jpg)](docs/images/classroom-zh.jpg) |
+| 拖动滑杆，一道道加上波。再去看看 100 盏灯，每盏灯代表一个零点。哪两盏灯离得最近？ | **点智能球换个问题，点气泡复制。** 打开你的 AI 助手，把问题粘贴到对话框里发送。 |
+| **翻书找出处** | **停下来细看一个镜头** |
+| [![翻开介绍 7/8 无零区域的书](docs/images/book-zh.jpg)](docs/images/book-zh.jpg) | [![短片从有理数讲起，气泡提示跟随当前镜头](docs/images/film-zh.jpg)](docs/images/film-zh.jpg) |
+| 翻开一本书，顺着引文找到原始论文。每翻一页，智能球都会根据这一页的内容推荐问题。 | 随时切换字幕和旁白。想问问眼前这张图是什么意思，直接复制问题，短片会接着放。 |
+
+复制问题不会自动发送。让 Agent 连接本机预览后，它还能讲解当前书页、切换场景，或把你的问题拍成短片。研究卡片、个人短片和语音缓存保存在本机。访问外部资料需要联网。
+
+## 从源码运行
+
+使用 Node.js 22.13 或更高版本。启动预览无需安装 npm 依赖。
 
 ```sh
+git clone https://github.com/imjszhang/riemann-hypothesis.science.git
+cd riemann-hypothesis.science
 npm run preview -- --lang zh-CN
 ```
 
-上面的命令会打印中文预览链接。去掉 `-- --lang zh-CN` 就按浏览器保存的选择打开，首次访问为英文。两者生成同一份双语网页。
+打开终端打印的地址。如果使用默认端口，也可以直达[零点灯](http://127.0.0.1:4173/presentation.html?place=lamps&lang=zh-CN)、[教室](http://127.0.0.1:4173/presentation.html?place=room&lang=zh-CN)或[平面阅读模式](http://127.0.0.1:4173/presentation.html?view=2d&lang=zh-CN)。按 Ctrl+C 停止预览。
 
-预览和构建只需 Node.js。要运行仓库的全部测试和归档工具，先用 `npm ci` 安装开发依赖。
+<details>
+<summary><strong>另开一个终端操作教室</strong></summary>
 
-打开终端打印的地址，默认是 [本机预览](http://127.0.0.1:4173/presentation.html)。如果端口被占用，按终端实际地址访问。按 Ctrl+C 可停止服务。
-
-| 想做什么 | 怎样进入 |
-|---|---|
-| 从开场故事看起 | 每次打开首页都会从序章开始。点「跳过」就能自己探索，想重看时点顶栏的「看故事」。 |
-| 选一盏灯，比较相邻间距 | 加 `?place=lamps` |
-| 直接去教室读书、看黑板或放映短片 | 加 `?place=room` |
-| 使用平面阅读视图 | 加 `?view=2d` |
-| 只生成独立网页 | 运行 `npm run presentation:build:local`，打开 `.local/build/presentation.html` |
-
-## 自己探索，或和 Agent 一起
-
-从源码目录运行 `npm run classroom -- books` 可以列出书架上的 23 册书。也可以从另一个终端向已经打开的本机预览发送指令。
+查书可以离线完成。最后三条命令需要保持预览页打开。也可以直接对[已连接的 Agent](mcp/README.md) 说「切到中文，留在这一页」或「打开讲 7/8 无零区域的那本书」。
 
 ```sh
 npm run classroom -- books --lang zh-CN
 npm run classroom -- search "零点" --lang zh-CN
-npm run classroom -- state
 npm run classroom -- language zh-CN
 npm run classroom -- board 3
 npm run classroom -- book archive:oai-family-003 --page 1
 ```
 
-也可以直接对已连接的 Agent 说「切到中文，留在这一页」或「切回英文」。整站切换用 `classroom_set_language`，命令行用 `npm run classroom -- language en` 或 `npm run classroom -- language zh-CN`。只想换短片字幕和旁白时，使用放映栏内的语言按钮。
+</details>
 
-资料库支持中英文混合检索。例如在英文版搜索「零点」，返回对应的英文资料。离线查询和计算有各自的 `--lang` 选项，不会切换已打开的页面。
+<details>
+<summary><strong>自己算一算前五个零点的高度</strong></summary>
 
-静态网页自带场景、导读、数表和三部讲解短片。外部论文和视频需要联网。本机预览还提供实时看板、个人片库和可选语音服务。个人短片和缓存单独保存在本机，复制网页不会一同带走。详见 [教室与构建说明](presentation/README.md)、[MCP 与 CLI](mcp/README.md) 及 [Python 实验](research/starters/README.md)。
+[五个数值实验](research/starters/README.md)需要 Python 3.10 或更高版本、venv 和 pip。[环境准备工具](research/starters/setup.md)会复用已有的兼容环境，缺少依赖时会下载并安装到独立环境。
 
-## 研究范围
+```sh
+npm run classroom -- run zero_calculator --first 1 --last 5 --dps 15 --lang zh-CN
+```
 
-OpenAI/math Family 003 的无零命题适用于开半平面 `Re(s) > 7/8`，不含边界。教室另行介绍 Alpöge 的黎曼猜想证明、对这份证明的外部核验，以及 OpenAI/math Family 384 涉及所有数域的扩展命题。每项工作的作者、来源和验证状态须分别核对。页面里的 100 盏灯来自预先计算的零点表。有限样本不能证明黎曼猜想或无零定理。
+记下返回的运行编号，填入 `npm run classroom -- verify <runId>`，就能核对 `.local/experiments/` 里留存的文件与记录的哈希值是否一致。
 
-- [研究导览](research/README.md) · [资料索引](presentation/library-map.md) · [主张与核验范围](research/CLAIMS.md)
-- [项目目标](PROJECT.md) · [路线图](ROADMAP.md) · [运行记录](STATUS.md) · [官网选版与部署](website/README.md) · [历史归档](docs/archive/open-science/README.md)
+</details>
 
-项目由个人独立维护。原创代码与文档使用 [Apache-2.0](LICENSE)。第三方文献、模型、数据和代码保留各自许可及署名，见 [NOTICE](NOTICE) 和 [Three.js 许可](presentation/assets/Three-LICENSE.txt)。
+<details>
+<summary><strong>构建、测试和参与开发</strong></summary>
+
+```sh
+npm ci
+npm run validate
+npm test
+npm run presentation:build
+```
+
+生成的独立网页位于 `.local/build/presentation.html`。[官网](website/README.md)引用已校验的[教室发行包](classroom/README.md)。单独更新官网时，无需重新打包教室。
+
+[参与贡献](CONTRIBUTING.md) · [项目目标](PROJECT.md) · [路线图](ROADMAP.md) · [运行记录](STATUS.md) · [历史归档](docs/archive/open-science/README.md)
+
+</details>
+
+## 怎样看待这些证据
+
+100 盏灯来自预先计算的零点表。计算器用 `mpmath.zetazero` 在临界线上寻找零点。有限样本无法排除临界线以外还有零点，也不能证明无零定理。
+
+OpenAI/math Family 003 的无零命题适用于开半平面 `Re(s) > 7/8`，不含边界。[主张与核验记录](research/CLAIMS.md)分别列出这项工作、Alpöge 关于完整黎曼猜想的工作及其外部核验，以及 Family 384 涉及数域的扩展命题。每一项都可以单独追溯来源和核验范围。
+
+[教室使用说明](presentation/README.md) · [Agent 与命令行](mcp/README.md) · [研究导览](research/README.md) · [资料索引](presentation/library-map.md)
+
+---
+
+项目由个人独立维护。原创代码和文档采用 [Apache-2.0](LICENSE) 许可。第三方署名与许可见 [NOTICE](NOTICE)、[Three.js](presentation/assets/Three-LICENSE.txt) 和 [Plot CJK 字体](research/starters/fonts/OFL.txt)。

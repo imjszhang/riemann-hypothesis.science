@@ -1,59 +1,112 @@
-# Riemann-Hypothesis.science · The Critical Line
+<p align="center">
+  <a href="https://riemann-hypothesis.science/?lang=en"><img src="docs/images/cover-en.jpg" width="100%" alt="The Critical Line · Riemann-Hypothesis.science — A 3D classroom for the Riemann hypothesis"></a>
+</p>
 
-**English** · [简体中文](README.zh-CN.md)
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-Why does the prime staircase rise at 4 and 9? Add waves from the zeros of the Riemann zeta function and watch the steps take shape. Compare the gaps between 100 lamps, then open a book in the classroom and trace a claim back to its source.
+<p align="center">
+  <a href="https://riemann-hypothesis.science/?lang=en"><strong>Website</strong></a> ·
+  <a href="https://riemann-hypothesis.science/classroom.tar.gz"><strong>Download v0.3.0</strong></a> ·
+  <a href="https://riemann-hypothesis.science/?lang=en#start">Upgrade</a> ·
+  <a href="CHANGELOG.md">What’s new</a> ·
+  <a href="classroom/SHA256SUMS">Checksums</a>
+</p>
 
-**The whole classroom fits in one HTML file.** Open `presentation.html` in your browser to explore the built-in scenes, guides, tables and three short films. Start the local preview if you want an Agent to turn pages, move the camera or send results to the iPad.
+**Why does a staircase built from primes have steps at 4 and 9?** Both are powers of primes. In the classroom’s weighted count, 2, 4 and 8 each raise the staircase by the same amount, ln 2. Now try tracing those steps with waves.
 
-## Open the classroom
+*The Critical Line* is an interactive journey from prime numbers to the zeros of the Riemann zeta function. **The entire classroom runs offline in one HTML file**, including the opening story, 23 books and three short films.
 
-Already installed the official 0.2.0-alpha.1 classroom? Select **Copy upgrade prompt** under [How it works](https://riemann-hypothesis.science/?lang=en#start) and paste it into your local agent. Keep the same browser profile and preview address to see your saved work.
+## Start exploring
 
-[Local classroom releases](classroom/README.md) · Use the versioned package to open the offline page, verify the download or return to an earlier version.
+- **On your own** · [Download the classroom](https://riemann-hypothesis.science/classroom.tar.gz), unpack it and open `presentation.html` in your browser. No installation required. [Backup download](https://imjszhang.github.io/riemann-hypothesis.science/classroom.tar.gz)
+- **With an AI assistant** · Paste the link below into Codex or another agent that can run commands on your computer. Reply “yes” to start in English or “好” for Chinese. If it only describes the project, ask it to set up the classroom locally.
 
-From a source checkout, use Node.js 22.13 or later and run this command at the repository root.
+```text
+https://riemann-hypothesis.science/?lang=en
+```
+
+Every visit starts with the opening story. Choose **Skip** to explore freely. The first visit defaults to English. Switch between **EN** and **中文** without losing your place.
+
+> **Already installed?** Choose [Copy upgrade prompt](https://riemann-hypothesis.science/?lang=en#start) and send it to your agent. Official installations of `0.2.0-alpha.1`, `.2` and `.3` can upgrade directly. Keep the same browser profile and preview address to see your saved work. [Backups and rollback](classroom/README.md)
+
+## Inside the classroom
+
+| Follow the waves | Ask about a blackboard |
+| :--- | :--- |
+| [![A slider controls the waves drawn over the prime staircase](docs/images/waves-en.jpg)](docs/images/waves-en.jpg) | [![Six blackboards and the glowing orb above the desk](docs/images/classroom-en.jpg)](docs/images/classroom-en.jpg) |
+| Add one wave at a time, then compare the gaps between 100 lamps. Each lamp marks a zero. | **Click the orb** for a new question. **Click the bubble** to copy it, then paste it into your assistant’s chat. |
+| **Read the source** | **Pause a film** |
+| [![An open book explaining the 7/8 bound](docs/images/book-en.jpg)](docs/images/book-en.jpg) | [![A film frame about the rational numbers, with a question about the current shot](docs/images/film-en.jpg)](docs/images/film-en.jpg) |
+| Open a book and follow the references. The orb suggests questions about the page you’re reading. | Switch the captions and narration in place. Copy a question about the current shot without interrupting playback. |
+
+Copying a question sends nothing. Connect your agent to the local preview for page-aware answers, live controls and personal films. Your cards, films and audio cache stay on your computer. External sources require internet access.
+
+## Run from source
+
+Use Node.js 22.13 or later. The preview has no npm dependencies.
 
 ```sh
+git clone https://github.com/imjszhang/riemann-hypothesis.science.git
+cd riemann-hypothesis.science
 npm run preview
 ```
 
-Follow the printed link, usually [the local preview](http://127.0.0.1:4173/presentation.html). Press Ctrl+C to stop the server. The build and preview use Node.js alone. Run `npm ci` for the full test suite or the archive tools.
+Open the address printed in the terminal. On the default port, jump to the [lamps](http://127.0.0.1:4173/presentation.html?place=lamps), the [classroom](http://127.0.0.1:4173/presentation.html?place=room) or the [2D view](http://127.0.0.1:4173/presentation.html?view=2d). Press Ctrl+C to stop the preview.
 
-The first visit starts in English. Use **中文** or **EN** to switch in place. The browser remembers your choice where local storage is available. For a link in a specific language, use [English](http://127.0.0.1:4173/presentation.html?story=0&lang=en) or [简体中文](http://127.0.0.1:4173/presentation.html?story=0&lang=zh-CN) on the default port, or run `npm run preview -- --lang zh-CN`.
+<details>
+<summary><strong>Control the classroom from a second terminal</strong></summary>
 
-| Destination | How to reach it |
-|---|---|
-| Opening story | The story starts from the beginning every time you open the main page. Select **Skip** to explore on your own or **Story** to watch it again. |
-| Compare two lamps | Append `?place=lamps` |
-| Books, blackboards and films | Append `?place=room` |
-| Flat reading view | Append `?view=2d` |
-| A file you can copy | Run `npm run presentation:build` and open `.local/build/presentation.html` |
-
-## Work with an Agent
-
-Ask a connected Agent to “switch to Chinese and keep my place” or “switch back to English.” The tool is `classroom_set_language`. The language control inside the cinema changes only the film’s captions and narration.
-
-List the 23 books or search in either language, even with the browser closed. The last four commands below use the live preview.
+The catalog works offline. The last three commands use the open preview. A [connected agent](mcp/README.en.md) can do the same things when you ask it to “switch to Chinese and keep my place” or “open the book about the 7/8 bound.”
 
 ```sh
 npm run classroom -- books
 npm run classroom -- search "零点" --lang en
-npm run classroom -- state
-npm run classroom -- language en
+npm run classroom -- language zh-CN
 npm run classroom -- board 3
 npm run classroom -- book archive:oai-family-003 --page 1
 ```
 
-Offline queries and calculations have their own `--lang` option. Personal cards, films and audio caches stay on the computer. External papers and courses require a network connection.
+</details>
 
-- [Build, languages and film export](presentation/README.en.md) · [Agent tools and CLI](mcp/README.en.md) · [Python experiments](research/starters/README.en.md)
-- [Research guide](research/README.en.md) · [Library index](presentation/library-map.en.md) · [Claim register](research/CLAIMS.en.md)
+<details>
+<summary><strong>Calculate the first five zero heights</strong></summary>
 
-## What the classroom can establish
+The [five experiments](research/starters/README.en.md) require Python 3.10+ with venv and pip. The [setup tool](research/starters/setup.md) reuses a compatible environment or downloads missing packages into an isolated one.
 
-The OpenAI/math Family 003 claim concerns the open half-plane `Re(s) > 7/8`. The boundary is excluded. The classroom treats Alpöge’s proof of the Riemann hypothesis (RH), the external checks of that proof and the Family 384 claim about number fields separately. Check the source, authors and verification status for each. The 100 lamps represent a precomputed sample. A finite sample cannot prove RH or a zero-free theorem.
+```sh
+npm run classroom -- run zero_calculator --first 1 --last 5 --dps 15
+```
 
-See the [project goals](PROJECT.en.md), [roadmap](ROADMAP.en.md), [contributing guide](CONTRIBUTING.en.md), [work log](STATUS.md) and [historical archive](docs/archive/open-science/README.md). The work log and [website deployment guide](website/README.md) are primarily in Chinese.
+Use the returned run ID in `npm run classroom -- verify <runId>` to check the files in `.local/experiments/` against their recorded hashes.
 
-This is an independently maintained project. Original code and documentation are licensed under [Apache-2.0](LICENSE). Third-party sources, models, data and code retain their respective credits and licenses, including the [NOTICE](NOTICE) and [Three.js license](presentation/assets/Three-LICENSE.txt).
+</details>
+
+<details>
+<summary><strong>Build, test and contribute</strong></summary>
+
+```sh
+npm ci
+npm run validate
+npm test
+npm run presentation:build
+```
+
+The standalone page is written to `.local/build/presentation.html`. The [website](website/README.md) uses a separately verified [classroom release](classroom/README.md). Editing the site leaves that archive untouched.
+
+[Contributing](CONTRIBUTING.en.md) · [Project goals](PROJECT.en.md) · [Roadmap](ROADMAP.en.md) · [Work log](STATUS.md) · [Historical archive](docs/archive/open-science/README.md)
+
+</details>
+
+## How to read the evidence
+
+The 100 lamps represent a precomputed sample. The calculator uses `mpmath.zetazero` to find zeros on the critical line. A finite sample cannot rule out zeros elsewhere or prove a zero-free theorem.
+
+The [claim register](research/CLAIMS.en.md) distinguishes OpenAI/math Family 003’s claim for the **open** half-plane `Re(s) > 7/8` from Alpöge’s work on the full Riemann hypothesis, external checks of that work and the Family 384 claim about number fields. Each entry links to its sources and describes what was checked.
+
+[Classroom guide](presentation/README.en.md) · [Agent and CLI](mcp/README.en.md) · [Research guide](research/README.en.md) · [Library index](presentation/library-map.en.md)
+
+---
+
+Independently maintained. Original code and documentation are licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE), [Three.js](presentation/assets/Three-LICENSE.txt) and [Plot CJK](research/starters/fonts/OFL.txt) for third-party credits and terms.

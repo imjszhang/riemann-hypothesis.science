@@ -1,5 +1,25 @@
 # Changelog
 
+## 教室 0.3.0 · 2026-12-29
+
+[Download](https://riemann-hypothesis.science/classroom.tar.gz) · [Upgrade](https://riemann-hypothesis.science/?lang=en#start) · [SHA-256](classroom/SHA256SUMS) · [发行与回退](classroom/README.md)
+
+**Click the orb for another question. Click the bubble to copy it.** Suggestions follow the board, book page, film shot or iPad in view. The new layout keeps one desk and six blackboards in sight. The five experiments now prepare Python dependencies on demand and save a record you can verify. All three previous classroom builds can upgrade directly.
+
+- **教室**　开场故事仍可跳过。智能球旁常驻一句问题，点球换一句，点气泡复制，再粘贴给自己的 AI 助手。短片继续播放。中英文均支持键盘、触控和手动复制。
+- **实验**　CLI 和 MCP 共用按需配置的 Python 环境。五个实验保留参数、脚本摘要和输出，按运行编号校验文件。绘图附带中文字体子集。文件校验只说明记录是否一致。
+- **官网**　更新教室实景、双语安装说明与离线下载。官网按版本引用校验过的教室包。单独更新网站无需重打包。
+- **升级**　原版 `0.2.0-alpha.1`、`.2`、`.3` 可经 Agent 核验、备份后升级。沿用原地址和浏览器配置，回退时保留升级后新增的个人文件。
+
+## 教室 0.2.0-alpha.3 · 2026-12-28 本机发行
+
+The classroom now has one research desk and a floating Agent orb. Choose a prompt for the board, book, film or iPad in front of you and copy it into your agent. The guide works offline. Live controls require a local preview.
+
+- 简化 3D 教室，撤去阶梯座位、成排桌椅和旧讲台。保留六块黑板、东墙书架、后墙放映厅、iPad 和原有开场故事。
+- 点智能球可查看六类中英文提示词。阅读时带上书名和页码，放映时带上片名和镜头。打开指南会暂停正在播放的短片，关闭后续播。剪贴板不可用时提供手动复制。
+- Agent 单独发出暂停或播放指令时保留当前镜头。改进窄屏操作栏、放映画面和转场，支持触屏、键盘、夜间模式和减少动态效果。
+- [本机发行库](classroom/README.md)保留前两版及[校验值](classroom/SHA256SUMS)。本次未更新网站或公开升级渠道。
+
 ## 教室 0.2.0-alpha.2 · 2026-12-28 官网发布
 
 The [classroom package](classroom/README.md) includes the bilingual page, CLI and MCP server. The previously distributed 0.2.0-alpha.1 archive remains available for rollback. The [main site](https://riemann-hypothesis.science/) and [backup site](https://imjszhang.github.io/riemann-hypothesis.science/) serve the same verified archive.
