@@ -1,7 +1,6 @@
 // Local releases of The Critical Line. No network, project Git writes or website build.
 import { execFileSync } from 'node:child_process';
 import { copyFile, lstat, mkdir, mkdtemp, readdir, readlink, rename, rm, symlink, writeFile } from 'node:fs/promises';
-import { devNull } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { create, extract } from 'tar';
 import { getUnifiedSourcePaths } from './build-unified-presentation.mjs';
@@ -66,12 +65,17 @@ async function stage(source, pkg) {
 }
 
 // Do not let an inherited Git index or work tree bind the snapshot to the project.
-const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
-Object.assign(env, { GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: devNull, GIT_NO_LAZY_FETCH: '1' });
-function exec(cwd, command, ...args) {
-  return execFileSync(command, args, { cwd, env, maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+async function isolatedRunner(scratch) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
+  // Git for Windows cannot open Node's null device as a configuration file.
+  const config = join(scratch, 'empty.gitconfig');
+  await writeFile(config, '', { flag: 'wx' });
+  Object.assign(env, { GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: config, GIT_NO_LAZY_FETCH: '1' });
+  return (cwd, command, ...args) => execFileSync(command, args, {
+    cwd, env, maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']
+  });
 }
-function freeze(source, output, version) {
+function freeze(source, output, version, exec) {
   const git = (...args) => exec(source, 'git', ...args);
   git('init', '-q', '--template=', '-b', 'classroom');
   git('add', '--force', '--', '.');
@@ -127,6 +131,7 @@ async function build(dir, historical) {
   assert(!await info(destination), 'Version already exists. Choose a new classroom version.');
   const scratch = await mkdtemp(join(dir, '.stage-'));
   try {
+    const exec = await isolatedRunner(scratch);
     const source = join(scratch, 'source'), output = join(scratch, 'release');
     await mkdir(source);
     await mkdir(output);
@@ -140,7 +145,7 @@ async function build(dir, historical) {
     } else {
       files = await stage(source, pkg);
     }
-    const sourceCommit = freeze(source, output, version);
+    const sourceCommit = freeze(source, output, version, exec);
     for (const name of ['presentation.html', 'build-record.json', 'content-coverage.json']) {
       await rename(join(output, 'build', name), join(output, name));
     }
