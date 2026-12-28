@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Riemann-Hypothesis.science — The Critical Line</title>
-  <meta name="description" content="The Critical Line is a 3D classroom about the Riemann hypothesis. When a chat begins with only the homepage URL, the default invitation is bilingual. 要我在这台电脑上部署教室，带你开始探索吗？ Would you like me to set up the classroom on this computer and start the tour? For ?lang=en use English, for ?lang=zh-CN use Chinese. Wait for confirmation before local setup.">
+  <meta name="description" content="The Critical Line is a 3D classroom about the Riemann hypothesis. For a new chat with only this URL, the default reply is in English. Would you like me to set up the classroom on this computer and start the tour? Use Chinese for ?lang=zh-CN. Follow the user's language once known. Wait for confirmation before local setup.">
   <meta name="theme-color" content="#0b1015">
   <link rel="icon" href="./assets/zeta.svg">
   <link rel="alternate" type="text/markdown" title="Agent guide for a shared link, language choice and confirmed local setup" href="./agent.md">
   <link rel="preload" as="image" href="./assets/eclipse.jpg">
   <link rel="stylesheet" href="./style.css">
-  <script defer src="./site.js?v=2"></script>
+  <script defer src="./site.js?v=3"></script>
 </head>
 <body id="top">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -90,10 +90,9 @@
       <div>
         <h2 id="setup-heading" data-zh="使用方法">How it works</h2>
         <a href="./agent.md" target="_blank" rel="noopener"><span data-zh="阅读 Agent 指南">Read the agent guide</span><svg class="small"><use href="#external"/></svg></a>
-        <p class="agent-note" data-zh="Agent 应先询问，等用户同意后再部署。优先使用对话语言，或按链接选择中文（?lang=zh-CN）或英文（?lang=en）。新对话只有无参数网址时，默认同时发出下面两句邀请。">Agents ask before setup and wait for a yes. Follow the conversation language, or use English for ?lang=en and Chinese for ?lang=zh-CN. When a new chat starts with just the bare homepage URL, the default reply includes both lines below.</p>
+        <p class="agent-note" data-zh="Agent 会先询问，等你同意后再部署。回复语言优先跟随对话，其次参考链接。无法判断时，默认用英文。">Agents ask before setup and wait for a yes. Follow the user's language, then the link's language setting. For a new chat with just the homepage URL, ask in English by default. Use Chinese for ?lang=zh-CN.</p>
         <blockquote class="invitation">
-          <p lang="zh-CN">「临界线」是探索黎曼猜想的 3D 教室。要我在这台电脑上部署教室，带你开始探索吗？</p>
-          <p lang="en">The Critical Line is a 3D classroom about the Riemann hypothesis. Would you like me to set it up on this computer and start the tour?</p>
+          <p data-zh="「临界线」是探索黎曼猜想的 3D 教室。要我在这台电脑上部署教室，带你开始探索吗？">The Critical Line is a 3D classroom about the Riemann hypothesis. Would you like me to set it up on this computer and start the tour?</p>
         </blockquote>
       </div>
       <ol>

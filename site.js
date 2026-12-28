@@ -16,11 +16,11 @@ const scenes = [
 let current = 0;
 function pageLanguage() {
   const chosen = new URLSearchParams(location.search).get('lang');
-  for (const tag of [chosen, ...navigator.languages, navigator.language]) {
+  for (const tag of [chosen, ...(navigator.languages ?? []), navigator.language]) {
     if (/^zh(?:-|$)/i.test(tag)) return 'zh-CN';
     if (/^en(?:-|$)/i.test(tag)) return 'en';
   }
-  return null;
+  return 'en';
 }
 let language = pageLanguage();
 let zh = language === 'zh-CN';
@@ -55,7 +55,7 @@ function translate() {
     button.dataset.normal = button.querySelector('span').textContent;
   }
   // A link carries a language hint, never permission to start setup.
-  if (language) home.searchParams.set('lang', language);
+  home.searchParams.set('lang', language);
   byId('manual-link').value = home.href;
   promptText.value = zh
     ? '请阅读 ' + guide.href + ' ，把「临界线」部署到我的电脑上，验证你能控制本地教室，然后用中文从第二块黑板开始，带我探索黎曼猜想。'

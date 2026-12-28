@@ -145,7 +145,6 @@ h1 em {color: var(--bright); font-weight: 400; letter-spacing: -.05em}
 .setup .agent-note, .invitation p {font-size: 14px}
 .invitation {border-left: 1px solid var(--gold); padding-left: 16px}
 .invitation p {color: #dedfdc}
-.invitation p + p {margin-top: 8px}
 .setup ol {padding: 0; list-style: none; counter-reset: step; max-width: 650px}
 .setup li {position: relative; padding-left: 54px; counter-increment: step}
 .setup li::before {content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 3px; font-size: 14px}

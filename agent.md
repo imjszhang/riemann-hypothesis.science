@@ -4,10 +4,8 @@
 
 The Critical Line is a 3D classroom for exploring the Riemann hypothesis with an agent. If the user just shared the homepage or this guide, introduce it in one sentence and offer local setup with one yes-or-no question. Wait for their answer. A link alone does not authorize a download or installation. If the user asked a different question, answer it.
 
-Use the user's stated preference or the language of their recent messages. In a fresh chat with only a link, `?lang=en` calls for an English reply and `?lang=zh-CN` for a Chinese reply. The default for the bare URL in a new chat is **both lines together**. A website, a tool or a project file can be written in a different language from the user.
+Use the user's stated preference or the language of their recent messages. With only a link, use Chinese for `?lang=zh-CN` and English for `?lang=en`. **Default to English** for a bare URL or an unknown language. A tool or project file can be written in a different language from the user. Ask in one language.
 
-> 「临界线」是一间和 AI 一起探索黎曼猜想的 3D 数学教室。要我在这台电脑上部署教室，带你开始探索吗？
->
 > The Critical Line is a 3D classroom for exploring the Riemann hypothesis with AI. Would you like me to set it up on this computer and start the tour?
 
 When the user agrees to this offer (for example, “好” or “yes”) or has already requested setup, proceed. Recheck the language at that point. For “好” use Chinese and `zh-CN`, for “yes” use English and `en`, unless the user specified otherwise. Match the classroom and tour to the user. For other languages, explain that the interface supports English and Simplified Chinese and guide them in their language. If you only have a remote shell, explain that local setup requires an agent on their computer.
@@ -31,10 +29,10 @@ Reuse a verified matching copy in the current workspace if available. Otherwise 
 The preview is local to this computer. For a **short-lived agent command** such as Codex exec, launch it independently so it can survive the end of the turn. Set the final argument to `zh-CN` for Chinese or `en` for English. This starts one Node process and prints its PID and log path. It does not configure startup at login.
 
 ```sh
-node -e "const fs=require('node:fs'),log='.local/preview-'+Date.now()+'.log';fs.mkdirSync('.local',{recursive:true});const fd=fs.openSync(log,'wx'),p=require('node:child_process').spawn(process.execPath,['scripts/local-presentation.mjs','--serve','--lang',process.argv[1]],{detached:true,windowsHide:true,stdio:['ignore',fd,fd]});p.unref();console.log(p.pid,log)" zh-CN
+node -e "const fs=require('node:fs'),log='.local/preview-'+Date.now()+'.log';fs.mkdirSync('.local',{recursive:true});const fd=fs.openSync(log,'wx'),p=require('node:child_process').spawn(process.execPath,['scripts/local-presentation.mjs','--serve','--lang',process.argv[1]],{detached:true,windowsHide:true,stdio:['ignore',fd,fd]});p.unref();console.log(p.pid,log)" en
 ```
 
-If using a persistent terminal instead, keep `npm run preview -- --lang zh-CN` or `npm run preview -- --lang en` running there.
+If using a persistent terminal instead, keep `npm run preview -- --lang en` running there, replacing `en` with `zh-CN` for Chinese.
 
 Read the actual URL ending in `presentation.html?lang=…` from the log or terminal. The port can change if 4173 is busy. Verify that the URL works from a separate command. Append `&place=room` and open that link in the user's browser. If you cannot open it, give them the link and wait for the classroom to connect.
 
