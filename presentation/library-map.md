@@ -1,5 +1,7 @@
 # 《临界线》资料索引
 
+[English](library-map.en.md) · **简体中文**
+
 内置资料截至 2026-12-27。研究档案和短片来自[研究快照](research/archives.json)，导读及外部阅读来自[资料目录](catalog.json)。[东墙书架](unified/book-reader.js)从中选材，另备《Python 手册》《主张边界登记册》和《未解之谜与展望》。书架册数和目录条目按各自用途统计。
 
 ## 研究档案
@@ -63,6 +65,8 @@
 | 代码与方法 | Python 起始脚本 | `explore_critical_strip_map.py` | research/starters/explore_critical_strip_map.py — 绘制临界带 ζ 函数模长地形图 |
 
 ## 分镜
+
+下列秒数为研究快照的目标时长。实际时长取决于各镜头的时间安排与旁白。
 
 | 位置 | 类型 | 资料 ID | 标题 |
 |---|---|---|---|

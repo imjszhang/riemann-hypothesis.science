@@ -24,7 +24,7 @@
       "attribution": "本站自编导读（离线可读）；用于降低理解门槛，不代替严格数学证明。",
       "access": "embedded-markdown",
       "path": "presentation/guides/beginner-start.md",
-      "sha256": "60358967f43d35c9ffada9020732fb99d286f9d024998eddd9b6ec0b47e45d72",
+      "sha256": "a5750f956c5016e86702afee0671c223c9f278c656c93fda305181c776fa6749",
       "meta": {
         "section": "topic",
         "level": "beginner",
@@ -48,7 +48,7 @@
       "attribution": "本站自编选读路线（离线可读）；外部书籍与课程版权归各自作者与平台。",
       "access": "embedded-markdown",
       "path": "presentation/guides/resource-roadmap.md",
-      "sha256": "19237bb2a89142b5132a1602c07f8289c11989a05f92909e8a4f97003b4996c6",
+      "sha256": "bd14d6a733cc814993abe0da8ccd7f581f8d3201a0a8a987fdfc7eb302566c1c",
       "meta": {
         "section": "topic",
         "level": "beginner",
@@ -72,7 +72,7 @@
       "attribution": "本站自编概念导读（离线可读）；不是新的数学证明执行。",
       "access": "embedded-markdown",
       "path": "presentation/guides/seven-eighths-guide.md",
-      "sha256": "e1d230fc8be5aa2752b37e3be2a6fa32eaf4d2e640c3a238c72315d0e5691133",
+      "sha256": "fb185c99103b05fbafe268e1a6382b7842c12d08bb51ade5d91872133eee8ebe",
       "meta": {
         "section": "provenance",
         "level": "intermediate",
@@ -260,7 +260,7 @@
       "scope": "global",
       "title": "Prime Obsession（《素数之恋》）",
       "subtitle": "John Derbyshire · 奇偶章交替的经典黎曼猜想入门书",
-      "summary": "公认最经典的黎曼猜想入门书之一：奇数章讲黎曼与 19 世纪数学史，偶数章从基础级数和复数慢慢搭起数学台阶。",
+      "summary": "奇数章从级数和复数讲起，逐步展开数学推导。偶数章穿插黎曼的生平与 19 世纪数学史。",
       "attribution": "出版书籍参考索引（Penguin Random House 官方书页，需联网；版权归作者与出版社所有）。",
       "access": "external-link",
       "url": "https://www.penguinrandomhouse.com/books/317413/prime-obsession-by-john-derbyshire/",
@@ -273,8 +273,8 @@
         "year": 2003,
         "venue": "Joseph Henry Press / Plume",
         "isbn": "978-0452285255",
-        "prerequisite": "高中基础即可，偶数章节奏平缓",
-        "howToUse": "适合结合 05 教室的时间线黑板边看历史边补直觉。",
+        "prerequisite": "有高中数学基础即可。想先读历史，可从偶数章开始。",
+        "howToUse": "读历史章节时，可以对照第 05 站教室黑板上的时间线。",
         "tags": [
           "经典入门书",
           "素数之恋",

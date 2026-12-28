@@ -77,3 +77,26 @@ export async function main(fn) {
   try { await fn(); }
   catch (error) { console.error(`ERROR: ${error.message}`); process.exitCode = 1; }
 }
+
+// Shared repository hygiene for both the independent classroom and the archived tooling.
+export async function checkWorkspace(root, pkg) {
+  assert(SEMVER.test(pkg.version), 'Invalid classroom version.');
+  const lock = await readJson(resolve(root, 'package-lock.json'));
+  assert(lock.version === pkg.version && lock.packages?.['']?.version === pkg.version, 'package-lock version is stale.');
+  for (const [name, value] of Object.entries({...pkg.dependencies,...pkg.devDependencies})) {
+    assert(/^\d+\.\d+\.\d+$/.test(value), `Pin the exact dependency version: ${name}`);
+    assert(lock.packages?.[`node_modules/${name}`]?.version === value, `Dependency lock mismatch: ${name}`);
+  }
+  const gitignore = await readFile(resolve(root, '.gitignore'), 'utf8');
+  assert(gitignore.includes('*.science'), 'Keep research package binaries out of source Git history.');
+  assert(gitignore.includes('.local/'), 'Keep .local workspace files (including user films) out of Git history.');
+  assert(gitignore.includes('*.film.json'), 'Keep exported *.film.json files out of Git history.');
+  try {
+    await lstat(resolve(root, '.git'));
+    const { stdout } = run('git', ['ls-files', '--', '.local', '*.film.json', '**/*.film.json'], { cwd: root, timeout: 5000 });
+    const badTracked = stdout.trim().split(/\r?\n/).filter(Boolean);
+    assert(badTracked.length === 0, `User film or .local files must not be tracked in Git: ${badTracked.join(', ')}`);
+  } catch (err) {
+    if (err?.code !== 'ENOENT') throw err;
+  }
+}

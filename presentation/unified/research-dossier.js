@@ -2,6 +2,7 @@
  * 每项保留来源、参数、时间和证据状态；档案新版本只在旧条目旁提示，不静默替换。 */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
 
   const STORAGE_KEY = 'rh-research-dossier-v1';
   const QUESTION_KEY = 'rh-research-question-v1';
@@ -29,13 +30,13 @@
         storage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: 1, savedAt: nowISO(), items }));
         storage.setItem(QUESTION_KEY, question);
         return true;
-      } catch (e) { persistent = false; lastError = 'storage-write-failed'; notify && notify('本机存储不可用：资料仍可使用和导出，但刷新后不会保留。'); return false; }
+      } catch (e) { persistent = false; lastError = 'storage-write-failed'; notify && notify(uiText('dashboard.dossier.noStorage')); return false; }
     }
     function emit() { for (const fn of [...listeners]) { try { fn(); } catch {} } }
     function add(item) {
       if (!item || typeof item !== 'object') return null;
       const entry = {
-        id: uid(), type: item.type || 'note', title: String(item.title || '未命名资料').slice(0, 200),
+        id: uid(), type: item.type || 'note', title: String(item.title || uiText('dashboard.dossier.untitled')).slice(0, 200),
         source: String(item.source || ''), params: item.params || null, summary: String(item.summary || '').slice(0, 4000),
         evidenceStatus: Array.isArray(item.evidenceStatus) ? item.evidenceStatus.slice(0, 10).map(String) : [],
         archiveId: item.archiveId || null, archiveVersion: item.archiveVersion || null,
@@ -61,7 +62,7 @@
         if (!it.archiveId) continue;
         const a = archives.archive(it.archiveId);
         if (!a) continue;
-        if (!it.archiveVersion || it.archiveVersion !== a.version) out.push({ item: it, archive: a, from: it.archiveVersion || '（未记录）', to: a.version });
+        if (!it.archiveVersion || it.archiveVersion !== a.version) out.push({ item: it, archive: a, from: it.archiveVersion || uiText('dashboard.dossier.none'), to: a.version });
       }
       return out;
     }
@@ -75,20 +76,20 @@
       return JSON.stringify({ schemaVersion: 1, exportedAt: nowISO(), question, items }, null, 2) + '\n';
     }
     function exportMarkdown() {
-      const lines = ['# 我的研究资料夹', '', `导出时间：${nowISO()}`, ''];
-      if (question.trim()) lines.push('## 我的问题', '', question.trim(), '');
-      lines.push(`## 资料（${items.length} 项）`, '');
-      if (!items.length) lines.push('（空）', '');
+      const lines = [uiText('dashboard.dossier.heading'), '', uiText('dashboard.dossier.exported', nowISO()), ''];
+      if (question.trim()) lines.push(uiText('dashboard.dossier.question'), '', question.trim(), '');
+      lines.push(uiText('dashboard.dossier.items', items.length), '');
+      if (!items.length) lines.push(uiText('dashboard.dossier.empty'), '');
       for (const it of items) {
         lines.push(`### ${it.title}`, '');
-        lines.push(`- 类型：${it.type}`);
-        if (it.source) lines.push(`- 来源：${it.source}`);
-        if (it.archiveId) lines.push(`- 档案：${it.archiveId}（版本 ${it.archiveVersion || '未记录'}）`);
-        if (it.params) lines.push(`- 参数：\`${JSON.stringify(it.params)}\``);
-        if (it.evidenceStatus && it.evidenceStatus.length) lines.push(`- 证据状态：${it.evidenceStatus.join('、')}`);
-        lines.push(`- 收录时间：${it.createdAt}`);
+        lines.push(uiText('dashboard.dossier.type', it.type));
+        if (it.source) lines.push(uiText('dashboard.dossier.source', it.source));
+        if (it.archiveId) lines.push(uiText('dashboard.dossier.file', it.archiveId, it.archiveVersion || uiText('dashboard.dossier.unknown')));
+        if (it.params) lines.push(uiText('dashboard.dossier.params', JSON.stringify(it.params)));
+        if (it.evidenceStatus && it.evidenceStatus.length) lines.push(uiText('dashboard.dossier.evidence', it.evidenceStatus.join(uiText('common.listSeparator'))));
+        lines.push(uiText('dashboard.dossier.date', it.createdAt));
         if (it.summary) lines.push('', it.summary);
-        if (it.note) lines.push('', '笔记：' + it.note);
+        if (it.note) lines.push('', uiText('dashboard.dossier.notes') + it.note);
         if (it.data !== null && it.data !== undefined) lines.push('', '```json', JSON.stringify(it.data).slice(0, 4000), '```');
         lines.push('');
       }
@@ -101,40 +102,41 @@
 
     function generateBrief(archives, { extraQuestions = '', edited = null } = {}) {
       if (typeof edited === 'string' && edited.trim()) return edited;
-      const lines = ['# 给 AI 的研究简报', ''];
-      lines.push('## 我的问题', '', question.trim() || '（请在这里写清楚我想问的问题）', '');
-      lines.push('## 已选资料', '');
-      if (!items.length) lines.push('（还没有放入资料；请从研究墙、书架或工具台加入。）', '');
+      const lines = [uiText('dashboard.dossier.brief'), ''];
+      lines.push(uiText('dashboard.dossier.question'), '', question.trim() || uiText('dashboard.dossier.ask'), '');
+      lines.push(uiText('dashboard.dossier.selected'), '');
+      if (!items.length) lines.push(uiText('dashboard.dossier.add'), '');
       for (const it of items) {
-        lines.push(`- **${it.title}**（${it.type}${it.archiveId ? `，档案 ${it.archiveId}，版本 ${it.archiveVersion || '未记录'}` : ''}）`);
-        if (it.source) lines.push(`  - 来源：${it.source}`);
-        if (it.params) lines.push(`  - 参数：${JSON.stringify(it.params)}`);
-        if (it.evidenceStatus && it.evidenceStatus.length) lines.push(`  - 证据状态：${it.evidenceStatus.join('、')}`);
-        if (it.summary) lines.push(`  - 摘要：${it.summary}`);
-        if (it.note) lines.push(`  - 我的笔记：${it.note}`);
-        lines.push(`  - 时间：${it.createdAt}`);
+        lines.push('- ' + uiText('common.detail', `**${it.title}**`,
+          it.type + (it.archiveId ? uiText('dashboard.dossier.version', it.archiveId, it.archiveVersion || uiText('dashboard.dossier.unknown')) : '')));
+        if (it.source) lines.push(uiText('dashboard.dossier.cite', it.source));
+        if (it.params) lines.push(uiText('dashboard.dossier.values', JSON.stringify(it.params)));
+        if (it.evidenceStatus && it.evidenceStatus.length) lines.push(uiText('dashboard.dossier.status', it.evidenceStatus.join(uiText('common.listSeparator'))));
+        if (it.summary) lines.push(uiText('dashboard.dossier.summary', it.summary));
+        if (it.note) lines.push(uiText('dashboard.dossier.personal', it.note));
+        lines.push(uiText('dashboard.dossier.time', it.createdAt));
       }
-      lines.push('', '## 已有结果', '');
+      lines.push('', uiText('dashboard.dossier.results'), '');
       const results = items.filter(x => x.type === 'result' || x.type === 'chart');
-      if (!results.length) lines.push('（还没有计算结果或图表。）', '');
-      for (const r of results) { lines.push(`- ${r.title}：${r.summary}${r.params ? `（参数 ${JSON.stringify(r.params)}）` : ''}`); }
-      lines.push('', '## 待查问题', '');
+      if (!results.length) lines.push(uiText('dashboard.dossier.noResults'), '');
+      for (const r of results) { lines.push(`- ${uiText('common.entry', r.title, r.summary)}${r.params ? uiText('dashboard.dossier.conditions', JSON.stringify(r.params)) : ''}`); }
+      lines.push('', uiText('dashboard.dossier.questions'), '');
       const pending = [];
       for (const it of items) {
         if (!it.archiveId || !archives) continue;
         const a = archives.archive(it.archiveId);
-        if (a && a.interpretations && a.interpretations.structure) for (const u of a.interpretations.structure.unverified || []) pending.push(`${a.title}：${u}`);
+        if (a && a.interpretations && a.interpretations.structure) for (const u of a.interpretations.structure.unverified || []) pending.push(uiText('common.entry', a.title, u));
       }
       const uniq = [...new Set(pending)].slice(0, 12);
-      if (uniq.length) uniq.forEach(u => lines.push('- ' + u)); else lines.push('- （请补充你还不确定、想让 AI 帮你查的问题。）');
+      if (uniq.length) uniq.forEach(u => lines.push('- ' + u)); else lines.push(uiText('dashboard.dossier.addQuestions'));
       if (extraQuestions.trim()) lines.push('', extraQuestions.trim());
-      lines.push('', '## 不能越过的结论边界', '');
-      lines.push('- 有限零点计算、浏览器重算与 mpmath.zetazero 只沿 1/2 线寻找，不证明黎曼猜想，也不排除线外零点。');
-      lines.push('- OpenAI Family 003 的 7/8 无零半平面不含 7/8 这条线本身，不等于完整黎曼猜想，也不是“完成了 87.5%”。');
-      lines.push('- OpenAI Family 384 的扩展黎曼猜想是作者声明、预印本与作者提供的 Lean 形式化；截至快照日期，本项目没有找到针对它的外部核对页。');
-      lines.push('- Alpöge 的完整 RH 证明与较短证明有 Lean 联合声明与 MIT 核对记录；这与 OpenAI Family 384 是不同来源线，不能互相借用验证标记。');
-      lines.push('- 本项目没有重跑任何 Lean 证明或 Comparator/内核检查（not-run）。');
-      lines.push('- 请分开标注：来源声明、外部核对、本项目执行、AI 解读与人工判断；不要替我下超出证据的结论。');
+      lines.push('', uiText('dashboard.dossier.limits'), '');
+      lines.push(uiText('dashboard.dossier.line'));
+      lines.push(uiText('dashboard.dossier.partial'));
+      lines.push(uiText('dashboard.dossier.extended'));
+      lines.push(uiText('dashboard.dossier.separate'));
+      lines.push(uiText('dashboard.dossier.notRun'));
+      lines.push(uiText('dashboard.dossier.instruction'));
       lines.push('');
       return lines.join('\n');
     }

@@ -3,22 +3,23 @@
  * changes and store changes into the world, and never keeps a second copy. */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
   const CL = window.CriticalLine; if (!CL) return;
   const { clamp } = CL.math, nextFrame = () => new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
   /* Pointer-only guidance is what a reader in a chat split pane needs first; keyboard keys are added only once the page has focus. */
-  const KEYS = {
-    front: ['拖动环绕', '滚轮走近', '点一处，问它是什么'], waves: ['左右拖动下屏的线', '拖到 0 或 100', '点桥听它的音'],
-    sea: ['滚轮沿红线航行', '点帷幕换年代', '拖动下屏的灯'], lamps: ['拖动下屏的灯排', '拖动环顾', '点任意一盏灯靠近'],
-    isles: ['拖动下屏的素数尺', '滚轮走进街道', '点岛直接前往'], room: ['点高窗，进入研究室', '点黑板或底部位置打开对应区域']
-  };
-  const KEYBOARD = {
-    front: '空格 拆成波浪 · X 推偏一个零点', waves: '空格 逐道叠加 · ← → 增减一道', sea: 'X 推偏第一零点',
-    lamps: '← → 换一盏灯', isles: '← → 换一座岛', room: 'Enter 穿窗进入教室 · Esc 回到正面'
-  };
-  const TOUCH = {
-    front: ['拖动环绕', '点一处，问它是什么'], waves: ['左右拖动下屏的线', '点桥听它的音'], sea: ['双指沿红线航行', '拖动下屏的灯'],
-    lamps: ['拖动下屏的灯排', '点任意一盏灯靠近'], isles: ['拖动下屏的素数尺', '点岛前往'], room: ['点高窗，进入研究室']
-  };
+  const KEYS = window.ClassroomI18n.table(() => ({
+    front: [uiText('world.stage.drag'), uiText('world.stage.zoom'), uiText('world.stage.ask')], waves: [uiText('world.stage.moveLine'), uiText('world.stage.endpoints'), uiText('world.stage.bridge')],
+    sea: [uiText('world.stage.travel'), uiText('world.stage.curtain'), uiText('world.stage.lamp')], lamps: [uiText('world.stage.row'), uiText('world.stage.look'), uiText('world.stage.approach')],
+    isles: [uiText('world.stage.ruler'), uiText('world.stage.street'), uiText('world.stage.island')], room: [uiText('world.stage.window'), uiText('world.stage.room')]
+  }));
+  const KEYBOARD = window.ClassroomI18n.table(() => ({
+    front: uiText('world.stage.frontKeys'), waves: uiText('world.stage.waveKeys'), sea: uiText('world.stage.seaKeys'),
+    lamps: uiText('world.stage.lampKeys'), isles: uiText('world.stage.islandKeys'), room: uiText('world.stage.roomKeys')
+  }));
+  const TOUCH = window.ClassroomI18n.table(() => ({
+    front: [uiText('world.stage.drag'), uiText('world.stage.ask')], waves: [uiText('world.stage.moveLine'), uiText('world.stage.bridge')], sea: [uiText('world.stage.twoFingers'), uiText('world.stage.lamp')],
+    lamps: [uiText('world.stage.row'), uiText('world.stage.approach')], isles: [uiText('world.stage.ruler'), uiText('world.stage.visit')], room: [uiText('world.stage.window')]
+  }));
 
   CL.mount = function mount({ root, THREE, zeros, computeExactPsi, residuals = null, spacings = null, store, services = {}, onState = () => {}, onError = () => {} }) {
     const canvas = root.querySelector('canvas'), hint = root.querySelector('.cl-hint'), cover = root.querySelector('.cl-cover'), tip = root.querySelector('.cl-tip'), dissolve = document.querySelector('.cl-dissolve');
@@ -34,6 +35,10 @@
       const kb = !coarse && pageFocused && KEYBOARD[id] ? ` · ${KEYBOARD[id]}` : '';
       hint.textContent = lines.join(' · ') + kb; hint.classList.add('is-on');
       hintTimer = setTimeout(() => hint.classList.remove('is-on'), ms);
+    }
+    function refreshLanguage() {
+      if (hint.classList.contains('is-on')) showHint();
+      if (tip) tip.hidden = true;
     }
     const hideHint = () => { clearTimeout(hintTimer); hint.classList.remove('is-on'); };
     /* A hint disappears for good after the first successful operation in that place. */
@@ -72,7 +77,7 @@
       if (world) { services.onWorldFrame?.(null); world.dispose(); world = null; const c = document.createElement('canvas'); c.className = cv.className; c.setAttribute('aria-hidden', 'true'); cv.replaceWith(c); cv = c; }
       isTall = t; const my = ++gen;
       building = CL.createWorld({ THREE, canvas: cv, zeros, computeExactPsi, residuals, spacings, portrait: t, reducedMotion: still(), isCancelled: () => my !== gen, onEvent: onWorld })
-        .then(w => { world = w; api.world = w; w.onFrame = st => { if (portalFrameCb) portalFrameCb(st); else services.onWorldFrame?.(w, st); }; w.setNight(store.get('night'), true); return w; }).finally(() => { building = null; });
+        .then(w => { world = w; w.onFrame = st => { if (portalFrameCb) portalFrameCb(st); else services.onWorldFrame?.(w, st); }; w.setNight(store.get('night'), true); return w; }).finally(() => { building = null; });
       return building;
     }
     /* Crossing the narrow layout rebuilds the world once, serially: rapid resizes queue one more pass instead of racing. */
@@ -199,7 +204,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) nap(); else { pageFocused = focusedNow(); wake(); } });
 
     const api = {
-      world: null, get active() { return active; }, get busy() { return busy; }, isDeskBusy: () => deskBusy, showHint, travel, back, replay, toFront, ensure, gaze, use, holdFrame, releaseFrame, resize: resizeNow, deskBusy: setDeskBusy, hintDone: usedHint, peekSide: (dir = 1) => world?.places?.peekSide?.(dir) ?? false, quiet(v) { world?.setQuiet?.(Boolean(v)); },
+      get world() { return world; }, get active() { return active; }, get busy() { return busy; }, isDeskBusy: () => deskBusy, showHint, refreshLanguage, travel, back, replay, toFront, ensure, gaze, use, holdFrame, releaseFrame, resize: resizeNow, deskBusy: setDeskBusy, hintDone: usedHint, peekSide: (dir = 1) => world?.places?.peekSide?.(dir) ?? false, quiet(v) { world?.setQuiet?.(Boolean(v)); },
       /* Opens the world. `place` says where the viewer stands; with a story playing, the world joins it in the middle of its sentence. */
       async activate({ place = 'front' } = {}) {
         active = true; dimmed = false; root.hidden = false; root.classList.remove('is-under'); await nextFrame(); const w = await ensure(); if (!active) return; w.resize(root.clientWidth, root.clientHeight);

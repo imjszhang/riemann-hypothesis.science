@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>黎曼猜想.science</title>
+<title>Riemann-Hypothesis.science</title>
 <link rel="icon" href="data:,">
 <style>
 :root{
@@ -70,7 +70,7 @@ button.desk-ipad-corner.hud-ipad-3d{
   transition:opacity .28s ease,transform .35s cubic-bezier(.22,1,.36,1);
 }
 button.desk-ipad-corner.hud-ipad-3d::after{
-  content:"点击拿起 iPad";
+  content:attr(title);
   position:absolute;left:50%;top:-30px;transform:translateX(-50%) translateY(5px);
   opacity:0;pointer-events:none;
   padding:4px 11px;border-radius:999px;
@@ -559,8 +559,8 @@ button.vista-toggle[aria-expanded=true]{
   display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;
 }
 .archive-fold > summary::-webkit-details-marker{display:none}
-.archive-fold > summary::after{content:'展开 ▾';font-size:11.5px;font-weight:600;color:var(--muted);flex:none}
-.archive-fold[open] > summary::after{content:'收起 ▴'}
+.archive-fold > summary::after{content:attr(data-expand);font-size:11.5px;font-weight:600;color:var(--muted);flex:none}
+.archive-fold[open] > summary::after{content:attr(data-collapse)}
 .archive-fold[open] > summary{padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
 .ed-subgroup{margin-top:20px}
 .ed-subgroup:first-child{margin-top:0}
@@ -572,7 +572,10 @@ button.vista-toggle[aria-expanded=true]{
 .ed-subgroup-head .muted{font-size:12px}
 #mathToolDialog{width:min(760px,94vw);max-height:88dvh;overflow:auto;border:1px solid var(--rr-hairline);border-radius:20px;background:var(--rr-bg);color:var(--rr-ink);padding:clamp(16px,3vw,28px);font:14px/1.5 var(--rr-font);box-shadow:0 24px 70px #071b2240;margin:auto;overscroll-behavior:contain}
 #mathToolDialog::backdrop{background:rgba(10,25,25,.48);backdrop-filter:blur(6px)}
-#mathToolClose{position:sticky;top:0;z-index:1;float:right;margin-left:12px;background:var(--rr-card)}
+#mathToolActions{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:flex-end;gap:8px;pointer-events:none}
+#mathToolActions button{pointer-events:auto}
+#mathToolActions #languageToggle{position:static;height:32px}
+#mathToolClose{background:var(--rr-card)}
 .explore-steps{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
   margin:16px 0 22px;
@@ -616,7 +619,9 @@ button.vista-toggle[aria-expanded=true]{
 }
 .dir-item:hover{background:var(--soft);border-color:var(--dark)}
 .dir-item[aria-current=true]{background:var(--soft);border-color:var(--dark);box-shadow:inset 0 0 0 1px var(--dark)}
-.dir-item-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dir-item-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px 8px}
+.dir-item-top strong{min-width:0;overflow-wrap:anywhere}
+.dir-badges{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}
 .dir-item strong{font-size:13.5px;color:var(--ink-strong)}
 .dir-item small{font-size:11.5px;color:var(--muted);line-height:1.4}
 
@@ -1148,7 +1153,7 @@ body.has-companion .hud-bottom{right:calc(var(--companion-w) + 28px)}
   box-shadow:inset 0 0 0 1px rgba(232,198,124,.54),0 4px 12px -6px rgba(0,0,0,.42);
 }
 .rail-num{font:500 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#E5C67A;opacity:.82}
-.rail-short,.rail-lib-short{display:none}
+.rail-short{display:none}
 
 /* 2px sliding brushed-brass hairline progress bar beneath spatial ruler */
 .classroom-rail-progress{
@@ -1328,8 +1333,8 @@ body.room-night .spatial-rail button.rail-station[aria-pressed="true"] .rail-num
   .hud-top{top:8px;left:8px;right:8px}
   .classroom-tools-bl{top:8px;right:54px;gap:4px}
   button.cr-tool-pill{padding:6px 9px;font-size:11.5px}
-  .cr-tool-lbl,.rail-lbl,.rail-lib-full{display:none}
-  .rail-short,.rail-lib-short{display:inline}
+  .cr-tool-lbl,.rail-lbl{display:none}
+  .rail-short{display:inline}
   body.has-sheet .board-deck-switch{display:none!important}
   .brand-title{font-size:13px}
   .hud-pill{padding:5px 9px;font-size:11.5px}
@@ -2487,7 +2492,7 @@ body.mode-critical{overflow:hidden}
 </style>
 
 <style>
-/* ── 《临界线》导航：一条细红线，串着五盏灯；顶栏只有品牌、五盏灯、听故事、资料（+更多） ── */
+/* ── 《临界线》导航：一条细红线，串着五盏灯；顶栏保留品牌、五盏灯、看故事、更多和语言切换 ── */
 #spatialRail.rail-lamps{
   position:relative;display:flex;align-items:flex-end;gap:0;height:58px;padding:0 4px;
   background:transparent!important;box-shadow:none!important;border:0!important;overflow:visible!important;
@@ -2566,7 +2571,7 @@ body.room-night .cr-head-btn:hover:not(:disabled){background:rgba(20,28,32,.96)!
   font-size:12.5px;color:#1E2A24;white-space:nowrap;
 }
 .more-menu button:hover,.more-menu button:focus-visible{background:rgba(30,42,36,.08)}
-.more-menu button[aria-pressed="true"]{background:rgba(204,164,84,.22);color:#5b4210;font-weight:600}
+.more-menu button[aria-checked="true"]{background:rgba(204,164,84,.22);color:#5b4210;font-weight:600}
 body.room-night .more-menu{background:rgba(14,22,20,.98);border-color:rgba(226,188,108,.3)}
 body.room-night .more-menu button{color:#EFEAD9}
 body.room-night .more-menu button:hover{background:rgba(239,234,217,.1)}
@@ -2667,13 +2672,13 @@ body.is-split button.desk-ico.desk-snd::after{content:"";position:absolute;left:
 body.is-split button.desk-ico.desk-snd.is-on,body.is-split button.desk-ico.desk-snd.is-on:hover:not(:disabled),body.is-split button.desk-ico.desk-snd.is-on:focus-visible{background:linear-gradient(160deg,#ecc680 0%,#bd8a3f 58%,#9c6e2d 100%);color:#1c1408;border-color:rgba(255,238,190,.85);box-shadow:0 0 10px rgba(236,198,128,.45),inset 0 1px 0 rgba(255,246,214,.6)}
 body.is-split button.desk-ico.desk-snd.is-on::after{display:none}
 .desk-next{position:absolute;right:16px;bottom:11px;z-index:6;min-width:142px;text-align:center;min-height:36px;padding:7px 15px;border-radius:999px;border:1px solid rgba(224,180,103,.45);background:rgba(18,11,7,.6);color:#f5e6c4;font:500 13px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
-.desk-next:hover,.desk-next:focus-visible{background:rgba(224,180,103,.22);color:#fff6dc;border-color:rgba(246,218,160,.85)}
+button.desk-next:is(:hover:not(:disabled),:focus-visible){background:rgba(224,180,103,.22);color:#fff6dc;border-color:rgba(246,218,160,.85)}
 .desk-controls{flex:1 0 auto;min-height:0;display:flex;align-items:center;gap:10px;min-width:0;transition:opacity .18s ease}
 .world-note.is-arriving .desk-controls{opacity:.55}
 .world-note.is-arriving .desk-sentence{opacity:.86}
 .desk-more-row{display:flex;align-items:center;flex:none;min-height:24px;padding-right:128px}
 .desk-more{border:0;background:transparent;color:#e6c68c;font:500 12px/1.2 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:2px 0;cursor:pointer;letter-spacing:.03em}
-.desk-more:hover,.desk-more:focus-visible{color:#fff3d8;text-decoration:underline;text-underline-offset:3px}
+button.desk-more:is(:hover:not(:disabled),:focus-visible){background:transparent;color:#fff3d8;text-decoration:underline;text-underline-offset:3px}
 body.is-split button.desk-primary-inline{flex:none;min-height:36px;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,238,190,.68);background:linear-gradient(160deg,#ecc680 0%,#bd8a3f 58%,#9c6e2d 100%);color:#1c1408;font:600 12.5px/1.15 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:pointer;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,246,214,.55);transition:none}
 body.is-split button.desk-primary-inline:hover:not(:disabled),body.is-split button.desk-primary-inline:focus-visible{background:linear-gradient(160deg,#f5d391 0%,#c99648 58%,#a97832 100%);color:#1c1408;border-color:rgba(255,238,190,.85)}
 body.is-split button.desk-primary-inline[aria-pressed="true"],body.is-split button.desk-primary-inline[aria-pressed="true"]:hover:not(:disabled),body.is-split button.desk-primary-inline[aria-pressed="true"]:focus-visible{background:rgba(224,180,103,.24);color:#fff3d8;border-color:rgba(246,218,160,.9);box-shadow:none}
@@ -2685,7 +2690,7 @@ body.is-split button.desk-primary-inline.desk-room-enter{margin-right:0;min-heig
 .desk-read-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 74px 8px 0;border-bottom:1px solid rgba(224,180,103,.22)}
 .desk-read-title{margin:0;font:600 17px/1.25 "Songti SC","Noto Serif SC",Georgia,serif;color:#fff3d8}
 .desk-back{flex:none;min-height:32px;padding:5px 12px;border-radius:999px;border:1px solid rgba(224,180,103,.45);background:rgba(18,11,7,.55);color:#f5e6c4;font:500 12.5px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:pointer}
-.desk-back:hover,.desk-back:focus-visible{background:rgba(224,180,103,.22);color:#fff6dc}
+button.desk-back:is(:hover:not(:disabled),:focus-visible){background:rgba(224,180,103,.22);color:#fff6dc}
 .desk-read-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:10px 0 0;padding:13px 16px 18px;border-radius:4px;background:#f2e7cf;color:#241a11;box-shadow:inset 0 0 0 1px rgba(90,60,25,.18);font-size:13.5px;line-height:1.7}
 .desk-read-body p{margin:0 0 10px;font-size:13.5px;line-height:1.7;color:#3a2a1c}
 .desk-read-body .wn-fine{color:#5a4632!important;font-size:12.5px}
@@ -2725,8 +2730,8 @@ body.is-split button.desk-primary-inline.desk-room-enter{margin-right:0;min-heig
 /* 01 台阶：一把素数尺 */
 .desk-isles{gap:10px;padding-right:0}
 .desk-step{flex:none;min-height:34px;padding:6px 12px;border-radius:999px;border:1px solid rgba(224,180,103,.42);background:rgba(18,11,7,.5);color:#f3e3c0;font:500 12.5px/1.1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;white-space:nowrap;cursor:pointer}
-.desk-step:hover,.desk-step:focus-visible{background:rgba(224,180,103,.18);color:#fff6dc}
-.desk-step.is-primary{background:linear-gradient(160deg,#ecc680,#bd8a3f 60%,#9c6e2d);color:#1c1408;border-color:rgba(255,238,190,.7);font-weight:600}
+button.desk-step:is(:hover:not(:disabled),:focus-visible){background:rgba(224,180,103,.18);color:#fff6dc}
+#worldNote .desk-step.is-primary{background:linear-gradient(160deg,#ecc680,#bd8a3f 60%,#9c6e2d);color:#1c1408;border-color:rgba(255,238,190,.7);font-weight:600}
 .isle-ruler{position:relative;flex:1;height:64px;min-width:0;border-radius:6px;background:rgba(12,8,5,.42);box-shadow:inset 0 0 0 1px rgba(224,180,103,.18);cursor:ew-resize;touch-action:none;outline:none}
 .isle-ruler::before{content:"";position:absolute;left:8px;right:8px;bottom:14px;height:2px;background:linear-gradient(90deg,rgba(224,180,103,.25),rgba(224,180,103,.6),rgba(224,180,103,.25));border-radius:2px}
 .isle-tick{position:absolute;bottom:14px;width:0;height:0}
@@ -2801,7 +2806,6 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   }
   body.is-split.mode-critical #siteChrome .hud-top{background:linear-gradient(180deg,rgba(6,9,11,.66),rgba(6,9,11,0));box-shadow:none}
   body.is-split.mode-classroom #siteChrome .hud-top,body.is-split.mode-story #siteChrome .hud-top{background:linear-gradient(180deg,rgba(8,16,13,.62),rgba(8,16,13,0))}
-  body.is-split #projectTitle>span{display:none!important}
   body.is-split #brandPill.cr-brand-btn{height:32px;padding:0 11px;font-size:12px}
   body.is-split #spatialRail.rail-lamps{height:44px;padding:0 2px;justify-content:center;max-width:100%}
   body.is-split #spatialRail.rail-lamps .rail-line{top:14px;left:8px;right:8px}
@@ -2813,7 +2817,6 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   body.is-split #spatialRail.rail-lamps button.rail-lamp[aria-pressed="true"]{opacity:1}
   body.is-split .cr-head-btn{height:32px;padding:0 9px;font-size:12px}
   body.is-split .cr-head-btn .guide-l{display:inline!important}
-  body.is-split #guideToggle{display:none!important}
   body.is-split #brandPill.cr-brand-btn,body.is-split .cr-head-btn{background:rgba(18,12,8,.58)!important;color:#f1e2c2!important;border-color:rgba(224,180,103,.34)!important;box-shadow:0 8px 20px -14px rgba(0,0,0,.65)}
   body.is-split #brandPill.cr-brand-btn:hover,body.is-split .cr-head-btn:hover:not(:disabled){background:rgba(52,34,18,.86)!important;color:#fff3d8!important;border-color:rgba(246,218,160,.72)!important}
   body.is-split:not(.has-ipad-overlay) #roomZones{top:56px;max-width:calc(100vw - 20px)}
@@ -2834,7 +2837,6 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   }
   body.is-split .desk-sentence{flex-wrap:wrap;row-gap:2px;font-size:11.5px}
   body.is-split .desk-live{margin-left:0;white-space:normal;line-height:1.3;font-size:11.5px}
-  body.is-split #projectTitle>span{display:none!important}
   body.is-split #brandPill.cr-brand-btn{height:30px;padding:0 10px;font-size:12px}
   body.is-split #spatialRail.rail-lamps{height:42px;justify-content:center;max-width:100%}
   body.is-split #spatialRail.rail-lamps .rail-line{top:13px;left:10px;right:10px}
@@ -2845,7 +2847,6 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   body.is-split #spatialRail.rail-lamps button.rail-lamp:not([aria-pressed="true"]){opacity:.5}
   body.is-split .cr-head-btn{height:30px;padding:0 9px;font-size:11.5px}
   body.is-split .cr-head-btn .guide-l{display:inline!important}
-  body.is-split #guideToggle{display:none!important}
   body.is-split #brandPill.cr-brand-btn,body.is-split .cr-head-btn{background:rgba(18,12,8,.58)!important;color:#f1e2c2!important;border-color:rgba(224,180,103,.34)!important;box-shadow:0 8px 20px -14px rgba(0,0,0,.65)}
   body.is-split:not(.has-ipad-overlay) #roomZones{top:90px;max-width:calc(100vw - 16px)}
   body.is-split.mode-classroom #roomZones{display:none!important}
@@ -2892,15 +2893,16 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 #spatialRail.rail-lamps button.rail-lamp[data-near]:not([aria-pressed="true"]),
 #spatialRail.rail-lamps button.rail-lamp[data-near]:not([aria-pressed="true"]):hover{background:transparent!important;box-shadow:none!important;color:#F6F1E3!important}
 </style>
+<style>/*LOCALECSS*/</style>
 </head>
 <body class="mode-classroom">
 
-<!-- Presentation Driver 0 (default first screen): 《临界线 · The Critical Line》. Any deep-link parameter, or no hardware WebGL2, skips it. -->
-<section id="presentation-critical" class="critical-stage" aria-label="临界线：可以走进去的世界" tabindex="-1" hidden>
+<!-- The opening story uses the 3D world when available and drawings otherwise. -->
+<section id="presentation-critical" class="critical-stage" aria-label="Explore the critical line" data-i18n-aria-label="shell.world" tabindex="-1" hidden>
   <canvas aria-hidden="true"></canvas>
   <div class="cl-cover"><canvas aria-hidden="true"></canvas></div>
   <p class="cl-hint" role="status"></p>
-  <p class="cl-note">根据史实改编的艺术呈现，不是证明。</p>
+  <p class="cl-note" data-i18n="shell.disclaimer">A story inspired by history. It does not prove the hypothesis.</p>
   <div class="cl-tip" hidden></div>
 </section>
 <script>
@@ -2934,24 +2936,25 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
     var R=Math.hypot(W,H)*r,q=g.createRadialGradient(W*r*.66,H*r*.30,0,W*r*.66,H*r*.30,R*.86);q.addColorStop(0,'rgba(255,238,206,1)');q.addColorStop(.35,'rgba(226,186,132,1)');q.addColorStop(.7,'rgba(120,82,48,1)');q.addColorStop(1,'rgba(46,28,16,1)');g.globalCompositeOperation='multiply';g.fillStyle=q;g.fillRect(0,0,W*r,H*r);
   }
   window.RiemannPage={lens:lens,draw:paper};
-  var ok=false,want=false,at=null;
+  var ok=false,want=false,at=null,opening=-1;
   try{
-    var q=new URLSearchParams(location.search),p=q.get('presentation');
+    var q=new URLSearchParams(location.search),p=q.get('presentation');q.delete('lang');
     want=p==='critical'||(!p&&!['view','act','section','vista','board','boardPage','run','item','tab','mode','chapter','directory'].some(function(k){return q.has(k);}));
     at=q.get('place');if(want&&at==='room')want=false;var st=q.get('story');st=/^[0-7]$/.test(st||'')?Number(st):null;
-    var heard=false;try{heard=localStorage.getItem('cl-story-heard')==='1';}catch(e){}
+    // The poster and both players share the same entry point, even without WebGL.
+    if(want) opening=st!==null?st:(q.toString()?-1:0);
     var c=document.createElement('canvas'),g=c.getContext('webgl2',{failIfMajorPerformanceCaveat:true});
     ok=Boolean(g&&(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float')));
     var x=g&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext();
   }catch(e){ok=false;}
-  window.__criticalBoot={supported:ok,wanted:want};
-  if(want&&(st!==null||(!heard&&!location.search)))document.documentElement.classList.add('cl-tale'); // the story opens: no menu before it
-  if(ok&&want){document.documentElement.classList.add('cl-boot');document.getElementById('presentation-critical').hidden=false;window.__criticalBoot.story=st===null?(!heard&&!location.search?0:-1):st;if(window.__criticalBoot.story===0||(!at&&st===null))try{poster();}catch(e){}}
+  window.__criticalBoot={supported:ok,wanted:want,story:opening};
+  if(opening>=0)document.documentElement.classList.add('cl-tale'); // the story opens: no menu before it
+  if(ok&&want){document.documentElement.classList.add('cl-boot');document.getElementById('presentation-critical').hidden=false;if(opening===0||(!at&&st===null))try{poster();}catch(e){}}
 })();
 </script>
 
 <!-- Presentation Driver 1: 100% Full-Viewport 3D Research Classroom -->
-<section id="presentation-classroom" class="classroom-stage" aria-label="3D 研究教室">
+<section id="presentation-classroom" class="classroom-stage" aria-label="3D research classroom" data-i18n-aria-label="shell.classroom">
   <div id="sceneStage"></div>
 
   <div id="roomLoadingVeil" class="room-loading-veil" aria-live="polite">
@@ -2963,39 +2966,39 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
       <circle cx="13" cy="14.5" r="1.9" fill="#EDE8DA"/>
       <circle cx="13" cy="19.5" r="1.9" fill="#EDE8DA"/>
     </svg>
-    <strong>正在布置黎曼猜想教室…</strong>
-    <span>加载 3D 黑板、零点实验台与互动模型</span>
+    <strong data-i18n="shell.loading">Preparing the classroom…</strong>
+    <span data-i18n="shell.loadingHint">Loading boards, experiments and interactive models</span>
   </div>
 
-  <div id="spatialPins" class="spatial-pins" aria-label="教室展品标注"></div>
-  <button type="button" id="eastWallCue" class="east-wall-cue" hidden title="转向东墙观看短片与书架">东墙：短片与书架 →</button>
-  <div id="welcomeRibbon" class="welcome-ribbon" role="region" aria-label="新手快速入口">
-    <div class="wr-eyebrow">1859 — 2026 · 跨越 167 年的素数之谜</div>
-    <p class="wr-hook">这间教室，是后人研究黎曼那一页纸的地方。先听他的故事，再来翻书。</p>
+  <div id="spatialPins" class="spatial-pins" aria-label="Classroom labels" data-i18n-aria-label="shell.hotspots"></div>
+  <button type="button" id="eastWallCue" class="east-wall-cue" hidden title="Turn toward the bookshelf and cinema" data-i18n-title="shell.eastHint" data-i18n="shell.east">Films and books →</button>
+  <div id="welcomeRibbon" class="welcome-ribbon" role="region" aria-label="Quick start" data-i18n-aria-label="shell.welcome">
+    <div class="wr-eyebrow" data-i18n="shell.years">1859–2026 · A puzzle about primes</div>
+    <p class="wr-hook" data-i18n="shell.introduction">What did Riemann see in the primes? Watch his story, then explore the classroom.</p>
     <div class="wr-actions">
-      <button type="button" id="welcomeStartBtn" class="wr-main">从头听黎曼的故事</button>
-      <button type="button" id="welcomeDismissBtn" class="wr-ghost">自己逛</button>
+      <button type="button" id="welcomeStartBtn" class="wr-main" data-i18n="shell.playStory">Play Riemann’s story from the beginning</button>
+      <button type="button" id="welcomeDismissBtn" class="wr-ghost" data-i18n="shell.explore">Explore on my own</button>
     </div>
   </div>
 
-  <nav class="hud-bottom" aria-label="教室空间导航">
-    <div id="guidedStageCard" class="guided-stage-card" hidden role="region" aria-label="3D 互动导游任务卡"></div>
-    <div id="workspaceSubdock" class="hud-subdock" hidden role="group" aria-label="专题黑板"></div>
+  <nav class="hud-bottom" aria-label="Classroom navigation" data-i18n-aria-label="shell.navigation">
+    <div id="guidedStageCard" class="guided-stage-card" hidden role="region" aria-label="Interactive tour" data-i18n-aria-label="shell.tourCard"></div>
+    <div id="workspaceSubdock" class="hud-subdock" hidden role="group" aria-label="Topic boards" data-i18n-aria-label="shell.boards"></div>
     <div id="hudDock" class="hud-dock" hidden>
-      <div class="dock-group" id="sectionDeckGroup" role="group" aria-label="一级内容层级">
-        <button type="button" data-section="workspace" aria-pressed="true">实验与讲义</button>
-        <button type="button" data-section="topic" aria-pressed="false">主题背景</button>
-        <button type="button" data-section="continue" aria-pressed="false">动手探索</button>
+      <div class="dock-group" id="sectionDeckGroup" role="group" aria-label="Sections" data-i18n-aria-label="shell.sections">
+        <button type="button" data-section="workspace" aria-pressed="true" data-i18n="shell.experiments">Experiments and notes</button>
+        <button type="button" data-section="topic" aria-pressed="false" data-i18n="shell.background">Background</button>
+        <button type="button" data-section="continue" aria-pressed="false" data-i18n="shell.handsOn">Explore</button>
       </div>
       <div class="dock-group" id="boardPageGroup" hidden>
-        <button type="button" id="prevBoardPage" title="上一组黑板">‹</button>
+        <button type="button" id="prevBoardPage" title="Previous group of boards" data-i18n-title="shell.prevGroup">‹</button>
         <span id="boardPageText" class="dock-label"></span>
-        <button type="button" id="nextBoardPage" title="下一组黑板">›</button>
+        <button type="button" id="nextBoardPage" title="Next group of boards" data-i18n-title="shell.nextGroup">›</button>
       </div>
       <span id="tourDockSep" class="dock-sep" aria-hidden="true"></span>
-      <button type="button" id="startTourBtn" class="tour-trigger" title="导览">▶ 导览</button>
+      <button type="button" id="startTourBtn" class="tour-trigger" title="Tour" data-i18n-title="shell.tour" data-i18n="shell.startTour">▶ Tour</button>
     </div>
-    <div id="tourBar" class="tour-bar" hidden role="region" aria-label="导览控制条">
+    <div id="tourBar" class="tour-bar" hidden role="region" aria-label="Tour controls" data-i18n-aria-label="shell.tourControls">
       <div class="tour-meta">
         <span id="tourStepBadge" class="tour-step-badge">1 / 4</span>
         <div class="tour-copy">
@@ -3004,18 +3007,18 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
         </div>
       </div>
       <div class="tour-actions">
-        <button type="button" id="tourPrevBtn">上一步</button>
-        <button type="button" id="tourNextBtn" class="is-next">下一步 →</button>
-        <button type="button" id="tourExitBtn" class="is-ghost">自由探索</button>
+        <button type="button" id="tourPrevBtn" data-i18n="shell.prev">Previous</button>
+        <button type="button" id="tourNextBtn" class="is-next" data-i18n="shell.next">Next →</button>
+        <button type="button" id="tourExitBtn" class="is-ghost" data-i18n="shell.free">Explore freely</button>
       </div>
     </div>
   </nav>
 
   <div id="classroomToolsBl" class="classroom-tools-bl" hidden aria-hidden="true">
-    <button type="button" id="exploreModeBtn" class="cr-tool-pill is-gold" title="从头听黎曼的故事">✦<span class="cr-tool-lbl"> 听故事</span></button>
+    <button type="button" id="exploreModeBtn" class="cr-tool-pill is-gold" title="Play Riemann’s story from the beginning" data-i18n-title="shell.playStory">✦<span class="cr-tool-lbl" data-i18n="shell.story"> Story</span></button>
   </div>
 
-  <button type="button" id="switchToEditorial" class="desk-ipad-corner hud-ipad-3d" title="点击拿起 iPad" aria-label="拿起桌上的 iPad">
+  <button type="button" id="switchToEditorial" class="desk-ipad-corner hud-ipad-3d" title="Pick up iPad" data-i18n-title="shell.pickUp" aria-label="Pick up the iPad on the desk" data-i18n-aria-label="shell.deskIpad">
     <span class="mini-ipad-3d" aria-hidden="true">
       <span class="mini-ipad-pencil"></span>
       <span class="mini-ipad-bezel">
@@ -3029,17 +3032,17 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   </button>
 
   <div class="vista-wrap" id="vistaWrap" hidden>
-    <div id="vistaPopover" class="vista-popover" hidden role="menu" aria-label="教室视角切换">
-      <button type="button" data-vista="overview" aria-pressed="true">全景</button>
-      <button type="button" data-vista="labs" aria-pressed="false">实验台</button>
-      <button type="button" data-vista="media" aria-pressed="false">放映幕</button>
-      <button type="button" data-vista="shelf" aria-pressed="false">文献书架</button>
+    <div id="vistaPopover" class="vista-popover" hidden role="menu" aria-label="Change classroom view" data-i18n-aria-label="shell.changeView">
+      <button type="button" data-vista="overview" aria-pressed="true" data-i18n="shell.overview">Overview</button>
+      <button type="button" data-vista="labs" aria-pressed="false" data-i18n="shell.lab">Lab</button>
+      <button type="button" data-vista="media" aria-pressed="false" data-i18n="shell.screen">Screen</button>
+      <button type="button" data-vista="shelf" aria-pressed="false" data-i18n="shell.libraryShelf">Bookshelf</button>
     </div>
-    <button type="button" id="vistaMenuBtn" class="vista-toggle" aria-expanded="false" aria-controls="vistaPopover">视角 ▾</button>
+    <button type="button" id="vistaMenuBtn" class="vista-toggle" aria-expanded="false" aria-controls="vistaPopover" data-i18n="shell.view">View ▾</button>
   </div>
 </section>
 
-<section id="researchRoom" class="research-room rr-ipad-overlay" aria-label="黎曼猜想.science · 教室平板" hidden>
+<section id="researchRoom" class="research-room rr-ipad-overlay" aria-label="Riemann-Hypothesis.science · Classroom iPad" data-i18n-aria-label="shell.tablet" hidden>
   <div class="rr-ipad-backdrop" aria-hidden="true"></div>
   <div class="rr-ipad-device">
     <span class="rr-ipad-hw-btn is-power" aria-hidden="true"></span>
@@ -3054,7 +3057,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   </div>
 </section>
 
-<section id="bookReader" class="book-reader-overlay" aria-label="纸书阅读器" hidden>
+<section id="bookReader" class="book-reader-overlay" aria-label="Book reader" data-i18n-aria-label="shell.reader" hidden>
   <div class="br-backdrop" aria-hidden="true"></div>
   <div id="bookReaderMount" class="br-stage"></div>
 </section>
@@ -3063,71 +3066,70 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 <div id="siteChrome">
   <header class="hud-top">
     <div class="hud-tl">
-      <button type="button" id="brandPill" class="cr-brand-btn" title="回到全景" aria-label="黎曼猜想.science，回到全景">
-        <span class="cr-brand-name" id="projectTitle"><b>黎曼猜想</b><span>.science</span></span>
+      <button type="button" id="brandPill" class="cr-brand-btn" title="Back to overview" data-i18n-title="shell.home" aria-label="Riemann-Hypothesis.science · Back to the overview" data-i18n-aria-label="shell.homeHint">
+        <span class="cr-brand-name" id="projectTitle"><b data-i18n="common.name">Riemann-Hypothesis</b><span>.science</span></span>
       </button>
       <div id="hoverPill" class="hover-pill" hidden aria-live="polite">
-        <span id="hoverTag" class="tag">互动</span>
+        <span id="hoverTag" class="tag" data-i18n="shell.interactive">Interactive</span>
         <span id="hoverText"></span>
       </div>
     </div>
 
     <div class="cr-dock-wrap">
-      <nav id="spatialRail" class="spatial-rail cr-dock rail-lamps" data-spec="" role="navigation" aria-label="五站导航">
+      <nav id="spatialRail" class="spatial-rail cr-dock rail-lamps" data-spec="" role="navigation" aria-label="Five stops" data-i18n-aria-label="shell.stops">
         <span class="rail-line" aria-hidden="true"></span>
       </nav>
     </div>
 
     <div class="hud-tr">
-      <button type="button" id="guideToggle" class="hud-pill cr-head-btn is-guide" title="从头听黎曼的故事" aria-label="听故事" hidden><span class="guide-l">听故事</span></button>
-      <button type="button" id="catalogToggle" class="hud-pill cr-head-btn is-lib" title="打开资料库（全部内容可搜）" aria-label="资料库"><span class="rail-lib-lbl">资料</span><span class="rail-lib-count"></span></button>
+      <button type="button" id="guideToggle" class="hud-pill cr-head-btn is-guide" title="Play Riemann’s story from the beginning" data-i18n-title="shell.playStory" aria-label="Story" data-i18n-aria-label="shell.story" hidden><span class="guide-l" data-i18n="shell.story">Story</span></button>
       <div class="more-wrap">
-        <button type="button" id="moreMenuBtn" class="hud-pill cr-head-btn" aria-expanded="false" aria-controls="moreMenu" title="更多设置">更多 ▾</button>
-        <div id="moreMenu" class="more-menu" hidden role="menu" aria-label="更多设置">
-          <button type="button" id="moodToggle" role="menuitem" aria-pressed="false">☀ 白天</button>
-          <button type="button" id="soundToggle" role="menuitemcheckbox" aria-pressed="true">声音 · 开</button>
-          <button type="button" id="readingToggle" role="menuitem">阅读版</button>
+        <button type="button" id="moreMenuBtn" class="hud-pill cr-head-btn" aria-expanded="false" aria-controls="moreMenu" title="More settings" data-i18n-title="shell.settings" data-i18n-aria-label="shell.settings" aria-label="More settings" data-i18n="shell.more">More ▾</button>
+        <div id="moreMenu" class="more-menu" hidden role="menu" aria-label="More settings" data-i18n-aria-label="shell.settings">
+          <button type="button" id="moodToggle" role="menuitemcheckbox" aria-checked="false" data-i18n="shell.day">☀ Day</button>
+          <button type="button" id="soundToggle" role="menuitemcheckbox" aria-checked="true" data-i18n="shell.soundOn">Sound on</button>
+          <button type="button" id="readingToggle" role="menuitem" data-i18n="shell.reading">Reading view</button>
         </div>
       </div>
     </div>
   </header>
-  <button type="button" id="backToWorld" class="room-back-world" hidden>← 回到世界</button>
-  <button type="button" id="rearCinemaBtn" class="room-rear-cinema" hidden title="转身看后墙放映厅">▶ 后墙放映厅</button>
-  <button type="button" id="eastShelfBtn" class="room-east-shelf" hidden title="转身看东墙书架">📖 东墙书架</button>
-  <div id="boardFocusBar" class="board-focus-bar" role="toolbar" aria-label="黑板特写控制" hidden>
-    <button type="button" id="boardPrevBtn" class="bf-ico" aria-label="上一块黑板">‹</button>
+  <button type="button" id="backToWorld" class="room-back-world" hidden data-i18n="shell.backWorld">← Back outside</button>
+  <button type="button" id="rearCinemaBtn" class="room-rear-cinema" hidden title="Turn to the screen on the back wall" data-i18n-title="shell.cinemaHint" data-i18n="shell.cinema">▶ Cinema</button>
+  <button type="button" id="eastShelfBtn" class="room-east-shelf" hidden title="Turn to the east bookshelf" data-i18n-title="shell.shelfHint" data-i18n="shell.shelf">📖 Bookshelf</button>
+  <div id="boardFocusBar" class="board-focus-bar" role="toolbar" aria-label="Board controls" data-i18n-aria-label="shell.boardControls" hidden>
+    <button type="button" id="boardPrevBtn" class="bf-ico" aria-label="Previous board" data-i18n-aria-label="shell.prevBoard">‹</button>
     <span id="boardFocusLabel" class="bf-label"></span>
-    <button type="button" id="boardNextBtn" class="bf-ico" aria-label="下一块黑板">›</button>
+    <button type="button" id="boardNextBtn" class="bf-ico" aria-label="Next board" data-i18n-aria-label="shell.nextBoard">›</button>
     <span class="bf-sep" aria-hidden="true"></span>
-    <button type="button" id="boardOverviewBtn" class="bf-btn">看全景</button>
-    <button type="button" id="boardOpenIpadBtn" class="bf-btn is-primary">在 iPad 深入查看 ›</button>
+    <button type="button" id="boardOverviewBtn" class="bf-btn" data-i18n="shell.showAll">Overview</button>
+    <button type="button" id="boardOpenIpadBtn" class="bf-btn is-primary" data-i18n="shell.moreIpad">Open on iPad ›</button>
   </div>
-  <div id="cinemaControlBar" class="cinema-control-bar" role="region" aria-label="后墙放映厅控制" hidden>
-    <div id="cinemaLibraryPanel" class="cm-lib-panel" role="dialog" aria-label="放映厅片库" hidden>
+  <div id="cinemaControlBar" class="cinema-control-bar" role="region" aria-label="Cinema controls" data-i18n-aria-label="shell.filmControls" hidden>
+    <div id="cinemaLibraryPanel" class="cm-lib-panel" role="dialog" aria-label="Film library" data-i18n-aria-label="shell.filmLibrary" hidden>
       <div class="cm-lib-head">
         <div class="cm-lib-head-title">
-          <strong>放映厅片库</strong>
-          <span class="cm-lib-badge">本地片库不入 Git</span>
+          <strong data-i18n="shell.filmLibrary">Film library</strong>
+          <span class="cm-lib-badge" data-i18n="shell.localOnly">Saved locally</span>
         </div>
         <div class="cm-lib-head-actions">
-          <button type="button" id="cinemaImportBtn" class="cm-lib-action-btn">导入 .film.json</button>
+          <button type="button" id="cinemaImportBtn" class="cm-lib-action-btn" data-i18n="shell.import">Import .film.json</button>
           <input type="file" id="cinemaImportFile" accept=".json,application/json" hidden>
-          <button type="button" id="cinemaLibraryCloseBtn" class="cm-lib-close" aria-label="关闭片库">✕</button>
+          <button type="button" id="cinemaLibraryCloseBtn" class="cm-lib-close" aria-label="Close film library" data-i18n-aria-label="shell.closeLibrary">✕</button>
         </div>
       </div>
       <div class="cm-lib-body">
         <section class="cm-lib-section">
-          <h4 class="cm-lib-sec-title">内置馆藏（3 部 · 只读）</h4>
+          <h4 class="cm-lib-sec-title" data-i18n="shell.included">Built-in films (3) · Read-only</h4>
           <div id="cinemaBuiltinList" class="cm-lib-list" role="list"></div>
         </section>
         <section class="cm-lib-section">
-          <h4 id="cinemaCustomHeading" class="cm-lib-sec-title">我的生成（0 部 · 仅本地）</h4>
+          <h4 id="cinemaCustomHeading" class="cm-lib-sec-title" data-i18n="shell.mine">My films (0 · local only)</h4>
           <div id="cinemaCustomList" class="cm-lib-list" role="list"></div>
         </section>
       </div>
       <div class="cm-lib-footer">
-        <span id="cinemaLibraryStats" class="cm-lib-stats">语音缓存：—</span>
-        <button type="button" id="cinemaPruneBtn" class="cm-lib-prune-btn">清理未置顶 &amp; 回收缓存</button>
+        <span id="cinemaLibraryStats" class="cm-lib-stats" data-i18n="shell.audioCache">Voice cache · —</span>
+        <button type="button" id="cinemaPruneBtn" class="cm-lib-prune-btn" data-i18n="shell.prune">Clear unpinned films and unused audio</button>
       </div>
     </div>
     <div class="cm-caption-row">
@@ -3135,23 +3137,23 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
       <span id="cinemaSourceLine" class="cm-src"></span>
     </div>
     <div class="cm-ctrl-row">
-      <button type="button" id="cinemaLibraryBtn" class="bf-btn cm-lib-btn" aria-expanded="false" aria-controls="cinemaLibraryPanel">🎬 片库 · <span id="cinemaCurrentLabel">7/8 半平面</span> <span id="cinemaCountBadge" class="cm-lib-count">3</span> ▾</button>
+      <button type="button" id="cinemaLibraryBtn" class="bf-btn cm-lib-btn" aria-expanded="false" aria-controls="cinemaLibraryPanel"><span data-i18n="shell.films">🎬 Films ·</span> <span id="cinemaCurrentLabel" data-i18n="shell.halfPlane">7/8 half-plane</span> <span id="cinemaCountBadge" class="cm-lib-count">3</span> ▾</button>
       <span class="bf-sep" aria-hidden="true"></span>
-      <button type="button" id="cinemaPlayBtn" class="bf-btn is-primary">❚❚ 暂停</button>
-      <button type="button" id="cinemaPrevBtn" class="bf-ico" aria-label="上一镜">‹</button>
-      <button type="button" id="cinemaNextBtn" class="bf-ico" aria-label="下一镜">›</button>
-      <input type="range" id="cinemaSeek" class="cm-seek" min="0" max="1000" value="0" aria-label="放映进度">
+      <button type="button" id="cinemaPlayBtn" class="bf-btn is-primary" data-i18n="shell.pause">❚❚ Pause</button>
+      <button type="button" id="cinemaPrevBtn" class="bf-ico" aria-label="Previous shot" data-i18n-aria-label="shell.prevShot">‹</button>
+      <button type="button" id="cinemaNextBtn" class="bf-ico" aria-label="Next shot" data-i18n-aria-label="shell.nextShot">›</button>
+      <input type="range" id="cinemaSeek" class="cm-seek" min="0" max="1000" value="0" aria-label="Film progress" data-i18n-aria-label="shell.progress">
       <span id="cinemaTime" class="cm-time">0:00 / 0:00</span>
-      <button type="button" id="cinemaLangBtn" class="bf-btn" aria-label="切换字幕语言">中文</button>
-      <button type="button" id="cinemaVoiceBtn" class="bf-btn" aria-pressed="true">旁白 · 开</button>
-      <button type="button" id="cinemaUnlockVoiceBtn" class="bf-btn cm-unlock-voice" hidden>🔊 点击开启语音</button>
-      <button type="button" id="cinemaExitBtn" class="bf-btn">回黑板全景</button>
+      <button type="button" id="cinemaLangBtn" class="bf-btn" aria-label="Switch captions and narration" data-i18n-aria-label="shell.changeAudio" data-i18n="shell.chinese">Chinese</button>
+      <button type="button" id="cinemaVoiceBtn" class="bf-btn" aria-pressed="true" data-i18n="shell.voiceOn">Narration on</button>
+      <button type="button" id="cinemaUnlockVoiceBtn" class="bf-btn cm-unlock-voice" hidden data-i18n="shell.enableVoice">🔊 Enable audio</button>
+      <button type="button" id="cinemaExitBtn" class="bf-btn" data-i18n="shell.backBoards">Back to boards</button>
     </div>
   </div>
-  <div id="shelfFocusBar" class="board-focus-bar" role="toolbar" aria-label="东墙书架导航" hidden>
-    <span class="bf-label">东墙书架 · 23 册藏书（点击任意书本翻开）</span>
+  <div id="shelfFocusBar" class="board-focus-bar" role="toolbar" aria-label="Bookshelf navigation" data-i18n-aria-label="shell.shelfNav" hidden>
+    <span class="bf-label" data-i18n="shell.shelfCount">East bookshelf · Choose one of 23 books</span>
     <span class="bf-sep" aria-hidden="true"></span>
-    <button type="button" id="shelfOverviewBtn" class="bf-btn is-primary">回黑板全景</button>
+    <button type="button" id="shelfOverviewBtn" class="bf-btn is-primary" data-i18n="shell.backBoards">Back to boards</button>
   </div>
   <div id="classroomSparks" class="ipad-sparks" aria-hidden="true"></div>
 
@@ -3164,14 +3166,14 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 
 </div>
 <div class="cl-dissolve is-gone" aria-hidden="true" hidden><canvas></canvas></div>
-<button type="button" id="worldNoteTab" class="world-note-tab" hidden><span>田野笔记</span><b></b></button>
-<aside id="worldNote" class="world-note fn-sheet" aria-label="田野笔记" aria-hidden="true"></aside>
+<button type="button" id="worldNoteTab" class="world-note-tab" hidden><span data-i18n="shell.fieldNotes">Field notes</span><b></b></button>
+<aside id="worldNote" class="world-note fn-sheet" aria-label="Field notes" data-i18n-aria-label="shell.fieldNotes" aria-hidden="true"></aside>
 
 <!-- Presentation Driver 0 (Handheld 3D Sculptural iPad Stage / Automatic No-WebGL Fallback) -->
-<section id="presentation-story" aria-label="黎曼猜想 · iPad 3D 交互展台" hidden></section>
+<section id="presentation-story" aria-label="Riemann-Hypothesis.science · Interactive iPad" data-i18n-aria-label="shell.ipad" hidden></section>
 
 <!-- Presentation Driver 2: Built-in Peer 2D Distill-Style Interactive Guide (No-WebGL / ?view=2d) -->
-<section id="presentation-editorial" class="editorial-shell" hidden aria-label="图文导读视图">
+<section id="presentation-editorial" class="editorial-shell" hidden aria-label="Illustrated reading view" data-i18n-aria-label="shell.readingView">
   <header class="ed-header">
     <div class="ed-header-inner">
       <div class="ed-brand">
@@ -3184,18 +3186,18 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
           <circle cx="12" cy="19.5" r="2" fill="#e6b86a"/>
         </svg>
         <div>
-          <h1 id="edProjectTitle">黎曼猜想.science</h1>
+          <h1 id="edProjectTitle" data-i18n="common.title">Riemann-Hypothesis.science</h1>
           <div class="muted" id="edProjectIdentity"></div>
         </div>
       </div>
       <div class="ed-controls">
-        <div class="dock-group" id="edSectionGroup" role="group" aria-label="一级内容层级">
-          <button type="button" data-ed-section="workspace" aria-pressed="true">实验与讲义</button>
-          <button type="button" data-ed-section="topic" aria-pressed="false">主题背景</button>
-          <button type="button" data-ed-section="continue" aria-pressed="false">动手探索</button>
+        <div class="dock-group" id="edSectionGroup" role="group" aria-label="Sections" data-i18n-aria-label="shell.sections">
+          <button type="button" data-ed-section="workspace" aria-pressed="true" data-i18n="shell.experiments">Experiments and notes</button>
+          <button type="button" data-ed-section="topic" aria-pressed="false" data-i18n="shell.background">Background</button>
+          <button type="button" data-ed-section="continue" aria-pressed="false" data-i18n="shell.handsOn">Explore</button>
         </div>
-        <button type="button" id="edOpenCatalog">资料库</button>
-        <button type="button" id="switchToClassroom" class="primary">进入 3D 教室</button>
+        <button type="button" id="edOpenCatalog" data-i18n="shell.library">Library</button>
+        <button type="button" id="switchToClassroom" class="primary" data-i18n="shell.enterRoom">Enter 3D classroom</button>
       </div>
     </div>
   </header>
@@ -3203,28 +3205,28 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   <main class="ed-main">
     <div id="editorialNotice" class="ed-notice" hidden>
       <div>
-        <strong>当前为 2D 导读视图 · 与 3D 教室共享同一套内容与数据</strong>
+        <strong data-i18n="shell.twoD">Reading view · The same books, experiments and data as the 3D classroom</strong>
         <p id="editorialNoticeReason" class="muted" style="margin:2px 0 0"></p>
       </div>
-      <button type="button" id="retryClassroom" class="primary">尝试进入 3D 教室</button>
+      <button type="button" id="retryClassroom" class="primary" data-i18n="shell.retry">Try the 3D classroom</button>
     </div>
 
     <div class="ed-hero">
-      <div class="eyebrow" id="edHeroEyebrow">黎曼猜想 · 交互式科普与数值实验</div>
-      <h2 id="edHeroTitle">互动展厅与资料总览</h2>
+      <div class="eyebrow" id="edHeroEyebrow" data-i18n="shell.subtitle">Riemann-Hypothesis.science · Interactive stories and experiments</div>
+      <h2 id="edHeroTitle" data-i18n="shell.overviewTitle">Gallery and library</h2>
       <p id="edProjectSummary" class="muted" style="font-size:14px"></p>
       <div id="edHonestyStrip"></div>
       <div class="ed-hero-actions">
-        <button type="button" id="edJumpLabBtn" class="primary" hidden>↓ 10 秒动手玩零点滑块</button>
-        <button type="button" id="edEnterRoomBtn">进入 3D 教室</button>
+        <button type="button" id="edJumpLabBtn" class="primary" hidden data-i18n="shell.trySlider">↓ Try the zero slider</button>
+        <button type="button" id="edEnterRoomBtn" data-i18n="shell.enterRoom">Enter 3D classroom</button>
       </div>
       <div id="edStartBar" class="ed-start-bar">
         <div>
-          <strong>不熟悉黎曼猜想？先看主题背景</strong>
-          <div class="muted">那里只讲素数阶梯、零点声波直觉与 167 年学界坐标</div>
+          <strong data-i18n="shell.firstTime">New to the Riemann hypothesis? Start here.</strong>
+          <div class="muted" data-i18n="shell.firstTimeHint">Climb the prime staircase, listen to waves from the zeros and explore the timeline.</div>
         </div>
         <div class="ed-start-actions">
-          <button type="button" id="edGoTopicFromBar" class="primary">前往「主题背景」→</button>
+          <button type="button" id="edGoTopicFromBar" class="primary" data-i18n="shell.goBackground">Background →</button>
         </div>
       </div>
     </div>
@@ -3233,8 +3235,8 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
     <div id="edWorkspaceView">
       <section class="ed-section" style="margin-top:8px">
         <div class="ed-section-head">
-          <h2>实验与讲义</h2>
-          <span class="muted">选择一项互动实验，或展开下方的参考来源与文献</span>
+          <h2 data-i18n="shell.experiments">Experiments and notes</h2>
+          <span class="muted" data-i18n="shell.choose">Choose an experiment or open the references below.</span>
         </div>
         <div id="edWorkspaceGroups"></div>
       </section>
@@ -3244,21 +3246,23 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
       </section>
 
       <details id="edProvenanceFold" class="archive-fold" hidden>
-        <summary id="edProvenanceSummary">参考来源与说明</summary>
-        <p class="muted" style="margin:0 0 12px">以下为研究边界说明、参考文献与相关工具链接，需要查阅出处时可随时展开。</p>
+        <summary id="edProvenanceSummary" data-i18n="shell.refs"
+          data-expand="Expand ▾" data-i18n-data-expand="shell.expand"
+          data-collapse="Collapse ▴" data-i18n-data-collapse="shell.collapse">References and notes</summary>
+        <p class="muted" style="margin:0 0 12px" data-i18n="shell.refHint">Check the sources and see what the experiments can tell us.</p>
         <div id="edProvenanceGroups"></div>
       </details>
 
       <div class="ed-cross-nav">
         <button type="button" class="ed-cross-btn" data-jump-section="topic">
-          <span class="eyebrow">主题背景</span>
-          <strong>← 补背景：黎曼猜想是什么？</strong>
-          <small>玩素数声波 &amp; 反例实验室、看 167 年推进尺，浏览一手文献与分级书课。</small>
+          <span class="eyebrow" data-i18n="shell.background">Background</span>
+          <strong data-i18n="shell.what">← What is the Riemann hypothesis?</strong>
+          <small data-i18n="shell.tryLab">Build a wave, move a zero in the model or explore the timeline and original sources.</small>
         </button>
         <button type="button" class="ed-cross-btn" data-jump-section="continue">
-          <span class="eyebrow">动手探索</span>
-          <strong>去参与：亲手跑一个小实验 →</strong>
-          <small>从前 100 个零点出发，比较相邻零点的间距。</small>
+          <span class="eyebrow" data-i18n="shell.handsOn">Explore</span>
+          <strong data-i18n="shell.participate">Run a small experiment →</strong>
+          <small data-i18n="shell.participateHint">Compare the gaps between the first 100 zeros.</small>
         </button>
       </div>
     </div>
@@ -3275,75 +3279,75 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 
       <section class="ed-section" id="edTopicRefsSection">
         <div class="ed-section-head">
-          <h2>主题延伸资料</h2>
-          <span class="muted">按学习阶段筛选；外部书目、课程与论文归属各自作者</span>
+          <h2 data-i18n="shell.readingList">Further reading</h2>
+          <span class="muted" data-i18n="shell.filterHint">Choose a reading level to find books, lectures and papers.</span>
         </div>
-        <div class="dir-filters" id="edRefLevelFilters" role="group" aria-label="按学习阶段筛选主题资料" style="margin:0 0 14px">
-          <button type="button" data-ed-level="all" aria-pressed="true">全部阶段</button>
-          <button type="button" data-ed-level="beginner" aria-pressed="false">零基础</button>
-          <button type="button" data-ed-level="intermediate" aria-pressed="false">进阶</button>
-          <button type="button" data-ed-level="research" aria-pressed="false">前沿</button>
+        <div class="dir-filters" id="edRefLevelFilters" role="group" aria-label="Filter by level" data-i18n-aria-label="shell.chooseLevel" style="margin:0 0 14px">
+          <button type="button" data-ed-level="all" aria-pressed="true" data-i18n="shell.allLevels">All levels</button>
+          <button type="button" data-ed-level="beginner" aria-pressed="false" data-i18n="shell.beginner">Beginner</button>
+          <button type="button" data-ed-level="intermediate" aria-pressed="false" data-i18n="shell.intermediate">Intermediate</button>
+          <button type="button" data-ed-level="research" aria-pressed="false" data-i18n="shell.research">Research</button>
         </div>
         <div id="edTopicGroups"></div>
       </section>
 
       <div class="ed-cross-nav">
         <button type="button" class="ed-cross-btn" data-jump-section="workspace">
-          <span class="eyebrow">实验与讲义</span>
-          <strong>← 回到「实验与讲义」</strong>
-          <small>阅读数学导读，对照零点表，观看讲解短片。</small>
+          <span class="eyebrow" data-i18n="shell.experiments">Experiments and notes</span>
+          <strong data-i18n="shell.backExperiments">← Back to experiments and notes</strong>
+          <small data-i18n="shell.watch">Read a guide, check the table of zeros and watch a short film.</small>
         </button>
         <button type="button" class="ed-cross-btn" data-jump-section="continue">
-          <span class="eyebrow">动手探索</span>
-          <strong>去参与：亲手跑一个小实验 →</strong>
-          <small>把刚看到的直觉带进互动实验，亲手改参数画图或让 AI 陪你精读文献。</small>
+          <span class="eyebrow" data-i18n="shell.handsOn">Explore</span>
+          <strong data-i18n="shell.participate">Run a small experiment →</strong>
+          <small data-i18n="shell.nextSteps">Test an idea in an experiment, plot your own data or ask AI to help you read a paper.</small>
         </button>
       </div>
     </div>
 
     <!-- Pillar 3: Continue / Explore -->
     <div id="edContinueView" hidden>
-      <div class="explore-steps" aria-label="四步动手探索路线">
+      <div class="explore-steps" aria-label="Four ways to get started" data-i18n-aria-label="shell.fourSteps">
         <div class="explore-step">
-          <span class="explore-step-num">STEP 01</span>
-          <strong>查看零点表</strong>
-          <span>从第一个零点开始，找出相邻两盏灯的高度差。</span>
+          <span class="explore-step-num" data-i18n="shell.step01">STEP 01</span>
+          <strong data-i18n="shell.table">View zero table</strong>
+          <span data-i18n="shell.firstZero">Pick the first two lamps. How far apart are they?</span>
         </div>
         <div class="explore-step">
-          <span class="explore-step-num">STEP 02</span>
-          <strong>选一组零点</strong>
-          <span>换一组零点，看看间距有什么变化。</span>
+          <span class="explore-step-num" data-i18n="shell.step02">STEP 02</span>
+          <strong data-i18n="shell.selectZeros">Choose a set of zeros</strong>
+          <span data-i18n="shell.selectZerosHint">Choose another pair. Is the gap the same?</span>
         </div>
         <div class="explore-step">
-          <span class="explore-step-num">STEP 03</span>
-          <strong>改参数或问 AI</strong>
-          <span>在间距统计里更改分组数，或请 AI 解释分布图。</span>
+          <span class="explore-step-num" data-i18n="shell.step03">STEP 03</span>
+          <strong data-i18n="shell.ai">Change a parameter or ask AI</strong>
+          <span data-i18n="shell.aiHint">Change the number of bins or ask AI to explain the histogram.</span>
         </div>
         <div class="explore-step">
-          <span class="explore-step-num">STEP 04</span>
-          <strong>保存你的新结果</strong>
-          <span>把新结果存到独立目录并保留运行记录，方便对比与分享。</span>
+          <span class="explore-step-num" data-i18n="shell.step04">STEP 04</span>
+          <strong data-i18n="shell.save">Save your results</strong>
+          <span data-i18n="shell.saveHint">Use a new folder for each run so you can compare and share the results.</span>
         </div>
       </div>
 
       <section class="ed-section" style="margin-top:8px">
         <div class="ed-section-head">
-          <h2>探索指引、脚本模板与开放问题</h2>
-          <span class="muted">离线可用；无需先写复杂代码即可起步</span>
+          <h2 data-i18n="shell.guides">Guides, starter scripts and open questions</h2>
+          <span class="muted" data-i18n="shell.guidesHint">Try a simple example offline</span>
         </div>
         <div id="edContinueGrid" class="ed-grid"></div>
       </section>
 
       <div class="ed-cross-nav">
         <button type="button" class="ed-cross-btn" data-jump-section="workspace">
-          <span class="eyebrow">实验与讲义</span>
-          <strong>← 回到「实验与讲义」对照已有结果</strong>
-          <small>查看前 100 个零点与间距分布。</small>
+          <span class="eyebrow" data-i18n="shell.experiments">Experiments and notes</span>
+          <strong data-i18n="shell.compare">← Compare with earlier results</strong>
+          <small data-i18n="shell.distribution">View 100 zeros and their spacings.</small>
         </button>
         <button type="button" class="ed-cross-btn" data-jump-section="topic">
-          <span class="eyebrow">主题背景</span>
-          <strong>先补背景：黎曼猜想与书课路线 →</strong>
-          <small>回到素数声波实验室、167 年时间尺与零基础到前沿书单。</small>
+          <span class="eyebrow" data-i18n="shell.background">Background</span>
+          <strong data-i18n="shell.startWithBackground">Background and reading paths →</strong>
+          <small data-i18n="shell.backgroundHint">Explore waves, a timeline of research and reading for every level.</small>
         </button>
       </div>
     </div>
@@ -3351,7 +3355,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 
   <footer class="ed-footer">
     <div class="ed-footer-inner">
-      <span>黎曼猜想互动教室 · 3D 与 2D 共享同一套内容与数据</span>
+      <span data-i18n="shell.footer">Riemann-Hypothesis.science · Both views use the same data and sources</span>
       <span id="edFooterContext"></span>
     </div>
   </footer>
@@ -3361,59 +3365,59 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 <div id="drawerBackdrop" class="drawer-backdrop"></div>
 
 <!-- Resource Directory Companion Panel -->
-<aside id="catalogDrawer" class="drawer fn-sheet" data-spec="" aria-hidden="true" aria-label="探索与资料目录">
-  <div class="fn-spine" aria-hidden="true"><span class="fn-spine-lbl" id="catalogSpineLbl">资料</span></div>
+<aside id="catalogDrawer" class="drawer fn-sheet" data-spec="" aria-hidden="true" aria-label="Experiments and resources" data-i18n-aria-label="shell.directory">
+  <div class="fn-spine" aria-hidden="true"><span class="fn-spine-lbl" id="catalogSpineLbl" data-i18n="shell.libraryButton">Library</span></div>
   <div class="fn-main">
     <div class="drawer-head">
       <div class="drawer-crumb-row" id="catalogCrumbRow" hidden>
-        <button type="button" id="catalogBackBtn" class="drawer-back-btn">← 回到 iPad</button>
+        <button type="button" id="catalogBackBtn" class="drawer-back-btn" data-i18n="shell.backIpad">← Back to iPad</button>
         <span id="catalogCrumbTrail" class="drawer-crumb-trail"></span>
       </div>
       <div class="drawer-head-top">
         <div style="min-width:0">
-          <div class="drawer-badges"><span class="drawer-prov" data-kind="ours">全站典藏目录</span></div>
-          <h2>资料库</h2>
-          <p class="drawer-sub" id="dirSummary">五站资料与互动实验</p>
+          <div class="drawer-badges"><span class="drawer-prov" data-kind="ours" data-i18n="shell.catalog">Collection</span></div>
+          <h2 data-i18n="shell.library">Library</h2>
+          <p class="drawer-sub" id="dirSummary" data-i18n="shell.catalogSummary">Experiments and reading for all five stops</p>
         </div>
         <div class="drawer-win-btns">
-          <button type="button" id="closeCatalog" class="fn-icon-btn is-close" title="收起资料库" aria-label="收起资料库"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/></svg></button>
+          <button type="button" id="closeCatalog" class="fn-icon-btn is-close" title="Close library" data-i18n-title="shell.hideLibrary" aria-label="Close library" data-i18n-aria-label="shell.hideLibrary"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/></svg></button>
         </div>
       </div>
       <div class="dir-search-wrap">
-        <input type="search" id="dirSearch" class="dir-search" placeholder="搜台阶、灯、红线、教室或任意资料…" aria-label="搜索资料库">
-        <button type="button" id="dirSearchClear" class="dir-search-clear" title="清空搜索" aria-label="清空搜索" hidden>×</button>
+        <input type="search" id="dirSearch" class="dir-search" placeholder="Search steps, lamps, the red line, books…" data-i18n-placeholder="shell.searchHint" aria-label="Search library" data-i18n-aria-label="shell.search">
+        <button type="button" id="dirSearchClear" class="dir-search-clear" title="Clear search" data-i18n-title="shell.reset" aria-label="Clear search" data-i18n-aria-label="shell.reset" hidden>×</button>
       </div>
-      <div id="dirQuickTabs" class="dir-quick-tabs" role="group" aria-label="资料库分组筛选"></div>
+      <div id="dirQuickTabs" class="dir-quick-tabs" role="group" aria-label="Library filters" data-i18n-aria-label="shell.filters"></div>
     </div>
     <div class="drawer-body" id="dirBody"></div>
   </div>
 </aside>
 
 <!-- Unified Focus Surface (Companion Side Panel OR Centered Theater Stage) -->
-<aside id="focusDrawer" class="drawer fn-sheet" data-spec="" aria-hidden="true" aria-label="资源详情">
-  <div class="fn-spine" aria-hidden="true"><span class="fn-spine-lbl" id="focusSpineLbl">图版 · 01</span></div>
+<aside id="focusDrawer" class="drawer fn-sheet" data-spec="" aria-hidden="true" aria-label="Resource details" data-i18n-aria-label="shell.details">
+  <div class="fn-spine" aria-hidden="true"><span class="fn-spine-lbl" id="focusSpineLbl" data-i18n="shell.plate">Plate · 01</span></div>
   <div class="fn-main">
     <div class="drawer-head">
       <div class="drawer-crumb-row" id="drawerCrumbRow" hidden>
-        <button type="button" id="drawerBackBtn" class="drawer-back-btn">← 返回</button>
+        <button type="button" id="drawerBackBtn" class="drawer-back-btn" data-i18n="shell.back">← Back</button>
         <span id="drawerCrumbTrail" class="drawer-crumb-trail"></span>
       </div>
       <div class="drawer-head-top">
         <div style="min-width:0">
           <div class="drawer-badges" id="drawerBadges"></div>
-          <h2 id="drawerTitle">资源详情</h2>
+          <h2 id="drawerTitle" data-i18n="shell.details">Resource details</h2>
           <p class="drawer-sub" id="drawerSubtitle"></p>
         </div>
         <div class="drawer-win-btns">
-          <button type="button" id="openInIpadBtn" class="fn-icon-btn" title="在 iPad 中继续阅读" aria-label="在 iPad 中继续阅读" hidden><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="10" rx="2"/><path d="M8 17h4"/></svg></button>
-          <button type="button" id="toggleDrawerMode" class="fn-icon-btn" title="放大全屏阅读" aria-label="放大全屏阅读"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 3.5h4v4M16.5 3.5l-5 5M7.5 16.5h-4v-4M3.5 16.5l5-5"/></svg></button>
-          <button type="button" id="closeFocus" class="fn-icon-btn is-close" title="关闭面板" aria-label="关闭面板"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/></svg></button>
+          <button type="button" id="openInIpadBtn" class="fn-icon-btn" title="Continue reading on iPad" data-i18n-title="shell.returnIpad" aria-label="Continue reading on iPad" data-i18n-aria-label="shell.returnIpad" hidden><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="10" rx="2"/><path d="M8 17h4"/></svg></button>
+          <button type="button" id="toggleDrawerMode" class="fn-icon-btn" title="Full-screen reading" data-i18n-title="shell.fullscreen" aria-label="Full-screen reading" data-i18n-aria-label="shell.fullscreen"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 3.5h4v4M16.5 3.5l-5 5M7.5 16.5h-4v-4M3.5 16.5l5-5"/></svg></button>
+          <button type="button" id="closeFocus" class="fn-icon-btn is-close" title="Close panel" data-i18n-title="shell.closePanel" aria-label="Close panel" data-i18n-aria-label="shell.closePanel"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/></svg></button>
         </div>
       </div>
       <div class="drawer-tier-bar" id="drawerTierBar" hidden>
-        <div class="tier-switch" role="tablist" aria-label="成果与过程切换">
-          <button type="button" role="tab" data-drawer-tab="content" aria-selected="true">内容</button>
-          <button type="button" role="tab" data-drawer-tab="process" aria-selected="false">证据与来源</button>
+        <div class="tier-switch" role="tablist" aria-label="Content and evidence" data-i18n-aria-label="shell.tabs">
+          <button type="button" role="tab" data-drawer-tab="content" aria-selected="true" data-i18n="shell.content">Content</button>
+          <button type="button" role="tab" data-drawer-tab="process" aria-selected="false" data-i18n="shell.evidence">Evidence and sources</button>
         </div>
         <span id="drawerContextMeta" class="muted"></span>
       </div>
@@ -3423,7 +3427,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 </aside>
 
 <!-- Full-Screen Image Lightbox & Floating Toast -->
-<div id="imageLightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="大图预览" hidden>
+<div id="imageLightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Image preview" data-i18n-aria-label="shell.zoom" hidden>
   <div class="lightbox-bg" id="lightboxBg"></div>
   <div class="lightbox-card">
     <div class="lightbox-top">
@@ -3431,29 +3435,37 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
         <h3 id="lightboxTitle"></h3>
         <span id="lightboxCounter"></span>
       </div>
-      <button type="button" id="lightboxClose">关闭 (Esc)</button>
+      <button type="button" id="lightboxClose" data-i18n="shell.escape">Close (Esc)</button>
     </div>
     <div class="lightbox-stage">
-      <button type="button" class="lb-arrow lb-prev" id="lightboxPrev" aria-label="上一张">‹</button>
+      <button type="button" class="lb-arrow lb-prev" id="lightboxPrev" aria-label="Previous image" data-i18n-aria-label="shell.prevImage">‹</button>
       <img id="lightboxImg" alt="">
-      <button type="button" class="lb-arrow lb-next" id="lightboxNext" aria-label="下一张">›</button>
+      <button type="button" class="lb-arrow lb-next" id="lightboxNext" aria-label="Next image" data-i18n-aria-label="shell.nextImage">›</button>
     </div>
     <p class="lightbox-cap" id="lightboxCaption"></p>
   </div>
 </div>
-<div id="glossaryPopover" class="glossary-pop" role="dialog" aria-label="术语大白话解释" hidden>
+<div id="glossaryPopover" class="glossary-pop" role="dialog" aria-label="Plain-language definitions" data-i18n-aria-label="shell.glossary" hidden>
   <div class="glossary-pop-head">
     <strong id="glossaryTitle"></strong>
-    <button type="button" id="glossaryClose" aria-label="关闭术语解释">×</button>
+    <button type="button" id="glossaryClose" aria-label="Close definition" data-i18n-aria-label="shell.closeGlossary">×</button>
   </div>
   <p id="glossaryBody"></p>
 </div>
-<dialog id="mathToolDialog" class="research-room" aria-label="数学实验">
-  <button id="mathToolClose" type="button" class="rt-btn">关闭</button>
+<dialog id="mathToolDialog" class="research-room" aria-label="Math experiment" data-i18n-aria-label="shell.math">
+  <div id="mathToolActions">
+    <button id="mathToolClose" type="button" class="rt-btn" data-i18n="shell.close">Close</button>
+  </div>
   <div id="mathToolPanel"></div>
 </dialog>
 <div id="uiToast" class="ui-toast" role="status" aria-live="polite" hidden></div>
 
+<button type="button" id="languageToggle" class="language-toggle" lang="zh-CN" aria-label="Switch to Chinese">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.25" ry="9.5"/><path d="M2.5 12h19"/></svg>
+  <span>中文</span>
+</button>
+<script type="application/json" id="classroom-locales">/*LOCALEDATA*/</script>
+<script>/*LOCALE*/</script>
 <script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script><script type="application/json" id="research-archives">/*ARCHIVES*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*RESEARCHARCHIVES*/</script><script>/*RESEARCHTOOLS*/</script><script>/*RESEARCHMEDIA*/</script><script>/*RESEARCHDOSSIER*/</script><script>/*RESEARCHUPDATE*/</script><script>/*BOOKREADER*/</script><script>/*RESEARCHROOM*/</script><script>/*APP*/</script>
 </body>
 </html>

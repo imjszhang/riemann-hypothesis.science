@@ -1,3 +1,4 @@
+import { classroomLocale, withCopy } from '../test-support/locale.mjs';
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -12,7 +13,7 @@ const REMOVED_INTERIOR_FILES = ['interior-shell', 'interiors', 'interior-observa
 const MOVED = ['lab:zero-repulsion', 'deliverable:experiment:openai-7-8', 'ref:lmfdb-zeros', 'ref:dlmf-zeros'];
 
 async function load(...files) {
-  const sandbox = { console, URLSearchParams }; sandbox.window = sandbox; sandbox.globalThis = sandbox;
+  const sandbox = { console, URLSearchParams }; sandbox.window = sandbox; sandbox.ClassroomI18n = classroomLocale(); sandbox.globalThis = sandbox;
   for (const f of files) runInNewContext(await read(`presentation/unified/${f}.js`), sandbox, { filename: f });
   return sandbox;
 }
@@ -109,19 +110,19 @@ test('03 lamps folds peekSide limit beat and 3D spacing beads into the shared UI
   ]);
   assert.ok(places.includes('function peekSide(dir = 1)') && places.includes('peekSide, observatory: OB'), 'world-places implements and exports peekSide');
   assert.ok(stage.includes('peekSide: (dir = 1) => world?.places?.peekSide?.(dir) ?? false'), 'world-stage forwards peekSide');
-  assert.ok(!stage.includes('进入天文台') && !stage.includes('点圆顶或门进去'), 'stage hints no longer mention entering the observatory');
+  assert.ok(!withCopy(stage).includes('进入天文台') && !withCopy(stage).includes('点圆顶或门进去'), 'stage hints no longer mention entering the observatory');
 
-  const lampsWideAt = notes.indexOf('      lamps() {'), lampsWide = notes.slice(lampsWideAt, notes.indexOf('\n      isles() {', lampsWideAt));
-  assert.ok(lampsWide.includes("'往旁边看看'") && lampsWide.includes('services.peekSide?.()'), 'wide 03 card has 往旁边看看');
-  assert.ok(lampsWide.includes("沿线找到再多灯，也回答不了「线外有没有」"), 'wide 03 card states the line limit plainly');
+  const lampsWideAt = notes.indexOf('      lamps() {'), lampsWide = withCopy(notes.slice(lampsWideAt, notes.indexOf('\n      isles() {', lampsWideAt)));
+  assert.ok(lampsWide.includes("往旁边看看") && lampsWide.includes('services.peekSide?.()'), 'wide 03 card has 往旁边看看');
+  assert.ok(lampsWide.includes("只沿着红线找，无法排除线外还有零点"), 'wide 03 card states the line limit plainly');
   assert.ok(lampsWide.includes('mpmath.zetazero') && lampsWide.includes('这 100 盏灯均来自预置零点表'), 'wide 03 fold keeps scientific honesty');
   assert.ok(lampsWide.includes("store.set({ spread:"), 'wide 03 fold exposes 3D spacing beads');
   assert.ok(!lampsWide.includes('精度环') && !lampsWide.includes('30 位 / 60 位精度实验'), 'wide 03 fold removes legacy precision ring and link');
   assert.ok(!/\b7\/8\b|Alpöge|\bLean\b/.test(lampsWide), '03 lamps card stays free of 7/8 and proof claims');
 
-  const lampsDeskAt = notes.indexOf('    function deskLamps('), lampsDesk = notes.slice(lampsDeskAt, notes.indexOf('\n    function deskSea(', lampsDeskAt));
-  assert.ok(lampsDesk.includes("'往旁边看看'") && lampsDesk.includes("'再看一次'") && lampsDesk.includes('services.peekSide?.()'), 'split desk 03 has 往旁边看看 → 再看一次');
-  assert.ok(lampsDesk.includes("沿线找到再多灯，也回答不了「线外有没有」"), 'split desk 03 states the line limit plainly');
+  const lampsDeskAt = notes.indexOf('    function deskLamps('), lampsDesk = withCopy(notes.slice(lampsDeskAt, notes.indexOf('\n    function deskSea(', lampsDeskAt)));
+  assert.ok(lampsDesk.includes("往旁边看看") && lampsDesk.includes("再看一次") && lampsDesk.includes('services.peekSide?.()'), 'split desk 03 has 往旁边看看 → 再看一次');
+  assert.ok(lampsDesk.includes("只沿着红线找，无法排除线外还有零点"), 'split desk 03 states the line limit plainly');
   assert.ok(lampsDesk.includes("store.set({ spread:"), 'split desk 03 fold exposes 3D spacing beads');
   assert.ok(lampsDesk.includes('mpmath.zetazero') && lampsDesk.includes('这 100 盏灯均来自预置零点表'), 'split desk 03 fold keeps scientific honesty');
   assert.ok(!lampsDesk.includes('精度环') && !lampsDesk.includes('30 位 / 60 位精度实验'), 'split desk 03 fold removes legacy precision ring and link');

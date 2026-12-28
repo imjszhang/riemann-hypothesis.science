@@ -3,43 +3,44 @@
  * 页面其他部分只通过这里查数据，不在别处再抄一份。 */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
 
-  const EVIDENCE_LABELS = {
-    'author-declaration': '作者声明',
-    'preprint': '预印本',
-    'formal-proof': '形式化证明',
-    'external-check': '外部核对',
-    'published': '正式发表',
-    'project-run': '本项目执行',
-    'project-not-run': '本项目未运行'
-  };
-  const TYPE_LABELS = {
-    'new-paper': '新论文',
-    'new-proof': '新证明',
-    'external-check': '外部核对',
-    'data-update': '数据更新',
-    'revision': '修订',
-    'retraction': '撤回'
-  };
-  const RELEVANCE_LABELS = { direct: '直接相关', related: '相关', mentioned: '仅提到' };
-  const CHECK_LABELS = {
-    'author-declaration': '作者声明',
-    'preprint': '预印本',
-    'formal-proof': '形式化证明',
-    'external-check': '外部核对',
-    'project-run': '本项目执行',
-    'project-not-run': '本项目未运行',
-    'not-found': '未找到'
-  };
-  const SHELF_LABELS = {
-    intro: '入门与综述',
-    paper: '论文与原始文献',
-    proof: '命题与形式化证明',
-    data: '数据与运行记录',
-    code: '代码与方法'
-  };
-  const LEVEL_LABELS = { beginner: '入门', intermediate: '进阶', research: '研究' };
-  const NODE_KIND_LABELS = { statement: '命题', result: '结果', proof: '证明', verification: '核对', paper: '论文', project: '本项目', direction: '方向' };
+  const EVIDENCE_LABELS = window.ClassroomI18n.table(() => ({
+    'author-declaration': uiText('archives.declaration'),
+    'preprint': uiText('archives.preprint'),
+    'formal-proof': uiText('archives.formal'),
+    'external-check': uiText('archives.external'),
+    'published': uiText('archives.published'),
+    'project-run': uiText('archives.ran'),
+    'project-not-run': uiText('archives.notRun')
+  }));
+  const TYPE_LABELS = window.ClassroomI18n.table(() => ({
+    'new-paper': uiText('archives.newPaper'),
+    'new-proof': uiText('archives.newProof'),
+    'external-check': uiText('archives.external'),
+    'data-update': uiText('archives.dataUpdate'),
+    'revision': uiText('archives.revision'),
+    'retraction': uiText('archives.retraction')
+  }));
+  const RELEVANCE_LABELS = window.ClassroomI18n.table(() => ({ direct: uiText('archives.direct'), related: uiText('archives.related'), mentioned: uiText('archives.mentioned') }));
+  const CHECK_LABELS = window.ClassroomI18n.table(() => ({
+    'author-declaration': uiText('archives.declaration'),
+    'preprint': uiText('archives.preprint'),
+    'formal-proof': uiText('archives.formal'),
+    'external-check': uiText('archives.external'),
+    'project-run': uiText('archives.ran'),
+    'project-not-run': uiText('archives.notRun'),
+    'not-found': uiText('archives.notFound')
+  }));
+  const SHELF_LABELS = window.ClassroomI18n.table(() => ({
+    intro: uiText('archives.intro'),
+    paper: uiText('archives.papers'),
+    proof: uiText('archives.proofs'),
+    data: uiText('archives.data'),
+    code: uiText('archives.code')
+  }));
+  const LEVEL_LABELS = window.ClassroomI18n.table(() => ({ beginner: uiText('archives.beginner'), intermediate: uiText('archives.intermediate'), research: uiText('archives.research') }));
+  const NODE_KIND_LABELS = window.ClassroomI18n.table(() => ({ statement: uiText('archives.statement'), result: uiText('archives.result'), proof: uiText('archives.proof'), verification: uiText('archives.verification'), paper: uiText('archives.paper'), project: uiText('archives.project'), direction: uiText('archives.direction') }));
 
   function parseFromDocument(doc) {
     try {
@@ -50,7 +51,7 @@
   }
 
   function create(data) {
-    if (!data || typeof data !== 'object') throw new Error('Research archives data missing');
+    if (!data || typeof data !== 'object') throw new Error(uiText('archives.missingData'));
     const sources = data.sources || [], claims = data.claims || [], archives = data.archives || [];
     const storyboards = data.storyboards || [], updates = data.updates || [], map = data.map || { nodes: [], edges: [], timeline: [] };
     const topics = data.topics || [];
@@ -62,50 +63,32 @@
     const nodeById = new Map((map.nodes || []).map(n => [n.id, n]));
     const topicById = new Map(topics.map(t => [t.id, t]));
 
-    const norm = s => String(s ?? '').toLowerCase();
-    const haystack = parts => parts.filter(Boolean).map(norm).join('\n');
+    const { normalizeSearch: norm, aliasesFor, searchRecords } = window.ClassroomI18n;
 
     function archiveText(a) {
       const sb = a.storyboardId ? storyboardById.get(a.storyboardId) : null;
       const it = a.interpretations || {};
       const cr = (it.closeReading || []).map(c => [c.plain, ...(c.terms || []), c.prereq].join(' ')).join('\n');
-      return haystack([
-        a.title, a.oneLine, a.scope, a.statement, a.version, a.id,
-        ...(a.topics || []).map(t => (topicById.get(t) || {}).label || t),
+      return [
+        aliasesFor(sb),
+        ...(a.topics || []).map(t => aliasesFor(topicById.get(t)) || topicById.get(t)?.label || t),
         it.oneLine, ...(it.threeMinute || []), cr,
-        ...(a.sourceIds || []).map(id => { const s = sourceById.get(id); return s ? [s.title, s.author, s.version, s.url].join(' ') : ''; }),
+        ...(a.sourceIds || []).map(id => { const s = sourceById.get(id); return s ? [s.title, s.author, s.version, s.url, aliasesFor(s)].join(' ') : ''; }),
         sb ? sb.title + ' ' + sb.shots.map(x => x.narration + ' ' + (x.narrationEn || '')).join(' ') : ''
-      ]);
-    }
-    const archiveIndex = archives.map(a => ({ id: a.id, text: archiveText(a), archive: a }));
-    const sourceIndex = sources.map(s => ({ id: s.id, text: haystack([s.title, s.author, s.version, s.kind, s.url, s.date, ...(s.anchors || [])]), source: s }));
-    const updateIndex = updates.map(u => ({ id: u.id, text: haystack([u.oneLine, u.why, ...(u.changes || []), ...(u.evidenceStatus || []).map(s => EVIDENCE_LABELS[s]), ...(u.topics || []).map(t => (topicById.get(t) || {}).label || t), u.date, u.type]), update: u }));
-    const claimIndex = claims.map(c => ({ id: c.id, text: haystack([c.statement, c.scope, c.notes, c.id]), claim: c }));
-
-    function match(text, tokens) {
-      let score = 0;
-      for (const t of tokens) {
-        if (!text.includes(t)) return 0;
-        score += 1;
-      }
-      return score;
+      ];
     }
 
     function search(query, { catalog = null } = {}) {
-      const q = String(query ?? '').trim().toLowerCase();
-      const tokens = q.split(/\s+/).filter(Boolean);
-      if (!tokens.length) return { query: '', archives: [], sources: [], updates: [], claims: [], catalog: [], total: 0 };
-      const rank = (list, textOf) => list.map(item => ({ item, score: match(textOf(item), tokens) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
-      const arch = rank(archiveIndex, x => x.text).map(x => x.item.archive);
-      const src = rank(sourceIndex, x => x.text).map(x => x.item.source);
-      const upd = rank(updateIndex, x => x.text).map(x => x.item.update);
-      const clm = rank(claimIndex, x => x.text).map(x => x.item.claim);
-      let cat = [];
-      if (catalog && Array.isArray(catalog.references)) {
-        const items = [...(catalog.references || []), ...(catalog.deliverables || [])];
-        const idx = items.map(it => ({ it, text: haystack([it.title, it.subtitle, it.summary, it.attribution, it.kind, it.id, ...((it.meta && it.meta.tags) || []), ...((it.meta && it.meta.authors) || [])]) }));
-        cat = rank(idx, x => x.text).map(x => x.item.it);
-      }
+      const q = norm(query);
+      const arch = searchRecords(q, archives, archiveText);
+      const src = searchRecords(q, sources, s => s.anchors || []);
+      const upd = searchRecords(q, updates, u => [
+        u.why, u.changes, u.type,
+        ...(u.evidenceStatus || []).map(s => EVIDENCE_LABELS[s] || s),
+        ...(u.topics || []).map(t => aliasesFor(topicById.get(t)) || topicById.get(t)?.label || t)
+      ]);
+      const clm = searchRecords(q, claims);
+      const cat = searchRecords(q, [...(catalog?.references || []), ...(catalog?.deliverables || [])]);
       return { query: q, archives: arch, sources: src, updates: upd, claims: clm, catalog: cat, total: arch.length + src.length + upd.length + clm.length + cat.length };
     }
 
@@ -115,27 +98,27 @@
       const sid = ref.slice(0, i), anchor = ref.slice(i + 1);
       const src = sourceById.get(sid) || null;
       const ANCHOR_LABELS = {
-        'abstract': '摘要',
-        'doc:scope': '范围说明 · Scope',
-        'doc:comparator': 'Comparator 链接表',
-        'doc:abstract': '摘要',
-        'doc:citation': '引用信息',
+        'abstract': uiText('archives.abstract'),
+        'doc:scope': uiText('archives.scope'),
+        'doc:comparator': uiText('archives.comparator'),
+        'doc:abstract': uiText('archives.abstract'),
+        'doc:citation': uiText('archives.citation'),
         'doc:readme': 'README',
-        'section:2026-12-12': '更新历史 · 2026-12-12',
-        'section:1': '第 1 节 · Introduction',
-        'section:1.2': '第 1.2 节 · Earlier work',
-        'section:2': '第 2 节 · Outline of the proof of RH',
-        'theorem:1.1': 'Theorem 1.1',
-        'corollary:1.2': 'Corollary 1.2',
-        'section:statement': '联合声明正文',
-        'section:criteria': '四项标准',
-        'section:summary': 'Summary',
-        'section:checks': 'Check / Result 表',
-        'section:overview': 'Overview',
-        'section:status': '页面状态',
-        'section:zetazero': 'zetazero 文档'
+        'section:2026-12-12': uiText('archives.history'),
+        'section:1': uiText('archives.introSection'),
+        'section:1.2': uiText('archives.earlier'),
+        'section:2': uiText('archives.outline'),
+        'theorem:1.1': uiText('archives.theorem'),
+        'corollary:1.2': uiText('archives.corollary'),
+        'section:statement': uiText('archives.joint'),
+        'section:criteria': uiText('archives.criteria'),
+        'section:summary': uiText('archives.summary'),
+        'section:checks': uiText('archives.checkTable'),
+        'section:overview': uiText('archives.overview'),
+        'section:status': uiText('archives.status'),
+        'section:zetazero': uiText('archives.zetazero')
       };
-      const anchorLabel = ANCHOR_LABELS[anchor] || (anchor.startsWith('lean:line:') ? 'Lean 第 ' + anchor.slice(10) + ' 行' : anchor.startsWith('page:') ? 'PDF 第 ' + anchor.slice(5) + ' 页' : anchor);
+      const anchorLabel = ANCHOR_LABELS[anchor] || (anchor.startsWith('lean:line:') ? uiText('archives.leanLine', anchor.slice(10)) : anchor.startsWith('page:') ? uiText('archives.pdfPage', anchor.slice(5)) : anchor);
       return { source: src, anchor, anchorLabel };
     }
 
@@ -160,17 +143,17 @@
     function compare(aId, bId) {
       const a = archiveById.get(aId), b = archiveById.get(bId);
       if (!a || !b) return null;
-      const checksText = x => (x.checks || []).map(c => `${c.who}：${c.what}（${c.date}，${CHECK_LABELS[c.status] || c.status}）`).join('\n');
-      const evText = x => (x.evidenceStatus || []).map(s => EVIDENCE_LABELS[s] || s).join('、');
+      const checksText = x => (x.checks || []).map(c => uiText('archives.checkResult', c.who, c.what, c.date, CHECK_LABELS[c.status] || c.status)).join('\n');
+      const evText = x => (x.evidenceStatus || []).map(s => EVIDENCE_LABELS[s] || s).join(uiText('common.listSeparator'));
       return {
         a, b,
         rows: [
-          { key: 'statement', label: '陈述', a: a.statement, b: b.statement },
-          { key: 'scope', label: '范围', a: a.scope, b: b.scope },
-          { key: 'date', label: '日期', a: a.date, b: b.date },
-          { key: 'evidence', label: '证据状态', a: evText(a), b: evText(b) },
-          { key: 'checks', label: '检查情况', a: checksText(a), b: checksText(b) },
-          { key: 'method', label: '方法 / 解读要点', a: (a.interpretations.threeMinute || []).join('\n'), b: (b.interpretations.threeMinute || []).join('\n') }
+          { key: 'statement', label: uiText('archives.claim'), a: a.statement, b: b.statement },
+          { key: 'scope', label: uiText('archives.range'), a: a.scope, b: b.scope },
+          { key: 'date', label: uiText('archives.date'), a: a.date, b: b.date },
+          { key: 'evidence', label: uiText('archives.evidence'), a: evText(a), b: evText(b) },
+          { key: 'checks', label: uiText('archives.checks'), a: checksText(a), b: checksText(b) },
+          { key: 'method', label: uiText('archives.method'), a: (a.interpretations.threeMinute || []).join('\n'), b: (b.interpretations.threeMinute || []).join('\n') }
         ]
       };
     }
@@ -228,6 +211,7 @@
     if (!cached) {
       const raw = parseFromDocument(doc);
       if (!raw) return null;
+      window.ClassroomI18n.bind({ research: raw });
       cached = create(raw);
     }
     return cached;

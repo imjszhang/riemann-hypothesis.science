@@ -1,0 +1,1296 @@
+{
+  "snapshot": {
+    "sourceSha256": "d1e7533da0d2cb9418cca4e258b40097876b1c80b5556c247e4d09f9934dd3c0",
+    "text": {
+      "note": "We reviewed these sources through December 27, 2026. You can read this collection offline. New entries from the update tool require review before they join the archive."
+    }
+  },
+  "erh": {
+    "sourceSha256": "038a923e78511f2bb03fff66d0591c7b06cfc77fda02f045b0d895ee0b262a59",
+    "text": {
+      "label": "Extended Riemann hypothesis"
+    }
+  },
+  "qrh": {
+    "sourceSha256": "6dbfbcc30f974daacea193772f038daa0b95975e1f544a6b090d2a1ee975d870",
+    "text": {
+      "label": "Quasi-Riemann hypothesis and the 7/8 bound"
+    }
+  },
+  "zeros": {
+    "sourceSha256": "941239c2cae1970010e74e8c4afc04f48643b0cf314fd714e2c021780bb68ca8",
+    "text": {
+      "label": "Zero statistics"
+    }
+  },
+  "prime-distribution": {
+    "sourceSha256": "c01fcc499a993afcbbde7df1fb6268a7e55d21a23f120631e4c2eecfff3bbf02",
+    "text": {
+      "label": "Distribution of primes"
+    }
+  },
+  "formalization": {
+    "sourceSha256": "8757fdb8fb89a77ad450fcd3eb0f7e46bcedeb019acac2ab0c64037e8b98d6d1",
+    "text": {
+      "label": "Formal proofs"
+    }
+  },
+  "numerical": {
+    "sourceSha256": "8a42ac8d2ee3c0c9f39adc24b35121e89e4e810109a5239b98b86e2ee21be810",
+    "text": {
+      "label": "Numerical experiments"
+    }
+  },
+  "src:oai-384-doc": {
+    "sourceSha256": "8442519995708fd40b69b3b14a99a2760efe6fda439dfc7b614d1f63e73647b9",
+    "text": {
+      "title": "Scope of the Family 384 formalization (lean/docs/384.md)"
+    }
+  },
+  "src:oai-384-paper": {
+    "sourceSha256": "947e0143828a7ab792427cdee094d64e3854b1381afb3b6990c36d6b2045292d",
+    "text": {
+      "title": "The extended Riemann hypothesis for Dedekind zeta functions (December 11, 2026 edition)"
+    }
+  },
+  "src:oai-384-lean": {
+    "sourceSha256": "4e8f1acf4f26b7dd99cd082cea5b22cd040c65e36672373486cc9366be3c9a5d",
+    "text": {
+      "title": "Comparator targets in ExtendedRiemannHypothesis.lean"
+    }
+  },
+  "src:oai-384-hecke-artin": {
+    "sourceSha256": "65e023b96adf10c68fcbf4b539658db44c8927101a5fd37d8abb3ea3a707057b",
+    "text": {
+      "title": "Comparator targets in HeckeArtin.lean"
+    }
+  },
+  "src:oai-384-readme": {
+    "sourceSha256": "e60ba4273acdab6cf8a96591cbc15a7366d199b204def7c8883d3fb2bbd5ed84",
+    "text": {
+      "title": "Family 384 preprint README and citation details"
+    }
+  },
+  "src:oai-history": {
+    "sourceSha256": "41ba43adeda26b319a72c3fd78038712009c564418e52d03f792fa133c931485",
+    "text": {
+      "title": "OpenAI/math revision history (history.md, December 12, 2026)"
+    }
+  },
+  "src:oai-003-doc": {
+    "sourceSha256": "88497744ea5ea77302e227cc90705110917e87e7739b3a6e90b6053d79369b25",
+    "text": {
+      "title": "Scope of the Family 003 formalization (lean/docs/003.md)"
+    }
+  },
+  "src:oai-003-paper": {
+    "sourceSha256": "2eeba2b81e6f52c8ca3532578931672dd785e31653e265f737719915c47db57f",
+    "text": {
+      "title": "The Quasi-Riemann Hypothesis (September 30, 2026)"
+    }
+  },
+  "src:oai-003-alt": {
+    "sourceSha256": "3b70a998123f08d7eeac4c893246b9c92376281b50b27d669a82022ee678f0c5",
+    "text": {
+      "title": "The Quasi-Riemann Hypothesis (alternative proof, October 5, 2026, bound of 11/12)"
+    }
+  },
+  "src:alpoge-remark": {
+    "sourceSha256": "270c9547aecc80fdfe2bf43e4b9290106a042bded77558f979c5ba09a3087e55",
+    "text": {
+      "title": "Author Remark on Riemann Hypothesis (alpo.ge/remark.pdf)"
+    }
+  },
+  "src:lean-blog": {
+    "sourceSha256": "76d8507d1e2efbc32ba965d420060c51cc688e14c6685d13404cce8c0ac135fb",
+    "text": {
+      "title": "Lean verification of the Riemann Hypothesis (joint statement from Lean FRO and the Mathlib Initiative)"
+    }
+  },
+  "src:mit-main": {
+    "sourceSha256": "0b86b3387a104827a9ea85db7d5c4c25e75186c763a16167b2d700644db36e7b",
+    "text": {
+      "title": "Verification files for the Lean proof of the Riemann Hypothesis (Andrew V. Sutherland)"
+    }
+  },
+  "src:clay-rh": {
+    "sourceSha256": "1b1cdb357467ce8b904fcbdfc2234c0a245b99a926f0f4f1f4080fd6e1489f3d",
+    "text": {
+      "title": "Riemann Hypothesis — Clay Mathematics Institute problem page"
+    }
+  },
+  "src:mpmath-doc": {
+    "sourceSha256": "24d9157b22d91d40168d94d8738a658651327df157f2d73b5cc226fdb11e65e4",
+    "text": {
+      "title": "mpmath documentation on zeta functions (zetazero)"
+    }
+  },
+  "claim:oai-384-scope": {
+    "sourceSha256": "bdadfb637a3270216e4a8efad709c7025837240e469642934878fde0f4dab162",
+    "text": {
+      "statement": "In the scope document for Family 384 (December 12, 2026), OpenAI/math reports a Lean proof of the extended Riemann hypothesis. For every number field K, every zero of its Dedekind zeta function in the critical strip has real part 1/2. The document also lists the classical hypothesis, GRH for primitive Dirichlet characters and results for Hecke and Artin L-functions.",
+      "scope": "This account covers Family 384 at commit 2c4c41b. The 7/8 bound in Family 003 alone does not establish RH.",
+      "notes": "We read the scope document, abstract, introduction, Theorem 1.1, Corollary 1.2 and Comparator targets. We did not rerun Lean or find an external verification page for Family 384."
+    }
+  },
+  "claim:oai-003-scope": {
+    "sourceSha256": "36ccbbce81bcd84d8f515498557bcfd2ca37168b7ff95c8af79cc388353ae749",
+    "text": {
+      "statement": "Family 003 reports that the half-plane Re(s) > 7/8 contains no zeros of the Riemann zeta function or of any Dirichlet L-function, uniformly in the modulus and character. The same bound applies to finite-order Hecke L-functions over ℚ(√−3). The formal statement excludes the boundary itself and omits later applications in the paper.",
+      "scope": "Family 003 includes the 7/8 and 11/12 bounds. Neither one implies RH. Neither fraction measures progress toward a proof.",
+      "notes": "The 7/8 result covers only part of the plane. Family 384 makes a later, separate claim. Cite each with its own source and scope."
+    }
+  },
+  "claim:alpoge-rh": {
+    "sourceSha256": "0b0ffcbed5e7ccdd68ef69cd188cd7de5f0a1c07fd3d8c4e35b5188bd2fb1943",
+    "text": {
+      "statement": "Alpöge announced a Lean proof of RH on November 20, 2026. The next day, Lean FRO and the Mathlib Initiative reported their checks of the statement and proof. Andrew Sutherland’s MIT page, updated November 27, documents kernel replay and Comparator checks. A shorter proof (lsernau/grh-lean) appeared on November 25. A separate MIT page records checks of that version through December 24.",
+      "scope": "These records cover Alpöge’s RH proof and the shorter proof of RH and GRH for Dirichlet L-functions. They do not cover the extended hypothesis in OpenAI Family 384.",
+      "notes": "These statements and checks come from external sources. This project did not rerun them."
+    }
+  },
+  "claim:mit-384-unsupported": {
+    "sourceSha256": "c285f8ea0dfed9dad16453044085a95c911222b69665e1e2262a4769cd8cb0ec",
+    "text": {
+      "statement": "As of December 27, 2026, the two MIT pages we reviewed (grh and shortgrh) documented checks of Alpöge’s original and shorter proofs. We found no evidence on either page that the reviewers had checked OpenAI/math Family 384.",
+      "scope": "The two MIT records concern Alpöge’s proofs alone. Family 384 requires its own external verification record.",
+      "notes": "We retrieved both pages and checked their titles, summaries and source links. The main page identifies the proof announced on November 20. A separate page covers the shorter version from November 25."
+    }
+  },
+  "claim:clay-status": {
+    "sourceSha256": "f1c70c612e76290a939309190d5e356bc2aaad1fd81d86b497eb08eab3d27e5e",
+    "text": {
+      "statement": "On December 27, 2026, the Clay Mathematics Institute’s problem page listed RH as an active Millennium Prize Problem and reported checks of the first 10 trillion zeros. We saw no announcement on that page accepting a proof or awarding the prize.",
+      "scope": "This reports only what Clay’s public page showed on December 27, 2026. It says nothing about other institutions or the prize process.",
+      "notes": "Name the institution, date and source. Avoid blanket claims that RH is still open or that all parties have accepted a proof."
+    }
+  },
+  "claim:finite-not-proof": {
+    "sourceSha256": "c5941243b456d49f45845da240ce9522ac1a5a6404bb14ff473b1a651d040122",
+    "text": {
+      "statement": "The routine mpmath.zetazero searches on the critical line Re(s) = 1/2. A list of zeros found there cannot rule out zeros elsewhere. These experiments cannot prove RH or show that Re(s) > 7/8 is zero-free.",
+      "scope": "All numerical tools and Python starter scripts in this project.",
+      "notes": "The mpmath documentation describes this limitation. Use the first 100 tabulated zeros for exploration and comparison. Record parameters and results separately for each new run."
+    }
+  },
+  "claim:project-not-run": {
+    "sourceSha256": "4101e870685bf3531b3267a561b406f4f30dad18cc9926429f7acb185801ce6d",
+    "text": {
+      "statement": "We have not rerun any Lean proof, run Comparator or replayed a proof in a kernel. The local status for each of these checks is “not-run.”",
+      "scope": "This project’s presentation and documentation.",
+      "notes": "To change this status, record the environment, commands, output and hashes from an actual run."
+    }
+  },
+  "claim:arxiv-41354": {
+    "sourceSha256": "bf0cd73d73824304c55e5d1118679457cc168de8c888e030555f330a0650cf1d",
+    "text": {
+      "statement": "Sono (arXiv:2612.41354) studies a matrix criterion for the quasi-Riemann hypothesis (QRH) for automorphic L-functions of degree ≥ 2. QRH asks whether some half-plane Re(s) > Θ with Θ < 1 is zero-free. The abstract explicitly says that the paper proves no instance of QRH for these functions.",
+      "scope": "Based on the abstract and metadata alone. We have not read the full paper section by section.",
+      "notes": "Do not describe this as a proof of QRH."
+    }
+  },
+  "claim:arxiv-39589": {
+    "sourceSha256": "49b5f71765472faaafbe807270112c360e37ec46754d710f1617b6523920bcd8",
+    "text": {
+      "statement": "Assuming the Riemann hypothesis, Conrey and coauthors (arXiv:2612.39589) compute all 237 record highs of |ζ(1/2 + it)| below t = 2⁵⁹ ≈ 5.76 × 10¹⁷. The largest is 1423.4498… at t ≈ 3.78 × 10¹⁷. They compare the results with the Farmer–Gonek–Hughes conjecture and a model of independent Gaussian peaks.",
+      "scope": "These numerical and statistical results assume RH. They cannot establish it. This account relies on the abstract only.",
+      "notes": "Keep the condition “Assuming the Riemann Hypothesis” when citing this result."
+    }
+  },
+  "archive:oai-family-384": {
+    "sourceSha256": "71236aa7e7a4133ad908b457f1ea480e7bada10723bfc11e3f20a5070fe5a210",
+    "text": {
+      "title": "OpenAI/math Family 384 · The extended Riemann hypothesis for Dedekind zeta functions",
+      "oneLine": "On December 12, 2026, OpenAI added Family 384 to its math repository. The authors report a formal proof that, for every number field K, each zero of its Dedekind zeta function in the critical strip has real part 1/2. For K = ℚ, this is the classical Riemann hypothesis.",
+      "scope": "For each number field K, Theorem 1.1 places all zeros of its Dedekind zeta function ζ_K(s) in the strip 0 < Re(s) < 1 on the line Re(s) = 1/2. Corollary 1.2 extends this to zeros of finite-order Hecke L-functions and to zeros and poles of Artin L-functions in the strip. Poles on the line remain possible.",
+      "statement": "Start with the rational numbers, the numbers you can write as fractions. Their zeta function is Riemann’s. The authors claim that for every number field, all the nontrivial zeros of its zeta function lie on the same line at 1/2.",
+      "checks.0.who": "OpenAI/math (authors)",
+      "checks.0.what": "Preprint dated December 11, 2026, scope of the Lean formalization and Comparator target files",
+      "checks.1.who": "External reviewers (Lean community / MIT)",
+      "checks.1.what": "As of December 27, 2026, we had found no independent verification of Family 384. The MIT records cover Alpöge’s proofs.",
+      "checks.2.who": "This project",
+      "checks.2.what": "We read the scope document, abstract, introduction, Theorem 1.1, Corollary 1.2 and the Lean targets. We did not rerun Lean or Comparator.",
+      "interpretations.oneLine": "What changes when you change the number field? The zeta function changes. According to the authors, the line stays put.",
+      "interpretations.threeMinute.0": "The rational numbers form the simplest number field, written ℚ. Taking K = ℚ gives the classical Riemann hypothesis. The paper makes the same claim about the nontrivial zeros for every number field.",
+      "interpretations.threeMinute.1": "OpenAI’s September paper ruled out zeros to the right of 7/8. The December claim goes further. It places every nontrivial zero on the line at 1/2. The authors describe their approach as independent of Alpöge’s.",
+      "interpretations.threeMinute.2": "The authors posted a preprint and a proof written in Lean. They make no claim to priority. As of December 27, 2026, we had found no independent verification of Family 384. We have not rerun Lean.",
+      "interpretations.threeMinute.3": "Start with Theorem 1.1 and Corollary 1.2. Compare the three targets in lean/docs/384.md with lines 58, 81–84 and 110–111 of ExtendedRiemannHypothesis.lean. They include the generalized Riemann hypothesis for primitive Dirichlet characters.",
+      "interpretations.closeReading.0.plain": "The December 12, 2026 entry in history.md records the Family 384 commit and the authors’ claim of a formal proof for Dedekind zeta functions over all number fields. The authors maintain this log.",
+      "interpretations.closeReading.0.terms.1": "Commit",
+      "interpretations.closeReading.0.prereq": "Distinguish a repository commit and an author’s statement from an independent check.",
+      "interpretations.closeReading.1.plain": "The MIT page updated on November 27, 2026, documents checks of Alpöge’s proof. It gives no verification record for Family 384.",
+      "interpretations.closeReading.1.terms.0": "External check",
+      "interpretations.closeReading.1.prereq": "Read the page title and summary to identify the exact proof it covers.",
+      "interpretations.closeReading.2.plain": "According to the abstract, for every number field K, each zero of ζ_K(s) in 0 < Re(s) < 1 has real part 1/2.",
+      "interpretations.closeReading.2.terms.0": "Number field",
+      "interpretations.closeReading.2.terms.1": "Dedekind zeta function",
+      "interpretations.closeReading.2.terms.2": "Critical strip",
+      "interpretations.closeReading.2.prereq": "Familiarity with the Riemann zeta function and the critical strip 0 < Re(s) < 1.",
+      "interpretations.closeReading.3.plain": "For the rational field K = ℚ, the Dedekind zeta function reduces to the Riemann zeta function. The authors describe this special case of Theorem 1.1 as a new proof of classical RH.",
+      "interpretations.closeReading.3.terms.0": "Dedekind zeta function",
+      "interpretations.closeReading.3.terms.1": "Ideal norm",
+      "interpretations.closeReading.3.prereq": "Know the ring of integers of a number field and factorization into prime ideals.",
+      "interpretations.closeReading.4.plain": "Corollary 1.2 places the zeros of finite-order Hecke L-functions and both the zeros and poles of Artin L-functions in the open strip on Re(s) = 1/2. The authors explicitly leave open the possibility of poles on the line.",
+      "interpretations.closeReading.4.terms.0": "Hecke L-function",
+      "interpretations.closeReading.4.terms.1": "Artin L-function",
+      "interpretations.closeReading.4.terms.2": "Pole",
+      "interpretations.closeReading.4.prereq": "Know Euler products and analytic continuation of L-functions.",
+      "interpretations.closeReading.5.plain": "“Earlier work” says the corollary strengthens the earlier Re(s) > 7/8 bound in QuasiRH Theorem 1.1. It cites Alpöge’s announcement, describes the work as independent and makes no priority claim.",
+      "interpretations.closeReading.5.terms.1": "Zero-free half-plane",
+      "interpretations.closeReading.5.prereq": "Understand the gap between the 7/8 result and full RH.",
+      "interpretations.closeReading.6.plain": "The Lean scope document lists ERH for all Dedekind zeta functions, classical RH, GRH for primitive Dirichlet characters and critical-line results for Hecke and Artin L-functions. It links to Comparator.",
+      "interpretations.closeReading.6.terms.1": "Primitive Dirichlet character",
+      "interpretations.closeReading.6.prereq": "Be familiar with Dirichlet characters and their L-functions.",
+      "interpretations.closeReading.7.plain": "The file that defines the Comparator targets uses “sorry” in the declaration of extended_riemann_hypothesis. That file specifies the statement to compare. A placeholder there tells us nothing about gaps in the proof submitted for comparison.",
+      "interpretations.closeReading.7.terms.0": "Comparator target",
+      "interpretations.closeReading.7.prereq": "Understand Lean’s theorem declarations and the “sorry” placeholder.",
+      "interpretations.closeReading.8.plain": "Line 58 of the same file uses Mathlib’s RiemannHypothesis as the statement to check for classical RH.",
+      "interpretations.closeReading.8.prereq": "Familiarity with Mathlib’s formulation of the Riemann hypothesis.",
+      "interpretations.closeReading.9.plain": "Lines 81–84 give the GRH target for primitive Dirichlet characters.",
+      "interpretations.closeReading.9.prereq": "Understand what makes a Dirichlet character primitive.",
+      "interpretations.closeReading.10.plain": "Section 2 outlines the argument for classical RH. It begins with a determinant and then introduces tensors. Sums over primes yield an upper bound, while extra digits give a lower bound. Later sections fill in the details.",
+      "interpretations.closeReading.10.terms.0": "Stepanov’s method",
+      "interpretations.closeReading.10.terms.1": "Tensor functional",
+      "interpretations.closeReading.10.terms.2": "Product formula",
+      "interpretations.closeReading.10.prereq": "Know Bombieri’s simplified proof of RH for curves over finite fields.",
+      "interpretations.structure.premises.0": "For each number field K, its Dedekind zeta function ζ_K(s) extends meromorphically, with a single simple pole at s = 1 (Hecke).",
+      "interpretations.structure.premises.1": "Stepanov’s method and Bombieri’s simplified proof for curves over finite fields compare local vanishing with a global degree bound via multiplicities.",
+      "interpretations.structure.premises.2": "Tensor functionals, the product formula and adelic comparison (Sections 2 and 4).",
+      "interpretations.structure.steps.0.text": "Starting from a hypothetical zero off the line inside the strip, derive a persistent excess of primes (Section 3, Theorem 3.1, “One interval of dilations”).",
+      "interpretations.structure.steps.1.text": "Construct placed tensors and tensor functionals, then establish adelic comparison over number fields (Section 4).",
+      "interpretations.structure.steps.2.text": "Use the arithmetic estimate for admissible tensors to obtain an upper bound (Section 5, Theorem 5.1).",
+      "interpretations.structure.steps.3.text": "For the lower bound, construct an admissible tensor with positive excess. This contradicts the upper bound (Section 5, Theorem 5.2).",
+      "interpretations.structure.steps.4.text": "Extend the argument from ℚ to arbitrary number fields to obtain Theorem 1.1 and Corollary 1.2.",
+      "interpretations.structure.conclusion": "The authors claim Theorem 1.1 (ERH for Dedekind zeta functions over all number fields) and Corollary 1.2 (critical-line results for Hecke and Artin L-functions). They provide a Lean scope document and Comparator targets. This project has not checked the entire proof line by line or rerun Lean.",
+      "interpretations.structure.unverified.0": "We have not checked the technical arguments from Section 3 onward line by line.",
+      "interpretations.structure.unverified.1": "This project has not rerun Comparator or kernel checks on the Lean proof.",
+      "interpretations.structure.unverified.2": "As of December 27, 2026, we found no external verification page for Family 384.",
+      "interpretations.structure.unverified.3": "The paper makes no claim to priority. See arXiv:2612.39031 for a third-party comparison with Alpöge’s approach. We have not checked that analysis."
+    }
+  },
+  "archive:oai-family-003": {
+    "sourceSha256": "4fa26d9633087dee4ab32a90a625ffd3c4fbb12c4000fea61408de37521b4cea",
+    "text": {
+      "title": "OpenAI/math Family 003 · A zero-free half-plane beyond 7/8",
+      "oneLine": "In the main paper, dated September 30, 2026, OpenAI reports a zero-free half-plane Re(s) > 7/8 for ζ(s) and Dirichlet L-functions. An alternative proof dated October 5 gives the weaker bound Re(s) > 11/12. Neither bound implies RH.",
+      "scope": "The same bound covers Dirichlet L-functions for every modulus and character, and finite-order Hecke L-functions over ℚ(√−3). For a principal character, the pole at s = 1 is excluded. The Lean proof stops short of the paper’s later applications.",
+      "statement": "Draw a vertical line at 7/8. OpenAI’s paper rules out zeros of the Riemann zeta function to its right, where Re(s) > 7/8. The claim excludes the boundary itself.",
+      "checks.0.who": "OpenAI/math (authors)",
+      "checks.0.what": "Main paper (September 30, 2026), alternative proof (October 5, 2026) and scope in lean/docs/003.md",
+      "checks.1.who": "This project",
+      "checks.1.what": "We read the scope document at the cited commit and checked the paper listings. We did not rerun Lean or Comparator.",
+      "interpretations.oneLine": "Could a zero lie three quarters of the way across the strip? The 7/8 result alone can’t rule it out.",
+      "interpretations.threeMinute.0": "Imagine a zero with real part 3/4. It would lie to the left of 7/8 but to the right of 1/2. It would satisfy the bound and contradict the Riemann hypothesis.",
+      "interpretations.threeMinute.1": "Which bound is stronger? The alternative proof dated October 5 rules out zeros to the right of 11/12. Since 7/8 is smaller, the main paper rules out a larger region.",
+      "interpretations.threeMinute.2": "The fraction 7/8 marks a position. It doesn’t measure progress toward a proof. OpenAI’s later paper, Family 384, makes a separate claim about a wider class of zeta functions.",
+      "interpretations.threeMinute.3": "At 04 Red line, look for the gold curtain. To check the exact statements in Lean, follow the four Comparator links under “Scope” in lean/docs/003.md.",
+      "interpretations.closeReading.0.plain": "The formal statements use the same bound, θ = 7/8, for ζ(s), all Dirichlet L-functions and finite-order Hecke L-functions over ℚ(√−3). The Dirichlet and Hecke statements exclude poles for principal characters. The formalization omits later applications.",
+      "interpretations.closeReading.0.terms.0": "Dirichlet L-function",
+      "interpretations.closeReading.0.terms.1": "Hecke L-function",
+      "interpretations.closeReading.0.terms.2": "Pole of the principal character",
+      "interpretations.closeReading.0.prereq": "Know Dirichlet L-functions and Euler products.",
+      "interpretations.closeReading.1.plain": "The four Comparator targets are the 7/8 bounds for ζ, Dirichlet L-functions and Hecke L-functions, and a uniform gap for real Landau–Siegel zeros.",
+      "interpretations.closeReading.1.terms.1": "Landau–Siegel zero",
+      "interpretations.closeReading.1.prereq": "Familiarity with real zeros of L-functions associated with real Dirichlet characters.",
+      "interpretations.closeReading.2.plain": "Theorem 1.1 of the main paper gives the original half-plane statement. It excludes the boundary line Re(s) = 7/8.",
+      "interpretations.closeReading.2.terms.0": "Zero-free half-plane",
+      "interpretations.closeReading.2.terms.1": "Quasi-Riemann hypothesis",
+      "interpretations.closeReading.2.prereq": "Know the critical strip 0 < Re(s) < 1.",
+      "interpretations.structure.premises.0": "The quasi-Riemann hypothesis asks for some θ < 1 such that Re(s) > θ contains no zeros.",
+      "interpretations.structure.premises.1": "Functional equations and explicit formulas for ζ and Dirichlet and Hecke L-functions.",
+      "interpretations.structure.steps.0.text": "Prove a uniform zero-free region with θ = 7/8 for ζ and Dirichlet L-functions.",
+      "interpretations.structure.steps.1.text": "Extend the bound to finite-order Hecke L-functions over ℚ(√−3).",
+      "interpretations.structure.steps.2.text": "Deduce a uniform logarithmic gap for real Landau–Siegel zeros, without an explicit constant.",
+      "interpretations.structure.conclusion": "The authors provide a main paper, an alternative proof and a description of the formal statements. We have not rerun Lean. Family 384 makes a stronger claim in a separate work.",
+      "interpretations.structure.unverified.0": "We did not rerun Lean or Comparator.",
+      "interpretations.structure.unverified.1": "The formalization leaves out the paper’s later applications."
+    }
+  },
+  "archive:alpoge-rh": {
+    "sourceSha256": "b5d7112236e4440c267221b91e2e0be3bb18511f0858e212ee7622d59186ea3b",
+    "text": {
+      "title": "Alpöge’s Lean proof of RH and its independent checks",
+      "oneLine": "Alpöge announced a Lean proof of RH on November 20, 2026. A joint statement by Lean FRO and the Mathlib Initiative and two MIT pages document the checks. The shorter proof released on November 25 has its own verification record.",
+      "scope": "The original proof addresses the Riemann hypothesis (RH). The shorter proof also covers the generalized Riemann hypothesis (GRH) for Dirichlet L-functions. The checks described here apply to Alpöge’s work alone.",
+      "statement": "The Riemann hypothesis says that every nontrivial zero of ζ(s) lies on the line Re(s) = 1/2. Levent Alpöge wrote a proof in Lean, a language for proofs that computers can check.",
+      "checks.0.who": "Levent Alpöge (author)",
+      "checks.0.what": "Released the Lean proof and described the collaboration with Claude.",
+      "checks.1.what": "Lean FRO and the Mathlib Initiative reported that the statement and proof were correct and met all four criteria.",
+      "checks.2.what": "Original proof checks through November 27, including compilation, kernel replay, independent kernels and Comparator",
+      "checks.3.what": "Shorter proof checks through December 24 for both the readable and compact versions of lsernau/grh-lean at 72fead10",
+      "checks.4.who": "This project",
+      "checks.4.what": "We read the verification pages. We have not repeated the checks.",
+      "interpretations.oneLine": "A computer can check the steps in a proof. How do we know it checked the right statement?",
+      "interpretations.threeMinute.0": "First, the reviewers compared the statement in the code with the Riemann hypothesis. They also checked the proof with Lean and independent programs. MIT records the results, including checks with Comparator.",
+      "interpretations.threeMinute.1": "The original proof ran to over 17 million lines of code. On November 25, a shorter proof appeared in two versions, readable and compact. One checker, lean4lean, ran out of memory on the readable version and gave no verdict.",
+      "interpretations.threeMinute.2": "These checks don’t cover OpenAI’s Family 384. Alpöge proposed extending his method. The Family 384 paper mentions his later announcement about the extended Riemann hypothesis and says his proofs had yet to appear. We haven’t rerun the checks.",
+      "interpretations.threeMinute.3": "Read the four criteria in the joint statement from Lean FRO and the Mathlib Initiative. Compare them with the two MIT reports, one for the original proof and one for the shorter versions.",
+      "interpretations.closeReading.0.plain": "Alpöge reports finding the proof with Claude and formalizing it without additional assumptions. He expects the method to extend to GRH and ERH.",
+      "interpretations.closeReading.0.terms.0": "Formalization",
+      "interpretations.closeReading.0.prereq": "No prerequisite. This is the author’s account.",
+      "interpretations.closeReading.1.plain": "The reviewers checked the formulation of the theorem, compilation of the library, agreement with Mathlib’s statement using Comparator and con-leche, and acceptance of the exported proof by multiple checkers.",
+      "interpretations.closeReading.1.terms.2": "Kernel",
+      "interpretations.closeReading.1.prereq": "Understand the basics of Lean proof checking.",
+      "interpretations.closeReading.2.plain": "MIT reports 175,187 original Lean files and 17,374,215 lines. Compilation succeeded. Five theorems depended on only three standard axioms. Each module passed kernel replay, two independent kernels accepted the export and Comparator passed.",
+      "interpretations.closeReading.2.prereq": "Understand how to check axiom dependencies.",
+      "interpretations.closeReading.3.plain": "MIT identifies lsernau/grh-lean at commit 72fead10, released on November 25, 2026. Both variants prove the same five theorems using Lean v4.35.0 and Mathlib 56a00585.",
+      "interpretations.closeReading.3.terms.1": "Schoenfeld bound",
+      "interpretations.closeReading.3.prereq": "Know how RH relates to explicit bounds on ψ(x) − x.",
+      "interpretations.structure.premises.0": "Mathlib’s RiemannHypothesis statement.",
+      "interpretations.structure.premises.1": "Lean 4 and Mathlib. The original proof used Lean v4.33.1 and the shorter proof used v4.35.0.",
+      "interpretations.structure.steps.0.text": "The author released Lean sources and exports.",
+      "interpretations.structure.steps.1.text": "The community compiled the library and compared theorem statements. Independent kernels checked the exports.",
+      "interpretations.structure.steps.2.text": "Comparator reported success on the canonical challenge. A separate page records the corresponding checks for the shorter proof.",
+      "interpretations.structure.conclusion": "The external records describe checks of Alpöge’s proof of RH and the shorter proof covering both RH and GRH. We have not repeated those checks.",
+      "interpretations.structure.unverified.0": "This project did not rerun a kernel or Comparator.",
+      "interpretations.structure.unverified.1": "For the shorter proof, lean4lean ran out of memory on the readable version and returned no verdict. The page records this explicitly."
+    }
+  },
+  "archive:arxiv-2612-41354": {
+    "sourceSha256": "be844f199e461d1e8012c6c223844df049baf788e50590d92cec36df2e2fb210",
+    "text": {
+      "title": "Sono · A criterion for QRH for automorphic L-functions",
+      "oneLine": "Keiju Sono’s preprint of December 24, 2026, proposes a matrix criterion for the quasi-Riemann hypothesis (QRH) for automorphic L-functions of degree at least two. The abstract says explicitly that the paper proves no instance of QRH in these degrees.",
+      "scope": "Automorphic L-functions of degree ≥ 2. QRH asks for a zero-free half-plane Re(s) > Θ with Θ < 1. This broadens the setting of the 7/8 question about ζ.",
+      "statement": "The abstract describes a positive semidefinite matrix criterion from Rankin–Selberg theory. Using Landau’s theorem, the author relates QRH to a lower bound on the least eigenvalue. Two obstacles remain for general cuspidal representations of GL(2). The paper does not prove QRH.",
+      "checks.0.who": "Keiju Sono (author)",
+      "checks.0.what": "arXiv:2612.41354 preprint abstract and metadata",
+      "checks.1.who": "This project",
+      "checks.1.what": "We checked the arXiv metadata and abstract only.",
+      "interpretations.oneLine": "Can a bound on an eigenvalue give a zero-free half-plane? The abstract describes a criterion and stops short of proving QRH for any automorphic L-function of degree at least two.",
+      "interpretations.threeMinute.0": "The paper takes the question behind the 7/8 bound into the setting of automorphic L-functions and expresses it as a condition on matrices.",
+      "interpretations.threeMinute.1": "The local Rankin–Selberg matrices have rank one and are positive semidefinite even without the Ramanujan conjecture. Under hypotheses at the ramified and archimedean places, the author relates QRH to a lower bound on the smallest eigenvalue.",
+      "interpretations.threeMinute.2": "The author identifies two obstacles for GL(2). The paper proves no instance of QRH in degree ≥ 2 and makes no claim to prove RH or ERH.",
+      "interpretations.threeMinute.3": "Compare the arXiv abstract with the full paper. Our account draws only on the abstract and metadata.",
+      "interpretations.closeReading.0.plain": "The abstract specifies automorphic L-functions L(s,π) of degree ≥ 2 and presents a matrix criterion. The last sentence explicitly disclaims a proof of QRH for any such function.",
+      "interpretations.closeReading.0.terms.1": "Automorphic L-function",
+      "interpretations.closeReading.0.terms.3": "Ramanujan conjecture",
+      "interpretations.closeReading.0.prereq": "Know automorphic representations and Euler products of L-functions.",
+      "interpretations.structure.premises.0": "Rankin–Selberg theory, Landau’s theorem and assumptions at ramified and archimedean places.",
+      "interpretations.structure.steps.0.text": "Local Rankin–Selberg coefficients form a rank-one positive semidefinite matrix.",
+      "interpretations.structure.steps.1.text": "QRH is equivalent to a lower bound on the least eigenvalue of a smoothed sum, with a main term and a power-saving error.",
+      "interpretations.structure.steps.2.text": "Discuss two obstacles for GL(2), leaving QRH open.",
+      "interpretations.structure.conclusion": "A criterion, described here from the abstract alone. We have not reviewed the full paper.",
+      "interpretations.structure.unverified.0": "Full text unread. Proof details remain unchecked."
+    }
+  },
+  "archive:arxiv-2612-39589": {
+    "sourceSha256": "3c7bdf3b7308ef2329a599ef981ec6427f26f87172926189d2aadbf098bdcae7",
+    "text": {
+      "title": "Conrey et al. · Record values of |ζ| assuming RH",
+      "oneLine": "Assuming RH, Conrey, Farmer, Hiary and coauthors compute all 237 record peaks of |ζ(1/2 + it)| below t = 2⁵⁹. They compare them with a conjecture and a Gaussian peak model.",
+      "scope": "Numerical statistics conditional on RH for t < 2⁵⁹ ≈ 5.76 × 10¹⁷. These results cannot establish RH.",
+      "statement": "The abstract reports 237 zeta champions below t = 2⁵⁹, assuming RH. The highest value, 1423.4498…, occurs at t ≈ 3.78 × 10¹⁷. The authors compare the records with the Farmer–Gonek–Hughes conjecture and an independent Gaussian peak model.",
+      "checks.0.who": "Conrey and seven coauthors",
+      "checks.0.what": "arXiv:2612.39589 preprint abstract and metadata",
+      "checks.1.who": "This project",
+      "checks.1.what": "Checked only the metadata and abstract. We did not recompute the peaks.",
+      "interpretations.oneLine": "Where does |ζ| reach a new high on the critical line? The authors assume RH throughout the calculation.",
+      "interpretations.threeMinute.0": "The authors track record highs over a large range of heights and compare them with a conjecture and a model of independent Gaussian peaks.",
+      "interpretations.threeMinute.1": "Assuming RH, the authors find 237 record highs below t = 2⁵⁹. The largest value is about 1423.4498. Near these peaks, ζ is almost real and positive.",
+      "interpretations.threeMinute.2": "The abstract begins with “Assuming the Riemann Hypothesis.” The calculation depends on that assumption and cannot establish RH or rule out zeros off the line.",
+      "interpretations.threeMinute.3": "See the arXiv abstract for the reported values. We did not repeat the calculation.",
+      "interpretations.closeReading.0.plain": "A zeta champion is a local maximum of |ζ(1/2 + it)| higher than all earlier values. Assuming RH, the authors list every champion below t = 2⁵⁹ and compare them with the Farmer–Gonek–Hughes conjecture and independent Gaussian peaks.",
+      "interpretations.closeReading.0.terms.1": "Farmer–Gonek–Hughes conjecture",
+      "interpretations.closeReading.0.terms.2": "Critical line",
+      "interpretations.closeReading.0.prereq": "Know what the magnitude of ζ on the critical line measures.",
+      "interpretations.structure.premises.0": "Assume the Riemann hypothesis.",
+      "interpretations.structure.steps.0.text": "Locate local maxima of |ζ(1/2 + it)| below t = 2⁵⁹ and select the record highs.",
+      "interpretations.structure.steps.1.text": "Compare with the Farmer–Gonek–Hughes conjecture and an independent Gaussian peak model.",
+      "interpretations.structure.conclusion": "The numerical results depend on RH. We did not repeat the calculation.",
+      "interpretations.structure.unverified.0": "We have not reviewed the algorithm or the numerical details.",
+      "interpretations.structure.unverified.1": "We did not recompute any of the record peaks."
+    }
+  },
+  "archive:arxiv-2612-39031": {
+    "sourceSha256": "ec4127dbb6cfb6b7eb750a7cd0b800dbad06e7ed34c94b78d153172129ddf570",
+    "text": {
+      "title": "Eto · Arithmetic tensor geometry in the proofs by Alpöge and OpenAI",
+      "oneLine": "Tokuhiro Eto (December 23, 2026) compares the approaches of Alpöge and OpenAI through arithmetic tensor geometry, relating their axioms and estimates and formalizing some results.",
+      "scope": "The abstract distinguishes a comparison of the two approaches from results on axioms, order and squares formalized in Lean. Some results depend on Alpöge’s development.",
+      "statement": "The abstract examines geometric functionals and arithmetic bounds on placed tensors. It says the preorders agree on integral tensors and the two kinds of functionals fit a common definition. A comparison involving nine spectral points remains open. It also identifies product inequalities in OpenAI’s work on RH, abc and other problems, with different constructions in each case.",
+      "checks.0.who": "Tokuhiro Eto (author)",
+      "checks.0.what": "arXiv:2612.39031 preprint abstract and metadata",
+      "checks.1.who": "This project",
+      "checks.1.what": "Checked the metadata and abstract only. We have not examined the full paper or its Lean formalization.",
+      "interpretations.oneLine": "This independent analysis compares two approaches from 2026. It does not verify either proof.",
+      "interpretations.threeMinute.0": "Eto uses arithmetic tensor geometry to compare the two approaches in a common framework.",
+      "interpretations.threeMinute.1": "According to the abstract, the preorders agree on integral tensors, and both types of functionals fit a single definition. A question about nine spectral points remains open.",
+      "interpretations.threeMinute.2": "The paper compares source material. Its abstract offers no independent verification of Family 384 or of Alpöge’s proof.",
+      "interpretations.threeMinute.3": "Read the arXiv abstract alongside the two original papers. We have not reviewed Eto’s full article or checked the Lean files.",
+      "interpretations.closeReading.0.plain": "The abstract compares geometric axioms and estimates, distinguishes formalized claims from comparisons of the sources and poses an open problem.",
+      "interpretations.closeReading.0.terms.2": "Arithmetic tensor geometry",
+      "interpretations.closeReading.0.prereq": "Know the basics of tensors, convex geometry and arguments about L-functions.",
+      "interpretations.structure.premises.0": "Axioms of Alpöge and OpenAI, including geometric functionals and local-to-global product inequalities.",
+      "interpretations.structure.steps.0.text": "Compare the geometric axioms and preorders. Give a shared definition of the functionals.",
+      "interpretations.structure.steps.1.text": "Describe an open comparison problem and correspondences between the proofs.",
+      "interpretations.structure.conclusion": "The author compares the sources and formalizes some results in Lean. We have not checked the formalization.",
+      "interpretations.structure.unverified.0": "Full paper and Lean files unread."
+    }
+  },
+  "sb:family-384": {
+    "tracksSha256": "5128a52e33ad77a76539e61c8bf6aa2d69397a4ab640e849ef88dec2d43dc310",
+    "sourceSha256": "19c9d44ad36bcef351f58444d0056de26064dc9000fb857486421c8d91796b3d",
+    "text": {
+      "title": "Family 384 · From 7/8 to the critical line",
+      "shots.s1.visual.params.events.0.label": "Riemann’s paper",
+      "shots.s1.visual.params.events.1.label": "Family 003 · 7/8",
+      "shots.s1.visual.params.events.2.label": "Alpöge · RH",
+      "shots.s1.visual.params.events.3.label": "Family 384 · ERH",
+      "shots.s2.visual.params.label": "Zeros of a Dedekind zeta function in the critical strip",
+      "shots.s3.visual.params.label": "K = ℚ · Zeros of the Riemann zeta function",
+      "shots.s4.visual.params.items.0.label": "Family 003   ·   No zeros where Re(s) > 7/8",
+      "shots.s4.visual.params.items.1.label": "Family 384   ·   All nontrivial zeros on Re(s) = 1/2",
+      "shots.s5.visual.params.nodes.hecke.label": "Finite-order Hecke L",
+      "shots.s5.visual.params.nodes.artin.label": "Artin L · Zeros and poles",
+      "shots.s5.visual.params.edges.1.label": "On the critical line",
+      "shots.s5.visual.params.note": "Poles on the line remain possible",
+      "shots.s6.visual.params.nodes.rh.label": "Classical RH",
+      "shots.s6.visual.params.nodes.erh.label": "ERH for number fields",
+      "shots.s6.visual.params.note": "“sorry” is a placeholder in the target statement for Comparator.",
+      "shots.s7.visual.params.nodes.author.label": "Authors’ preprint",
+      "shots.s7.visual.params.nodes.formal.label": "Lean formalization",
+      "shots.s7.visual.params.nodes.ext.label": "Independent review",
+      "shots.s7.visual.params.nodes.proj.label": "Local verification",
+      "shots.s7.visual.params.edges.0.label": "Includes",
+      "shots.s7.visual.params.edges.1.label": "No record found",
+      "shots.s8.visual.params.items.0.label": "OpenAI · Family 384   ·   All number fields",
+      "shots.s8.visual.params.items.0.note": "Authors’ Lean proof   ·   No independent check found by Dec 27, 2026",
+      "shots.s8.visual.params.items.1.label": "Alpöge   ·   The Riemann zeta function",
+      "shots.s8.visual.params.items.1.note": "Joint statement from Lean FRO and the Mathlib Initiative   ·   MIT verification records",
+      "shots.s5.visual.params.nodes.zeta.label": "Dedekind ζ_K",
+      "shots.s5.visual.params.edges.0.label": "Corollary 1.2",
+      "shots.s6.visual.params.nodes.grh.label": "Dirichlet GRH"
+    }
+  },
+  "sb:family-003": {
+    "tracksSha256": "71080b4a724b5faa41da73bdddfa441c4fb2cd969df12db40534e3e05c931576",
+    "sourceSha256": "b76bb4427ce0075723a23e95fafb8489e23e733c84fe30607ffe4281245f7c53",
+    "text": {
+      "title": "Family 003 · What does 7/8 mean?",
+      "shots.s1.visual.params.events.0.label": "Riemann’s paper",
+      "shots.s1.visual.params.events.1.label": "Family 003 paper",
+      "shots.s1.visual.params.events.2.label": "Alternative bound · 11/12",
+      "shots.s2.visual.params.label": "Claimed zero-free region · Re(s) > 7/8",
+      "shots.s3.visual.params.items.0.label": "7/8 result   ·   No zeros where Re(s) > 7/8",
+      "shots.s3.visual.params.items.1.label": "Riemann hypothesis   ·   All nontrivial zeros on Re(s) = 1/2",
+      "shots.s4.visual.params.label": "A hypothetical zero   ·   1/2 < 3/4 < 7/8",
+      "shots.s5.visual.params.nodes.zeta.label": "ζ · 7/8",
+      "shots.s5.visual.params.nodes.dir.label": "Dirichlet L · 7/8",
+      "shots.s5.visual.params.nodes.hecke.label": "Hecke L over ℚ(√−3)",
+      "shots.s5.visual.params.nodes.apps.label": "Later applications",
+      "shots.s5.visual.params.edges.0.label": "All moduli",
+      "shots.s5.visual.params.edges.1.label": "Finite order",
+      "shots.s5.visual.params.edges.2.label": "Beyond the scope of the Lean proof",
+      "shots.s6.visual.params.events.0.label": "Family 003 · 7/8",
+      "shots.s6.visual.params.events.1.label": "Alternative bound · 11/12",
+      "shots.s6.visual.params.events.2.label": "Family 384 · All number fields",
+      "shots.s1.visual.params.events.3.label": "Family 384"
+    }
+  },
+  "sb:alpoge-rh": {
+    "tracksSha256": "95a49de198492ddfd19dc9f0bedad5b9c57403cd4e155c4b4268d57d040e621f",
+    "sourceSha256": "d2819d7609b655185e5a6beb94579062a6b4156e3eb66e19a23afbda2f9c2cd8",
+    "text": {
+      "title": "Alpöge · Checking a Lean proof of RH",
+      "shots.s1.visual.params.events.0.label": "Proof released",
+      "shots.s1.visual.params.events.1.label": "Joint Lean statement",
+      "shots.s1.visual.params.events.2.label": "Shorter proof",
+      "shots.s1.visual.params.events.3.label": "Shorter proof · Checks updated",
+      "shots.s3.visual.params.nodes.stmt.label": "Correct statement",
+      "shots.s3.visual.params.nodes.build.label": "Library compiles",
+      "shots.s3.visual.params.nodes.match.label": "Statements agree",
+      "shots.s3.visual.params.nodes.kernel.label": "Checkers accept the export",
+      "shots.s4.visual.params.nodes.src.label": "175,187 modules",
+      "shots.s4.visual.params.nodes.ax.label": "Only 3 standard axioms",
+      "shots.s4.visual.params.nodes.cmp.label": "Comparator passed",
+      "shots.s4.visual.params.edges.0.label": "Compilation",
+      "shots.s4.visual.params.edges.1.label": "Kernel replay",
+      "shots.s4.visual.params.edges.2.label": "End-to-end check",
+      "shots.s5.visual.params.items.0.label": "Original · 17.37M lines",
+      "shots.s5.visual.params.items.1.label": "Shorter · Readable · 477k lines",
+      "shots.s5.visual.params.items.2.label": "Shorter · Compact · 113k lines",
+      "shots.s6.visual.params.edges.0.label": "Separate sources",
+      "shots.s2.visual.params.label": "Re(s) = 1/2",
+      "shots.s3.visual.params.edges.0.label": "①",
+      "shots.s3.visual.params.edges.1.label": "②③",
+      "shots.s3.visual.params.edges.2.label": "④",
+      "shots.s4.visual.params.nodes.k.label": "nanoda / leanchecker",
+      "shots.s6.visual.params.nodes.alp.label": "Alpöge RH",
+      "shots.s6.visual.params.nodes.oai.label": "OpenAI Family 384"
+    }
+  },
+  "upd:oai-384": {
+    "sourceSha256": "c3ed248a5786215d79fb7d790e17ba18763be0071659252b8e8468600a1035b4",
+    "text": {
+      "oneLine": "OpenAI/math released the Family 384 preprint and reported a formal proof of the extended Riemann hypothesis for Dedekind zeta functions over all number fields. This includes classical RH and GRH for Dirichlet L-functions.",
+      "why": "The new claim concerns the critical line itself and applies to every number field. Family 003, Family 384 and Alpöge’s proof each have their own verification history.",
+      "changes.0": "Keep the Family 003 bound Re(s) > 7/8 separate from the Family 384 ERH claim of December 12, 2026.",
+      "changes.1": "This page presents the authors’ statements, preprint and Lean repository metadata. No external verification or local rerun is recorded here."
+    }
+  },
+  "upd:alpoge-short": {
+    "sourceSha256": "3a94450f3d59abe0536db0eeacdd40f9bd876ebfbf60277305a79acee04d86b3",
+    "text": {
+      "oneLine": "Alpöge released a shorter Lean proof on November 25. A separate MIT page records compilation and kernel replay for both the readable and compact versions.",
+      "why": "Each version has its own verification record. Name the version you read when you cite it.",
+      "changes.0": "Distinguish the original long proof from the November 25 release at commit 72fead10."
+    }
+  },
+  "upd:arxiv-41354": {
+    "sourceSha256": "f4948f232b472fd3a263f74528ece7c92611ea094b9f8189445b755523381b00",
+    "text": {
+      "oneLine": "Keiju Sono proposes a matrix criterion for the quasi-Riemann hypothesis for automorphic L-functions.",
+      "why": "The paper studies zero-free regions and identifies obstacles. The author explicitly leaves the higher-degree case open.",
+      "changes.0": "New preprint on a theoretical criterion. No new proof of QRH is claimed."
+    }
+  },
+  "upd:arxiv-39589": {
+    "sourceSha256": "5c5f9f68596465797fb7c49ce3cf2bd3b1a68d7f037edf70afa72664c36f6adf",
+    "text": {
+      "oneLine": "Assuming RH, Conrey and coauthors compute 237 record peaks of |ζ(1/2 + it)| below t = 2⁵⁹. The highest is 1423.4498… at t ≈ 3.78 × 10¹⁷. They compare the results with a conjecture and a Gaussian model.",
+      "why": "These statistics depend on RH. The abstract begins “Assuming the Riemann Hypothesis”, so the computation cannot establish RH.",
+      "changes.0": "A new conditional numerical result. Always include “assuming RH” when citing it."
+    }
+  },
+  "upd:arxiv-39031": {
+    "sourceSha256": "90670a3d1abf3b08c40ef94d9ddd0f2ab21442755ae1e778464ed3388cb18038",
+    "text": {
+      "oneLine": "Tokuhiro Eto compares the axioms and estimates in Alpöge’s and OpenAI’s approaches using arithmetic tensor geometry. Some results are formalized in Lean.",
+      "why": "Eto offers an independent comparison of the two approaches. The paper does not verify either proof.",
+      "changes.0": "Added a comparative preprint. No independent check is implied."
+    }
+  },
+  "upd:alpoge-check": {
+    "sourceSha256": "51c274d3a29b5c6040f003e1217635ad65cfa55cc6f5b541cdab954c0a768eb0",
+    "text": {
+      "oneLine": "On November 27, MIT’s main verification page reported that reviewers had completed kernel replay, independent kernel checks and Comparator checks of Alpöge’s original proof.",
+      "why": "This gives a dated external source for the checks on Alpöge’s proof.",
+      "changes.0": "Added MIT’s external checks to the evidence record for Alpöge."
+    }
+  },
+  "upd:lean-statement": {
+    "sourceSha256": "6edfc98441654e2faab8b29dae494b016be2c3603548a238a702a8cb16a86b4d",
+    "text": {
+      "oneLine": "Lean FRO and the Mathlib Initiative issued a joint statement on their checks of Alpöge’s formulation and proof of RH.",
+      "why": "The joint statement complements MIT’s detailed records of individual checks.",
+      "changes.0": "Added the joint Lean FRO / Mathlib statement to the evidence record for Alpöge."
+    }
+  },
+  "map.nodes.node:rh-statement": {
+    "sourceSha256": "56cc9288f1b696b959d520b858696d9a859fbe8068de0eb4cabb604bca040c06",
+    "text": {
+      "label": "The Riemann hypothesis",
+      "summary": "Riemann conjectured that every nontrivial zero of ζ(s) has real part 1/2."
+    }
+  },
+  "map.nodes.node:oai-78": {
+    "sourceSha256": "43ceab9c7e67d05a89113d39d3db9efe1428b35e8b1d644edbd85fbd80394e6b",
+    "text": {
+      "label": "OpenAI Family 003 · 7/8",
+      "summary": "Family 003 claims that ζ(s), Dirichlet L-functions and finite-order Hecke L-functions over ℚ(√−3) have no zeros in the open half-plane Re(s) > 7/8."
+    }
+  },
+  "map.nodes.node:oai-1112": {
+    "sourceSha256": "96c0b46f7e2c02856026542324d398f0614d6607af5f528239ffd96b283faa60",
+    "text": {
+      "label": "OpenAI’s 11/12 alternative",
+      "summary": "The later argument gives the bound Re(s) > 11/12. Since 11/12 is greater than 7/8, it rules out zeros in a smaller region."
+    }
+  },
+  "map.nodes.node:oai-384": {
+    "sourceSha256": "c2d7bf683c5b2aa1481430a163ef557c41005095e8f7a4226e843cba9b89fcca",
+    "text": {
+      "label": "OpenAI Family 384 · ERH",
+      "summary": "The authors claim a proof for the Dedekind zeta function of every number field. Their statement includes the classical Riemann hypothesis and its generalization to Dirichlet L-functions, with consequences for Hecke and Artin L-functions."
+    }
+  },
+  "map.nodes.node:alpoge-rh": {
+    "sourceSha256": "5619f9b3df09d5378fd2a0428601f81b7be9e6c589f2653bbce1e84d7644d8c5",
+    "text": {
+      "label": "Alpöge’s proof of RH",
+      "summary": "Alpöge gave a Lean proof of the Riemann hypothesis. Lean FRO, the Mathlib Initiative and MIT documented their checks of this proof."
+    }
+  },
+  "map.nodes.node:alpoge-short": {
+    "sourceSha256": "758e55b7cfe754dceb504f6cd8f26bc649b24db0f0dce5c0efe29df91e53dd7f",
+    "text": {
+      "label": "Alpöge’s shorter proof",
+      "summary": "The readable and compact versions cover RH and GRH for Dirichlet L-functions. MIT records their checks separately from the original proof."
+    }
+  },
+  "map.nodes.node:lean-statement": {
+    "sourceSha256": "5b8e3affd83e793cf7c1d34f9500cb9592545411f478be18b00ad2ea96525dcf",
+    "text": {
+      "label": "Lean FRO / Mathlib statement",
+      "summary": "Lean FRO and the Mathlib Initiative describe how they checked the statement Alpöge formalized and the proof he supplied."
+    }
+  },
+  "map.nodes.node:mit-check": {
+    "sourceSha256": "ed7b80f27b46beab4d4132563a888b6d36da4819f78370533392d29f9fe50425",
+    "text": {
+      "label": "MIT · Original proof",
+      "summary": "MIT documents the build, proof replay in the Lean kernel, checks with independent kernels and the results from Comparator."
+    }
+  },
+  "map.nodes.node:mit-short-check": {
+    "sourceSha256": "2c2eb2be7b66709025fd5c7074c5de3f45ca40d5e9ebe616cc901967b49f350e",
+    "text": {
+      "label": "MIT · Shorter proof",
+      "summary": "MIT reports separate checks for the readable and compact proofs in lsernau/grh-lean."
+    }
+  },
+  "map.nodes.node:arxiv-41354": {
+    "sourceSha256": "74055edb25cfcdbe02eddcaaed420b706645fad08441f44fca89ac650d5c9285",
+    "text": {
+      "summary": "Sono proposes a criterion for the quasi-Riemann hypothesis for automorphic L-functions. The higher-degree case remains open in this paper."
+    }
+  },
+  "map.nodes.node:arxiv-39589": {
+    "sourceSha256": "55841a2af0ee1267bf904b7412d6d6ad22202ba9264a71d5cbe17dc9ec3a27dc",
+    "text": {
+      "summary": "Assuming RH, Conrey and coauthors compute record values of |ζ(1/2 + it)|."
+    }
+  },
+  "map.nodes.node:arxiv-39031": {
+    "sourceSha256": "f0608e1483edc10d0918d114c9713fae6096674e8b67a34fd49258f05a53c1c9",
+    "text": {
+      "summary": "Eto uses arithmetic tensor geometry to compare Alpöge’s approach with OpenAI’s."
+    }
+  },
+  "map.nodes.node:qrh-direction": {
+    "sourceSha256": "e7c14bdf5a10e924c6be68aa2860986cac87d4a01fc873f8cfe0f9ebb59c51f9",
+    "text": {
+      "label": "Quasi-Riemann hypothesis",
+      "summary": "The aim is to find a fixed θ < 1 such that the half-plane Re(s) > θ contains no zeros."
+    }
+  },
+  "map.nodes.node:dir-primes": {
+    "sourceSha256": "509b17e58cea9685edbd47e6fcb58c841f32523528dd1c3becbaeb2e24cf35e7",
+    "text": {
+      "label": "Distribution of primes",
+      "summary": "How do the zeros affect the error in estimates of π(x) and ψ(x)?"
+    }
+  },
+  "map.nodes.node:dir-zeros": {
+    "sourceSha256": "bb5e1bd336e726b8a95692c1510378f315c59445074e8a3b692104fab015f0b3",
+    "text": {
+      "label": "Zero statistics",
+      "summary": "How often do zeros lie close together? How large can the peaks of |ζ(s)| get on the critical line?"
+    }
+  },
+  "map.nodes.node:dir-compute": {
+    "sourceSha256": "6c5b21e5d5a38c4dabea7ca389009ef4ca899496b91dc561d9c2652e2d49d2bb",
+    "text": {
+      "label": "Numerical experiments",
+      "summary": "How do the computed heights of the zeros change when you increase the precision or switch tools?"
+    }
+  },
+  "map.nodes.node:dir-formal": {
+    "sourceSha256": "36265a548b6f221bddb4bee40e3d556145422183b9338de2ece4a21579c7a255",
+    "text": {
+      "label": "Formal proofs",
+      "summary": "How can we check what a Lean theorem says and which axioms its proof uses? What do independent kernel checks tell us?"
+    }
+  },
+  "map.nodes.node:proof-compare": {
+    "sourceSha256": "14b5416b52e43b0eae92b78ec9e93836d462a9cb20b3703330f2140dc63d7395",
+    "text": {
+      "label": "Comparing proofs",
+      "summary": "Which axioms and methods do the proofs share? Where do the arguments differ?"
+    }
+  },
+  "map.edges.node:oai-78>node:rh-statement": {
+    "sourceSha256": "5fa377340788831be9ff9bc77f3f2070cad01c7d45ea7f8d7941a69440322bbd",
+    "text": {
+      "label": "Strictly to the right of 7/8"
+    }
+  },
+  "map.edges.node:oai-1112>node:oai-78": {
+    "sourceSha256": "384769029deb49e8d9f3d87f0011d4655764d20a1e13ead5a5550f756b6d6ea1",
+    "text": {
+      "label": "Alternative proof (11/12)"
+    }
+  },
+  "map.edges.node:oai-384>node:rh-statement": {
+    "sourceSha256": "7efe892dc1dadfbd5b68a74540aae9720cbf7bb5fb1789ef7d58388ed3a694c4",
+    "text": {
+      "label": "Classical RH for K = ℚ"
+    }
+  },
+  "map.edges.node:oai-384>node:oai-78": {
+    "sourceSha256": "a7cb0d1f2314bf93703a086ea011656fdb2fa3b83e8a79f0cfbef39cb34b54df",
+    "text": {
+      "label": "Strengthens 7/8 in some cases"
+    }
+  },
+  "map.edges.node:alpoge-rh>node:rh-statement": {
+    "sourceSha256": "964c668a6336810f844d0e3f09cc2577fde9cd291657d1dfdf813f19bc3e9fd9",
+    "text": {
+      "label": "Full RH"
+    }
+  },
+  "map.edges.node:alpoge-short>node:alpoge-rh": {
+    "sourceSha256": "521e5c7979e09431f2961f356d522ec6ab4817dcecb521ec95c7f3f46bda7085",
+    "text": {
+      "label": "Shorter, readable version"
+    }
+  },
+  "map.edges.node:lean-statement>node:alpoge-rh": {
+    "sourceSha256": "7910a669bde770d25fc4dca69784fe2c869fdc1901b45f3cc7ea64b341a6591c",
+    "text": {
+      "label": "Joint statement"
+    }
+  },
+  "map.edges.node:mit-check>node:alpoge-rh": {
+    "sourceSha256": "83fd27b4d055c092813dfa47d52b3d11c50d15bd1feb6a324a41312cf99ac6e9",
+    "text": {
+      "label": "External check"
+    }
+  },
+  "map.edges.node:mit-short-check>node:alpoge-short": {
+    "sourceSha256": "83fd27b4d055c092813dfa47d52b3d11c50d15bd1feb6a324a41312cf99ac6e9",
+    "text": {
+      "label": "External check"
+    }
+  },
+  "map.edges.node:arxiv-39031>node:oai-384": {
+    "sourceSha256": "243eec9c0aea09d50581ba682d9bd9843c38203944921455a29ba7d80eef3190",
+    "text": {
+      "label": "Compares sources"
+    }
+  },
+  "map.edges.node:arxiv-39031>node:alpoge-rh": {
+    "sourceSha256": "243eec9c0aea09d50581ba682d9bd9843c38203944921455a29ba7d80eef3190",
+    "text": {
+      "label": "Compares sources"
+    }
+  },
+  "map.edges.node:arxiv-41354>node:qrh-direction": {
+    "sourceSha256": "a2f17a336a557ae473f9500aa914dfb1fdca1781b8a2d343338c335c41b23a53",
+    "text": {
+      "label": "Criterion only"
+    }
+  },
+  "map.edges.node:arxiv-39589>node:dir-zeros": {
+    "sourceSha256": "1e0a98c53b9448dd8a7ca52c85985ee15f58a3b436df068ca39dc7f10db66557",
+    "text": {
+      "label": "Record highs assuming RH"
+    }
+  },
+  "map.edges.node:oai-384>node:dir-formal": {
+    "sourceSha256": "0ca4baa0faaece9650258c49cb46c4d17bbb1fb6a6471c794ea572364b1b66a3",
+    "text": {
+      "label": "Lean formalization"
+    }
+  },
+  "map.edges.node:alpoge-rh>node:dir-formal": {
+    "sourceSha256": "0ca4baa0faaece9650258c49cb46c4d17bbb1fb6a6471c794ea572364b1b66a3",
+    "text": {
+      "label": "Lean formalization"
+    }
+  },
+  "map.edges.node:oai-78>node:dir-primes": {
+    "sourceSha256": "4e639fa098329635aa2352b64173901c33221a60fc2ad33a5e92ea28589903c3",
+    "text": {
+      "label": "Zero-free half-plane"
+    }
+  },
+  "map.timeline.1859.node:rh-statement": {
+    "sourceSha256": "c863289a3a47e71cdb091385cc6dc65f155732662fb93c51c162b2a371c9630c",
+    "text": {
+      "label": "Riemann states his conjecture"
+    }
+  },
+  "map.timeline.2026-09-30.node:oai-78": {
+    "sourceSha256": "697b2004c336573c3eccc4d5154e1ce4f3fa2085cbf15963e72ac43a4b5d186e",
+    "text": {
+      "label": "OpenAI Family 003 paper (7/8)"
+    }
+  },
+  "map.timeline.2026-10-05.node:oai-1112": {
+    "sourceSha256": "ce502626b5084cef0111e9436c82b984dabd6d2f3ec39697b5ce724b7fd0629b",
+    "text": {
+      "label": "OpenAI’s 11/12 alternative"
+    }
+  },
+  "map.timeline.2026-11-20.node:alpoge-rh": {
+    "sourceSha256": "7edd180e071ec7bc3674b3289598547d038a9c30eca1a86bfb42f1933806ba97",
+    "text": {
+      "label": "Alpöge releases a Lean proof of RH"
+    }
+  },
+  "map.timeline.2026-11-21.node:lean-statement": {
+    "sourceSha256": "8b2bd2c875dfc747e523f9381595caaf2b4105ad4cb359a13967f18b09584e41",
+    "text": {
+      "label": "Lean FRO / Mathlib statement"
+    }
+  },
+  "map.timeline.2026-11-25.node:alpoge-short": {
+    "sourceSha256": "614e9192633573089644eb7bb2baef5935bc9f0743886c3119e518a7a993a559",
+    "text": {
+      "label": "Alpöge releases a shorter proof"
+    }
+  },
+  "map.timeline.2026-11-27.node:mit-check": {
+    "sourceSha256": "f9d319873860614065da5107b541c6341ac8c3e6db43d3aa484a92c9ac483961",
+    "text": {
+      "label": "MIT updates the main verification page"
+    }
+  },
+  "map.timeline.2026-12-12.node:oai-384": {
+    "sourceSha256": "a205043b6d87424ebf618e76d42a2ff03151c7431ab7d2c8b83b3f3d83cfc3c0",
+    "text": {
+      "label": "OpenAI Family 384 (ERH)"
+    }
+  },
+  "map.timeline.2026-12-24.node:mit-short-check": {
+    "sourceSha256": "5d44d52cd3b85e552ecf24abd5e2e96a29a1043991c3d23bec63a387bd54b47f",
+    "text": {
+      "label": "arXiv:2612.41354 and an update to MIT’s shorter proof checks"
+    }
+  },
+  "project": {
+    "sourceSha256": "3100307caf6dffc3aa1aba2204072ceb950507150f1a2d42ba93dc49b271d8da",
+    "text": {
+      "name": "Riemann-Hypothesis.science",
+      "summary": "Follow five stops from prime numbers to the critical line. In the classroom, open a book, compare research claims or try a calculation."
+    }
+  },
+  "catalog.guide:beginner-start": {
+    "sourceSha256": "a40afe8a3db28d99f27a7e3e47e8dfd62c826cff0345b7df1f7989bb0ad7a2c0",
+    "text": {
+      "title": "First steps and tour map",
+      "subtitle": "A three-minute introduction to primes, waves, the critical line and the 7/8 boundary",
+      "summary": "What does the Riemann hypothesis say? Explore five stops and find out what the evidence can tell us. No advanced mathematics required.",
+      "attribution": "An offline introduction written for this classroom. The examples illustrate the ideas and cannot establish RH.",
+      "meta.prerequisite": "No advanced mathematics required",
+      "meta.howToUse": "Read this map first. Then choose any of the five stops.",
+      "meta.tags.0": "Start here",
+      "meta.tags.1": "Beginner",
+      "meta.tags.2": "Tour map"
+    }
+  },
+  "catalog.guide:resource-roadmap": {
+    "sourceSha256": "c5ade1cb342763faf85bde27cac8480478bf7cdafc23d0c0fa3358edbb679517",
+    "text": {
+      "title": "A reading path through books, courses and papers",
+      "subtitle": "Resources for beginners, advanced readers and researchers",
+      "summary": "Find books, courses, classic papers and recent work. Each entry tells you what background you need, what you can read offline and what the source covers.",
+      "attribution": "Original offline reading guide. External books and courses belong to their authors and platforms.",
+      "meta.prerequisite": "All levels. Choose the route that suits you.",
+      "meta.howToUse": "Pick one or two books, videos or papers at your level. Follow them at your own pace.",
+      "meta.tags.0": "Book list",
+      "meta.tags.1": "Video courses",
+      "meta.tags.2": "Reading papers"
+    }
+  },
+  "catalog.kb:source-guide": {
+    "sourceSha256": "fea54b89f9dabdeffc2d7278f8768b95e1eccd228e1e7d8d5da7c82febde64a8",
+    "text": {
+      "title": "The 7/8 boundary and zeros on the critical line",
+      "subtitle": "How Re(s) = 1/2 differs from Re(s) > 7/8",
+      "summary": "Read about the boundary in OpenAI/math Family 003, how mpmath.zetazero works and what the first 100 zeros can tell us.",
+      "attribution": "Original offline guide. It records no new proof check.",
+      "meta.tags.0": "Concepts",
+      "meta.tags.1": "The 7/8 boundary",
+      "meta.tags.2": "Zero spacing"
+    }
+  },
+  "catalog.course:quanta-rh-explained": {
+    "sourceSha256": "bbf1d4cbef2e3b19e9bd167739357c04635f8caf2fb67e516760d76bc1521cf9",
+    "text": {
+      "subtitle": "Animated introduction · About 16 minutes · English with captions",
+      "summary": "A short introduction to the link between primes and the zeta function, the critical strip and the Millennium Prize Problem.",
+      "attribution": "External video from Quanta Magazine on YouTube. Internet required. Rights remain with the publisher.",
+      "meta.prerequisite": "No advanced mathematics required",
+      "meta.howToUse": "Return to 02 Waves and adjust the number of waves. How closely does the curve follow the weighted staircase?",
+      "meta.tags.0": "Intro animation",
+      "meta.tags.1": "Popular science",
+      "meta.tags.2": "Distribution of primes"
+    }
+  },
+  "catalog.course:numberphile-rh-frenkel": {
+    "sourceSha256": "e0b236583d9cde97e6a9d3cd9b811f5b68d854dab3d6d7492ffe9ca071d37a9e",
+    "text": {
+      "subtitle": "An informal conversation · About 17 minutes · English",
+      "summary": "Berkeley mathematician Edward Frenkel uses analogies to explain primes, the zeta function and the central role of the Riemann hypothesis.",
+      "attribution": "External video from Numberphile on YouTube. Internet required. Rights remain with the publisher.",
+      "meta.prerequisite": "No advanced mathematics required",
+      "meta.howToUse": "Start here for intuition, then find the zeros along the critical line at 03 Lamps.",
+      "meta.tags.0": "Beginner",
+      "meta.tags.1": "Interview",
+      "meta.tags.2": "Intuition"
+    }
+  },
+  "catalog.course:3b1b-zeta-analytic": {
+    "sourceSha256": "5aae0cc9eb901157298a30040c84cfed88ab048fbc4d752301cef556ec8fbcc9",
+    "text": {
+      "subtitle": "A visual lesson in geometry · About 22 minutes · English with multilingual captions",
+      "summary": "Animations show how analytic continuation extends the zeta function into the critical strip, where the defining series diverges. Watch for the nontrivial zeros.",
+      "attribution": "External 3Blue1Brown lesson on YouTube. Internet required. Copyright Grant Sanderson.",
+      "meta.prerequisite": "School-level coordinates and functions",
+      "meta.howToUse": "Compare the superposition of waves at 02 Waves with the pattern of zeros at 03 Lamps.",
+      "meta.tags.0": "Geometry",
+      "meta.tags.1": "Analytic continuation",
+      "meta.tags.2": "Critical strip"
+    }
+  },
+  "catalog.course:mit-18-781-number-theory": {
+    "sourceSha256": "8e82427f4aff61c82a0a87e74e1f42c7652e75d262ef7b98f06fd082c574f1d4",
+    "text": {
+      "subtitle": "MIT undergraduate course · Elementary number theory and primes",
+      "summary": "An MIT OpenCourseWare introduction to divisibility, congruences, arithmetic functions and the distribution of primes.",
+      "attribution": "External MIT OpenCourseWare material, CC BY-NC-SA. Internet required. No affiliation with this project.",
+      "meta.prerequisite": "High school mathematics and basic proof techniques",
+      "meta.howToUse": "A systematic path from popular accounts to rigorous number theory.",
+      "meta.tags.0": "MIT OpenCourseWare",
+      "meta.tags.1": "Undergraduate",
+      "meta.tags.2": "Further study"
+    }
+  },
+  "catalog.course:mit-18-785-number-theory-1": {
+    "sourceSha256": "8e31892a5b3458504749e4df3170a537cf4ea2e35251c2353400af592d02efc7",
+    "text": {
+      "subtitle": "MIT graduate course · Modern number theory and L-functions",
+      "summary": "Andrew Sutherland’s graduate course on MIT OpenCourseWare introduces the ideas behind Dirichlet L-functions and modern methods in number theory.",
+      "attribution": "External MIT OpenCourseWare material, CC BY-NC-SA. Internet required. No affiliation with this project.",
+      "meta.prerequisite": "Undergraduate algebra and complex analysis",
+      "meta.howToUse": "Use this course to prepare for modern analytic number theory and research papers on L-functions.",
+      "meta.tags.0": "MIT OpenCourseWare",
+      "meta.tags.1": "Graduate course",
+      "meta.tags.2": "L-functions"
+    }
+  },
+  "catalog.book:du-sautoy-music-of-the-primes": {
+    "sourceSha256": "d9b2b6c3b67760e4272cec33aacc132bb6570a23c2fdf79b252d86346fbc8152",
+    "text": {
+      "title": "The Music of the Primes",
+      "subtitle": "Marcus du Sautoy · A popular history with few formulas",
+      "summary": "An Oxford mathematician tells a detective story about the search for patterns in the primes, from Gauss and Riemann to modern researchers.",
+      "attribution": "HarperCollins book page. Internet required. Rights remain with the author and publisher.",
+      "meta.prerequisite": "No advanced math required",
+      "meta.howToUse": "When you reach the chapter on Riemann’s score, compare it with the sounds and steps at 02 Waves.",
+      "meta.tags.0": "First book",
+      "meta.tags.1": "History of mathematics",
+      "meta.tags.2": "The Music of the Primes"
+    }
+  },
+  "catalog.book:derbyshire-prime-obsession": {
+    "sourceSha256": "654467fb8e73984e164bec300370112ea30af5bbe2fce86ea02b8dd9793239fe",
+    "text": {
+      "title": "Prime Obsession",
+      "subtitle": "John Derbyshire · Mathematics and history in alternating chapters",
+      "summary": "The odd-numbered chapters develop the mathematics, beginning with series and complex numbers. The even-numbered chapters tell the story of Riemann and his fellow mathematicians in the 19th century.",
+      "attribution": "Penguin Random House book page. Internet required. Rights remain with the author and publisher.",
+      "meta.prerequisite": "High school math is enough to get started. For the history, start with Chapter 2.",
+      "meta.howToUse": "As you read the historical chapters, follow the timeline on the classroom boards at Stop 05.",
+      "meta.tags.0": "Classic introduction",
+      "meta.tags.1": "Prime Obsession",
+      "meta.tags.2": "History and mathematics"
+    }
+  },
+  "catalog.book:mazur-stein-primes-rh": {
+    "sourceSha256": "6e8102840f391fade88dd95fb9c824a9ca8940ece417b459909de0d8c48fb475",
+    "text": {
+      "subtitle": "Barry Mazur & William Stein · From pictures to the spectrum of primes",
+      "summary": "An illustrated guide for general readers. Mazur and Stein use the prime staircase and wave frequencies to build intuition for the Riemann hypothesis.",
+      "attribution": "Cambridge University Press and the author’s site at wstein.org/rh/. Internet required. Rights remain with the authors and publisher.",
+      "meta.prerequisite": "High school mathematics and the ability to read graphs",
+      "meta.howToUse": "The prime staircase and the waves from zeros correspond to 01 Steps and 02 Waves.",
+      "meta.tags.0": "Visual intuition",
+      "meta.tags.1": "Zero spectrum",
+      "meta.tags.2": "Intermediate text"
+    }
+  },
+  "catalog.book:edwards-riemanns-zeta": {
+    "sourceSha256": "eda5ad02169d369b8efcc1be6387bd5828b9dbca74978785e61c43695a7f5e19",
+    "text": {
+      "subtitle": "H. M. Edwards · A close reading of Riemann’s 1859 paper",
+      "summary": "Starting with Riemann’s 1859 paper, Edwards explores the explicit formula, the functional equation, the prime number theorem, numerical methods for finding zeros and the Riemann–Siegel formula. The appendix includes an English translation of the paper.",
+      "attribution": "Dover Publications book page. Internet required. Rights remain with the author and publisher.",
+      "meta.prerequisite": "Calculus and introductory complex analysis",
+      "meta.howToUse": "A detailed guide to the explicit formula and the ideas behind high-precision zero calculations.",
+      "meta.tags.0": "Explicit formula",
+      "meta.tags.1": "Numerical experiments",
+      "meta.tags.2": "Classic textbook"
+    }
+  },
+  "catalog.book:titchmarsh-zeta": {
+    "sourceSha256": "f652b2f0012f00d8110efb4c7cfb0906ce971802f31a61fc89207a83f9fbb9ab",
+    "text": {
+      "subtitle": "E. C. Titchmarsh, revised by D. R. Heath-Brown · A reference in analytic number theory",
+      "summary": "A systematic treatment of the distribution of zeros of the zeta function, classical zero-free regions, zero-density estimates and the critical line.",
+      "attribution": "Oxford University Press book page. Internet required. Rights remain with the author and publisher.",
+      "meta.prerequisite": "Graduate complex analysis and introductory analytic number theory",
+      "meta.howToUse": "Compare classical zero-free regions with the Re(s) > 7/8 bound.",
+      "meta.tags.0": "Monograph",
+      "meta.tags.1": "Zero-free region",
+      "meta.tags.2": "Analytic number theory"
+    }
+  },
+  "catalog.lit:bombieri-clay-2000": {
+    "sourceSha256": "202c29a88066718e4234b881cbf8e8fbf0a90f7fd6c871ecf171a4dd6bc5c4b1",
+    "text": {
+      "subtitle": "Enrico Bombieri (2000) · Clay’s official Millennium Problem statement",
+      "summary": "Clay’s official PDF states RH precisely, gives its history and identifies key equivalent problems.",
+      "attribution": "Public document from the Clay Mathematics Institute. Internet required. This project has not verified a proof.",
+      "meta.prerequisite": "Undergraduate mathematics",
+      "meta.howToUse": "Use this reference to check the exact statement of the classical Riemann hypothesis.",
+      "meta.tags.0": "Millennium Problem",
+      "meta.tags.1": "Official statement",
+      "meta.tags.2": "Classic reference"
+    }
+  },
+  "catalog.lit:conrey-ams-2003": {
+    "sourceSha256": "6a8f80082ddc30540414d19dfb80722f02924817f22ad4b9d486e2682b7f89ac",
+    "text": {
+      "subtitle": "J. Brian Conrey · An introductory survey for mathematicians",
+      "summary": "A survey in Notices of the AMS, vol. 50, no. 3, covering RH, numerical checks of zeros, generalized RH and connections to random matrices.",
+      "attribution": "External journal article. Internet required. Rights remain with the author and the American Mathematical Society.",
+      "meta.prerequisite": "Calculus and basic complex numbers",
+      "meta.howToUse": "A good first survey between popular books and research papers.",
+      "meta.tags.0": "Classic survey",
+      "meta.tags.2": "Zero statistics"
+    }
+  },
+  "catalog.lit:riemann-1859-wilkins": {
+    "sourceSha256": "391b6a4cd1294bbfd2856b04b135ff16d5c7a143667bb6a0956bd540758b5ad7",
+    "text": {
+      "subtitle": "Bernhard Riemann · Original paper with David R. Wilkins’s English translation",
+      "summary": "Riemann’s eight-page paper of 1859 studies ζ(s) as a function of a complex variable. It discusses analytic continuation, the functional equation, a formula for counting primes and the conjecture that now bears his name.",
+      "attribution": "Public historical archive maintained by David R. Wilkins at Trinity College Dublin. Internet required.",
+      "meta.prerequisite": "Read alongside Edwards’s book",
+      "meta.howToUse": "Look for the words “very probable” in the English translation and find the explicit formula.",
+      "meta.tags.0": "1859 paper",
+      "meta.tags.1": "Historical source",
+      "meta.tags.2": "Public domain"
+    }
+  },
+  "catalog.lit:openai-quasi-rh-2026": {
+    "sourceSha256": "f5e37d8bc1cef6c03871bea7b0397b432cf12ff66ca748c48e7ba4a1a66884c2",
+    "text": {
+      "subtitle": "OpenAI/math Family 003 · Zero-free half-plane Re(s) > 7/8",
+      "summary": "The main paper on the 7/8 bound and the corresponding description of the Lean formalization, both from the same revision of OpenAI/math.",
+      "attribution": "OpenAI/math commit 3344da59991ed94f9ba711217b29c1d760badfa6. We have not peer-reviewed the paper or rerun Lean.",
+      "meta.prerequisite": "Start with this classroom’s guide to the 7/8 boundary and zeros on the critical line",
+      "meta.howToUse": "Check Theorem 1.1 against the Family 003 targets. The strict inequality Re(s) > 7/8 excludes the line itself."
+    }
+  },
+  "catalog.lit:alpoge-remark-2026": {
+    "sourceSha256": "eccec0ba15b7cc31d1bcce39e74fc17afa08e2ef557492e64799fb1a6e0a17cf",
+    "text": {
+      "subtitle": "Alpöge’s account of his proof of the Riemann hypothesis (November 20, 2026)",
+      "summary": "The author describes his approach to the full Riemann hypothesis, developed independently of the 7/8 result from OpenAI/math.",
+      "attribution": "Independent external reference. It supplies no evidence for OpenAI’s 7/8 result. We have not run the formal proof checker.",
+      "meta.prerequisite": "Read alongside the Lean FRO and Mathlib joint statement",
+      "meta.howToUse": "Keep this account separate from the 7/8 paper. Each has its own results and checks."
+    }
+  },
+  "catalog.ref:lmfdb-zeros": {
+    "sourceSha256": "b4feaaa680c5af9f2baea81d98872720e2f940f22674a02d1d9b2be87dde6140",
+    "text": {
+      "title": "LMFDB · Table of zeros",
+      "subtitle": "The L-functions and Modular Forms Database · Zeros of ζ",
+      "summary": "A public table of nontrivial zeros of ζ(s). Cross-check the first 100 heights in the classroom or look up zeros higher on the line.",
+      "attribution": "External mathematical database, LMFDB. Internet required.",
+      "meta.tags.0": "Zero data",
+      "meta.tags.1": "Reference table"
+    }
+  },
+  "catalog.ref:dlmf-zeros": {
+    "sourceSha256": "f4a3e425803375e16a6fbb348fa30da2fa736d23a035bb59842c86821b66d6da",
+    "text": {
+      "title": "NIST DLMF · Zeros of ζ",
+      "subtitle": "Digital Library of Mathematical Functions, §25.10",
+      "summary": "A handbook entry on the definition, distribution and properties of the zeros of the Riemann zeta function.",
+      "attribution": "External mathematical handbook, NIST DLMF. Internet required.",
+      "meta.tags.0": "Handbook",
+      "meta.tags.1": "Properties of zeros"
+    }
+  },
+  "catalog.ref:mpmath-zeros": {
+    "sourceSha256": "b3894c31aef5fba012fc2d9d3ec9020e3c9122d2b93caaecc5b4cc53d28c3292",
+    "text": {
+      "title": "mpmath · Zeta zeros",
+      "subtitle": "How zetazero locates approximate zeros on Re(s) = 1/2",
+      "summary": "Documentation for the high-precision Python function mpmath.zetazero. Check where the routine looks for zeros and what a finite list can tell us.",
+      "attribution": "External documentation for the open-source mpmath library. Internet required.",
+      "meta.tags.0": "Assumptions"
+    }
+  },
+  "catalog.ref:lean-joint-statement": {
+    "sourceSha256": "5e763c9335852d2f9b387ab7f66cbb5472e2dca2602af576db14735896d4d6d9",
+    "text": {
+      "title": "Lean FRO and Mathlib Initiative joint statement (November 21, 2026)",
+      "subtitle": "Independent statement concerning Alpöge’s proof",
+      "summary": "Link to the original joint statement issued by Lean FRO and the Mathlib Initiative on November 21, 2026.",
+      "attribution": "External joint statement. Internet required. We did not rerun the formal proof checker locally.",
+      "meta.tags.2": "Independent statement"
+    }
+  },
+  "shelf.archive:oai-family-003": {
+    "sourceSha256": "009040bd3f305979b19f0366eac364326d27cd01b0714c56e76b74951ffa47e7",
+    "text": {
+      "coverSub": "Beyond 7/8",
+      "title": "Family 003 (zero-free half-plane beyond 7/8)"
+    }
+  },
+  "shelf.archive:alpoge-rh": {
+    "sourceSha256": "5f7ea07675f3e36f027ff83fe61ca85643e34bd41d313abe0e73b75df71c3f45",
+    "text": {
+      "shortTitle": "Alpöge’s proof",
+      "coverTitle": "Alpöge’s proof",
+      "coverSub": "Full RH · Lean",
+      "title": "Alpöge’s proof (full RH in Lean)"
+    }
+  },
+  "shelf.archive:oai-family-384": {
+    "sourceSha256": "7a37b7aa7b8c862da771ab99867e09339a30eef3404c6a3e64897229f1f316f2",
+    "text": {
+      "coverSub": "Extended Riemann hypothesis",
+      "title": "Family 384 (extended Riemann hypothesis)"
+    }
+  },
+  "shelf.lit:riemann-1859-wilkins": {
+    "sourceSha256": "b875d27c51986ac69b01bb15a37a9c55c9ba3873439c40a351919297b49c7d1a",
+    "text": {
+      "shortTitle": "Riemann, 1859",
+      "title": "Riemann, 1859"
+    }
+  },
+  "shelf.ref:lean-joint-statement": {
+    "sourceSha256": "22e3a31b2c57d44b2dbeba48ad6e463f3191c8419d3384e1ab453d013853912e",
+    "text": {
+      "shortTitle": "Joint Lean statement",
+      "title": "Joint Lean statement"
+    }
+  },
+  "shelf.book:open-questions": {
+    "sourceSha256": "d1338d9e352a0950587f974d3657a51c98239762e4463bfc2d494ab04ccb5f55",
+    "text": {
+      "shortTitle": "Open questions",
+      "title": "Open questions"
+    }
+  },
+  "shelf.book:claims-registry": {
+    "sourceSha256": "05f1ae129956634ee2e3f3bac91f0bd170d00fbd51aa93987e33bf46d98b3657",
+    "text": {
+      "shortTitle": "Claims and evidence",
+      "title": "Claims and evidence"
+    }
+  },
+  "shelf.guide:beginner-start": {
+    "sourceSha256": "165906f7521e76c54f8272a2a61cdcb4c1017c68b8ba807bbb288ded0ed2239a",
+    "text": {
+      "shortTitle": "First steps",
+      "coverTitle": "First steps",
+      "coverSub": "A three-minute tour",
+      "authorHint": "Offline guide",
+      "title": "First steps"
+    }
+  },
+  "shelf.kb:source-guide": {
+    "sourceSha256": "072f914491b3c5f7eab5603f9428aab88cefbc12be1bd1219184fe5ec24c9b4a",
+    "text": {
+      "shortTitle": "7/8 and 1/2",
+      "coverTitle": "7/8 and 1/2",
+      "coverSub": "Boundaries and zeros",
+      "authorHint": "Offline guide",
+      "title": "A guide to 7/8 and 1/2"
+    }
+  },
+  "shelf.guide:resource-roadmap": {
+    "sourceSha256": "2068869a35b91820c913942a2fe4213c23bd8ac49c28ea4422c8cda3587dadd4",
+    "text": {
+      "shortTitle": "Reading paths",
+      "title": "Reading paths"
+    }
+  },
+  "shelf.book:du-sautoy-music-of-the-primes": {
+    "sourceSha256": "21243aa8ea01341653a1bc096662939b298371f59300ddfaeb999cceb95a04ee",
+    "text": {
+      "shortTitle": "The Music of the Primes",
+      "title": "The Music of the Primes"
+    }
+  },
+  "shelf.book:derbyshire-prime-obsession": {
+    "sourceSha256": "1bd77de087e778aca62cdc3df0bfa0009a1fa4caa6e1dd31b57422f893f7ec6d",
+    "text": {
+      "shortTitle": "Prime Obsession",
+      "title": "Prime Obsession"
+    }
+  },
+  "shelf.book:mazur-stein-primes-rh": {
+    "sourceSha256": "3e299294993f02b1ef7d2a9d92534983ccd67ea1c94c46d172fdb44e30e4e50a",
+    "text": {
+      "shortTitle": "Primes and RH",
+      "title": "Primes and RH"
+    }
+  },
+  "shelf.book:edwards-riemanns-zeta": {
+    "sourceSha256": "d077bd6f5048ee0e2778834767dcde432bd379f8b6f795727c93d2227c7d04ae",
+    "text": {
+      "shortTitle": "Riemann’s ζ",
+      "title": "Riemann’s ζ"
+    }
+  },
+  "shelf.book:titchmarsh-zeta": {
+    "sourceSha256": "44bad0f16aa26d989185b022b1a382437269af78d86e5b6546ef4ab02d8c6686",
+    "text": {
+      "shortTitle": "Theory of ζ",
+      "title": "Theory of ζ"
+    }
+  },
+  "shelf.book:python-starters": {
+    "sourceSha256": "80fca62dd9fe9fde9874cf4381add8f6b06f72a8f29a3371b654c584182ae2e2",
+    "text": {
+      "shortTitle": "Python guide",
+      "coverTitle": "Python guide",
+      "coverSub": "Five standalone scripts",
+      "authorHint": "Run locally",
+      "title": "Python guide (five standalone scripts)"
+    }
+  },
+  "shelf.lit:bombieri-clay-2000": {
+    "sourceSha256": "1c384d25e6bf2e83f4354a7bacaa5be472f7df0e255b40de2a5bcbf006c207b9",
+    "text": {
+      "shortTitle": "Bombieri’s survey",
+      "title": "Bombieri’s survey"
+    }
+  },
+  "shelf.lit:conrey-ams-2003": {
+    "sourceSha256": "95b85a2ddd748d861ac6f4addd3f61dec787d82912c91d55a8e1fc82ec80a2bf",
+    "text": {
+      "shortTitle": "Conrey’s survey",
+      "title": "Conrey’s survey"
+    }
+  },
+  "shelf.archive:arxiv-2612-39589": {
+    "sourceSha256": "233e908dc7e9bafe6f05810c6e35b69bb1aaa056f076d3a1c5c97d6a344508bf",
+    "text": {
+      "shortTitle": "Conrey · Peaks",
+      "title": "Conrey · Record peaks (arXiv:2612.39589)"
+    }
+  },
+  "shelf.archive:arxiv-2612-39031": {
+    "sourceSha256": "68a2a11b2abe759b68124418dd04c256fbee545b9fb3bf85f914f99d2e85dd42",
+    "text": {
+      "shortTitle": "Eto · Tensors",
+      "title": "Eto · Tensor geometry (arXiv:2612.39031)"
+    }
+  },
+  "shelf.ref:lmfdb-zeros": {
+    "sourceSha256": "34e84c2729d9e941d8ff2ea25877b17b4db429bf08d918172bed191133f1ee80",
+    "text": {
+      "shortTitle": "LMFDB zeros",
+      "title": "LMFDB zeros"
+    }
+  },
+  "shelf.ref:dlmf-zeros": {
+    "sourceSha256": "b3abd79403a9356088fd6bb694649de173e2bb1ada12e15d29299fb085d088ab",
+    "text": {
+      "title": "DLMF / mpmath docs"
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Contributing
 
+[English](CONTRIBUTING.en.md) · **简体中文**
+
 欢迎贡献独立网页、教室工具、可核对的研究修正与复现实验。先读 [PROJECT.md](PROJECT.md) 与 [STATUS.md](STATUS.md)，在一个具体问题上开始。
 
 ## 研究与内容
@@ -10,7 +12,7 @@
 
 ## 独立教室
 
-运行 `npm run validate` 与 `npm test`。涉及页面时，用 `npm run presentation:build` 构建，单独打开 HTML 核对受影响的路径。涉及 Agent 或语音服务时另用 `npm run preview` 检查。
+面向读者的文字同时维护英文和简体中文，索引、公式和来源标识共用。按[译文维护说明](presentation/README.md)核对原文及导读哈希。运行 `npm run validate` 与 `npm test`。涉及页面时，用 `npm run presentation:build` 构建，单独打开 HTML 核对受影响的路径。涉及 Agent 或语音服务时另用 `npm run preview` 检查。
 
 ## 历史案例专项复查
 

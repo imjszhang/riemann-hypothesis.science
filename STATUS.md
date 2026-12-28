@@ -1,6 +1,228 @@
 # Project Status
 
-## 当前版本 · 2026-12-28 独立教室
+**项目域名**　2026-12-28 通过 Cloudflare 注册 [riemann-hypothesis.science](https://riemann-hypothesis.science/)。Cloudflare CLI 显示域名已激活（`active`），到期日为 2027-12-28，与 [.science 注册局记录](https://rdap.nic.science/domain/riemann-hypothesis.science) 一致。
+
+## 2026-12-28 · 主分支源码与独立发布
+
+`main` 保存双语教室、官网、Agent 升级工具及测试。推送到 `main` 只触发[仓库校验](.github/workflows/validate.yml)。[教室发行](classroom/README.md)单独冻结源码和下载包。[官网构建](website/README.md)按 [classroom.version](website/classroom.version) 选取已发行的原包并核对摘要，主站和备用站另行部署。下文的“未推送主分支”记录的是各次站点上线时的状态。
+
+## 2026-12-28 · 官网上线 Agent 升级入口
+
+[主站使用方法](https://riemann-hypothesis.science/?lang=zh-CN#start) · [备用站](https://imjszhang.github.io/riemann-hypothesis.science/?lang=zh-CN#start) · [数据保留和回退](classroom/README.md) · [Agent 指南](https://riemann-hypothesis.science/agent.md)
+
+- 北京时间 20:45，[gh-pages@994a87a](https://github.com/imjszhang/riemann-hypothesis.science/commit/994a87ac3b1784cc46031a87f64b8b0f43647b40) 和 Cloudflare Pages 生产部署 `2763f7aa` 启用双语升级提示词、指南与独立升级工具。当前支持官方解压版 `0.2.0-alpha.1 → 0.2.0-alpha.2`。两站各 21 个文件均已核对，教室压缩包和两版发行库的摘要未变。未推送主分支。
+- 受管程序按原包逐文件识别。升级在同级目录验证新程序和个人文件，保留原安装作备份。重启沿用原端口、浏览器配置、原点与外置存储配置。回退只从备份取旧程序，继续使用当前个人数据。改过的程序、额外同名文件、端口被占用或校验失败时停止。升级工具的 SHA-256 为 `e03f4450736d82d603bf322ca661a67526ced8e636c6a494a3ca3b6f2fe95927`。
+- 项目 215 项测试通过，其中[安装升级测试](tests/website-upgrade.test.mjs)使用两份已分发的原包。另从两站分别下载已核验的工具和新版，使用隔离旧安装与合成数据，Chrome 在同一端口与配置下完成升级、写入新内容、回退和复读。7 个浏览器存储项与个人文件在切换前后摘要相同。升级后新增的卡片和短片在回退后可读，两个短片均完成导出检查。未操作用户的真实安装或私人数据。仅在本机 macOS 验证了完整路径。
+- 首页 1280、390、320 像素测试覆盖中英文、升级与首次安装提示词、剪贴板不可用时的手动复制。主站直连复查遇到指南读取和页面导航超时；重新下载与本机已有代理下的完整浏览器检查通过。记录在本机 `.local/site-upgrade-YDo1fshb/` 和 `.local/upgrade-review/`。
+
+## 2026-12-28 · 当前公开教室 0.2.0-alpha.2
+
+[主站](https://riemann-hypothesis.science/) · [备用站](https://imjszhang.github.io/riemann-hypothesis.science/) · [发行记录](classroom/README.md) · [官网选版与回退](website/README.md)
+
+北京时间 20:32，本机官网与教室升级到 `0.2.0-alpha.2`，随后按同一版本更新 [GitHub Pages](https://github.com/imjszhang/riemann-hypothesis.science/actions/runs/52295654880) 与 [Cloudflare Pages 生产部署](https://c57e4251.riemann-hypothesis-science.pages.dev/)。[gh-pages@db4050f](https://github.com/imjszhang/riemann-hypothesis.science/commit/db4050f264a2156c8db50745c84a0c4ad1f2abf2) 只变更首页、部署提示词、Agent 指南与下载包。沿用发行原件 4,342,172 字节，SHA-256 为 `fb3ef81bae0ebefce57392e2179946d24b9d5c70e11c31f29452b6a369479efc`。主分支未推送。
+
+- 本机 4174 的下载包与 4173 的教室网页分别与发行原件逐字节一致。两站均已下载核对全部 20 个文件。备用站切换过程中曾读到旧指南，部署完成后重试 20/20 通过。www 跳转保留中文查询参数。
+- 实测两站中英文首页、复制链接、开场提示词与四段动画，四个视频的分段请求均返回 206。两份公网压缩包分别在临时目录解压并启动，模拟已看过故事的读者。两种语言均进入序幕，CLI 确认语言和桥接状态。此次直接按指南验证，未另起外部 Agent 会话。
+- 上版回退依据为 `0.2.0-alpha.1`、[gh-pages@8586cdc](https://github.com/imjszhang/riemann-hypothesis.science/commit/8586cdc6741549b0a4a655797e7b2eedf5743d07) 及 Cloudflare 生产部署 `7d3fe751`。本机核验记录位于 `.local/site-alpha2-MWUbBwYI/`。以下为先前各阶段记录。
+
+## 2026-12-28 · 上线前的官网选版验证
+
+[本机官网](http://127.0.0.1:4174/?lang=zh-CN) · [选版文件](website/classroom.version) · [预览、升级与回退](website/README.md) · [独立校验值](classroom/SHA256SUMS)
+
+- 官网固定引用已分发的 `0.2.0-alpha.1`，保留 `classroom.tar.gz` 地址。首次用原包替换本机旧的工作区预览包。后续官网构建核对 SHA-256，已匹配时保留下载文件。教室发行库的 `current` 仍为本机 `0.2.0-alpha.2`，该版的官网试用输出放在独立目录。未更改发行库、对外部署或发布新版本。
+- [隔离测试](tests/website-release.test.mjs)在无教室源码、根包信息或依赖的临时目录运行。修改首页文案后包的内容与修改时间不变。缺包、包被改动、版本无效、缺失或重复摘要均在写入前终止。另测候选隔离、明确升级和回退。项目共 214 项测试通过。
+- 本机 Chrome 检查两版首页的英文、中文及 1280、390、320 像素宽度。分别通过指南下载，两个压缩包均与发行原件逐字节相同。另在新目录解压并启动，模拟已看过故事的浏览器，从带语言和 `story=0` 的链接进入。两版中英文的 CLI 均报告已连接、语言正确、序幕播放中。原始检查记录保存在本机 `.local/website-release-qa/`。
+
+## 2026-12-28 · 官网动态首屏双站发布
+
+北京时间 18:59，[Cloudflare Pages 主站](https://riemann-hypothesis.science/) 与 [GitHub Pages 备用站](https://imjszhang.github.io/riemann-hypothesis.science/) 均已部署 [gh-pages@8586cdc](https://github.com/imjszhang/riemann-hypothesis.science/commit/8586cdc6741549b0a4a655797e7b2eedf5743d07)。[GitHub 构建](https://github.com/imjszhang/riemann-hypothesis.science/actions/runs/52280510374) 成功，Cloudflare 生产部署 `7d3fe751` 回读的提交一致。基于已发布的 `eb1ff84` 更新首页、样式、脚本和四组动画及首帧，保留原 JPG 供旧页面使用。线上安装包、Agent 指南、从第二块黑板开始的使用方法和提示词未变。没有发布本地预览中另外 34 个教室文件的变化。
+
+两站各下载 20 个公开文件，解压传输编码后逐一核对 SHA-256，与发布目录相同。安装包均为 2,213,313 字节，SHA-256 为 `5a9f80fe4bf9d38f6e144cb8c6806169f4bdf259661f05785df7c9ad165efd77`。每站四段 MP4 分段请求均返回 206，www 仍 301 跳转并保留语言参数。主站切换初期部分新资源路径曾返回旧版 HTML，Chrome 也遇到超时。复查时普通路径和带版本参数的 CSS、JS 已匹配，Chrome 经本机代理和 HTTP/1.1 两种方式复测通过。两站均验证了播放、暂停、场景切换、中英文复制链接和部署提示词。未重新执行 Agent 安装或中国大陆测速。验证记录在本机 `.local/hero-release-FbpVH0Zb/`。
+
+Chrome 和 WebKit 另用 390、320 像素移动视口验证了两站的四段动画，播放时间和帧计数均推进，换语言保留暂停位置，未发现横向溢出。主站这组移动实播使用本机已有代理。直连时曾遇到资源加载超时。19:03 桌面 Chrome 默认网络配置复测主站，四段均实播通过，切换仍有明显等待。
+
+### 发布前的本地预览
+
+[中文预览](http://127.0.0.1:4174/?lang=zh-CN) · [英文预览](http://127.0.0.1:4174/?lang=en) · [场景与加载方式](website/README.md#首屏动画)。四个场景均从教室 3D 画面重新渲染。日食首帧 75,478 字节，无声循环 16 秒、1,096,713 字节。其余三段手动切换时按需加载。动画只用于官网，没有加入教室安装包。
+
+本机 Chrome 和 WebKit 在中英文、桌面和窄屏视口下检查了播放、暂停、语言与场景切换、循环、离屏暂停、减少动态效果与部署提示词。Chrome 另测视频请求失败时仍显示首帧、省流量默认不请求视频、快速切换和复制链接。本机模拟下载 160.5 kB/s、延迟 220 ms，单次观察到约 0.74 秒显示首帧、1.40 秒开始播放，播放满一轮并继续。这是本地限速测试，未从国内节点访问新版。预览服务的 MP4 分段请求及本机构建包与指南的 SHA-256 一致性已检查。
+
+## 2026-12-28 · Cloudflare Pages 主站与 GitHub Pages 备用站
+
+[主站](https://riemann-hypothesis.science/) 由 Cloudflare Pages 项目 `riemann-hypothesis-science` 直接发布。根域名已激活，www 通过 Cloudflare 区域证书和重定向规则跳到 HTTPS 主域，路径与查询参数保留。[GitHub Pages 备用站](https://imjszhang.github.io/riemann-hypothesis.science/) 已解除自定义域名绑定，独立使用 [gh-pages@eb1ff84](https://github.com/imjszhang/riemann-hypothesis.science/commit/eb1ff84aa888ca5d97f4253af485e48c16a9b9a9)。[发布流程](website/README.md) 与 [Agent 指南](https://riemann-hypothesis.science/agent.md) 已更新。指南建议主包传输失败时试备用源，仍须校验同一 SHA-256。没有部署香港镜像或自动切换 DNS。
+
+两站源自上一版已发布快照 `98eb5d7`，仅调整备用入口与下载说明。用 curl 分别下载 12 个文件，解压传输编码后逐字节核对通过。包仍为 2,213,313 字节，SHA-256 为 `5a9f80fe4bf9d38f6e144cb8c6806169f4bdf259661f05785df7c9ad165efd77`。Chrome 主站有超时，重试后两站均完成中英文和复制链接检查。独立构建验证旧 CNAME 不再留在输出目录。未发布并行修改的本地教室内容，未做 Agent 故障切换演练。
+
+北京时间 18:27 切换。17CE 按目标 IP 区分新旧路径，18:35 Cloudflare 复测首页 HTML 成功 54/64，中位 1.390 秒。安装包前 256 KiB 完成 50/65，中位 2.893 秒，下载段中位 160.5 kB/s。切换前后同名且均成功的 23 个首页探针中位 1.391 → 1.363 秒，22 个安装包探针下载段中位 433.5 → 226.8 kB/s。联通超时较多。本轮未观察到稳定提速。大陆探针受采样长度限制，不能给出整包耗时或页面完整渲染时间。明细保存在本机 `.local/pages-cf-QNxyw1YN/measures/`。
+
+## 官网 V1 · 2026-12-28 正式发布与本机安装
+
+[中文首页](https://riemann-hypothesis.science/?lang=zh-CN) · [English](https://riemann-hypothesis.science/) · [Agent 指南](https://riemann-hypothesis.science/agent.md) · [Pages 发布记录](https://github.com/imjszhang/riemann-hypothesis.science/actions/runs/52264547687)
+
+- **发布范围**　GitHub Pages 从独立分支 `gh-pages` 根目录发布。[首批静态产物](https://github.com/imjszhang/riemann-hypothesis.science/commit/a997a5b0ebb3012cf59bff43606857340cf12b44)沿用下方验收快照，未带入后续中文故事修订。指南统一从第二块黑板开始。包内 106 个文件只有 `mcp/tts.mjs` 改动，将音频工具的个人绝对路径换成运行用户的主目录。线上源码包 SHA-256 为 `5a9f80fe4bf9d38f6e144cb8c6806169f4bdf259661f05785df7c9ad165efd77`。远端 `main` 保留在 `c0e3377`。
+- **域名与文件**　Cloudflare 配置根域的四条 A、四条 AAAA 和 www 的 CNAME，均为仅 DNS。首次签发未完成，重绑同一域名后 GitHub 重新生成 CNAME 并[部署成功](https://github.com/imjszhang/riemann-hypothesis.science/tree/0b378b4d499eae9855866ffdd3ba40cd1755fe64)。已开启强制 HTTPS。根域和 www 的 Pages 检查均通过，实测 HTTP 和 www 跳转至 HTTPS 主域。切换 HTTPS 时首次取样中 CSS 返回空内容，随后两次完整核对 12 个公开文件均与发布分支逐字节一致。Chrome 实测中英文复制结果均指向正式指南，检查提示词、四幅场景与中文手机布局。
+- **从正式站安装**　macOS、Node.js 24.24.0、npm 11.21.3、无头 Chrome 159。全新 Codex 会话按线上中文提示词从正式域下载指南和包，核对 SHA-256，在空目录解压，未安装依赖。测试脚本同步等待 CLI 时阻塞浏览器请求导致一次超时。改用异步调用后同一服务返回 `ok=true`，1 个客户端，`lastState.focusedBoard.slot=2`，画面为「02 · 临界带地图」。独立英文试跑从正式站另取一份，关闭后在同一目录用中文重启，端口从 49563 变为 49684。两次均回读到正确语言及黑板 2。未做跨系统、无 Node 环境或其他 Agent 产品的安装验证。
+
+### 2026-12-28 · 只发官网地址能否启动教室
+
+在同一台 Mac 上用 Codex CLI 0.180.0-alpha.5.1 分四次从空目录运行 `codex exec --ephemeral`。会话不读历史记忆，仍能看到本机全局技能。只发官网根地址两次、中文地址一次，三次均识别出本地教室，均未下载或启动。两次询问用户意图，一次主动读了 `agent.md` 后只介绍项目。
+
+对照输入为「https://riemann-hypothesis.science/ 帮我在本机部署」。Codex 自行读指南、下载并核对同一发布包，发现已有开发仓库后另建目录。4188 端口返回 HTTP 200，中文客户端连接，第二块黑板的控制回执与状态回读均为 2。该次 CLI 退出后预览随之停止。测试者独立重启同一份安装后，浏览器重新连上，仍在「临界带地图」。本次未改线上页面，未测试其他账号或客户端。
+
+### 2026-12-28 · 官网链接与确认部署
+
+[本次上线](https://github.com/imjszhang/riemann-hypothesis.science/actions/runs/52268050650) 对应 `gh-pages@f85b233`。与初版相比只更新首页、脚本、样式和 Agent 指南。正式域返回的四个文件和教室包已逐字节核对，包仍为 `5a9f80fe…efd77`。主按钮只复制网址，完整提示词保留。Chrome 实测六种浏览器语言、显式参数与视口组合，包括 320 像素宽、切换后复制和剪贴板不可用时手动复制。
+
+同一台 Mac 的独立 Codex CLI 会话仅收到网址时，根网址和中文链接用中文询问是否在本机部署，英文链接用英文询问。另建测试目录，标注客户端语言未知且未设置偏好，用根网址得到中文介绍和中英双语询问。四次均未在确认前下载教室。较早的试跑曾出现英文链接和语言未知场景均只回中文，随后在首页写明语言规则并展示两句邀请。仅验证了这台机器的实际回复，外部 Agent 可能受各自配置影响。
+
+最终版在 macOS 上用 Codex CLI 0.180.0-alpha.5.1、Node.js 24.24.0 复测。空目录新会话首条消息仅为根网址，收到「要我在这台电脑上部署教室，带你开始探索吗？」且目录仍空。按原会话 ID 续接，唯一输入为「好」。Codex 下载并核对正式包、解压、独立启动教室、打开浏览器、控制第二块黑板。CLI 退出后另行核实 54533 端口仍返回 HTTP 200，1 个中文客户端，状态为「02 · 临界带地图」。该次在临时目录中运行，不代表系统重启后自动启动。
+
+### 2026-12-28 · 未知语种改为默认英文
+
+[官网更新](https://github.com/imjszhang/riemann-hypothesis.science/actions/runs/52272042305) 对应 `gh-pages@98eb5d7`，取代上一版的双语兜底。保留对话语言、链接选择和浏览器语言识别。浏览器找不到匹配项时用英文，主按钮复制带 `?lang=en` 的网址。线上页面、脚本、样式、指南和原教室包已核对，Chrome 六组语言和视口检查通过。
+
+四个新 Codex CLI 会话实测首轮。标注客户端语言未知时只发根网址，得到英文介绍和安装询问。明确的英文和中文链接分别用英文和中文提问。本机保留中文全局配置时，只发无参数网址仍得到中文。四次均未下载教室。本次核对语言选择和首轮询问，未重跑确认后的安装。
+
+## 官网 V1 · 2026-12-28 本机预览
+
+[官网说明](website/README.md) · [中文首页](http://127.0.0.1:4174/?lang=zh-CN) · [English](http://127.0.0.1:4174/) · [生成的 Agent 指南](http://127.0.0.1:4174/agent.md)
+
+- `npm run website` 在本机提供双语首页、四张教室实景、可预览的部署提示词和配套指南。提示词指向当前站点。P3 包含尚未提交的内容，本轮以生成的源码包为准。包共 106 个文件，SHA-256 为 `514473d1e39c850b14e2502d2dae850284b0bb30b40a613fc0c2c8ce2e5c544a`。
+- 在本机无头 Chrome 下检查 27 个视口的两种语言，核对实景切换、复制结果、查看提示词和剪贴板不可用时的手动复制。全新 Agent 按中文提示词在空目录下载并核对源码包，在已有 Node.js 24.24.0 和 npm 的环境中无需安装依赖，成功连接中文页面并打开第二块黑板。另在独立目录用同包启动英文、停止后重启为中文，分别确认了动态端口、连接和黑板焦点。仓库与解压目录的项目校验均通过。
+- 未在其他电脑或系统上验收，未发布 GitHub Pages，未改 DNS。
+
+## 当前教室 · 2026-12-28 本地发行基线 0.2.0-alpha.2
+
+[下载包位置与回退命令](classroom/README.md) · [两版 SHA-256](classroom/SHA256SUMS) · [教室发行工具](scripts/classroom-release.mjs)
+
+- **范围**　当前选中 `0.2.0-alpha.2`，本机发行库在 `.local/classroom-releases/`。没有推送、创建远端标签或公开发布。官网源码、构建脚本、本机网站输出和历史项目版本文件的摘要保持一致。
+- **包与版本**　新版下载包 4,342,172 字节，107 个文件。解压可直接阅读，也可在新目录从源码启动。校验了 55 处文档本地链接、9 个随包命令的配置和 MCP 版本。旧版保留已分发的 2,213,313 字节原包。两个版本的页面都能由各自的 `source.bundle` 重建，逐字节一致。
+- **体验**　对比下方验收过的开发页面，发行页只改了版本、来源提交、工作树状态和构建模式。从正式包解压后用本机 Chrome 原速体验英文 1280 × 820、中文 682 × 830。两版均完成猜数字、叠波和推灯，按顺序播放 38 句字幕并进入教室。各记录 12,675 帧，未发现字幕错位、溢出或遮挡。另从解压目录启动独立预览，CLI 七次切换中英文，暂停时的场次和进度不变。
+- **回退**　实际切到 `0.2.0-alpha.1`，再切回 `0.2.0-alpha.2`。Chrome 从同一入口分别读到台阶开场和 1859 年的开场。篡改文件后拒绝启用、阻止同号覆盖、父目录 Git 身份隔离等检查均通过。教室、翻译和历史仓库配置校验通过，项目测试 213 项通过。原始运行记录位于本机 `.local/classroom-release-qa/`。
+
+## 教室内容验收 · 2026-12-28 恢复开场故事与节奏
+
+[中文预览](http://127.0.0.1:4173/presentation.html?lang=zh-CN) · [English](http://127.0.0.1:4173/presentation.html?lang=en) · [原版脚本](https://github.com/imjszhang/riemann-hypothesis.science/blob/c0e337738eeab7e94677937eb29902618638b86a/presentation/unified/world-story.js#L23-L32)
+
+Both languages follow the timing in `c0e3377`. The story opens in Germany in 1859 and returns to the manuscript before the reader enters the classroom. The opening lasts 203 seconds plus the time spent on three interactions.
+
+- **故事**　[中文](presentation/i18n/zh-CN/story.json)恢复八个幕名、序幕、窗前结语和原版的 38 句结构。22 句与底稿逐字相同，其余 16 句修正数学范围、史实归属和互动提示。[英文](presentation/i18n/en/story.json)逐镜对应。第四幕 17.8 至 27.4 秒、第七幕 26.2 至 35.6 秒留白。第七幕 35.6 秒回到“很有可能”。
+- **数学**　明确素数的定义、素数幂处的台阶、有限波的近似和手稿的估算值。把计算机检查的有限范围、7/8 的严格边界、11 月核验的对象与 12 月的独立预印本留在对应的讲解中。保留两种错误选择的反馈。
+- **画面**　[播放器](presentation/unified/world-story.js)在首帧显示开场，跳到推灯结果时显示偏移的灯。插画版使用[同一组零点和波形计算](presentation/unified/critical-line.js)。调整小屏的前三盏灯、[手稿特写](presentation/unified/world-cast.js)和横屏控件。在第七幕切换语言时，[教室](presentation/unified/scene.js)等待着色器编译完成再释放旧黑板材质。
+
+### 本机核对
+
+Playwright 驱动 Chrome 按原速从序幕播至片尾。中文 682 × 830 和英文 1280 × 820 分别选 13、叠到 100 道波、推灯再松开，点击结尾按钮后进入教室。另在 320 × 568 中文减少动态效果、667 × 320 英文禁用 WebGL 下等候三次自动演示。前者进入教室，后者打开平面研究室。四次各显示 38 句主字幕，顺序一致。按场景时钟和推灯触发点核对，字幕变化与预期时间最大差约 17 毫秒。逐句截图与事件记录在本机 `.local/story-restore/review.md`。
+
+9 种尺寸、两种语言共检查 720 个字幕及留白时间点。通过独立本机 Agent 连接切换语言 7 次，幕次、时间和暂停状态保留。额外的快速切换曾触发 Three.js 读取已释放材质的错误。用延迟就绪信号的单独压力测试重现，修复后连续切换三次，六块旧黑板均在编译结束后释放，能从窗前进入教室。
+
+项目和双语校验通过，每版 1,965 个消息键，212 项测试通过。4173 预览 HTML 共 5,207,346 字节，SHA-256 为 `690215e84b4b85bc18723150c1469bb7cb96f438190a68e560cfee4c10af37e8`。4174 本机预览的教室源码包在仓库外可独立构建，输出差异仅为 Git 身份字段。窗口由浏览器模拟。未在真机测试或本机重跑 Lean。本次开场修复未提交或发布。
+
+## 前一版 · 2026-12-28 中英文教室 P4
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [Agent](mcp/README.md) · [翻译维护](presentation/README.md)
+
+**English summary** — The Chinese story starts with the uneven steps on the page. It explains why 4 and 8 get steps, how the lamps mark zeros and what moving a lamp changes in the model. The three films now use spoken Chinese throughout. All 20 Chinese voice clips finished within their scenes. English remains the default.
+
+### 从一页手稿到三部短片
+
+- **开场**　[序幕和七幕](presentation/i18n/zh-CN/story.json)从“纸上的台阶怎么忽宽忽窄”讲起。先数素数，再用 4、8 和 12 解释哪些数让加权台阶升高。讲到灯时引入 ζ（泽塔）函数和零点。推灯后说明只有模型发生了变化。
+- **五站与教室**　[入门导读](presentation/guides/beginner-start.md)带读者比较前三盏灯的高度差。[临界线导读](presentation/guides/seven-eighths-guide.md)用实部为 3/4 的假想零点解释 7/8 结论的范围。黑板、研究册和看板分开说明论文主张、外部核验和本机做过的事。修正深色面板上按钮文字与底色太接近的问题，书页和看板中的常用数学关系式尽量保持在同一行。
+- **放映厅**　重写三部片的 [20 组中文标题和旁白](presentation/i18n/narration.json)。图上保留缩写和数据，中文语音读“麻省理工学院”，用图表对照几份证明的代码行数。另将原文中不含汉字的 11 个图表标签纳入双语校对，其中 5 个增加了中文说明，其余保留项目名、程序名和序号。中文音轨的字幕优先在标点处换行，独立切换音轨和竖屏导出都按字幕语言排版。
+
+### 本机复核
+
+- **故事与阅读**　用 Playwright 驱动 Chrome，在 1280 × 820 自动播放，在 390 × 844 点击选项和拖动滑块。两条路径都按原时长走完中文故事，进教室取书、翻页和看片。另走完五站，检查 12、13、15 三种选择、六块黑板、22 条资料详情、Agent 换语言和无 WebGL 回退。快速跳转检查一度在画面更新前读取字幕。改为逐个视口载入并等到显示更新，六种尺寸下两版各 39 句字幕均与讲稿匹配。中文桌面连续播放也核对了全部 39 句。320 × 568、390 × 844、667 × 320、1280 × 820 下逐页切换 23 册共 76 页，未检出横向溢出或错页。
+- **实播与导出**　隔离的本机预览服务使用 macOS 系统语音。浏览器实播 40 段中英文语音，逐镜核对音轨、文本和播放时长。试听三部中文横屏有声版，共 190 秒。Tingting 读完每句后还有 1.33 至 2.73 秒。核对两版横屏有声、竖屏静音共 12 组 MP4 和 SRT，英文字幕与 P3 一致。四种尺寸下分别试过只切换音轨，保留镜头和进度。
+- **已有预览**　保留 4173 上原有的进程和读者会话。在隔离的播放器里单独接入该进程的本机语音服务，三部片的 20 段中文都播到句尾，未检出错轨。该服务每句比本轮新启动的服务短约 0.19 至 0.34 秒。上述 1.33 至 2.73 秒的余量按本轮导出版计算。
+- **构建**　Node.js 24.24.0，基于 `c0e3377` 的未提交工作树。项目、双语和研究资料校验通过，208 项测试全部通过。两版各 1,968 个消息键。默认英文，`lang=zh-CN` 打开中文。`.local/build/presentation.html` 为 5,205,394 字节，SHA-256 为 `8b4e4bff0af3758c16043fd46a4c3d1a98cab00789b5b0110cbc312d83a3a122`。4173 的中英文入口返回同一份文件。
+
+以上为 Agent 按中文初读者视角进行的本机检查，手机尺寸由浏览器模拟。未进行五人读者测试、手机真机测试或本机 Lean 复核。[研究快照](presentation/research/archives.json)与 P4 开始时逐字节一致，原始来源与历史验收记录保持原样。本轮未发布教室。
+
+### 2026-12-28 · 回访时重看故事
+
+在 682 × 830 的中文预览中复现了入口消失的问题。看过序章或跳过故事后，再次打开普通地址会来到五站全景，分屏样式又隐藏了「看故事」。现在全景和教室的顶栏都保留「看故事 / Story」，移除了「资料 / Library」按钮。书架、目录和观看记录保留。横竖屏切换时，重播会等新场景就绪再开始。
+
+本机 Chrome 在 320 至 1440 像素之间检查了 45 种宽度下的中英文全景和教室顶栏。在 8 种尺寸下分别点击中英文重播，核对了序章第一句。另验证了首次自动播放、跳过后回访、从教室重播和目录直达。项目及双语校验通过，两版各 1,966 个消息键，209 项测试通过。更新后的本机预览为 5,203,712 字节，SHA-256 为 `792cc97072c382296adcdd6abae8bfd89a45dfc05cb23a92086129cca0cd18d8`。4173 上普通地址和中英文开场地址均返回这份文件。未更新线上发布包。
+
+### 2026-12-28 · 每次打开都从序章开始
+
+本次调整取代上一节的回访规则。打开或刷新默认入口（含只指定语言的地址）都会从序章开始。「跳过」只对当次有效，旧观看标记不再读写。自动换幕保留开场地址，主动选择的分幕、地点和阅读链接仍可直达。官网本地版的部署提示词和 Agent 指南改为打开预览原地址，先核对连接和故事状态，由读者决定是否跳过。
+
+本机 Chrome 验证了带旧标记的中英文回访、跳过后刷新、自动进入第一幕后刷新、无 WebGL 时的插画版、Agent 在暂停时切换语言、指定分幕、进入教室、翻书和定位短片。项目及双语校验通过，210 项测试通过。4173 预览 HTML 的 SHA-256 为 `72dc85b203425a31c90312bd7bffee5bcb9e4e716f19614c8e71072da00702aa`。本机官网预览在 375 和 1280 像素宽度核对了双语提示词。源码包 SHA-256 为 `3ef2943fbffa357933a435d9131c260b99005ba663e720f90ff4cb0bf02e53cd`，解压重建后的 HTML 与 4173 返回的文件逐字节一致。未发布官网或重新执行外部 Agent 安装流程。
+
+## 前一版 · 2026-12-28 中英文教室 P3
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [Agent](mcp/README.md) · [翻译维护](presentation/README.md)
+
+**English summary** — The story now takes you from gaps between primes to a question about zeros. Try comparing the first three lamps. The first film asks what would happen if a zero had real part 3/4. It would satisfy the 7/8 bound and contradict the Riemann hypothesis. We walked through the English edition in Chrome and listened to all three films. The [reader study](presentation/viewer-test.en.md) is still pending.
+
+### 从第一次阅读到片尾
+
+- **开场**　选 12、13 或 15 都有对应的解释。先看素数计数和素数幂带来的不同台阶，再用灯解释零点、横坐标和临界线。挪灯后说明变化只发生在模型里。修复片尾引文与入口重叠、收起第七幕注解后重播开头的问题。
+- **进教室**　[入门导读](presentation/i18n/en/guides/beginner-start.md)带读者比较前三盏灯。灯旁的间距先用原始高度相减，再四舍五入。修正窄屏阅读时资料表越界和目录跳转后关闭按钮移出视口的问题。
+- **看短片**　三部片的 [20 个镜头](presentation/i18n/narration.json)逐一调整双语标题与旁白。第一部用实部为 3/4 的假设零点说明 `Re(s) > 7/8` 的排除范围，另两部区分 Alpöge 证明的核验与 Family 384 作者的主张。导出画面保留图表的全部数据点。原始研究快照与本轮开始时逐字节一致，既有验收记录和个人影片未改动。
+
+### 本机复核
+
+- **体验与排版**　本机 Chrome 在 1280 × 820 和 390 × 844 下按原时长走完英文序幕和七幕，进教室、取书、翻页、看片。另查五站、六块黑板、22 条资料详情和 Agent 切换语言后的位置。320 × 568、390 × 844、667 × 320、1280 × 820 下，23 册 76 页逐页切换中英文，未检出正文横向溢出或错页。手机尺寸使用浏览器模拟。
+- **声音与字幕**　独立预览服务使用 macOS 系统语音，浏览器实播中英文各 20 段，核对声音时长与字幕对应。导出双语横屏有声、竖屏静音共 12 组 MP4 和 SRT，检查样帧与字幕。听完三部英文有声版，共 190 秒。各镜头说完后留有 1.56 至 4.72 秒，最终导出的解码音轨与试听版一致。
+- **构建**　Node.js 24.24.0，基于 `c0e3377` 的未提交工作树。项目校验、两种语言的翻译检查、研究资料校验与 207 项测试通过，无跳过。两版各 1,968 个消息键。`.local/build/presentation.html` 为 5,191,201 字节，SHA-256 为 `17955f2be17f3f04681eb016c8df64c2e6357ebc2257791c7159fe18a284a173`。4173 两个语言入口返回相同构建。另在不带 Git、node_modules、原生包和历史数据的临时副本验证独立构建和预览。
+
+本轮为 Agent 按英语初读者视角做的编辑与使用检查。尚未执行五人读者测试、真机测试或本机 Lean 复核。未重新判定研究成果，也未发布网站。
+
+## 前一版 · 2026-12-28 中英文教室 P2
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [Agent](mcp/README.md) · [翻译维护](presentation/README.md)
+
+**English summary** — The story, books, research map, experiments and three films now use revised English. The first visit still opens in English. Ask a connected Agent to “switch to Chinese and keep my place.” The browser and the film exporter share the same bilingual scripts. We checked both editions locally in Chrome. Independent reader testing and local proof verification remain outside this review.
+
+### 文案、数学与来源
+
+- 中英文各有 13 组、1,960 个消息键。相对 P1，英文修改 610 个现有消息，新增 21 个。19 个消息按数值选择单复数。134 条英文资料对照中修改 193 个已有字段，补上 18 个此前只因全角标点而漏检的字段。另对 36 条中文记录的 114 个字段做了[展示层校订](presentation/i18n/zh-CN/content.json)。核对了三篇英文导读。原始 [archives.json](presentation/research/archives.json) 与本轮开始时逐字节一致。原始文献、个人卡片和个人影片保留原文。
+- 区分临界带 `0 < Re(s) < 1`、临界线 `Re(s) = 1/2` 与非平凡零点，并标明 `s = 1` 处的单极点。术语参照 [NIST DLMF §25.10](https://dlmf.nist.gov/25.10) 和 [§25.2](https://dlmf.nist.gov/25.2)。Family 003 的 `Re(s) > 7/8` 严格排除边界，分数无法表示证明进度。区分 Alpöge 的证明、对这份证明的外部核验与 Family 384 作者另行提出的主张，证据范围沿用[项目登记](research/CLAIMS.en.md)。
+- 说明 ψ(x) 在素数幂处上升，显式公式在跳点给出左右极限的平均值，参见 [MIT 讲义](https://math.mit.edu/~drew/RHextended.pdf#page=4)。零点与共轭零点配成一道波。间距图把 GUE 对照曲线标作维格纳近似，参见 [Hughes 讲义](https://personal.maths.manchester.ac.uk/jm/wiki/uploads/LMS/Hughes-lectures.pdf#page=27)。按[作者说明](https://www.johnderbyshire.com/Books/Prime/Blog/page.html)和 [MAA 书评](https://old.maa.org/press/maa-reviews/prime-obsession-bernhard-riemann-and-the-greatest-unsolved-problem-in-mathematics)更正《素数之恋》的导读，奇数章讲数学，偶数章讲历史。
+- 纸书、研究看板和故事注解避免在短公式中间断行，命令、检索原文及导出数据保留原始字符。语音、字幕和导出统一读[校订台词](presentation/i18n/narration.json)，与原始分镜的两条旁白分开维护。网页构建检查原文指纹、单复数占位符、漏译和镜头对应关系。
+
+### 本机检查
+
+- **主线和排版**　在本机 Chrome 按原时长走完英文桌面、中文手机的序幕和七幕，进入教室、取书、翻页、播放短片并切换语言。另在六种视口检查故事，走查五站、六块黑板、书架、22 条资料详情、实验工具和 2D 回退。320 × 568、390 × 844、667 × 320、1280 × 820 下，23 册 76 页逐页切换两种语言，未检出错页或正文横向溢出。
+- **研究看板**　390 像素宽时原有 12 个英文节点名被截断。调整后上述四种视口中两版的 18 个名称都能完整显示。复查键盘选中节点、跳列、详情、对比行和时间线切换语言后的阅读位置。28 种视口检查 iPad 顶栏的两版按钮和边界。用独立端口核对 CLI、MCP 与浏览器的切换回执、暂停时间、书页和影片镜头。
+- **影片**　三部片共 20 个镜头，两种语言的 40 段旁白经本机 macOS 语音在浏览器播放至结束。另用受控语音事件检查语言与字幕。两版各导出三份横屏有声片（1280 × 720，24 fps，Samantha 与 Tingting）和三份无旁白竖屏片（720 × 1280，10 fps），共 12 组 MP4 和 SRT。核对语种、字幕、时长、来源位置和画面样帧。
+- **实验**　Python 3.13.14 实跑五个起始脚本的两种语言，核对帮助、错误和同参数数值结果。另查 `zero_spacing.py --first 1 --last 8 --max-s 0.9` 最后一组收纳超出图示范围的间距。浏览器复查负虚部、近零值、切换间距曲线，以及包含 `s = 1` 的 2,835 个网格值，仅极点处留空。
+- **构建**　Node.js 24.24.0，基于 `c0e3377` 的未提交工作树。`npm run validate`、`npm run i18n:check`、`npm run i18n:check -- --lang zh-CN`、`npm run archive:validate` 和 `npm test` 均通过，205 项测试无跳过。`.local/build/presentation.html` 为 5,179,753 字节，SHA-256 为 `2890c3272c74e612ab7d76c74d3edfacba5518f54236b4dd0a3ae366ba7e256c`。4173 两个语言入口均和本地文件一致。另取不含 Git、node_modules、原生包和历史数据的临时副本，验证构建、书目、检索及默认、中文和英文预览。
+
+本轮限本地编辑、数值和交互检查。未做[真人理解度测试](presentation/viewer-test.md)、实体手机与跨系统语音验收、独立数学复核、Lean 重放、原生包生命周期验收或对外发布。历史材料的日期、原版与验收结论沿用原记录。
+
+## 前一版 · 2026-12-28 中英文教室 P1
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [Agent](mcp/README.md) · [翻译维护](presentation/README.md)
+
+**English summary** — The portable classroom opens in English on first visit. Choose **中文** or ask a connected Agent to “switch to Chinese and keep my place.” Search in either language and use the same resource IDs. The [English research guide](research/README.en.md) links to translations of the original registers. Local checks covered both reading paths, all 23 books, three films, five Python experiments and Agent control. The original sources and prior acceptance records remain intact. This work has not been published.
+
+左上角统一为 `Riemann-Hypothesis.science` 和 `黎曼猜想.science`。链接显式指定的 `lang` 优先于上次手选或 Agent 设置，首次打开默认英文。本机 Agent 可用 `classroom_set_language` 或 `npm run classroom -- language zh-CN` 切换全站，用 `language en` 切回，单独用 `language` 回读。只切短片可用 `cinema --lang en`。独立 HTML 不要求运行服务，联动 Agent 需启动本机预览。
+
+### 本轮交付和检查
+
+- **内容与维护**　中英文各 13 组、1,939 个消息键，共享 129 条内容对照、3 篇导读及 20 个双语镜头。检查键与占位符、英文残留、原文指纹和两条旁白的配对。11 组使用与维护文档互链，另有 3 份[研究登记表英文对照](research/README.en.md)，核对了 14 条主张、29 个来源、11 个史料编号及原链接和固定版本。原始登记表、外部文献及作者自写的看板和影片正文保留原文。
+- **浏览器**　开发期间在本机 Chrome 离线按原时长走完英文桌面与中文手机的序幕和七幕，进入教室、从实体书架取书、翻页、从书中播放短片。成品再次走查两条路径。在 320 至 1512 像素的 24 种视口宽度核对两版左上角名称、后缀和按钮位置。1280、390、320 像素下走查 23 册 76 页和 22 条资料详情。另查五站、六块黑板、资料库、实验工具、iPad、个人片编辑、2D 与无 WebGL 回退。
+- **Agent 和检索**　独立端口经 CLI、MCP 处理器和 SSE 控制页面，核对 `ok`、`result.language` 和 `lastState.language`，复查暂停的故事时间、双页书目标页、放映镜头和进度。中英文、混合关键词、重音与全半角检索均使用稳定 ID。离线查询可指定 `--lang en` 或 `--lang zh-CN`。
+- **短片**　核对两版字幕、画面、参考位置和语音语种。三部内置片共 40 段中英文旁白经本机 macOS 语音服务在浏览器播放至音频结束。另用受控语音事件测试慢速播放与独立播放器切换。三部影片分别导出中英文横屏有声（1280 × 720、24 fps，Samantha / Tingting）与竖屏静音（720 × 1280、10 fps），共 12 份 MP4 和对应 SRT。检查 80 个镜头的时长、字幕和来源，抽帧查看排版。个人片缺少译轨时沿用原文与原语种。
+- **脚本**　Python 3.13 本机环境实跑五个起始脚本的两种语言，对照相同参数下直接调用和经 Agent 入口返回的结果。更新程序仅用固定测试输入核对候选、去重及失败记录，没有联网刷新研究资料。
+- **构建**　Node.js 24.24.0，基于 `c0e3377` 的未提交工作树。双语 HTML 为 5,134,209 字节，SHA-256 为 `7767879d431ec17d3ed4bd5f17ca0e140ec131a9c036fc3c0393d2df7e66b334`。本机 4173 端口的两种语言链接返回相同文件。无 Git、node_modules 和旧包目录的临时副本另行通过校验、构建、书目、查询及三种入口预览。`npm run validate`、`npm run i18n:check -- --lang zh-CN`、`npm run archive:validate` 和 `npm test` 均通过，201 项测试无跳过。
+
+本轮限本地实现与工程检查。未做真人理解度测试、跨设备语音兼容性验收、Lean / Comparator 重放或原生包生命周期复验。旧包、工具与既有验收记录继续归档，未对外发布。
+
+## 前一版 · 2026-12-28 中英文教室 P0
+
+[独立网页](presentation/README.md)首次打开默认英文，右上角可切换中文。新链接可指定 `?story=0&lang=en` 或 `?story=0&lang=zh-CN`。本机预览支持 Agent 调用 `classroom_set_language` 和 `npm run classroom -- language zh-CN`，切回英文用 `language en`。切换保留开场时间与暂停状态、阅读目标页、当前影片和镜头进度。详见 [Agent 联动](mcp/README.md)。
+
+- 这一版把两种语言装入同一 HTML。1,917 个界面和故事消息键、129 条内容对照、3 篇导读和 20 个内置镜头通过 `npm run i18n:check`。个人看板、个人影片的原始内容和外部文献按原文保留。个人片缺少另一语种旁白时沿用原文和对应语种。
+- Node.js 24.24.0 在基于 `c0e3377` 的未提交工作树构建出 5,115,851 字节 HTML，SHA-256 为 `601c31d56977e7a832492984cc11de78705250a97ca90993cbee4ec093e2aef0`。`npm test` 通过 190 项，`npm run validate` 与 `npm run archive:validate` 通过。无 Git、node_modules 和旧包目录的临时副本也通过校验、构建、书目查询和本机预览。
+- 本轮在离线 Chrome 中用英文桌面和中文手机视口按原时长走完 8 幕，进入教室，点击实体书、翻页、从书中放映短片。1280、390、320 像素宽度逐页检查 23 册共 76 页，切换后保留目标页与章节。3 部短片的 20 个镜头核对了两种语言的画面文字、字幕和浏览器语音请求。另以 macOS 本机语音播放 Family 003 第一镜，英文和中文语音解码时长为 7.47 秒和 6.89 秒，均有非零音频信号。
+- 独立端口实测 CLI 经 MCP 处理器和 SSE 切换，收到成功回执并回读语言。检查了暂停的第 3 幕、双页书的右页和暂停的第 2 镜。交互检查不评价真人理解率、各设备音色或数学主张。未重跑形式化证明，未发布。
+
+## 前一版 · 2026-12-28 独立教室
 
 《临界线》以独立网页交付。运行 `npm run preview`，或用 `npm run presentation:build` 生成 `.local/build/presentation.html`。预览和构建只需 Node.js 22.13 或更高版本。详见[运行指南](presentation/README.md)。
 

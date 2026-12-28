@@ -1,3 +1,4 @@
+import { classroomLocale, withCopy } from '../test-support/locale.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -11,7 +12,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => readFile(join(root, p), 'utf8');
 
 async function load() {
-  const sandbox = { console }; sandbox.window = sandbox; sandbox.globalThis = sandbox;
+  const sandbox = { console }; sandbox.window = sandbox; sandbox.ClassroomI18n = classroomLocale(); sandbox.globalThis = sandbox;
   runInNewContext(await read('presentation/unified/explorable.js'), sandbox, { filename: 'explorable.js' });
   runInNewContext(await read('presentation/unified/critical-line.js'), sandbox, { filename: 'critical-line.js' });
   const gammas = (await read('presentation/assets/zeros-100.csv')).trim().split('\n').slice(1).map(l => Number(l.split(',')[1]));
@@ -68,21 +69,30 @@ test('hundred lamps are one point from the eye, linear in gamma, and split only 
 
 test('partial sums converge toward psi yet keep a residue; every bridge shares one gain', async () => {
   const { math, computeExactPsi, gammas } = await load(), xs = Array.from({ length: 200 }, (_, i) => 2.5 + i * 0.285), exact = computeExactPsi(xs, 60).psi;
-  const rms = k => Math.sqrt(xs.reduce((a, x, i) => a + (gammas.slice(0, k).reduce((v, g) => v - math.waveTerm(x, g), math.smoothBase(x)) - exact[i]) ** 2, 0) / xs.length);
+  for (const k of [0, 1, 10, 53, 100]) {
+    const x = 12.5;
+    assert.equal(math.approximatePsi(x, gammas, k),
+      gammas.slice(0, k).reduce((v, g) => v - math.waveTerm(x, g), math.smoothBase(x)));
+  }
+  const rms = k => Math.sqrt(xs.reduce((a, x, i) => a + (math.approximatePsi(x, gammas, k) - exact[i]) ** 2, 0) / xs.length);
   assert(rms(100) < rms(10) && rms(10) < rms(0)); assert(rms(100) > 0.05, 'a finite sum must not equal the staircase');
   const src = await read('presentation/unified/critical-line.js'); assert.equal(src.match(/waveGain:/g).length, 1);
 });
 
 test('opening screen states one boundary sentence and keeps older deep links and fallbacks', async () => {
   const [page, app, js] = await Promise.all(['page.html', 'app.js', 'critical-line.js'].map(f => read('presentation/unified/' + f)));
-  const section = page.slice(page.indexOf('id="presentation-critical"'), page.indexOf('</section>', page.indexOf('id="presentation-critical"')));
+  const section = withCopy(page.slice(page.indexOf('id="presentation-critical"'), page.indexOf('</section>', page.indexOf('id="presentation-critical"'))));
   assert(section.includes('根据史实改编的艺术呈现，不是证明。'), 'the story is the first screen, so its own boundary stands there');
-  assert((await read('presentation/unified/world-story.js')).includes("AFTER = '100 个已知零点的艺术呈现，不是证明。'"), 'the open world keeps the older sentence');
-  for (const banned of ['已证明', '87.5', 'Alpöge', 'Alpoge']) assert(!section.includes(banned) && !js.includes(banned), banned);
+  assert(withCopy(await read('presentation/unified/world-story.js')).includes("100 个已知零点的艺术呈现，不是证明。"), 'the open world keeps the older sentence');
+  for (const banned of ['已证明', '87.5', 'Alpöge', 'Alpoge']) assert(!section.includes(banned) && !withCopy(js).includes(banned), banned);
   assert(app.includes("registry.has('critical')) presentation = 'critical'"));
   for (const key of ['view', 'act', 'item', 'chapter', 'directory']) assert(new RegExp(`const bare = [^;]*'${key}'`).test(app), key);
   assert(app.includes("if (id === 'critical')"), 'a failed world falls back to the classroom');
-  assert(app.includes('Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。') && app.includes('纯假设演示'));
+  const zh = withCopy(app), en = withCopy(app, 'en');
+  assert.match(zh, /按 Family 003 论文的说法[^\n]*Re\(s\) > 7\/8[^\n]*没有零点[^\n]*不含边界[^\n]*本项目未复核证明/);
+  assert.match(en, /Family 003 claims[^\n]*Re\(s\) > 7\/8[^\n]*boundary is excluded[^\n]*not checked the proof/);
+  assert.match(zh, /思想实验[^\n]*非平凡零点仍在临界线上/);
+  assert.match(en, /thought experiment[^\n]*first nontrivial zero[^\n]*stays on the critical line/);
 });
 
 test('pre-boot poster draws the same staircase through the same camera constants', async () => {
@@ -96,7 +106,7 @@ test('pre-boot poster draws the same staircase through the same camera constants
 
 test('ink on the page and stone in the world share one projection to a fraction of a pixel', async () => {
   const { math, computeExactPsi } = await load(), page = await read('presentation/unified/page.html'), at = page.indexOf('// The page Riemann is writing.'), script = page.slice(page.lastIndexOf('<script>', at) + 8, page.indexOf('</script>', at));
-  const sandbox = { URLSearchParams, location: { search: '?view=2d' }, innerWidth: 1440, innerHeight: 900, document: { createElement: () => ({ getContext: () => null }) } }; sandbox.window = sandbox; runInNewContext(script, sandbox);
+  const sandbox = { URLSearchParams, location: { search: '?view=2d' }, innerWidth: 1440, innerHeight: 900, document: { createElement: () => ({ getContext: () => null }) } }; sandbox.window = sandbox; sandbox.ClassroomI18n = classroomLocale(); runInNewContext(script, sandbox);
   for (const [W, H, portrait] of [[1440, 900, false], [1920, 1080, false], [390, 844, true]]) {
     const L = math.makeLayout(portrait), e = Math.atan(L.lookElev), u = W / 2 / L.tanHalfW, runs = []; let run;
     const ctx = new Proxy({ beginPath() { run = []; }, moveTo(x, y) { run.push([x, y]); }, lineTo(x, y) { run.push([x, y]); }, stroke() { runs.push(run); } }, { get: (t, k) => t[k] ?? (() => {}), set: () => true });

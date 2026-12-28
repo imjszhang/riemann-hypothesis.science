@@ -6,6 +6,7 @@
  * The alignment displays the statement. It is not a verification and not a proof. */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
 
   // ───────────────────────────── 1. Pure mathematics (portable, unit-tested in node) ─────────────────────────────
   const TAU = Math.PI * 2;
@@ -69,6 +70,12 @@
   function waveTerm(x, g, sigma = 0.5) {
     const th = g * Math.log(x);
     return (2 * Math.pow(x, sigma) * (sigma * Math.cos(th) + g * Math.sin(th))) / (sigma * sigma + g * g);
+  }
+  /* A single sample of the same finite sum for the canvas story. */
+  function approximatePsi(x, gammas, count) {
+    let y = smoothBase(x);
+    for (let i = 0; i < Math.min(count, gammas.length); i++) y -= waveTerm(x, gammas[i]);
+    return y;
   }
   /* Moving zero #1 off the line forces a symmetric partner at 1−σ: replace one term by two. */
   const detuneDelta = (x, g, sigma) => -(waveTerm(x, g, sigma) + waveTerm(x, g, 1 - sigma) - waveTerm(x, g, 0.5));
@@ -573,7 +580,7 @@
   }
 
   const MONUMENT = new Set([5, 11, 13, 17, 23, 29, 41, 47, 53]);
-  const CriticalLine = { math: { clamp, zeta, makeZetaRow, smoothBase, waveTerm, detuneDelta, jumpsFromPsi, makeLayout, primeSpectrum, rng }, kit: { M, makeBuilder, makeTemplates, buildIsle, makeNoise2 } };
+  const CriticalLine = { math: { clamp, zeta, makeZetaRow, smoothBase, waveTerm, approximatePsi, detuneDelta, jumpsFromPsi, makeLayout, primeSpectrum, rng }, kit: { M, makeBuilder, makeTemplates, buildIsle, makeNoise2 } };
   window.CriticalLine = CriticalLine;
 
   // ───────────────────────────── 3. Shaders ─────────────────────────────
@@ -982,11 +989,11 @@ void main(){ vec2 q=(vUv-uStar)*vec2(uRes.x/uRes.y,1.); float r=length(q)+1e-5; 
 
   async function createWorld({ THREE, canvas, zeros, computeExactPsi, residuals = null, spacings = null, reducedMotion = false, portrait = false, quality = 1, onReady = () => {}, onEvent = () => {}, isCancelled = () => false }) {
     const L = makeLayout(portrait), V3 = THREE.Vector3, gammas = zeros.map(z => z.gamma), NZ = gammas.length;
-    if (NZ < 2) throw new Error('零点数据缺失');
+    if (NZ < 2) throw new Error(uiText('world.line.noZeros'));
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
-    if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error('需要 WebGL2'); }
+    if (!renderer.capabilities.isWebGL2) { renderer.dispose(); throw new Error(uiText('world.line.webgl')); }
     const gl = renderer.getContext();
-    if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) { renderer.dispose(); throw new Error('需要浮点渲染目标'); }
+    if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) { renderer.dispose(); throw new Error(uiText('world.line.render')); }
     renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
     const lib = makeShaderLib(L), disposables = new Set(), keep = o => { disposables.add(o); return o; };
     let disposed = false, lastYield = performance.now();

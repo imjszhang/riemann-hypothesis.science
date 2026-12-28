@@ -3,7 +3,10 @@
  * and renders through pluggable Presentation Drivers (Classroom 3D / Editorial 2D / future themes). */
 (() => {
   'use strict';
+  const i18n = window.ClassroomI18n;
+  const { t: uiText } = i18n;
   const embeddedData = JSON.parse(document.getElementById('presentation-data').textContent);
+  i18n.bindCatalog(embeddedData);
   const $ = id => document.getElementById(id);
 
   function findMediaScript(mediaId) {
@@ -16,7 +19,7 @@
 
   async function decodeGzipBase64(b64) {
     if (typeof DecompressionStream !== 'function') {
-      throw new Error('此浏览器不支持 gzip 解压。');
+      throw new Error(uiText('app.noGzip'));
     }
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
@@ -104,30 +107,32 @@
   }
 
   const shortTime = iso => {
-    if (!iso) return '时间未记录';
+    if (!iso) return uiText('app.noTime');
     const m = String(iso).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
     return m ? `${m[1]} ${m[2]} UTC` : String(iso);
   };
-  const KIND_LABELS = {
-    'study-narrative': '研究叙事',
-    experiment: '数值实验',
-    gallery: '模型与图集',
-    document: '研究文档',
-    'proof-reader': '报告与证明',
+  const kindLabels = uiText => ({
+    'study-narrative': uiText('app.story'),
+    experiment: uiText('app.experiment'),
+    gallery: uiText('app.model'),
+    document: uiText('app.document'),
+    'proof-reader': uiText('app.proof'),
 
-    'html-video': 'HTML 视频',
-    'course-video': '课程视频',
-    guide: '学习指引',
-    book: '推荐书籍',
-    literature: '文献论文',
-    knowledge: '知识库',
-    'source-snapshot': '来源快照'
-  };
-  const LEVEL_LABELS = {
-    beginner: '零基础',
-    intermediate: '进阶',
-    research: '前沿'
-  };
+    'html-video': uiText('app.htmlVideo'),
+    'course-video': uiText('app.course'),
+    guide: uiText('app.guide'),
+    book: uiText('app.book'),
+    literature: uiText('app.paper'),
+    knowledge: uiText('app.knowledge'),
+    'source-snapshot': uiText('app.snapshot')
+  });
+  const KIND_LABELS = i18n.table(() => kindLabels(uiText));
+  const KIND_ALIASES = i18n.locales.map(lang => kindLabels(key => i18n.forLocale(lang, key)));
+  const LEVEL_LABELS = window.ClassroomI18n.table(() => ({
+    beginner: uiText('app.beginner'),
+    intermediate: uiText('app.intermediate'),
+    research: uiText('app.advanced')
+  }));
   const addLevelBadge = (item, parent) => {
     const lv = item?.meta?.level;
     if (!lv || !LEVEL_LABELS[lv]) return;
@@ -139,13 +144,13 @@
       const box = add('div', null, parent, 'guide-callout');
       if (meta.prerequisite) {
         const p1 = add('div', null, box);
-        add('strong', '适合基础：', p1);
+        add('strong', uiText('app.background'), p1);
         p1.append(document.createTextNode(meta.prerequisite));
       }
       if (meta.howToUse) {
         const p2 = add('div', null, box);
         if (meta.prerequisite) p2.style.marginTop = '4px';
-        add('strong', '怎么配合本站使用：', p2);
+        add('strong', uiText('app.use'), p2);
         p2.append(document.createTextNode(meta.howToUse));
       }
     }
@@ -154,12 +159,12 @@
   const PRIMARY_SECTIONS = ['workspace', 'topic', 'continue'];
   const VALID_SECTIONS = new Set(PRIMARY_SECTIONS);
   const VALID_DIR_FILTERS = new Set(['all', 'workspace', 'topic', 'continue', 'provenance']);
-  const SECTION_LABELS = {
-    workspace: '实验',
-    topic: '背景',
-    continue: '探索',
-    provenance: '来源'
-  };
+  const SECTION_LABELS = window.ClassroomI18n.table(() => ({
+    workspace: uiText('app.lab'),
+    topic: uiText('app.context'),
+    continue: uiText('app.explore'),
+    provenance: uiText('app.sources')
+  }));
   const BOARD_ALIASES = {
     intro: 'topic-overview',
     story: 'classroom-story',
@@ -174,14 +179,14 @@
     if (item?.kind === 'source-snapshot') return 'provenance';
     return 'topic';
   };
-  const groupWorkspaceItems = items => items.length ? [{ key: 'reading', title: '研究专题', items }] : [];
+  const groupWorkspaceItems = items => items.length ? [{ key: 'reading', title: uiText('app.topic'), items }] : [];
 
   const groupTopicItems = items => {
     const buckets = [
-      { key: 'topic-guides', title: '主题入门导读', note: '离线可用，快速建立整体画面', items: [] },
-      { key: 'topic-lit', title: '一手与前沿文献', note: '公开学术文献，归属各自作者', items: [] },
-      { key: 'topic-courses-books', title: '精选书籍与公开视频课', note: '按需联网查阅外部公开课程与出版书页', items: [] },
-      { key: 'topic-other', title: '其他主题资料', note: '', items: [] }
+      { key: 'topic-guides', title: uiText('app.topicGuide'), note: uiText('app.offlineOverview'), items: [] },
+      { key: 'topic-lit', title: uiText('app.primary'), note: uiText('app.credits'), items: [] },
+      { key: 'topic-courses-books', title: uiText('app.booksCourses'), note: uiText('app.externalBooks'), items: [] },
+      { key: 'topic-other', title: uiText('app.other'), note: '', items: [] }
     ];
     for (const item of items) {
       if (item.kind === 'guide') buckets[0].items.push(item);
@@ -193,8 +198,8 @@
   };
   const groupProvenanceItems = items => {
     const buckets = [
-      { key: 'prov-docs', title: '边界与方法说明', note: '研究范围与来源导读', items: [] },
-      { key: 'prov-snapshots', title: '参考文献与上游工具链接', note: '外部来源说明与公开文档链接', items: [] }
+      { key: 'prov-docs', title: uiText('app.scope'), note: uiText('app.scopeGuide'), items: [] },
+      { key: 'prov-snapshots', title: uiText('app.referenceLinks'), note: uiText('app.externalDocs'), items: [] }
     ];
     for (const item of items) {
       if (item.kind === 'knowledge' || item.kind === 'guide') buckets[0].items.push(item);
@@ -213,28 +218,28 @@
       id: 'workspace-overview',
       kind: 'section-deck',
       section: 'workspace',
-      title: '实作总览',
+      title: uiText('app.overview'),
       chapters: [
         blankBoard('ws:blank-l'),
         {
           id: 'ws:hero',
           layout: 'hero',
           clickable: false,
-          eyebrow: '黎曼猜想.science',
-          title: '互动展厅总览',
-          subtitle: '五站探索 · 零点间距 · 精选资料'
+          eyebrow: uiText('common.title'),
+          title: uiText('app.gallery'),
+          subtitle: uiText('app.tourSummary')
         },
         blankBoard('ws:blank-r'),
         {
           id: 'ws:openai',
           layout: 'choice',
           slotLabel: '01',
-          tag: '实验',
+          tag: uiText('app.lab'),
           category: 'workspace',
-          title: '零点间距',
-          subtitle: '相邻的灯相隔多远？',
-          actionLabel: '比较间距 →',
-          hoverHint: '观察前 100 个零点的间距分布',
+          title: uiText('app.spacing'),
+          subtitle: uiText('app.spacingQuestion'),
+          actionLabel: uiText('app.compare'),
+          hoverHint: uiText('app.distribution'),
           targetAction: 'labs',
           targetItemId: 'lab:zero-repulsion'
 
@@ -243,12 +248,12 @@
           id: 'ws:zeros',
           layout: 'choice',
           slotLabel: '02',
-          tag: '数据',
+          tag: uiText('app.data'),
           category: 'workspace',
-          title: '前 100 个零点',
-          subtitle: '高度表与素数计数',
-          actionLabel: '立即查看 →',
-          hoverHint: '浏览前 100 个临界线零点与素数分布',
+          title: uiText('app.first100'),
+          subtitle: uiText('app.table'),
+          actionLabel: uiText('app.view'),
+          hoverHint: uiText('app.browse'),
           targetAction: 'board',
           targetItemId: 'lab:zero-table'
         },
@@ -256,12 +261,12 @@
           id: 'ws:guide',
           layout: 'choice',
           slotLabel: '03',
-          tag: '导读',
+          tag: uiText('app.startGuide'),
           category: 'workspace',
-          title: '零基础入门地图',
-          subtitle: '3 分钟看懂全站路线',
-          actionLabel: '开始阅读 →',
-          hoverHint: '从素数阶梯一路逛到 7/8 边界',
+          title: uiText('app.map'),
+          subtitle: uiText('app.mapSummary'),
+          actionLabel: uiText('app.startReading'),
+          hoverHint: uiText('app.mapHint'),
           targetAction: 'board',
           targetItemId: pickFirstItemId('guide:beginner-start')
         }
@@ -272,28 +277,28 @@
       id: 'topic-overview',
       kind: 'section-deck',
       section: 'topic',
-      title: '主题背景',
+      title: uiText('app.topicBackground'),
       chapters: [
         blankBoard('topic:blank-l'),
         {
           id: 'topic:hero',
           layout: 'hero',
           clickable: false,
-          eyebrow: 'RESEARCH TOPIC · 独立背景与文献',
-          title: '黎曼猜想是什么',
-          subtitle: '外部数学背景与文献 · 独立来源'
+          eyebrow: uiText('app.topicLabel'),
+          title: uiText('app.question'),
+          subtitle: uiText('app.independent')
         },
         blankBoard('topic:blank-r'),
         {
           id: 'topic:primes',
           layout: 'choice',
           slotLabel: '01',
-          tag: '互动',
+          tag: uiText('app.interact'),
           category: 'topic',
-          title: '素数声波实验',
-          subtitle: '拖滑块 · 30 秒看懂直觉',
-          actionLabel: '动手试试 →',
-          hoverHint: '打开素数声波 & 反例实验室',
+          title: uiText('app.waveLab'),
+          subtitle: uiText('app.waveSummary'),
+          actionLabel: uiText('app.try'),
+          hoverHint: uiText('app.waveHint'),
           targetAction: 'board',
           introWidget: 'prime-wave',
           targetItemId: pickFirstItemId('guide:beginner-start')
@@ -302,12 +307,12 @@
           id: 'topic:strip',
           layout: 'choice',
           slotLabel: '02',
-          tag: '坐标',
+          tag: uiText('app.scale'),
           category: 'topic',
-          title: '1/2 与 7/8 坐标',
-          subtitle: '167 年进展对比',
-          actionLabel: '查看尺标 →',
-          hoverHint: '分清完整 RH 与 7/8 无零区',
+          title: uiText('app.scaleTitle'),
+          subtitle: uiText('app.timelineSummary'),
+          actionLabel: uiText('app.showScale'),
+          hoverHint: uiText('app.scaleHint'),
           targetAction: 'board',
           introWidget: 'timeline',
           targetItemId: pickFirstItemId('guide:beginner-start', 'kb:source-guide')
@@ -316,12 +321,12 @@
           id: 'topic:library',
           layout: 'choice',
           slotLabel: '03',
-          tag: '选读',
+          tag: uiText('app.reading'),
           category: 'topic',
-          title: '书单与公开课',
-          subtitle: `零基础到前沿 · ${allItems.filter(x => itemSection(x) === 'topic').length} 份资料`,
-          actionLabel: '打开清单 →',
-          hoverHint: '按零基础 / 进阶 / 前沿浏览',
+          title: uiText('app.readingTitle'),
+          subtitle: uiText('app.readingSummary', allItems.filter(x => itemSection(x) === 'topic').length),
+          actionLabel: uiText('app.list'),
+          hoverHint: uiText('app.levels'),
           targetAction: 'directory',
           dirFilter: 'topic',
           dirLevel: 'all'
@@ -333,28 +338,28 @@
       id: 'continue-overview',
       kind: 'section-deck',
       section: 'continue',
-      title: '动手探索',
+      title: uiText('app.handsOn'),
       chapters: [
         blankBoard('cont:blank-l'),
         {
           id: 'cont:hero',
           layout: 'hero',
           clickable: false,
-          eyebrow: 'CONTINUE · 可复现可分叉',
-          title: '继续往下探索',
-          subtitle: '看书目路线，或试着自己写几行 Python'
+          eyebrow: uiText('app.continueLabel'),
+          title: uiText('app.continue'),
+          subtitle: uiText('app.nextIdeas')
         },
         blankBoard('cont:blank-r'),
         {
           id: 'cont:flow',
           layout: 'choice',
           slotLabel: '01',
-          tag: '导读',
+          tag: uiText('app.startGuide'),
           category: 'continue',
-          title: '零基础入门地图',
-          subtitle: '五站路线与科学边界',
-          actionLabel: '开始阅读 →',
-          hoverHint: '3 分钟看懂全站结构',
+          title: uiText('app.map'),
+          subtitle: uiText('app.tour'),
+          actionLabel: uiText('app.startReading'),
+          hoverHint: uiText('app.tourTime'),
           targetAction: 'board',
           targetItemId: pickFirstItemId('guide:beginner-start')
         },
@@ -362,12 +367,12 @@
           id: 'cont:templates',
           layout: 'choice',
           slotLabel: '02',
-          tag: '书单',
+          tag: uiText('app.books'),
           category: 'continue',
-          title: '书目与论文路线',
-          subtitle: '从入门到前沿分梯度选读',
-          actionLabel: '打开路线 →',
-          hoverHint: '精选书籍、视频课与论文',
+          title: uiText('app.readingPath'),
+          subtitle: uiText('app.readingPathSummary'),
+          actionLabel: uiText('app.showPath'),
+          hoverHint: uiText('app.readingPathHint'),
           targetAction: 'board',
           targetItemId: pickFirstItemId('guide:resource-roadmap')
         },
@@ -375,12 +380,12 @@
           id: 'cont:questions',
           layout: 'choice',
           slotLabel: '03',
-          tag: '辨析',
+          tag: uiText('app.distinctions'),
           category: 'continue',
-          title: '7/8 与临界线导读',
-          subtitle: '分清 1/2 与 >7/8 边界',
-          actionLabel: '查看导读 →',
-          hoverHint: '含有限数值观察的局限',
+          title: uiText('app.boundaryGuide'),
+          subtitle: uiText('app.boundarySummary'),
+          actionLabel: uiText('app.showGuide'),
+          hoverHint: uiText('app.boundaryHint'),
           targetAction: 'board',
           targetItemId: pickFirstItemId('kb:source-guide')
         }
@@ -388,12 +393,12 @@
     });
     return map;
   }
-  const sectionDecks = buildSectionDecks();
+  let sectionDecks = buildSectionDecks();
   const storyApi = window.RiemannStory || null;
   /* 旧六块历史黑板已移除：历史只作为研究地图里的时间线；这里保留一个空的 section deck 兼容内部索引。 */
   function buildClassroomStoryDeck() {
 
-    return { id: 'classroom-story', kind: 'section-deck', section: 'workspace', title: '研究地图', chapters: [] };
+    return { id: 'classroom-story', kind: 'section-deck', section: 'workspace', get title() { return uiText('app.researchMap'); }, chapters: [] };
   }
   const classroomStoryDeck = buildClassroomStoryDeck();
   sectionDecks.set('classroom-story', classroomStoryDeck);
@@ -424,7 +429,7 @@
 
   /* ── 05 教室 · 活的研究室：单一档案数据、资料夹、更新与本机存储 ── */
   /* 科学边界句子保留在资源层，前四站与研究室的解读都引用同一口径。 */
-  const RESEARCH_BOUNDARY_NOTES = { claim78: 'Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。', mock: '纯假设演示：真实的第一零点没有离开过 1/2 线。' };
+  const RESEARCH_BOUNDARY_NOTES = window.ClassroomI18n.table(() => ({ claim78: uiText('app.partialNote'), mock: uiText('app.simulation') }));
   const researchArchives = window.ResearchArchives?.fromDocument(document) || null;
   const researchStorage = (() => { try { return window.localStorage; } catch { return null; } })();
   const researchDossier = window.ResearchDossier?.createDossier({ storage: researchStorage, notify: msg => { try { showToast(msg); } catch {} } }) || null;
@@ -489,7 +494,7 @@
       return;
     }
     $('boardFocusLabel').textContent = `${focusedBoardSlot + 1}/${list.length} · ${board.no}`;
-    $('boardOpenIpadBtn').textContent = board.target?.cta || '在 iPad 深入查看 ›';
+    $('boardOpenIpadBtn').textContent = board.target?.cta || uiText('app.ipadMore');
     bar.hidden = false;
     document.body.classList.add('room-board-focus');
     syncRearCinemaBtn();
@@ -543,11 +548,11 @@
     if (!mount || !window.BookReader) return null;
     if (!bookReaderCtrl) {
       bookReaderCtrl = window.BookReader.createBookReader(mount, {
-        archives: researchArchives, data, catalog,
+        archives: researchArchives, data, catalog, renderMarkdown,
         notify: msg => { try { showToast(msg); } catch {} },
         copy: async (text, okMsg) => {
-          try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); showToast(okMsg || '已复制'); return true; } } catch {}
-          try { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.append(ta); ta.select(); const ok = document.execCommand && document.execCommand('copy'); ta.remove(); showToast(ok ? (okMsg || '已复制') : '剪贴板受限：请手动选择复制。'); return ok; } catch { showToast('剪贴板受限：请手动选择复制。'); return false; }
+          try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); showToast(okMsg || uiText('app.copied')); return true; } } catch {}
+          try { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.append(ta); ta.select(); const ok = document.execCommand && document.execCommand('copy'); ta.remove(); showToast(ok ? (okMsg || uiText('app.copied')) : uiText('app.copyManual')); return ok; } catch { showToast(uiText('app.copyManual')); return false; }
         },
         onClose: () => {
           bookReaderOpen = false;
@@ -620,6 +625,7 @@
   }
   function closeClassroomBook({ keepShelf = true } = {}) {
     if (!bookReaderOpen && !bookReaderCtrl?.isOpen?.()) return;
+    if (bookReaderCtrl?.isOpen?.()) bookReaderCtrl.close();
     bookReaderOpen = false;
     const ov = $('bookReader');
     if (ov) ov.hidden = true;
@@ -634,11 +640,11 @@
   window.addEventListener('resize', () => { if (bookReaderOpen && bookReaderCtrl) bookReaderCtrl.render(); }, { passive: true });
 
   // ── 3D 后墙放映厅控制器：直接在后墙白墙大幕放映，支持内置与 Agent 动态发布的代码电影 ──
-  const BUILTIN_CINEMA_FILMS = [
-    { id: 'sb:family-003', archiveId: 'archive:oai-family-003', shortLabel: '7/8 半平面' },
-    { id: 'sb:alpoge-rh', archiveId: 'archive:alpoge-rh', shortLabel: 'Alpöge 证明' },
+  const BUILTIN_CINEMA_FILMS = window.ClassroomI18n.table(() => [
+    { id: 'sb:family-003', archiveId: 'archive:oai-family-003', shortLabel: uiText('app.halfPlane') },
+    { id: 'sb:alpoge-rh', archiveId: 'archive:alpoge-rh', shortLabel: uiText('app.alpoge') },
     { id: 'sb:family-384', archiveId: 'archive:oai-family-384', shortLabel: 'Family 384' }
-  ];
+  ]);
   let customCinemaFilms = [];
   let cinemaFilmStats = { filmCount: 0, pinnedCount: 0, audioFiles: 0, audioBytes: 0 };
   let cinemaLibraryOpen = false;
@@ -647,7 +653,7 @@
   const CINEMA_FILMS = BUILTIN_CINEMA_FILMS;
   const cinema = {
     active: false, playing: false, filmIdx: 0, index: 0, elapsed: 0,
-    lang: 'zh', voice: true, ended: false, raf: 0, lastTs: 0,
+    lang: i18n.audioLanguage, voice: true, ended: false, raf: 0, lastTs: 0,
     speaking: false, speechGen: 0, speechStartTs: 0, speechHoldTimer: 0,
     ttsAvailable: false, voiceBlocked: false, ttsSource: null,
     voiceBackend: 'none', lastDecodedDuration: 0, lastVoicePeak: 0, lastVoiceError: null
@@ -662,6 +668,9 @@
     if (!f) return null;
     if (f.shots && Array.isArray(f.shots)) return f;
     return researchArchives?.storyboard?.(f.id) || null;
+  }
+  function cinemaNarration(shot) {
+    return i18n.narrationFor(shot, cinema.lang, cinemaStoryboard()?.language || 'zh');
   }
   function cinemaDurations(sb) {
     return (sb?.shots || []).map(s => Math.max(0.5, Number(s.duration) || 5));
@@ -761,13 +770,13 @@
   }
   function prefetchCinemaShotTts(shot) {
     if (!shot || !agentBridgeConnected || !cinema.ttsAvailable) return;
-    const text = (cinema.lang === 'en' && shot.narrationEn) ? shot.narrationEn : (shot.narration || '');
+    const { text, lang } = cinemaNarration(shot);
     if (!text) return;
     try {
       fetch('/api/classroom/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, lang: cinema.lang })
+        body: JSON.stringify({ text, lang })
       }).catch(() => {});
     } catch {}
   }
@@ -797,8 +806,7 @@
     stopCinemaSpeech();
     if (!cinema.voice || !shot || store.get('sound') === false) return;
     const gen = cinema.speechGen;
-    const lang = cinema.lang;
-    const text = (lang === 'en' && shot.narrationEn) ? shot.narrationEn : (shot.narration || '');
+    const { text, lang } = cinemaNarration(shot);
     if (!text) return;
 
     cinema.lastVoiceError = null;
@@ -912,13 +920,14 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      try { showToast(`已导出：${a.download}`); } catch {}
+      try { showToast(uiText('app.exported', a.download)); } catch {}
     } catch {
-      try { showToast('导出失败'); } catch {}
+      try { showToast(uiText('app.exportError')); } catch {}
     }
   }
   function setCinemaLibraryOpen(open) {
     cinemaLibraryOpen = Boolean(open);
+    $('cinemaControlBar')?.classList.toggle('is-library', cinemaLibraryOpen);
     if (!cinemaLibraryOpen) renamingFilmId = null;
     const panel = $('cinemaLibraryPanel');
     const btn = $('cinemaLibraryBtn');
@@ -948,11 +957,11 @@
     if (agentBridgeConnected) {
       const resp = await fetch('/api/classroom/films', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Accept-Language': i18n.locale },
         body: JSON.stringify(payload)
       });
       const data = await resp.json();
-      if (!resp.ok || !data?.ok) throw new Error(data?.error || '操作失败');
+      if (!resp.ok || !data?.ok) throw new Error(data?.error || uiText('app.failed'));
       return data;
     }
     if (typeof onOffline === 'function') return onOffline();
@@ -962,15 +971,15 @@
     const list = allCinemaFilms();
     const cur = list[cinema.filmIdx] || list[0];
     const lblEl = $('cinemaCurrentLabel');
-    if (lblEl) lblEl.textContent = cur?.shortLabel || cur?.title || '7/8 半平面';
+    if (lblEl) lblEl.textContent = cur?.shortLabel || cur?.title || uiText('app.halfPlane');
     const badgeEl = $('cinemaCountBadge');
     if (badgeEl) badgeEl.textContent = String(list.length);
     const customHeading = $('cinemaCustomHeading');
-    if (customHeading) customHeading.textContent = `我的生成（${customCinemaFilms.length} 部 · 仅本地）`;
+    if (customHeading) customHeading.textContent = uiText('app.myFilms', customCinemaFilms.length);
     const statsEl = $('cinemaLibraryStats');
     if (statsEl) {
       const pinned = cinemaFilmStats?.pinnedCount ?? customCinemaFilms.filter(f => f.pinned).length;
-      statsEl.textContent = `已置顶 ${pinned} 部 · 语音缓存 ${cinemaFilmStats?.audioFiles || 0} 个（${fmtBytesShort(cinemaFilmStats?.audioBytes || 0)}）`;
+      statsEl.textContent = uiText('app.pinStats', pinned, cinemaFilmStats?.audioFiles || 0, fmtBytesShort(cinemaFilmStats?.audioBytes || 0));
     }
 
     const builtinHolder = $('cinemaBuiltinList');
@@ -988,7 +997,7 @@
         titleLine.textContent = f.shortLabel || f.id;
         const meta = document.createElement('span');
         meta.className = 'cm-lib-item-meta';
-        meta.textContent = '随仓库内置档案 · 只读';
+        meta.textContent = uiText('app.builtIn');
         mainBtn.append(titleLine, meta);
         mainBtn.addEventListener('click', () => {
           unlockCinemaAudioSync();
@@ -1002,11 +1011,16 @@
 
     const customHolder = $('cinemaCustomList');
     if (customHolder) {
+      // Keep an unfinished personal label across a language change or a library update.
+      const editor = customHolder.querySelector('.cm-lib-rename-input');
+      const draft = editor && editor.dataset.filmId === renamingFilmId ? {
+        text: editor.value, start: editor.selectionStart, end: editor.selectionEnd, focused: editor === document.activeElement
+      } : null;
       customHolder.replaceChildren();
       if (!customCinemaFilms.length) {
         const empty = document.createElement('div');
         empty.className = 'cm-lib-empty';
-        empty.textContent = '暂无本地生成短片。可让 Agent 现场生成，或点击右上角「导入 .film.json」。';
+        empty.textContent = uiText('app.noFilms');
         customHolder.append(empty);
         return;
       }
@@ -1024,16 +1038,17 @@
           input.type = 'text';
           input.className = 'cm-lib-rename-input';
           input.maxLength = 18;
-          input.value = f.shortLabel || f.title || '';
-          input.setAttribute('aria-label', '输入短标签');
+          input.dataset.filmId = f.id;
+          input.value = draft ? draft.text : f.shortLabel || f.title || '';
+          input.setAttribute('aria-label', uiText('app.nameHint'));
           const saveBtn = document.createElement('button');
           saveBtn.type = 'button';
           saveBtn.className = 'cm-lib-mini-btn is-pinned';
-          saveBtn.textContent = '保存';
+          saveBtn.textContent = uiText('app.save');
           const cancelBtn = document.createElement('button');
           cancelBtn.type = 'button';
           cancelBtn.className = 'cm-lib-mini-btn';
-          cancelBtn.textContent = '取消';
+          cancelBtn.textContent = uiText('app.cancel');
           const commitRename = async () => {
             const nextLabel = input.value.trim();
             if (!nextLabel) return;
@@ -1049,9 +1064,9 @@
               );
               renamingFilmId = null;
               applyFilmsResponse(res, { fallbackId: cur?.id });
-              try { showToast(`已重命名：${nextLabel}`); } catch {}
+              try { showToast(uiText('app.renamed', nextLabel)); } catch {}
             } catch (err) {
-              try { showToast(String(err?.message || '重命名失败')); } catch {}
+              try { showToast(String(err?.message || uiText('app.renameError'))); } catch {}
             }
           };
           saveBtn.addEventListener('click', commitRename);
@@ -1063,7 +1078,8 @@
           wrap.append(input, saveBtn, cancelBtn);
           row.append(wrap);
           customHolder.append(row);
-          setTimeout(() => input.focus(), 0);
+          if (draft) input.setSelectionRange(draft.start, draft.end);
+          if (!draft || draft.focused) setTimeout(() => input.focus({ preventScroll: Boolean(draft) }), 0);
           return;
         }
 
@@ -1085,7 +1101,7 @@
         meta.className = 'cm-lib-item-meta';
         const shotCount = Array.isArray(f.shots) ? f.shots.length : 0;
         const durSec = Math.round((f.shots || []).reduce((a, s) => a + (Number(s.duration) || 0), 0));
-        meta.textContent = `${shotCount} 镜 · 约 ${durSec} 秒` + (f.evidenceStatus ? ` · ${f.evidenceStatus}` : '');
+        meta.textContent = uiText('app.duration', shotCount, durSec) + (f.evidenceStatus ? ` · ${window.ResearchMedia.evidenceLabel(f.evidenceStatus)}` : '');
         mainBtn.append(titleLine, meta);
         mainBtn.addEventListener('click', () => {
           unlockCinemaAudioSync();
@@ -1098,7 +1114,7 @@
         const pinBtn = document.createElement('button');
         pinBtn.type = 'button';
         pinBtn.className = 'cm-lib-mini-btn' + (f.pinned ? ' is-pinned' : '');
-        pinBtn.textContent = f.pinned ? '已置顶' : '置顶';
+        pinBtn.textContent = f.pinned ? uiText('app.pinned') : uiText('app.pin');
         pinBtn.addEventListener('click', async () => {
           try {
             const res = await mutateLocalFilms(
@@ -1112,26 +1128,26 @@
             );
             applyFilmsResponse(res, { fallbackId: cur?.id });
           } catch (err) {
-            try { showToast(String(err?.message || '置顶操作失败')); } catch {}
+            try { showToast(String(err?.message || uiText('app.pinError'))); } catch {}
           }
         });
 
         const renBtn = document.createElement('button');
         renBtn.type = 'button';
         renBtn.className = 'cm-lib-mini-btn';
-        renBtn.textContent = '改名';
+        renBtn.textContent = uiText('app.rename');
         renBtn.addEventListener('click', () => { renamingFilmId = f.id; renderCinemaLibrary(); });
 
         const expBtn = document.createElement('button');
         expBtn.type = 'button';
         expBtn.className = 'cm-lib-mini-btn';
-        expBtn.textContent = '导出';
+        expBtn.textContent = uiText('app.export');
         expBtn.addEventListener('click', () => downloadFilmJson(f));
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'cm-lib-mini-btn is-danger';
-        delBtn.textContent = '删除';
+        delBtn.textContent = uiText('app.delete');
         delBtn.addEventListener('click', async () => {
           try {
             const wasPlayingId = cur?.id;
@@ -1145,10 +1161,10 @@
               }
             );
             applyFilmsResponse(res, { fallbackId: wasPlayingId === f.id ? BUILTIN_CINEMA_FILMS[0].id : wasPlayingId });
-            const freed = res?.audioPruned?.freedBytes ? `，已回收 ${fmtBytesShort(res.audioPruned.freedBytes)} 缓存` : '';
-            try { showToast(`已删除短片${freed}`); } catch {}
+            const freed = res?.audioPruned?.freedBytes ? uiText('app.spaceFreed', fmtBytesShort(res.audioPruned.freedBytes)) : '';
+            try { showToast(uiText('app.deleted', freed)); } catch {}
           } catch (err) {
-            try { showToast(String(err?.message || '删除失败')); } catch {}
+            try { showToast(String(err?.message || uiText('app.deleteError'))); } catch {}
           }
         });
 
@@ -1182,24 +1198,32 @@
       });
     });
     const subEl = $('cinemaSubtitle');
-    if (subEl) subEl.textContent = (cinema.lang === 'en' && shot.narrationEn) ? shot.narrationEn : (shot.narration || '');
+    const narration = cinemaNarration(shot);
+    if (subEl) {
+      subEl.textContent = narration.text;
+      subEl.lang = narration.lang === 'en' ? 'en' : 'zh-CN';
+    }
     const srcEl = $('cinemaSourceLine');
     if (srcEl) {
       const ref = researchArchives?.refInfo?.(shot.sourceRef);
-      srcEl.textContent = ref?.source ? `出处：${ref.source.title}${ref.anchorLabel ? ' · ' + ref.anchorLabel : ''}` : `出处：${shot.sourceRef || ''}`;
+      srcEl.hidden = !ref?.source && !shot.sourceRef;
+      srcEl.textContent = srcEl.hidden ? '' : ref?.source ? uiText('app.credit', ref.source.title, ref.anchorLabel ? ' · ' + ref.anchorLabel : '') : uiText('app.creditOnly', shot.sourceRef || '');
     }
     const seekEl = $('cinemaSeek');
     if (seekEl) seekEl.value = String(Math.round((cinema.elapsed / Math.max(0.1, total)) * 1000));
     const timeEl = $('cinemaTime');
     if (timeEl) timeEl.textContent = `${cinemaFmtTime(cinema.elapsed)} / ${cinemaFmtTime(total)}`;
     const playEl = $('cinemaPlayBtn');
-    if (playEl) playEl.textContent = cinema.playing ? '❚❚ 暂停' : (cinema.ended ? '↻ 重播' : '▶ 播放');
+    if (playEl) playEl.textContent = cinema.playing ? uiText('app.pause') : (cinema.ended ? uiText('app.replay') : uiText('app.play'));
     const langEl = $('cinemaLangBtn');
-    if (langEl) langEl.textContent = cinema.lang === 'en' ? 'EN' : '中文';
+    if (langEl) {
+      langEl.textContent = narration.lang === 'en' ? 'EN' : uiText('app.chinese');
+      langEl.disabled = !shot.narrationEn && !shot.narrationZh;
+    }
     const voiceEl = $('cinemaVoiceBtn');
     if (voiceEl) {
       voiceEl.setAttribute('aria-pressed', String(cinema.voice));
-      voiceEl.textContent = !cinema.voice ? '旁白' : (cinema.voiceBlocked ? '旁白 · 待开启' : (cinema.speaking ? '旁白 · 播报中' : '旁白 · 开'));
+      voiceEl.textContent = !cinema.voice ? uiText('app.narration') : (cinema.voiceBlocked ? uiText('app.voiceReady') : (cinema.speaking ? uiText('app.voicePlaying') : uiText('app.voiceOn')));
     }
     syncUnlockVoiceBtn();
   }
@@ -1215,7 +1239,9 @@
     const curAt = cinemaShotAt(durs, cinema.elapsed);
     const shotEnd = curAt.start + durs[curAt.i];
     const speechAged = performance.now() - cinema.speechStartTs;
-    const shouldHoldForVoice = cinema.voice && cinema.speaking && speechAged < 18000;
+    // A fetch can time out before speech starts. Once it starts, the selected
+    // track has its own watchdog, which can exceed 18 seconds for a slower voice.
+    const shouldHoldForVoice = cinema.voice && cinema.speaking && (cinema.speechHoldTimer !== 0 || speechAged < 18000);
     let nextElapsed = cinema.elapsed + dt;
     if (shouldHoldForVoice && nextElapsed >= shotEnd - 0.03) {
       nextElapsed = Math.max(cinema.elapsed, shotEnd - 0.03);
@@ -1256,6 +1282,7 @@
     }
     const nextIdx = ((resolvedIdx % list.length) + list.length) % list.length;
     if (lang === 'zh' || lang === 'en') cinema.lang = lang;
+    else if (!cinema.active) cinema.lang = i18n.audioLanguage;
     cinema.active = true;
     cinema.filmIdx = nextIdx;
     cinema.index = 0;
@@ -1366,14 +1393,18 @@
   $('cinemaPrevBtn')?.addEventListener('click', () => { unlockCinemaAudioSync(); stepCinemaShot(-1); });
   $('cinemaNextBtn')?.addEventListener('click', () => { unlockCinemaAudioSync(); stepCinemaShot(1); });
   $('cinemaSeek')?.addEventListener('input', e => seekCinemaFraction(Number(e.target.value) / 1000));
+  function setCinemaLanguage(lang) {
+    cinema.lang = lang;
+    if (!cinema.active) return;
+    stopCinemaSpeech();
+    paintCinemaFrame();
+    const shots = cinemaStoryboard()?.shots;
+    if (cinema.playing && cinema.voice && shots) speakCinemaShot(shots[cinema.index], shots[cinema.index + 1]);
+    scheduleBridgeStatePush();
+  }
   $('cinemaLangBtn')?.addEventListener('click', () => {
     unlockCinemaAudioSync();
-    cinema.lang = cinema.lang === 'zh' ? 'en' : 'zh';
-    paintCinemaFrame();
-    if (cinema.voice && cinema.playing) {
-      const sb = cinemaStoryboard();
-      if (sb?.shots?.[cinema.index]) speakCinemaShot(sb.shots[cinema.index], sb.shots[cinema.index + 1] || null);
-    }
+    setCinemaLanguage(cinema.lang === 'zh' ? 'en' : 'zh');
   });
   $('cinemaVoiceBtn')?.addEventListener('click', () => {
     const turningOn = !cinema.voice;
@@ -1441,9 +1472,9 @@
       applyFilmsResponse(res, { fallbackId: parsed.id });
       setCinemaLibraryOpen(false);
       openClassroomCinema({ filmId: parsed.id, shot: 1, autoplay: true });
-      try { showToast(`已导入短片：${parsed.title || parsed.shortLabel}`); } catch {}
+      try { showToast(uiText('app.imported', parsed.title || parsed.shortLabel)); } catch {}
     } catch (err) {
-      try { showToast(`导入失败：${String(err?.message || err)}`); } catch {}
+      try { showToast(uiText('app.importError', String(err?.message || err))); } catch {}
     } finally {
       ev.target.value = '';
     }
@@ -1462,17 +1493,17 @@
         }
       );
       applyFilmsResponse(res, { fallbackId: curId });
-      const freed = res?.audioPruned?.freedBytes ? `，回收 ${fmtBytesShort(res.audioPruned.freedBytes)} 语音缓存` : '';
-      try { showToast(`已清理 ${res?.removed || 0} 部未置顶短片${freed}`); } catch {}
+      const freed = res?.audioPruned?.freedBytes ? uiText('app.audioFreed', fmtBytesShort(res.audioPruned.freedBytes)) : '';
+      try { showToast(uiText('app.pruned', res?.removed || 0, freed)); } catch {}
     } catch (err) {
-      try { showToast(String(err?.message || '清理失败')); } catch {}
+      try { showToast(String(err?.message || uiText('app.pruneError'))); } catch {}
     }
   });
   document.addEventListener('pointerdown', ev => {
     if (!cinemaLibraryOpen) return;
     const panel = $('cinemaLibraryPanel');
     const btn = $('cinemaLibraryBtn');
-    if (panel?.contains(ev.target) || btn?.contains(ev.target)) return;
+    if (panel?.contains(ev.target) || btn?.contains(ev.target) || $('languageToggle').contains(ev.target)) return;
     setCinemaLibraryOpen(false);
   }, true);
   document.addEventListener('keydown', ev => {
@@ -1606,11 +1637,11 @@
       },
       notify: msg => { try { showToast(msg); } catch {} },
       copy: async (text, okMsg) => {
-        try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); showToast(okMsg || '已复制'); return true; } } catch {}
-        try { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.append(ta); ta.select(); const ok = document.execCommand && document.execCommand('copy'); ta.remove(); showToast(ok ? (okMsg || '已复制') : '剪贴板受限：请手动选择复制。'); return ok; } catch { showToast('剪贴板受限：请手动选择复制。'); return false; }
+        try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); showToast(okMsg || uiText('app.copied')); return true; } } catch {}
+        try { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.append(ta); ta.select(); const ok = document.execCommand && document.execCommand('copy'); ta.remove(); showToast(ok ? (okMsg || uiText('app.copied')) : uiText('app.copyManual')); return ok; } catch { showToast(uiText('app.copyManual')); return false; }
       },
       download: (name, text, mime) => {
-        try { const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500); showToast('已导出 ' + name); return true; } catch { showToast('下载受限：请复制文本自行保存。'); return false; }
+        try { const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500); showToast(uiText('app.downloadDone') + name); return true; } catch { showToast(uiText('app.downloadManual')); return false; }
       },
 
       ...extra
@@ -1714,7 +1745,7 @@
   let primeGalaxyActive = false, preGalaxyAtmosphere = 'day', galaxyMoodManualOverride = false, preTourAtmosphere = 'day';
   let activeQuestId = 'twin-primes', questTier = 'explore', questBg = 'beginner', questOutMode = 'ai', questParamChoice = null;
 
-  const appendGlossaryFold = (parent, terms, label = '名词小词典（点词看大白话解释）') => {
+  const appendGlossaryFold = (parent, terms, label = uiText('app.glossary')) => {
     const fold = add('details', null, parent, 'cc-evidence-fold');
     fold.style.marginTop = '8px';
     add('summary', label, fold);
@@ -1724,17 +1755,16 @@
   };
 
   /* 先说人话，再给名字：不懂数学也能读。同一样东西沿用故事里的叫法。 */
-  const GLOSSARY_TERMS = {
-    '素数阶梯': '从左往右走，每遇到一个素数（2、3、5、7、11……，只能被 1 和自己整除的数）就上一级台阶。走出来的就是故事里的石阶。',
-    'ζ 函数': '黎曼用来装下所有素数的公式，读作 zeta。把它画成地形，就是故事里的那片海。',
-    '非平凡零点': '海面恰好沉到底的地方，也就是故事里的“灯”。黎曼猜的是：这些灯全都在同一条直线上。还有一批位置早就知道的（−2、−4、−6……），不算在内。',
-    '临界带': '海里的一条窄长水道。所有的灯都在这条水道里，问题是它们是不是正好排在正中间。',
-    '实部': '一盏灯离左边有多远，也就是它的横向位置。黎曼猜想说：每一盏灯的横向位置都是 1/2，正中间。',
-    '解析延拓': '黎曼的公式原本只在右边一块地方算得出来。这个办法能把它唯一地、平滑地接到其他地方，海才铺得开。',
-    '残差': '把算出来的灯的位置代回公式，看离“沉到底”还差多少。差得越小，算得越准。但算得再准，也不是证明。',
-    'Lean': '一种让计算机逐行检查证明的语言。哪一步没有依据，它就不让通过。它查的是推理，题目有没有写对还要人来看。',
-
-  };
+  const GLOSSARY_TERMS = i18n.table(() => ({
+    [uiText('app.stairTerm')]: uiText('app.stairDef'),
+    [uiText('app.zetaTerm')]: uiText('app.zetaDef'),
+    [uiText('app.zeroTerm')]: uiText('app.zeroDef'),
+    [uiText('app.stripTerm')]: uiText('app.stripDef'),
+    [uiText('app.realTerm')]: uiText('app.realDef'),
+    [uiText('app.continuationTerm')]: uiText('app.continuationDef'),
+    [uiText('app.residualTerm')]: uiText('app.residualDef'),
+    'Lean': uiText('app.leanDef'),
+  }));
 
   function closeGlossary() {
     const pop = $('glossaryPopover');
@@ -1767,7 +1797,7 @@
     const valid = (terms || []).filter(t => GLOSSARY_TERMS[t]);
     if (!valid.length) return null;
     const bar = add('div', null, parent, 'glossary-bar');
-    add('span', '词卡：', bar, 'gb-lbl');
+    add('span', uiText('app.termHint'), bar, 'gb-lbl');
     for (const t of valid) {
       const b = button(t, bar, e => { e.stopPropagation(); openGlossary(t, b); }, 'glossary-term');
     }
@@ -1802,31 +1832,31 @@
     }
   }
 
-  // Static project identity
-  const FRIENDLY_BRAND_TITLE = '黎曼猜想.science';
-  $('projectTitle').textContent = FRIENDLY_BRAND_TITLE;
-  $('edProjectTitle').textContent = data.project.name;
-  document.title = FRIENDLY_BRAND_TITLE;
-  $('edProjectSummary').textContent = data.project.summary || '';
-  $('edProjectIdentity').textContent = `${data.project.id} · ${data.project.version}`;
-  const sectionCounts = {
-    workspace: allItems.filter(x => itemSection(x) === 'workspace').length,
-    topic: allItems.filter(x => itemSection(x) === 'topic').length,
-    continue: allItems.filter(x => itemSection(x) === 'continue').length,
-    provenance: allItems.filter(x => itemSection(x) === 'provenance').length
-  };
-  if ($('catalogCount')) $('catalogCount').textContent = `${allItems.length} 项`;
-  const dirFilterLabels = {
-    all: `全部 (${allItems.length})`,
-    workspace: `实验与讲义 (${sectionCounts.workspace})`,
-    topic: `主题背景 (${sectionCounts.topic})`,
-    continue: `动手探索 (${sectionCounts.continue})`,
-    provenance: `来源与文献 (${sectionCounts.provenance})`
-  };
-  document.querySelectorAll('[data-dir-filter]').forEach(b => {
-    const lbl = dirFilterLabels[b.dataset.dirFilter];
-    if (lbl) b.textContent = lbl;
-  });
+  function renderProjectIdentity() {
+    $('edProjectTitle').textContent = data.project.name;
+
+    $('edProjectSummary').textContent = data.project.summary || '';
+    $('edProjectIdentity').textContent = `${data.project.id} · ${data.project.version}`;
+    const sectionCounts = {
+      workspace: allItems.filter(x => itemSection(x) === 'workspace').length,
+      topic: allItems.filter(x => itemSection(x) === 'topic').length,
+      continue: allItems.filter(x => itemSection(x) === 'continue').length,
+      provenance: allItems.filter(x => itemSection(x) === 'provenance').length
+    };
+    if ($('catalogCount')) $('catalogCount').textContent = uiText('app.count', allItems.length);
+    const dirFilterLabels = {
+      all: uiText('app.all', allItems.length),
+      workspace: uiText('app.notes', sectionCounts.workspace),
+      topic: uiText('app.topics', sectionCounts.topic),
+      continue: uiText('app.explorations', sectionCounts.continue),
+      provenance: uiText('app.references', sectionCounts.provenance)
+    };
+    document.querySelectorAll('[data-dir-filter]').forEach(b => {
+      const lbl = dirFilterLabels[b.dataset.dirFilter];
+      if (lbl) b.textContent = lbl;
+    });
+  }
+  renderProjectIdentity();
 
   // ── Modern UI Helpers: Toast, Copy, Hash Pill, Back-Stack & Lightbox ──
   function showToast(msg) {
@@ -1834,7 +1864,7 @@
     if (!el) return;
     el.textContent = String(msg || '');
     el.hidden = false;
-    requestAnimationFrame(() => el.classList.add('is-visible'));
+    requestAnimationFrame(() => { if (!el.hidden) el.classList.add('is-visible'); });
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.classList.remove('is-visible');
@@ -1842,7 +1872,7 @@
     }, 2000);
   }
 
-  async function copyText(text, label = '已复制') {
+  async function copyText(text, label = uiText('app.copied')) {
     const value = String(text ?? '');
     if (!value) return false;
     try {
@@ -1861,42 +1891,48 @@
     return true;
   }
 
-  function appendHashPill(parent, label, fullValue, copyMsg = '已复制完整 SHA-256') {
+  function appendHashPill(parent, label, fullValue, copyMsg = uiText('app.hashCopied')) {
     if (!fullValue) return null;
     const str = String(fullValue);
     const shortVal = str.length > 22 ? `${str.slice(0, 10)}…${str.slice(-6)}` : str;
     const btn = button('', parent, () => { void copyText(str, copyMsg); }, 'hash-pill');
-    btn.title = `${label}：${str}\n点击复制完整值`;
+    btn.title = uiText('app.copyHash', label, str);
     add('span', label, btn, 'hp-lbl');
     add('span', shortVal, btn, 'hp-val');
-    add('span', '复制', btn, 'hp-act');
+    add('span', uiText('app.copy'), btn, 'hp-act');
     return btn;
   }
 
-  function appendCodeFrame(parent, text, { lang = 'code', wrap = false, copyLabel = '已复制代码' } = {}) {
+  function appendCodeFrame(parent, text, { lang = 'code', wrap = false, copyLabel = uiText('app.codeCopied') } = {}) {
     const frame = add('div', null, parent, wrap ? 'code-frame is-wrap' : 'code-frame');
     const head = add('div', null, frame, 'code-frame-head');
     add('span', lang || 'code', head);
     const pre = add('pre', String(text ?? ''), frame);
-    button('复制', head, () => { void copyText(pre.textContent, copyLabel); }, 'code-copy');
+    button(uiText('app.copy'), head, () => { void copyText(pre.textContent, copyLabel); }, 'code-copy');
     return { frame, pre };
   }
 
+  // Store navigation state only. A breadcrumb can outlive the language it was opened in.
   function captureCurrentSnapshot() {
-    if (catalogOpen) return { kind: 'catalog', label: '资料库' };
+    if (catalogOpen) return { kind: 'catalog' };
     if (!focusOpen) return null;
-    if (activeCompanionMode === 'truth-hub') return { kind: 'truth-hub', subTab: truthSubTab, label: '三件事，一眼分清' };
-    if (activeCompanionMode === 'shelf-hub') return { kind: 'shelf-hub', label: '书架与研究起点' };
-    if (activeCompanionMode === 'bench-hub') return { kind: 'bench-hub', label: '实验台' };
-    if (activeCompanionMode === 'story-board' && activeStoryChapterId) {
-      const ch = classroomStoryDeck.chapters.find(c => c.id === activeStoryChapterId);
-      return { kind: 'story-board', chapterId: activeStoryChapterId, label: ch?.title || '入门黑板' };
-    }
-    if (activeItemId) {
-      const it = itemById.get(activeItemId);
-      return { kind: 'item', itemId: activeItemId, tab: drawerTab, mode: theaterMode ? 'theater' : 'companion', chapterId: activeChapterId, label: (it ? readerLabel(it).title : '') || '上一页' };
-    }
+    if (activeCompanionMode === 'truth-hub') return { kind: 'truth-hub', subTab: truthSubTab };
+    if (activeCompanionMode === 'shelf-hub') return { kind: 'shelf-hub' };
+    if (activeCompanionMode === 'bench-hub') return { kind: 'bench-hub' };
+    if (activeCompanionMode === 'story-board' && activeStoryChapterId) return { kind: 'story-board', chapterId: activeStoryChapterId };
+    if (activeItemId) return { kind: 'item', itemId: activeItemId, tab: drawerTab, mode: theaterMode ? 'theater' : 'companion', chapterId: activeChapterId };
     return null;
+  }
+
+  function snapshotLabel(snap) {
+    switch (snap.kind) {
+      case 'catalog': return uiText('app.library');
+      case 'truth-hub': return uiText('app.distinguish');
+      case 'shelf-hub': return uiText('app.shelfStart');
+      case 'bench-hub': return uiText('app.bench');
+      case 'story-board': return classroomStoryDeck.chapters.find(c => c.id === snap.chapterId)?.title || uiText('app.beginnerBoard');
+      default: return readerLabel(itemById.get(snap.itemId)).title || uiText('app.prevPage');
+    }
   }
 
   function pushHistorySnapshot(snap) {
@@ -1907,7 +1943,7 @@
     if (viewHistory.length > 12) viewHistory.shift();
   }
 
-  const IPAD_CHAPTER_LABELS = ['01 声波', '02 真相', '03 实验', '04 素数', '05 典籍'];
+  const IPAD_CHAPTER_LABELS = window.ClassroomI18n.table(() => [uiText('app.stop01'), uiText('app.stop02'), uiText('app.stop03'), uiText('app.stop04'), uiText('app.stop05')]);
   const FN_ICON_EXPAND = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 3.5h4v4M16.5 3.5l-5 5M7.5 16.5h-4v-4M3.5 16.5l5-5"/></svg>';
   const FN_ICON_COLLAPSE = '<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 7.5h-4v-4M12.5 7.5l4-4M3.5 12.5h4v4M7.5 12.5l-4 4"/></svg>';
 
@@ -1917,14 +1953,14 @@
     const trail = $('drawerCrumbTrail');
     if (row && btn && trail) {
       if (focusOpen && viewHistory.length) {
-        const prev = viewHistory[viewHistory.length - 1];
-        btn.textContent = `← 返回 · ${prev.label.length > 16 ? prev.label.slice(0, 15) + '…' : prev.label}`;
-        trail.textContent = viewHistory.length > 1 ? viewHistory.slice(-3).map(s => s.label).join(' / ') : '';
+        const label = snapshotLabel(viewHistory[viewHistory.length - 1]);
+        btn.textContent = uiText('app.back', label.length > 16 ? label.slice(0, 15) + '…' : label);
+        trail.textContent = viewHistory.length > 1 ? viewHistory.slice(-3).map(snapshotLabel).join(' / ') : '';
         row.hidden = false;
       } else if (focusOpen && onIpad()) {
         const chIdx = Math.max(0, Math.min(4, (storyDriver?.getAct?.() || storyAct || 1) - 1));
-        btn.textContent = `← 回到 ${IPAD_CHAPTER_LABELS[chIdx]}`;
-        trail.textContent = '黎曼猜想.science';
+        btn.textContent = uiText('app.return', IPAD_CHAPTER_LABELS[chIdx]);
+        trail.textContent = uiText('common.title');
         row.hidden = false;
       } else {
         row.hidden = true;
@@ -1936,8 +1972,8 @@
     if (catRow && catBtn && catTrail) {
       if (catalogOpen && onIpad()) {
         const chIdx = Math.max(0, Math.min(4, (storyDriver?.getAct?.() || storyAct || 1) - 1));
-        catBtn.textContent = `← 回到 ${IPAD_CHAPTER_LABELS[chIdx]}`;
-        catTrail.textContent = '黎曼猜想.science';
+        catBtn.textContent = uiText('app.return', IPAD_CHAPTER_LABELS[chIdx]);
+        catTrail.textContent = uiText('common.title');
         catRow.hidden = false;
       } else {
         catRow.hidden = true;
@@ -1964,7 +2000,7 @@
     const i = Math.max(0, Math.min(lightboxEntries.length - 1, lightboxIndex));
     lightboxIndex = i;
     const entry = lightboxEntries[i];
-    $('lightboxTitle').textContent = entry.title || '图片预览';
+    $('lightboxTitle').textContent = entry.title || uiText('app.image');
     $('lightboxCounter').textContent = lightboxEntries.length > 1 ? `${i + 1} / ${lightboxEntries.length}` : (entry.metaLine || '');
     const img = $('lightboxImg');
     img.alt = entry.title || '';
@@ -2000,12 +2036,12 @@
 
   // Markdown renderer (heading anchors + copyable dark-pine code frames + TOC export)
   function inlineText(parent, text) {
-    const token = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\)|(?<!\*)\*[^*\n]+\*(?!\*))/g;
+    const token = /(\*\*[^\n]+?\*\*(?!\*)|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\)|(?<!\*)\*[^*\n]+\*(?!\*))/g;
     let last = 0;
     for (const m of String(text).matchAll(token)) {
       parent.append(text.slice(last, m.index));
       const v = m[0];
-      if (v.startsWith('**')) add('strong', v.slice(2, -2), parent);
+      if (v.startsWith('**')) inlineText(add('strong', null, parent), v.slice(2, -2));
       else if (v.startsWith('`')) add('code', v.slice(1, -1), parent);
       else if (v.startsWith('*')) add('em', v.slice(1, -1), parent);
       else {
@@ -2017,7 +2053,7 @@
     }
     parent.append(text.slice(last));
   }
-  function renderMarkdown(text, parent) {
+  function renderMarkdown(text, parent, headingPrefix = 'doc-h-') {
     parent.replaceChildren();
     let codeBuf = null, codeLang = '', list = null, para = [];
     const headings = [];
@@ -2055,7 +2091,7 @@
         flush();
         const lvl = Math.min(4, h[1].length);
         const hEl = prose('h' + lvl, h[2]);
-        const id = `doc-h-${headings.length}`;
+        const id = headingPrefix + headings.length;
         hEl.id = id;
         headings.push({ level: lvl, text: hEl.textContent.trim(), id });
         continue;
@@ -2132,22 +2168,22 @@
   }
 
   function resolveFocusSpineLabel() {
-    if (activeCompanionMode === 'truth-hub') return '红线 · 04';
-    if (activeCompanionMode === 'bench-hub') return '实验台';
+    if (activeCompanionMode === 'truth-hub') return uiText('app.stopLine');
+    if (activeCompanionMode === 'bench-hub') return uiText('app.bench');
     if (activeCompanionMode === 'story-board') {
-      if (activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits' || activeStoryChapterId === 'board:2026') return '红线 · 04';
-      if (activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision' || activeStoryChapterId === 'board:machine') return '实验台';
-      if (activeStoryChapterId === 'story:continue' || activeStoryChapterId === 'board:you') return '书架';
-      return '黑板';
+      if (activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits' || activeStoryChapterId === 'board:2026') return uiText('app.stopLine');
+      if (activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision' || activeStoryChapterId === 'board:machine') return uiText('app.bench');
+      if (activeStoryChapterId === 'story:continue' || activeStoryChapterId === 'board:you') return uiText('app.shelf');
+      return uiText('app.board');
     }
-    if (activeCompanionMode === 'media') return '书架';
-    if (activeCompanionMode === 'shelf-hub') return '书架';
+    if (activeCompanionMode === 'media') return uiText('app.shelf');
+    if (activeCompanionMode === 'shelf-hub') return uiText('app.shelf');
     const item = activeItemId ? itemById.get(activeItemId) : null;
-    if (item?.kind === 'study-narrative' || item?.kind === 'html-video') return '教室';
-    if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? '书架' : '红线 · 04';
-    if (item?.kind === 'gallery') return '实验台';
-    if (item?.kind === 'experiment') return '实验台';
-    return '教室';
+    if (item?.kind === 'study-narrative' || item?.kind === 'html-video') return uiText('app.room');
+    if (item?.kind === 'proof-reader') return activeStation === 'shelf' ? uiText('app.shelf') : uiText('app.stopLine');
+    if (item?.kind === 'gallery') return uiText('app.bench');
+    if (item?.kind === 'experiment') return uiText('app.bench');
+    return uiText('app.room');
   }
 
   function triggerSheetEnter(el) {
@@ -2207,7 +2243,19 @@
   }, { passive: true });
 
   // ── Surface Mode Controller: Live Companion Side Panel vs Centered Theater Stage ──
+  // One accessible switch follows the active surface, including native modal dialogs.
+  function syncLanguageButton() {
+    const button = $('languageToggle');
+    if ($('mathToolDialog').open) return;
+    const actions = !focusOpen && !catalogOpen && !$('presentation-story').hidden
+      ? document.querySelector('#presentation-story .ipad-top-actions') : null;
+    if (actions) {
+      if (button.parentElement !== actions) actions.append(button);
+    } else if (button.parentElement !== document.body) $('classroom-locales').before(button);
+  }
+
   function syncSurfaceLayout() {
+    syncLanguageButton();
     const cat = $('catalogDrawer');
     const foc = $('focusDrawer');
     const bg = $('drawerBackdrop');
@@ -2246,7 +2294,7 @@
     const tgl = $('toggleDrawerMode');
     tgl.hidden = !onSite() || activeCompanionMode === 'story-board' || activeCompanionMode === 'shelf-hub' || activeCompanionMode === 'bench-hub';
     tgl.innerHTML = theaterMode ? FN_ICON_COLLAPSE : FN_ICON_EXPAND;
-    const tglLabel = theaterMode ? (inWorld() ? '收为侧栏（边看世界）' : '收为侧栏（边看 3D 教室）') : '放大全屏阅读';
+    const tglLabel = theaterMode ? (inWorld() ? uiText('app.collapseWorld') : uiText('app.collapseRoom')) : uiText('app.fullscreen');
     tgl.title = tglLabel;
     tgl.setAttribute('aria-label', tglLabel);
     const openIpadBtn = $('openInIpadBtn');
@@ -2295,7 +2343,7 @@
     diagnostics.activeItemId = null;
     catalogOpen = true;
     const catSpine = $('catalogSpineLbl');
-    if (catSpine) catSpine.textContent = `资料 · ${libraryTotal()}`;
+    if (catSpine) catSpine.textContent = uiText('app.libraryCount', libraryTotal());
     renderCatalogDirectory();
     syncSurfaceLayout();
     syncSectionChrome();
@@ -2389,14 +2437,10 @@
     if (gb) gb.hidden = true;
     const gsc = $('guidedStageCard');
     if (gsc) gsc.hidden = !showGalaxyStation;
-    const catCount = document.querySelector('#catalogToggle .rail-lib-count');
-    if (catCount) catCount.textContent = String(libraryTotal());
-    const catBtn = $('catalogToggle');
-    if (catBtn) catBtn.setAttribute('aria-label', `资料库，共 ${libraryTotal()} 项`);
     const expBtn = $('exploreModeBtn');
     if (expBtn) {
       expBtn.hidden = !inRoom();
-      expBtn.title = '从头听黎曼的故事';
+      expBtn.title = uiText('app.listen');
     }
     updateSpatialPins();
     renderDeskIpadPreview();
@@ -2431,9 +2475,9 @@
       ctx.textAlign = 'left';
       ctx.fillStyle = ink;
       ctx.font = 'bold 12px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText('黎曼猜想', 14, 19);
+      ctx.fillText(uiText('common.title'), 14, 19, (W - 112) / 2 - 19);
       // Centered floating segmented pill bar (2 tabs matching pure dashboard iPad: 总览 / 动态)
-      const segW = 112, segX = (W - segW) / 2, segLabels = ['总览', '动态'], cellW = (segW - 5) / segLabels.length;
+      const segW = 112, segX = (W - segW) / 2, segLabels = [uiText('app.overviewTab'), uiText('app.feed')], cellW = (segW - 5) / segLabels.length;
       ctx.fillStyle = track;
       ctx.beginPath(); ctx.roundRect(segX, 9, segW, 20, 10); ctx.fill();
       ctx.fillStyle = thumb;
@@ -2449,7 +2493,7 @@
       ctx.beginPath(); ctx.roundRect(W - 50, 10, 36, 18, 9); ctx.fill();
       ctx.fillStyle = card;
       ctx.font = '600 8px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText('放下', W - 32, 19);
+      ctx.fillText(uiText('app.putDown'), W - 32, 19);
       // Dashboard status strip
       ctx.textAlign = 'left';
       ctx.fillStyle = card;
@@ -2458,12 +2502,12 @@
       ctx.beginPath(); ctx.arc(28, 65, 3.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = ink;
       ctx.font = '500 9.5px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(agentBridgeConnected ? `Agent 已连接 · 动态卡片 ${agentBoardCards.length} 条` : '黎曼猜想研究看板 · 脉络与动态', 38, 65);
+      ctx.fillText(agentBridgeConnected ? uiText('app.connected', agentBoardCards.length) : uiText('app.dashboard'), 38, 65);
       // Three core cards matching North Wall boards 03 / 04 / 05
       const cardData = [
-        ['Family 003', '7/8 无零半平面', '09-30'],
-        ['Alpöge 证明', '完整 RH 已核对', '11-20'],
-        ['Family 384', '扩展 RH 预印本', '12-12']
+        ['Family 003', uiText('app.partial'), '09-30'],
+        [uiText('app.alpoge'), uiText('app.checked'), '11-20'],
+        ['Family 384', uiText('app.extended'), '12-12']
       ];
       const cw = (W - 44) / 3;
       cardData.forEach(([t, s, d], i) => {
@@ -2486,7 +2530,7 @@
         ctx.fillStyle = accent;
         ctx.font = '600 8.5px -apple-system, "PingFang SC", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('打开档案 ›', cx + 38, cy + 98);
+        ctx.fillText(uiText('app.openArchive'), cx + 38, cy + 98);
         ctx.textAlign = 'left';
       });
       return;
@@ -2521,10 +2565,7 @@
     ctx.textAlign = 'left';
     ctx.fillStyle = ink;
     ctx.font = '600 8px "PingFang SC", system-ui, sans-serif';
-    ctx.fillText('黎曼猜想', 14, 15);
-    ctx.fillStyle = night ? '#E2BC6C' : '#94691F';
-    ctx.font = '300 8px "Helvetica Neue", system-ui, sans-serif';
-    ctx.fillText('.science', 48, 15);
+    ctx.fillText(uiText('common.title'), 14, 15, W * .3 - 19);
     const dockW = W * 0.4, dockX = (W - dockW) / 2, dockY = 6, dockH = 17;
     ctx.fillStyle = night ? '#0C1215' : '#1A3029';
     ctx.beginPath(); ctx.roundRect(dockX, dockY, dockW, dockH, 6); ctx.fill();
@@ -2548,7 +2589,7 @@
     ctx.beginPath(); ctx.arc(W - 15, 14.5, 6, 0, Math.PI * 2); ctx.fill();
 
     // Editorial (left): numbered eyebrow, light two-line headline, lede bars, primary pill
-    const heads = { 1: ['素数会', '唱歌吗'], 2: ['三件事，', '一眼分清'], 3: ['自己拨开', '黑盒'], 4: ['找到你的', '素数'], 5: ['读懂，', '再出发'] };
+    const heads = { 1: [uiText('app.tile1a'), uiText('app.tile1b')], 2: [uiText('app.tile2a'), uiText('app.tile2b')], 3: [uiText('app.tile3a'), uiText('app.tile3b')], 4: [uiText('app.tile4a'), uiText('app.tile4b')], 5: [uiText('app.tile5a'), uiText('app.tile5b')] };
     ctx.fillStyle = night ? '#E2BC6C' : '#94691F';
     ctx.font = '400 7px "Helvetica Neue", system-ui, sans-serif';
     ctx.fillText(`0${act}`, 14, 42);
@@ -2782,11 +2823,11 @@
   }
 
   // ── Non-Blocking 4-Step Layered Classroom Tour (教室总览 → 主题背景 → 动手探索) ──
-  const TOUR_STEPS = [
+  const TOUR_STEPS = window.ClassroomI18n.table(() => [
     {
-      badge: '1 / 4 · 教室总览',
-      title: '这间教室里实际做了什么',
-      hint: '从零点表和研究导读入手，分清数值观察、文献主张与证明。',
+      badge: uiText('app.guideStep1'),
+      title: uiText('app.guideTitle1'),
+      hint: uiText('app.guideHint1'),
       itemId: () => pickFirstItemId('kb:source-guide', 'guide:beginner-start'),
       introWidget: 'workspace-overview',
 
@@ -2798,9 +2839,9 @@
       }
     },
     {
-      badge: '2 / 4 · 主题背景',
-      title: '30 秒直觉：素数为什么像声波',
-      hint: '拖动 K 叠加真实零点，或拖动 σ 看假设反例如何放大误差波',
+      badge: uiText('app.guideStep2'),
+      title: uiText('app.guideTitle2'),
+      hint: uiText('app.guideHint2'),
       itemId: () => pickFirstItemId('guide:beginner-start'),
       introWidget: 'prime-wave',
 
@@ -2812,9 +2853,9 @@
       }
     },
     {
-      badge: '3 / 4 · 主题背景',
-      title: '167 年坐标：1/2 与 7/8 在哪',
-      hint: '切换 1859 → 2026 外部进展坐标，分清完整猜想与 7/8 边界',
+      badge: uiText('app.guideStep3'),
+      title: uiText('app.guideTitle3'),
+      hint: uiText('app.guideHint3'),
       itemId: () => pickFirstItemId('guide:beginner-start', 'kb:source-guide'),
       introWidget: 'timeline',
 
@@ -2827,9 +2868,9 @@
       }
     },
     {
-      badge: '4 / 4 · 动手探索',
-      title: '挑本书、看公开课，或接着算更多',
-      hint: '左侧 3D 视口正对东墙放映幕与分级书架，可看片、选书或跑模板',
+      badge: uiText('app.guideStep4'),
+      title: uiText('app.guideTitle4'),
+      hint: uiText('app.guideHint4'),
       itemId: () => pickFirstItemId('guide:resource-roadmap', 'guide:beginner-start'),
       introWidget: 'next-steps',
 
@@ -2840,7 +2881,7 @@
         classroomDriver?.focusEastWall?.();
       }
     }
-  ];
+  ]);
   function syncTourBar() {
     const dock = $('hudDock');
     const bar = $('tourBar');
@@ -2856,7 +2897,7 @@
     $('tourStepTitle').textContent = step.title;
     $('tourStepHint').textContent = step.hint;
     $('tourPrevBtn').disabled = tourStep === 0;
-    $('tourNextBtn').textContent = tourStep === TOUR_STEPS.length - 1 ? '完成并返回教室总览' : '下一步 →';
+    $('tourNextBtn').textContent = tourStep === TOUR_STEPS.length - 1 ? uiText('app.done') : uiText('app.next');
   }
   function goToTourStep(idx) {
     if (!sectionDecks.size || !explorable || !inRoom()) return false;
@@ -2937,7 +2978,7 @@
     setVistaPopoverOpen($('vistaPopover')?.hidden !== false);
   });
   document.addEventListener('click', e => {
-    if (!$('vistaPopover')?.hidden && !$('vistaWrap')?.contains(e.target)) setVistaPopoverOpen(false);
+    if (!$('vistaPopover')?.hidden && !$('vistaWrap')?.contains(e.target) && !$('languageToggle').contains(e.target)) setVistaPopoverOpen(false);
   });
   document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => {
     setVistaPopoverOpen(false);
@@ -2952,11 +2993,11 @@
   const stationLabel = key => { const p = PlaceState.byStation(key); return p ? `${p.no} ${p.label}` : ''; };
   const mood = () => (store.get('night') ? 'night' : 'day');
   const SPATIAL_PINS = [
-    { id: 'pin-zone-wall', zone: 'wall', kind: 'ours', label: '研究墙', pos: [0, 1.38, 1.47], action: () => goToClassroomZone('wall') },
-    { id: 'pin-zone-shelf', zone: 'shelf', kind: 'ours', label: '书架', pos: [6.8, 2.25, 4.9], action: () => focusClassroomShelf() },
-    { id: 'pin-zone-screen', zone: 'screen', kind: 'ours', label: '放映厅', pos: [0, 3.22, 12.30], action: () => openClassroomCinema({ autoplay: true }) },
-    { id: 'pin-zone-bench', zone: 'bench', kind: 'ours', label: '工具台', pos: [-2.55, 1.72, 4.55], action: () => goToClassroomZone('bench') },
-    { id: 'pin-zone-desk', zone: 'desk', kind: 'ours', label: '书桌', pos: [2.68, 1.15, 4.56], action: () => goToClassroomZone('desk') }
+    { id: 'pin-zone-wall', zone: 'wall', kind: 'ours', get label() { return uiText('app.wall'); }, pos: [0, 1.38, 1.47], action: () => goToClassroomZone('wall') },
+    { id: 'pin-zone-shelf', zone: 'shelf', kind: 'ours', get label() { return uiText('app.shelf'); }, pos: [6.8, 2.25, 4.9], action: () => focusClassroomShelf() },
+    { id: 'pin-zone-screen', zone: 'screen', kind: 'ours', get label() { return uiText('app.cinema'); }, pos: [0, 3.22, 12.30], action: () => openClassroomCinema({ autoplay: true }) },
+    { id: 'pin-zone-bench', zone: 'bench', kind: 'ours', get label() { return uiText('app.workbench'); }, pos: [-2.55, 1.72, 4.55], action: () => goToClassroomZone('bench') },
+    { id: 'pin-zone-desk', zone: 'desk', kind: 'ours', get label() { return uiText('app.desk'); }, pos: [2.68, 1.15, 4.56], action: () => goToClassroomZone('desk') }
   ];
 
   let spatialPinNodes = new Map();
@@ -2983,13 +3024,13 @@
     document.body.classList.toggle('room-night', next === 'night');
     const btn = $('moodToggle');
     if (btn) {
-      btn.setAttribute('aria-pressed', String(next === 'night'));
-      btn.textContent = next === 'night' ? '☾ 夜晚' : '☀ 白天';
+      btn.setAttribute('aria-checked', String(next === 'night'));
+      btn.textContent = next === 'night' ? uiText('app.night') : uiText('app.day');
     }
     classroomDriver?.setAtmosphere?.(next);
     storyDriver?.setAtmosphere?.(next);
     renderDeskIpadPreview();
-    if (!silent && !inWorld()) showToast(next === 'night' ? '已切换至深夜自习氛围' : '已切换至午后暖阳氛围');
+    if (!silent && !inWorld()) showToast(next === 'night' ? uiText('app.nightSet') : uiText('app.daySet'));
     emitEvent('statechange', getPublicState());
     return next;
   }
@@ -3001,14 +3042,17 @@
     const btn = $('moreMenuBtn'), menu = $('moreMenu');
     if (btn && menu) btn.setAttribute('aria-expanded', String(!menu.hidden));
     const snd = $('soundToggle');
-    if (snd) { snd.textContent = store.get('sound') ? '声音 · 开' : '声音 · 关'; snd.setAttribute('aria-pressed', String(store.get('sound'))); }
+    if (snd) {
+      snd.textContent = store.get('sound') ? uiText('app.soundOn') : uiText('app.soundOff');
+      snd.setAttribute('aria-checked', String(store.get('sound')));
+    }
   }
   function setMoreMenuOpen(open) {
     const menu = $('moreMenu'); if (!menu) return;
     menu.hidden = !open; syncMoreMenu();
   }
   $('moreMenuBtn')?.addEventListener('click', e => { e.stopPropagation(); setMoreMenuOpen($('moreMenu')?.hidden !== false); });
-  document.addEventListener('click', e => { if (!$('moreMenu')?.hidden && !$('moreMenu')?.contains(e.target) && e.target !== $('moreMenuBtn')) setMoreMenuOpen(false); });
+  document.addEventListener('click', e => { if (!$('moreMenu')?.hidden && !$('moreMenu')?.contains(e.target) && e.target !== $('moreMenuBtn') && !$('languageToggle').contains(e.target)) setMoreMenuOpen(false); });
   let userMutedSound = false, storyScore = null;
   $('soundToggle')?.addEventListener('click', toggleSiteSound);
   store.subscribe((st, c) => {
@@ -3022,14 +3066,14 @@
   $('readingToggle')?.addEventListener('click', () => { setMoreMenuOpen(false); closeDrawers(false); pickupIpad({ handoffCurrentSheet: false }); });
   function appendPitchVolumeBridge(parent) {
     const box = add('div', null, parent, 'bridge-card');
-    add('div', '关键一步：为什么零点同时有“14.13”和“1/2”两个数？', box, 'bridge-card-title');
+    add('div', uiText('app.coordinates'), box, 'bridge-card-title');
     const grid = add('div', null, box, 'bridge-grid');
     const p = add('div', null, grid, 'bridge-item');
-    add('strong', '纵向高度（14.13, 21.02…）= 音高快慢', p);
-    add('span', '决定这根波浪震荡得多密，越往上波越密。', p);
+    add('strong', uiText('app.height'), p);
+    add('span', uiText('app.frequency'), p);
     const v = add('div', null, grid, 'bridge-item is-vol');
-    add('strong', '横向位置（0 到 1）= 音量大小', v);
-    add('span', '正好在正中 1/2 最稳；一旦偏到右边，波浪会越震越大。', v);
+    add('strong', uiText('app.horizontal'), v);
+    add('span', uiText('app.amplitude'), v);
     return box;
   }
 
@@ -3048,16 +3092,16 @@
       return node;
     };
     const STEPS = [
-      { id: 'pack', label: '① 素数打包' },
-      { id: 'plane', label: '② 变二维图' },
-      { id: 'pits', label: '③ 深坑=零点' }
+      { id: 'pack', label: uiText('app.pack') },
+      { id: 'plane', label: uiText('app.plane') },
+      { id: 'pits', label: uiText('app.pits') }
     ];
     let step = 0;
     const card = add('div', null, parent, 'zeta-bridge-card');
     card.dataset.zetaBridge = 'true';
     const tabs = add('div', null, card, 'zb-tabs');
     tabs.setAttribute('role', 'group');
-    tabs.setAttribute('aria-label', '三步看懂素数怎样变成 3D 山脉');
+    tabs.setAttribute('aria-label', uiText('app.mountains'));
     const stage = add('div', null, card, 'zb-stage');
     const tabBtns = STEPS.map((st, idx) => {
       const b = button(st.label, tabs, () => { step = idx; render(); onStepChange?.(step); }, 'zb-tab');
@@ -3072,13 +3116,13 @@
       if (step === 0) {
         const f = add('div', null, stage, 'zb-formula');
         add('code', '1 + 1/2ˢ + 1/3ˢ + 1/4ˢ + 1/5ˢ + …', f);
-        add('div', '⬇ 欧拉发现：因为每个整数都能唯一拆成素数相乘 ⬇', f, 'zb-eq-tag');
-        add('code', '= 只用素数 2, 3, 5, 7… 连乘的一台机器', f);
+        add('div', uiText('app.euler'), f, 'zb-eq-tag');
+        add('code', uiText('app.product'), f);
         const chips = add('div', null, f, 'zb-split');
         for (const t of ['6 = 2 × 3', '12 = 2 × 2 × 3', '15 = 3 × 5']) add('span', t, chips, 'zb-chip');
-        add('p', '数学家把这台“打包了所有素数”的机器叫做 ζ 函数（读作 zeta）。往里面塞不同数字，它就吐出一个新结果。', stage, 'zb-copy');
+        add('p', uiText('app.zeta'), stage, 'zb-copy');
       } else if (step === 1) {
-        const svg = makeSvg({ viewBox: '0 0 380 120', class: 'zb-svg', role: 'img', 'aria-label': '一维数轴扩展为二维棋盘并输入 ζ 机器得到山峰海拔' }, stage);
+        const svg = makeSvg({ viewBox: '0 0 380 120', class: 'zb-svg', role: 'img', 'aria-label': uiText('app.terrain') }, stage);
         svgEl('line', { x1: 18, y1: 60, x2: 102, y2: 60, stroke: '#1F3A2E', 'stroke-width': 2.5 }, svg);
         [28, 50, 72, 92].forEach((x, i) => {
           svgEl('circle', { cx: x, cy: 60, r: 4, fill: '#2A7353' }, svg);
@@ -3086,7 +3130,7 @@
           tx.textContent = String(i + 1);
         });
         const t1 = svgEl('text', { x: 60, y: 36, 'text-anchor': 'middle', fill: '#1F3A2E', 'font-size': 10.5, 'font-weight': 700 }, svg);
-        t1.textContent = '平时用的直线';
+        t1.textContent = uiText('app.axis');
         const ar1 = svgEl('text', { x: 118, y: 64, 'text-anchor': 'middle', fill: '#BA8E3A', 'font-size': 15, 'font-weight': 700 }, svg);
         ar1.textContent = '→';
         svgEl('rect', { x: 136, y: 20, width: 92, height: 78, rx: 6, fill: '#F0F6F2', stroke: '#2A7353', 'stroke-width': 1.5 }, svg);
@@ -3095,32 +3139,32 @@
         svgEl('line', { x1: 182, y1: 20, x2: 182, y2: 98, stroke: '#C2452D', 'stroke-width': 2, 'stroke-dasharray': '4 3' }, svg);
         svgEl('circle', { cx: 182, cy: 50, r: 5, fill: '#C2452D' }, svg);
         const t2 = svgEl('text', { x: 182, y: 112, 'text-anchor': 'middle', fill: '#1F3A2E', 'font-size': 10, 'font-weight': 700 }, svg);
-        t2.textContent = '二维棋盘 (左右0~1, 上下高度)';
+        t2.textContent = uiText('app.grid');
         const ar2 = svgEl('text', { x: 245, y: 64, 'text-anchor': 'middle', fill: '#BA8E3A', 'font-size': 15, 'font-weight': 700 }, svg);
         ar2.textContent = '→';
         svgEl('path', { d: 'M262 88 Q284 26 306 58 Q322 84 334 38 Q348 16 364 88 Z', fill: 'rgba(42,115,83,.22)', stroke: '#1F3A2E', 'stroke-width': 2 }, svg);
         svgEl('line', { x1: 258, y1: 88, x2: 368, y2: 88, stroke: 'rgba(31,58,46,.35)', 'stroke-width': 1.2 }, svg);
         const t3 = svgEl('text', { x: 314, y: 112, 'text-anchor': 'middle', fill: '#1F3A2E', 'font-size': 10, 'font-weight': 700 }, svg);
-        t3.textContent = '算出的大小 = 海拔';
-        add('p', '黎曼的妙招：不再只塞普通整数，而是把一整张二维棋盘上的每个坐标点塞进 ζ 机器，把吐出来的大小当成山峰高度——于是就长出了左侧这座 3D 山脉！', stage, 'zb-copy');
+        t3.textContent = uiText('app.magnitude');
+        add('p', uiText('app.zetaMap'), stage, 'zb-copy');
       } else {
-        const svg = makeSvg({ viewBox: '0 0 380 116', class: 'zb-svg', role: 'img', 'aria-label': '山脉海拔刚好掉到海平面 0 的深坑就是零点，位于红色 1/2 线上' }, stage);
+        const svg = makeSvg({ viewBox: '0 0 380 116', class: 'zb-svg', role: 'img', 'aria-label': uiText('app.pitHint') }, stage);
         svgEl('rect', { x: 16, y: 80, width: 348, height: 14, rx: 4, fill: '#EAE5D8' }, svg);
         svgEl('line', { x1: 16, y1: 80, x2: 364, y2: 80, stroke: '#1F3A2E', 'stroke-width': 1.2, 'stroke-dasharray': '4 3' }, svg);
         svgEl('path', { d: 'M26 70 Q72 16 118 52 Q156 76 190 80 Q224 76 262 34 Q306 10 352 66', fill: 'none', stroke: '#2A7353', 'stroke-width': 3 }, svg);
         svgEl('line', { x1: 190, y1: 12, x2: 190, y2: 96, stroke: '#C2452D', 'stroke-width': 2, 'stroke-dasharray': '4 3' }, svg);
         svgEl('circle', { cx: 190, cy: 80, r: 6.5, fill: '#C2452D', stroke: '#fff', 'stroke-width': 2 }, svg);
         const lb1 = svgEl('text', { x: 190, y: 109, 'text-anchor': 'middle', fill: '#9E2E19', 'font-size': 10.5, 'font-weight': 700 }, svg);
-        lb1.textContent = '这里海拔刚好 = 0 → 深坑就是「零点」（落在红色 1/2 线上）';
+        lb1.textContent = uiText('app.pit');
         const lb2 = svgEl('text', { x: 56, y: 20, 'text-anchor': 'middle', fill: '#4E5F57', 'font-size': 10 }, svg);
-        lb2.textContent = '山峰高处（> 0）';
+        lb2.textContent = uiText('app.peak');
         const lb3 = svgEl('text', { x: 332, y: 91, 'text-anchor': 'middle', fill: '#4E5F57', 'font-size': 9.5 }, svg);
-        lb3.textContent = '海平面 0';
-        add('p', '海拔刚好归 0 的深坑就是「零点」。看左侧 3D 底座上的 5 颗发光探针——它们全都笔直排在红色 1/2 线上！', stage, 'zb-copy');
+        lb3.textContent = uiText('app.seaLevel');
+        add('p', uiText('app.probe'), stage, 'zb-copy');
       }
       if (step < STEPS.length - 1) {
         const nr = add('div', null, stage, 'zb-next-row');
-        button(step === 0 ? '下一步：变二维图 →' : '下一步：深坑=零点 →', nr, () => {
+        button(step === 0 ? uiText('app.nextGrid') : uiText('app.nextPits'), nr, () => {
           step++;
           render();
           onStepChange?.(step);
@@ -3876,21 +3920,21 @@
     card.replaceChildren();
     const head = add('div', null, card, 'gsc-head');
     const tg = add('div', null, head, 'gsc-title-grp');
-    add('span', '04 · 素数银河星云', tg, 'gsc-badge');
-    add('h3', '2,500 颗星里的神秘斜纹 · 找到你的专属素数', tg, 'gsc-title');
+    add('span', uiText('app.galaxy'), tg, 'gsc-badge');
+    add('h3', uiText('app.stars'), tg, 'gsc-title');
     const hActs = add('div', null, head, 'gsc-head-acts');
-    button('从头听黎曼的故事', hActs, () => startStory(0), 'gsc-deep-link is-tour-cta');
-    button('素数声波 ↗', hActs, () => {
+    button(uiText('app.listen'), hActs, () => startStory(0), 'gsc-deep-link is-tour-cta');
+    button(uiText('app.waves'), hActs, () => {
       exitPrimeGalaxyStation({ restoreAtmosphere: true });
       openStoryBoard('story:strip');
     }, 'gsc-deep-link');
-    add('p', '半空悬浮着 2,500 颗星——亮金色的全都是素数，混乱中竟排成银河斜纹！输入你的生日或幸运数字，锁定专属星光：', card, 'gsc-prompt');
+    add('p', uiText('app.searchStar'), card, 'gsc-prompt');
     const inRow = add('div', null, card, 'gsc-input-row');
     const inp = document.createElement('input');
     inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = String(userLuckyResult.n);
-    inp.placeholder = '例如 19980520 或 2026';
+    inp.placeholder = uiText('app.example');
     inp.className = 'gsc-num-input'; inp.dataset.galaxyInput = 'true';
-    inp.setAttribute('aria-label', '输入你的生日或幸运数字');
+    inp.setAttribute('aria-label', uiText('app.favorite'));
     inRow.append(inp);
     const fb = add('p', '', card, 'gsc-feedback is-gold');
     const updateLucky = (raw, play = true) => {
@@ -3900,14 +3944,14 @@
       classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: curMode, lockNumber: userLuckyResult.n });
       if (userLuckyResult.isPrime) {
         fb.className = 'gsc-feedback is-gold';
-        fb.textContent = `✦ 哇！${userLuckyResult.n} 本身就是一颗罕见的素数恒星！它不能再被拆成更小的素数积木。`;
+        fb.textContent = uiText('app.isPrime', userLuckyResult.n);
       } else {
         fb.className = 'gsc-feedback is-gold';
-        fb.textContent = `${userLuckyResult.n} = ${userLuckyResult.factorExpr}；离它最近的「专属守护素数」是 ${userLuckyResult.nearestPrime}（只差 ${userLuckyResult.delta} 步）！`;
+        fb.textContent = uiText('app.nearest', userLuckyResult.n, userLuckyResult.factorExpr, userLuckyResult.nearestPrime, userLuckyResult.delta);
       }
       if (play) playExhibitTone({ freqs: [523.2, 659.2, 784], duration: 0.34, gain: 0.14 });
     };
-    button('✦ 锁定星光', inRow, () => updateLucky(inp.value, true), 'is-gold-btn').dataset.galaxyLockBtn = 'true';
+    button(uiText('app.lock'), inRow, () => updateLucky(inp.value, true), 'is-gold-btn').dataset.galaxyLockBtn = 'true';
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') updateLucky(inp.value, true); });
     const ctrl = add('div', null, card, 'gsc-controls');
     for (const preset of ['2026', '520', '19990101']) {
@@ -3915,7 +3959,7 @@
     }
     const curMode = classroomDriver?.diagnostics?.primeGalaxyMode || 'spiral';
     const mBtns = [];
-    [['乌兰星河', 'spiral'], ['共振光环', 'wave']].forEach(([lbl, md]) => {
+    [[uiText('app.ulam'), 'spiral'], [uiText('app.resonance'), 'wave']].forEach(([lbl, md]) => {
       const mb = button(lbl, ctrl, () => {
         mBtns.forEach(x => x.setAttribute('aria-pressed', String(x === mb)));
         classroomDriver?.setPrimeGalaxyState?.({ visible: true, mode: md, lockNumber: userLuckyResult.n });
@@ -4090,7 +4134,7 @@
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'rail-station rail-lamp'; b.dataset.place = p.id; b.dataset.station = p.station;
       b.title = `${p.no} ${p.label} · ${p.question}`;
-      b.setAttribute('aria-label', `${p.no} ${p.label}：${p.question}`);
+      b.setAttribute('aria-label', uiText('common.entry', `${p.no} ${p.label}`, p.question));
       b.setAttribute('aria-pressed', 'false');
       const num = document.createElement('span'); num.className = 'rail-num'; num.textContent = p.no;
       const dot = document.createElement('i'); dot.className = 'lamp-dot'; dot.setAttribute('aria-hidden', 'true');
@@ -4244,42 +4288,41 @@
     if ('place' in c || 'host' in c || 'inside' in c) syncResearchRoom();
   });
   $('backToWorld')?.addEventListener('click', () => { closeClassroomBook({ keepShelf: false }); exitClassroomShelf({ resetCamera: false }); exitClassroomCinema({ resetCamera: false }); closeResearchRoom({ immediate: true }); closeDrawers(false); goToPlace('room', { inside: false }); });
-  $('catalogToggle')?.addEventListener('click', e => { if (inRoom()) { e.preventDefault(); e.stopImmediatePropagation(); openResearchView('shelf'); } }, true);
   window.addEventListener('resize', () => { if (inRoom()) requestAnimationFrame(() => syncResearchRoom()); }, { passive: true });
 
   // ── Library: one searchable list in four plain groups ──
   // Layer-2 beginner-friendly display labels (never modifies catalog-resources.mjs or data/)
-  const READER_LABELS = {
+  const READER_LABELS = i18n.searchableTable(uiText => ({
 
-    'guide:beginner-start': { title: '零基础入门与游览地图', subtitle: '无需高等数学 · 3 分钟看懂素数台阶、零点波、1/2 线与 7/8 边界' },
-    'guide:resource-roadmap': { title: '配套书目、课程与论文选读路线', subtitle: '按零基础 → 进阶 → 前沿整理的学习资料总表' },
-    'kb:source-guide': { title: '7/8 无零半平面与临界线零点导读', subtitle: '辨析 Re(s)=1/2 与 Re(s)>7/8 的区别与局限' },
-    'lit:openai-quasi-rh-2026': { title: 'The Quasi-Riemann Hypothesis (2026-09-30)', subtitle: 'OpenAI/math 2026 年 9 月预印本 · >7/8 无零区声明' },
-    'lit:alpoge-remark-2026': { title: 'Alpöge (2026) — Author Remark on Riemann Hypothesis', subtitle: '独立来源线 · Alpöge 完整黎曼猜想作者说明' },
-    'ref:lmfdb-zeros': { title: 'LMFDB · 公开零点参考表', subtitle: '国际公开 L-函数与模形式数据库 · ζ 函数零点表' },
-    'ref:dlmf-zeros': { title: 'NIST DLMF · ζ 函数零点手册', subtitle: '权威数学函数手册 §25.10 零点条目' },
-    'ref:mpmath-zeros': { title: 'mpmath · Zeta zeros 文档', subtitle: '说明 zetazero 沿 1/2 线构造近似零点的计算前提' },
-    'ref:lean-joint-statement': { title: 'Lean FRO & Mathlib Initiative 联合声明（2026-11-21）', subtitle: '独立外部声明 · 与 OpenAI/math 7/8 结果严格分开' }
-  };
+    'guide:beginner-start': { title: uiText('app.beginnerGuide'), subtitle: uiText('app.firstGuideSummary') },
+    'guide:resource-roadmap': { title: uiText('app.roadmap'), subtitle: uiText('app.roadmapSummary') },
+    'kb:source-guide': { title: uiText('app.criticalGuide'), subtitle: uiText('app.criticalGuideSummary') },
+    'lit:openai-quasi-rh-2026': { title: 'The Quasi-Riemann Hypothesis (2026-09-30)', subtitle: uiText('app.openaiSummary') },
+    'lit:alpoge-remark-2026': { title: 'Alpöge (2026) — Author Remark on Riemann Hypothesis', subtitle: uiText('app.alpogeSummary') },
+    'ref:lmfdb-zeros': { title: uiText('app.lmfdb'), subtitle: uiText('app.lmfdbSummary') },
+    'ref:dlmf-zeros': { title: uiText('app.dlmf'), subtitle: uiText('app.dlmfSummary') },
+    'ref:mpmath-zeros': { title: uiText('app.mpmath'), subtitle: uiText('app.mpmathSummary') },
+    'ref:lean-joint-statement': { title: uiText('app.joint'), subtitle: uiText('app.jointSummary') }
+  }));
   const readerLabel = item => {
     if (!item) return { title: '', subtitle: '' };
     if (READER_LABELS[item.id]) return READER_LABELS[item.id];
-    if (item.kind === 'source-snapshot') return { title: item.title || '', subtitle: '公开参考资料（未在此重跑验证）' };
+    if (item.kind === 'source-snapshot') return { title: item.title || '', subtitle: uiText('app.public') };
     return { title: item.title || '', subtitle: item.subtitle || '' };
   };
 
   function provenanceOf(item) {
     if (!item) return null;
-    if (item.kind === 'source-snapshot') return { kind: 'ext', label: '外部声明' };
+    if (item.kind === 'source-snapshot') return { kind: 'ext', label: uiText('app.externalClaim') };
     if (item.category === 'deliverable') {
-      if (item.kind === 'proof-reader') return { kind: 'author', label: '外部声明' };
+      if (item.kind === 'proof-reader') return { kind: 'author', label: uiText('app.externalClaim') };
 
-      if (item.kind === 'html-video') return { kind: 'ours', label: '科普短片' };
-      if (item.kind === 'experiment') return { kind: 'ours', label: '实测数据' };
-      return { kind: 'ours', label: '专题导读' };
+      if (item.kind === 'html-video') return { kind: 'ours', label: uiText('app.shortFilm') };
+      if (item.kind === 'experiment') return { kind: 'ours', label: uiText('app.observations') };
+      return { kind: 'ours', label: uiText('app.topicReading') };
     }
-    if (item.kind === 'guide' || item.kind === 'knowledge') return { kind: 'ours', label: '学习导读' };
-    return { kind: 'ext', label: '外部文献' };
+    if (item.kind === 'guide' || item.kind === 'knowledge') return { kind: 'ours', label: uiText('app.studyGuide') };
+    return { kind: 'ext', label: uiText('app.externalPaper') };
   }
   /* 资料库：第一层按观众的问题（五站）分组，类型只作筛选。每项只有一个家，引用不重复计数。 */
   function libraryTotal() { return allItems.length + INTERACTIVE_LAB_ENTRIES.length; }
@@ -4301,10 +4344,10 @@
     if (entry.kind === 'book' || entry.kind === 'course-video' || entry.kind === 'literature') return 'lamps';
     return 'room';
   }
-  const LIBRARY_TYPES = [
-    { id: 'all', label: '全部' }, { id: 'hands', label: '动手' },
-    { id: 'read', label: '读物' }, { id: 'source', label: '来源' }
-  ];
+  const LIBRARY_TYPES = window.ClassroomI18n.table(() => [
+    { key: 'all', label: uiText('app.everything') }, { key: 'hands', label: uiText('app.interactive') },
+    { key: 'read', label: uiText('app.texts') }, { key: 'source', label: uiText('app.sources') }
+  ]);
   function libraryTypeOf(entry) {
     if (String(entry.id).startsWith('lab:')) return 'hands';
     if (entry.kind === 'experiment') return 'hands';
@@ -4323,66 +4366,77 @@
     if (entry.lab) { if (entry.lab.flags) flags.push(...entry.lab.flags); return flags; }
     const item = entry.item || {}, access = item.content?.access || item.access;
     const english = item.kind === 'literature' || item.kind === 'book' || item.kind === 'course-video';
-    if (english) flags.push('英文');
-    if (access === 'external-link') flags.push('需要联网');
+    if (english) flags.push(uiText('app.english'));
+    if (access === 'external-link') flags.push(uiText('app.online'));
     if (item.meta?.level === 'research' || item.meta?.level === 'advanced' ||
-      ['lit:alpoge-remark-2026', 'ref:lean-joint-statement', 'lit:openai-quasi-rh-2026'].includes(item.id)) flags.push('难度偏高');
+      ['lit:alpoge-remark-2026', 'ref:lean-joint-statement', 'lit:openai-quasi-rh-2026'].includes(item.id)) flags.push(uiText('app.advancedLabel'));
     return flags;
   }
-  const INTERACTIVE_LAB_ENTRIES = [
+  const INTERACTIVE_LAB_ENTRIES = i18n.searchableTable(uiText => [
     {
       id: 'lab:prime-wave',
       chapterId: 'story:strip',
-      title: '素数声波实验室',
-      subtitle: '拖动波浪数、听素数节拍，一键推偏 1 个零点感受失控走音',
-      provLabel: '互动实验',
+      title: uiText('app.waveLabTitle'),
+      subtitle: uiText('app.waveLabSummary'),
+      provLabel: uiText('app.interactiveLab'),
       provKind: 'ours',
       flags: [],
-      keywords: '素数声波 声波 节拍 音频 推偏 零点 素数阶梯 互动实验 prime wave sound detune'
+      keywords: uiText('app.waveKeywords')
     },
     {
       id: 'lab:zero-table',
       chapterId: 'story:zero-table',
-      title: '前 100 个零点与素数表',
-      subtitle: '直接查阅前 100 个临界线零点高度与素数计数 π(x) 分布',
-      provLabel: '数据浏览',
+      title: uiText('app.zeroTable'),
+      subtitle: uiText('app.zeroTableSummary'),
+      provLabel: uiText('app.dataView'),
       provKind: 'ours',
       flags: [],
-      keywords: '100 零点 高度 表 素数 计数 pi(x) 音阶尺 数据 zero table primes'
+      keywords: uiText('app.zeroKeywords')
     },
     {
       id: 'lab:strip-78',
       chapterId: 'story:seven-eighths',
-      title: '7/8 排雷图与 167 年推进尺',
-      subtitle: '一眼看懂 1/2 线与 7/8 边界的距离（≠ 87.5%，外部论文、本项目未复核）',
-      provLabel: '互动图解',
+      title: uiText('app.timeline'),
+      subtitle: uiText('app.timelineHint'),
+      provLabel: uiText('app.diagram'),
       provKind: 'ext',
-      flags: ['难度偏高'],
-      keywords: '7/8 排雷 排雷图 167 年 推进尺 临界带 无零区 OpenAI 1/2 线 互动图解 zero-free strip timeline'
+      flags: [uiText('app.advancedLabel')],
+      keywords: uiText('app.timelineKeywords')
     },
     {
       id: 'lab:zero-repulsion',
       chapterId: 'story:legacy',
-      title: '零点互相排斥直方图',
-      subtitle: '用前 100 个真实零点现场统计间距，对比随机雨点与原子核能级排斥',
-      provLabel: '互动实验',
+      title: uiText('app.histogram'),
+      subtitle: uiText('app.histogramHint'),
+      provLabel: uiText('app.interactiveLab'),
       provKind: 'author',
       flags: [],
-      keywords: '零点排斥 互相排斥 直方图 间距 原子核 能级 随机 雨点 泊松 GUE 互动实验 zero spacing repulsion'
+      keywords: uiText('app.histogramKeywords')
     },
     {
       id: 'lab:myth-cards',
       chapterId: 'story:limits',
-      title: '别踩坑：3 张真假直觉翻牌',
-      subtitle: '猜一猜有限数值验算、7/8 与银行密码的常见误区，分清观察与证明',
-      provLabel: '互动自测',
+      title: uiText('app.quiz'),
+      subtitle: uiText('app.quizSummary'),
+      provLabel: uiText('app.selfTest'),
       provKind: 'ours',
-      flags: ['难度偏高'],
-      keywords: '真假翻牌 翻牌 辟谣 踩坑 误区 银行密码 有限数值验算 观察 证明 互动自测 myth quiz'
+      flags: [uiText('app.advancedLabel')],
+      keywords: uiText('app.quizKeywords')
     }
-  ];
-  $('catalogSpineLbl').textContent = `资料 · ${libraryTotal()}`;
-  $('edFooterContext').textContent = `${INTERACTIVE_LAB_ENTRIES.length} 项互动实验 · ${allItems.length} 份资料`;
+  ]);
+  function renderLibraryCounts() {
+    $('catalogSpineLbl').textContent = uiText('app.libraryCount', libraryTotal());
+    $('edFooterContext').textContent = uiText('app.stats', INTERACTIVE_LAB_ENTRIES.length, allItems.length);
+  }
+  renderLibraryCounts();
+  function libraryMatches(query, item, lab = null) {
+    const id = item.id;
+    const home = libraryHomeOf(item);
+    const station = i18n.locales.map(lang => i18n.forLocale(lang, 'world.' + home));
+    return i18n.matchesSearch(query, id, item.title, item.subtitle, item.summary, item.meta?.tags, item.meta?.authors,
+      KIND_ALIASES.map(labels => labels[item.kind]), item.kind, station, i18n.aliasesFor(item), i18n.aliasesFor(READER_LABELS[id]),
+      i18n.aliasesFor(lab));
+  }
   function libraryEntries() {
     const labs = INTERACTIVE_LAB_ENTRIES.map(lab => ({
       id: lab.id, kind: 'lab', title: lab.title, subtitle: lab.subtitle, lab,
@@ -4400,7 +4454,7 @@
     bar.replaceChildren();
     const entries = libraryEntries();
     const homes = [
-      { key: 'all', label: `全部 ${libraryTotal()}` },
+      { key: 'all', label: uiText('app.allCount', libraryTotal()) },
       ...LIBRARY_HOMES.map(p => ({ key: p.id, label: `${p.no} ${p.label} ${entries.filter(e => libraryHomeOf(e) === p.id).length}`, title: p.question }))
     ];
     const addBar = (list, current, pick, cls) => {
@@ -4433,15 +4487,19 @@
     b.setAttribute('aria-current', String(Boolean(e.item && e.item.id === activeItemId)));
     const top = add('div', null, b, 'dir-item-top');
     add('strong', e.title, top);
-    const badgeWrap = add('span', null, top);
-    badgeWrap.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:wrap;flex:none';
+    const badgeWrap = add('span', null, top, 'dir-badges');
     if (e.prov) { const p = add('span', e.prov.label, badgeWrap, 'drawer-prov'); p.dataset.kind = e.prov.kind; }
-    for (const f of libraryFlags(e)) add('span', f, badgeWrap, f === '需要联网' ? 'badge is-network' : 'badge');
+    for (const f of libraryFlags(e)) add('span', f, badgeWrap, f === uiText('app.online') ? 'badge is-network' : 'badge');
     if (e.subtitle) add('small', e.subtitle, b);
   }
-  function renderCatalogDirectory() {
-    renderDirQuickTabs();
+  function renderCatalogDirectory(keepPosition = false) {
     const body = $('dirBody');
+    const expanded = new Set();
+    const scrollTop = keepPosition ? body.scrollTop : 0;
+    if (keepPosition) {
+      for (const el of body.querySelectorAll('.dir-more[open]')) expanded.add(el.closest('.dir-group').dataset.home);
+    }
+    renderDirQuickTabs();
     body.replaceChildren();
     const q = dirQuery.trim().toLowerCase();
     if ($('dirSearchClear')) $('dirSearchClear').hidden = !dirQuery;
@@ -4450,16 +4508,15 @@
       if (dirGroupFilter !== 'all' && libraryHomeOf(e) !== dirGroupFilter) return false;
       if (dirTypeFilter !== 'all' && libraryTypeOf(e) !== dirTypeFilter) return false;
       if (!q) return true;
-      const item = e.item || {};
-      return `${e.title} ${e.subtitle} ${item.title || ''} ${item.subtitle || ''} ${item.summary || ''} ${KIND_LABELS[e.kind] || ''} ${(item.meta?.tags || []).join(' ')} ${(item.meta?.authors || []).join(' ')} ${e.lab?.keywords || ''}`.toLowerCase().includes(q);
+      return libraryMatches(q, e.item || e, e.lab);
     });
     const home = dirGroupFilter === 'all' ? null : PlaceState.byId(dirGroupFilter);
     if (!q && dirGroupFilter === 'all' && dirTypeFilter === 'all') {
-      $('dirSummary').textContent = `${LIBRARY_HOMES.length} 个问题 · 共 ${libraryTotal()} 项（含 ${INTERACTIVE_LAB_ENTRIES.length} 项动手实验）`;
+      $('dirSummary').textContent = uiText('app.questions', LIBRARY_HOMES.length, libraryTotal(), INTERACTIVE_LAB_ENTRIES.length);
     } else {
-      $('dirSummary').textContent = `${home ? `${home.no} ${home.label} · ${home.question} · ` : ''}找到 ${visible.length} 项（共收录 ${libraryTotal()} 项）`;
+      $('dirSummary').textContent = uiText('app.found', home ? `${home.no} ${home.label} · ${home.question} · ` : '', visible.length, libraryTotal());
     }
-    if (!visible.length) { add('p', '没有匹配的条目。试试清空搜索词或切换上方分组。', body, 'muted'); return; }
+    if (!visible.length) { add('p', uiText('app.noResults'), body, 'muted'); return; }
     const groups = dirGroupFilter === 'all' ? LIBRARY_HOMES : [PlaceState.byId(dirGroupFilter)];
     for (const p of groups) {
       const group = visible.filter(e => libraryHomeOf(e) === p.id);
@@ -4468,22 +4525,24 @@
       wrap.dataset.home = p.id;
       const head = add('div', null, wrap, 'dir-group-title');
       add('span', `${p.no} · ${p.question}`, head);
-      add('span', `${group.length} 项`, head);
+      add('span', uiText('app.count', group.length), head);
       const tops = (LIBRARY_TOP[p.id] || []).slice(0, 3);
       const first = tops.map(id => group.find(e => e.id === id)).filter(Boolean);
       const rest = group.filter(e => !first.includes(e));
       if (first.length) {
-        add('div', '先看这个', wrap, 'dir-subhead');
+        add('div', uiText('app.featured'), wrap, 'dir-subhead');
         const list = add('div', null, wrap, 'dir-list');
         for (const e of first) renderLibraryEntry(e, list);
       }
       if (rest.length) {
         const det = add('details', null, wrap, 'dir-more');
-        add('summary', `其余 ${rest.length} 项`, det);
+        det.open = expanded.has(p.id);
+        add('summary', uiText('app.remaining', rest.length), det);
         const list = add('div', null, det, 'dir-list');
         for (const e of rest) renderLibraryEntry(e, list);
       }
     }
+    body.scrollTop = scrollTop;
   }
   const guideItems = catalog.references.filter(x => x.kind === 'guide');
   const primaryGuide = itemById.get('guide:beginner-start') || guideItems[0] || null;
@@ -4505,7 +4564,6 @@
     if (inRoom()) goToStation('overview');
     else activatePresentation('classroom');
   });
-  $('catalogToggle').addEventListener('click', () => catalogOpen ? closeDrawers(false) : openCatalogDrawer());
   $('closeCatalog').addEventListener('click', () => closeDrawers(false));
   $('closeFocus').addEventListener('click', () => closeDrawers(false));
   $('drawerBackdrop').addEventListener('click', () => closeDrawers(false));
@@ -4534,23 +4592,24 @@
   });
 
   // ── Unified 2-Layer Focus Surface (Right Companion Card OR Centered Theater Stage) ──
-  function setCardHeader({ provKind, provLabel, title, subtitle = '', external = false }) {
+  function renderItemHeader(item) {
+    const prov = provenanceOf(item);
+    const { title, subtitle = '' } = readerLabel(item);
     const badges = $('drawerBadges');
     badges.replaceChildren();
-    if (provKind && provLabel) {
-      const p = add('span', provLabel, badges, 'drawer-prov');
-      p.dataset.kind = provKind;
+    if (prov?.kind && prov.label) {
+      const p = add('span', prov.label, badges, 'drawer-prov');
+      p.dataset.kind = prov.kind;
     }
-    if (external) add('span', '需联网', badges, 'badge is-network');
+    if (item.content?.access === 'external-link') add('span', uiText('app.onlineShort'), badges, 'badge is-network');
     $('drawerTitle').textContent = title;
     $('drawerSubtitle').textContent = subtitle;
     $('drawerSubtitle').hidden = !subtitle;
     $('drawerTierBar').hidden = true;
     const sp = $('focusSpineLbl');
     if (sp) sp.textContent = resolveFocusSpineLabel();
-    triggerSheetEnter($('focusDrawer'));
   }
-  function appendEvidenceFold(parent, { label = '查看数据与文献来源', open = false, build }) {
+  function appendEvidenceFold(parent, { label = uiText('app.sourcesHint'), open = false, build }) {
     const fold = add('details', null, parent, 'cc-evidence-fold');
     if (open) fold.open = true;
     add('summary', label, fold);
@@ -4564,10 +4623,10 @@
 
   function appendStepNav(parent, { prevLabel, onPrev, counter, nextLabel, onNext }) {
     const nav = add('div', null, parent, 'cc-step-nav');
-    const prevBtn = button(prevLabel || '← 上一站', nav, () => onPrev?.());
+    const prevBtn = button(prevLabel || uiText('app.previousStop'), nav, () => onPrev?.());
     prevBtn.disabled = !onPrev;
     add('span', counter || '', nav);
-    const nextBtn = button(nextLabel || '下一站 →', nav, () => onNext?.());
+    const nextBtn = button(nextLabel || uiText('app.nextStop'), nav, () => onNext?.());
     nextBtn.disabled = !onNext;
     return nav;
   }
@@ -4577,10 +4636,10 @@
     const prevKey = idx > 0 ? STATION_ORDER[idx - 1] : null;
     const nextKey = idx < STATION_ORDER.length - 1 ? STATION_ORDER[idx + 1] : null;
     appendStepNav(parent, {
-      prevLabel: prevKey ? `← ${stationLabel(prevKey)}` : '已是第一站',
+      prevLabel: prevKey ? `← ${stationLabel(prevKey)}` : uiText('app.firstStop'),
       onPrev: prevKey ? () => goToStation(prevKey) : null,
       counter: `${idx + 1} / ${STATION_ORDER.length}`,
-      nextLabel: nextKey ? `${stationLabel(nextKey)} →` : '回到黑板全景',
+      nextLabel: nextKey ? `${stationLabel(nextKey)} →` : uiText('app.boardOverview'),
       onNext: () => goToStation(nextKey || 'overview')
     });
   }
@@ -4613,13 +4672,49 @@
       if (id === 'strip-78') explorable.renderZeroFreeTimeline(panel, {data});
       else explorable.renderMisconceptionsAndLedger(panel, {onOpenItem: itemId => { dialog.close(); openItem(itemId); }});
     } else if (!window.ResearchTools?.render(panel, id, researchRoomCtx({ openTool: openMathTool }))) return false;
+    panel.dataset.tool = id;
     dialog.scrollTop = 0;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      // Native modal dialogs make controls outside the top layer inert.
+      $('mathToolActions').prepend($('languageToggle'));
+      dialog.showModal();
+    }
     return true;
+  }
+  function refreshMathTool() {
+    const dialog = $('mathToolDialog'), panel = $('mathToolPanel');
+    if (!dialog.open || !panel.dataset.tool) return;
+    const id = panel.dataset.tool, scroll = dialog.scrollTop;
+    const active = panel.contains(document.activeElement) && document.activeElement.id;
+    const controls = [...panel.querySelectorAll('input')].map(el => el.value);
+    const folds = [...panel.querySelectorAll('details')].map(el => el.open);
+    const milestone = panel.querySelector('[data-milestone][aria-pressed="true"]')?.dataset.milestone;
+    const revealed = [...panel.querySelectorAll('[data-quiz-id][aria-expanded="true"]')].map(el => el.dataset.quizId);
+    const tableScroll = panel.querySelector('.rt-table-wrap')?.scrollTop;
+    const progress = panel.querySelector('.rt-busy');
+    // Render the cached result. Never click Run or start another numerical worker on a language change.
+    openMathTool(id);
+    panel.querySelectorAll('input').forEach((el, i) => { if (controls[i] != null) el.value = controls[i]; });
+    panel.querySelectorAll('details').forEach((el, i) => { el.open = Boolean(folds[i]); });
+    if (milestone) [...panel.querySelectorAll('[data-milestone]')].find(el => el.dataset.milestone === milestone)?.click();
+    panel.querySelectorAll('[data-quiz-id]').forEach(el => { if (revealed.includes(el.dataset.quizId)) el.click(); });
+    if (progress) {
+      progress.querySelector('span').textContent = id === 'spacing-stats' ? uiText('tools.scanning') : uiText('tools.calculating');
+      progress.querySelector('button').textContent = uiText('tools.cancel');
+      panel.querySelector('.rt-out').append(progress);
+      panel.querySelector('.rt-primary').disabled = true;
+    }
+    const table = panel.querySelector('.rt-table-wrap');
+    if (table && tableScroll) table.scrollTop = tableScroll;
+    if (active) document.getElementById(active)?.focus({ preventScroll: true });
+    dialog.scrollTop = scroll;
   }
   $('mathToolClose').addEventListener('click', () => $('mathToolDialog').close());
   $('mathToolDialog').addEventListener('close', () => {
-    if (!$('mathToolDialog').open) $('mathToolPanel').replaceChildren();
+    if ($('mathToolDialog').open) return;
+    syncLanguageButton();
+    $('mathToolPanel').replaceChildren();
+    delete $('mathToolPanel').dataset.tool;
   });
   // Changing a data tab replaces the focused button. Handle Escape even if focus moved to the body.
   window.addEventListener('keydown', e => {
@@ -4715,16 +4810,8 @@
       }
     }
 
-    const prov = provenanceOf(item);
-    const disp = readerLabel(item);
-    setCardHeader({
-      provKind: prov?.kind,
-      provLabel: prov?.label,
-      title: disp.title,
-      subtitle: disp.subtitle,
-      external: item.content?.access === 'external-link'
-    });
-
+    renderItemHeader(item);
+    triggerSheetEnter($('focusDrawer'));
     syncSurfaceLayout();
     syncSectionChrome();
     setDrawerTab(drawerTab);
@@ -4761,7 +4848,7 @@
     // Compact numbered chapter stepper
     const stepper = add('div', null, parent, 'stepper-pills');
     stepper.setAttribute('role', 'group');
-    stepper.setAttribute('aria-label', '选择黑板章节');
+    stepper.setAttribute('aria-label', uiText('app.selectBoard'));
     chapters.forEach((c, i) => {
       const cTitle = c.title;
       const b = button('', stepper, () => jumpToChapter(i));
@@ -4779,13 +4866,13 @@
     const actions = add('div', null, parent, 'actions');
 
     if (inRoom()) {
-      button('重播黑板', actions, () => classroomDriver?.replayBoard(chapter.id));
+      button(uiText('app.replayBoard'), actions, () => classroomDriver?.replayBoard(chapter.id));
     }
 
     const foot = add('div', null, parent, 'compact-foot-nav');
-    const bPrev = button(idx > 0 ? `← ${String(idx).padStart(2, '0')} 上一板` : '已是首板', foot, () => jumpToChapter(idx - 1));
+    const bPrev = button(idx > 0 ? uiText('app.prevBoard', String(idx).padStart(2, '0')) : uiText('app.firstBoard'), foot, () => jumpToChapter(idx - 1));
     bPrev.disabled = idx === 0;
-    const bNext = button(idx < chapters.length - 1 ? `下一板 ${String(idx + 2).padStart(2, '0')} →` : '已是末板', foot, () => jumpToChapter(idx + 1));
+    const bNext = button(idx < chapters.length - 1 ? uiText('app.nextBoard', String(idx + 2).padStart(2, '0')) : uiText('app.lastBoard'), foot, () => jumpToChapter(idx + 1));
     bNext.disabled = idx === chapters.length - 1;
   }
 
@@ -4799,8 +4886,8 @@
     if (theaterMode && tocItems.length >= 2) {
       wb.classList.add('has-toc');
       const toc = add('nav', null, wb, 'doc-toc');
-      toc.setAttribute('aria-label', '文档目录');
-      add('div', '本页目录', toc, 'doc-toc-title');
+      toc.setAttribute('aria-label', uiText('app.docContents'));
+      add('div', uiText('app.pageContents'), toc, 'doc-toc-title');
       for (const h of tocItems) {
         const a = add('a', h.text, toc, h.level === 3 ? 'is-sub' : '');
         a.href = `#${h.id}`;
@@ -4812,7 +4899,7 @@
       wb.prepend(toc);
     } else if (!theaterMode && tocItems.length >= 3) {
       const fold = add('details', null, parent, 'doc-toc-fold');
-      add('summary', `跳转本页目录（${tocItems.length} 节）`, fold);
+      add('summary', uiText('app.jumpContents', tocItems.length), fold);
       const list = add('div', null, fold);
       list.style.cssText = 'display:flex;flex-direction:column;gap:3px;margin-top:8px';
       for (const h of tocItems) {
@@ -4829,8 +4916,8 @@
     }
 
     const foot = add('div', null, prose, 'doc-footer-meta');
-    for (const [k, v] of extraMetaRows) appendHashPill(foot, k, v, `已复制${k}`);
-    if (r?.storagePath || r?.path) appendHashPill(foot, '文件路径', r.storagePath || r.path, '已复制文件路径');
+    for (const [k, v] of extraMetaRows) appendHashPill(foot, k, v, uiText('app.copiedItem', k));
+    if (r?.storagePath || r?.path) appendHashPill(foot, uiText('app.filePath'), r.storagePath || r.path, uiText('app.copiedFilePath'));
     if (r?.sha256) appendHashPill(foot, 'SHA-256', r.sha256);
 
     return wb;
@@ -4842,7 +4929,7 @@
     if (docs.length) {
       const strip = add('div', null, parent, 'pill-strip');
       strip.setAttribute('role', 'tablist');
-      strip.setAttribute('aria-label', '选择研究文档');
+      strip.setAttribute('aria-label', uiText('app.selectDoc'));
       const activeDoc = docs.find(d => (d.id || d.resourceId) === selectedDocId) || docs[0];
       selectedDocId = activeDoc.id || activeDoc.resourceId;
       for (const d of docs) {
@@ -4852,12 +4939,12 @@
         b.setAttribute('aria-selected', String(key === selectedDocId));
       }
       const box = add('div', null, parent);
-      add('p', '正在读取研究文档…', box, 'muted');
+      add('p', uiText('app.openingDoc'), box, 'muted');
       applyTextResource(
         activeDoc.resourceId,
         box,
         text => { box.replaceChildren(); renderDocWorkbench(text, activeDoc.resourceId, box); },
-        () => { box.replaceChildren(); add('p', '当前页面没有收录这份文档。', box, 'muted'); }
+        () => { box.replaceChildren(); add('p', uiText('app.missingDoc'), box, 'muted'); }
       );
     }
   }
@@ -4874,8 +4961,8 @@
     } else if (item.content.access === 'external-link') {
       if (item.meta?.authors?.length || item.meta?.duration || item.meta?.language || item.meta?.venue || item.meta?.tags?.length) {
         const tags = add('div', null, parent, 'meta-tags');
-        if (item.meta.authors?.length) add('span', `主讲/发布：${item.meta.authors.join(', ')}`, tags, 'meta-tag');
-        if (item.meta.duration) add('span', `时长：${item.meta.duration}`, tags, 'meta-tag');
+        if (item.meta.authors?.length) add('span', uiText('app.presenter', item.meta.authors.join(', ')), tags, 'meta-tag');
+        if (item.meta.duration) add('span', uiText('app.length', item.meta.duration), tags, 'meta-tag');
         if (item.meta.language) add('span', item.meta.language, tags, 'meta-tag');
         if (item.meta.venue) add('span', item.meta.venue, tags, 'meta-tag');
         for (const t of item.meta.tags || []) add('span', `# ${t}`, tags, 'meta-tag');
@@ -4883,7 +4970,7 @@
       renderLearningMetadata(item, parent);
       add('p', item.summary, parent);
       const actions = add('div', null, parent, 'actions');
-      const a = add('a', '打开外部课程视频（需联网） ↗', actions);
+      const a = add('a', uiText('app.openCourse'), actions);
       a.href = item.content.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
       a.style.cssText = 'display:inline-block;padding:8px 14px;border-radius:8px;background:var(--dark);color:#fff;text-decoration:none';
       add('p', item.content.url, parent, 'hash');
@@ -4894,24 +4981,24 @@
     }
   }
 
-  const INTRO_WIDGET_LEADS = {
+  const INTRO_WIDGET_LEADS = window.ClassroomI18n.table(() => ({
     'prime-wave': {
-      title: '先动手再读文档：',
-      text: '拖动「零点个数 K」看光滑直线震出素数台阶；拖动「反例位置 σ」看偏离 1/2 时误差波为何迅速膨胀。完整文字指引已收起在最下方。'
+      title: uiText('app.tryFirst'),
+      text: uiText('app.tryFirstHint')
     },
     timeline: {
-      title: '先切换历史坐标：',
-      text: '点选 1859 / 1896 / 1958 / 2026，一眼看清完整 RH（1/2）与 OpenAI 主稿 7/8 无零区的几何宽度差，以及两条独立研究线。'
+      title: uiText('app.historyFirst'),
+      text: uiText('app.historyFirstHint')
     },
     honesty: {
-      title: '先猜一猜再看结论：',
-      text: '点开下面 3 张常见误区翻牌，再对照三色状态灯快速分辨哪些是本机实算、哪些是外部声明、哪些尚未运行。'
+      title: uiText('app.quizFirst'),
+      text: uiText('app.quizFirstHint')
     },
     'next-steps': {
-      title: '4 站导览已完成核心脉络：',
-      text: '从下方选读地图找到感兴趣的主题，在教室书架继续阅读。'
+      title: uiText('app.tourEnd'),
+      text: uiText('app.tourEndHint')
     }
-  };
+  }));
 
   function renderIntroWidgetBundle(kind, parent) {
     if (!kind || !explorable) return false;
@@ -4930,9 +5017,9 @@
     if (kind === 'workspace-overview') {
       const card = add('section', null, mount, 'expl-card is-compact');
       card.dataset.explWidget = 'workspace-overview';
-      add('div', '黎曼猜想互动教室', card, 'eyebrow');
-      add('h3', '三大内容模块', card, 'expl-title');
-      add('p', '这里汇总了关于黎曼猜想的数值实验、经典推导与讲解短片，各部分来源独立：', card, 'expl-lead');
+      add('div', uiText('app.classroomTitle'), card, 'eyebrow');
+      add('h3', uiText('app.modules'), card, 'expl-title');
+      add('p', uiText('app.modulesHint'), card, 'expl-lead');
       const lines = add('div', null, card, 'ws-overview-lines');
       const addLine = (tag, tagCls, title, desc, fn) => {
         const b = button('', lines, fn, 'ws-line-card');
@@ -4940,9 +5027,9 @@
         add('strong', title, b);
         add('small', desc, b);
       };
-      addLine('① 数据', 'is-new', '前 100 个零点', '查阅零点高度和素数计数。', () => openItem('lab:zero-table'));
-      addLine('② 导读', '', '临界线与 7/8 边界', '把数学命题与数值观察分开。', () => jumpItem('kb:source-guide'));
-      addLine('③ 资料', 'is-media', '书籍、课程与论文', '找到下一份适合自己的读物。', () => jumpItem('guide:resource-roadmap'));
+      addLine(uiText('app.moduleData'), 'is-new', uiText('app.first100'), uiText('app.moduleDataHint'), () => openItem('lab:zero-table'));
+      addLine(uiText('app.moduleGuide'), '', uiText('app.moduleGuideTitle'), uiText('app.moduleGuideHint'), () => jumpItem('kb:source-guide'));
+      addLine(uiText('app.moduleLibrary'), 'is-media', uiText('app.moduleLibraryTitle'), uiText('app.moduleLibraryHint'), () => jumpItem('guide:resource-roadmap'));
 
       const ledgerMount = add('div', null, mount);
       ledgerMount.style.marginTop = '10px';
@@ -4956,23 +5043,23 @@
       if (!tourActive) {
         const nav = add('div', null, card, 'expl-pills');
         nav.style.marginTop = '8px';
-        button('不了解黎曼猜想？去「主题背景」→', nav, () => setSection('topic', { closeDrawer: true, easeHome: true }), 'primary');
-        button('去「动手探索」→', nav, () => setSection('continue', { closeDrawer: true, easeHome: true }));
+        button(uiText('app.newHere'), nav, () => setSection('topic', { closeDrawer: true, easeHome: true }), 'primary');
+        button(uiText('app.goExplore'), nav, () => setSection('continue', { closeDrawer: true, easeHome: true }));
       }
       rendered = true;
     } else if (kind === 'cross-doors') {
       const card = add('section', null, mount, 'expl-card is-compact');
       card.dataset.explWidget = 'cross-doors';
-      add('div', '切换模块', card, 'eyebrow');
-      add('h3', '前往主题背景或动手探索', card, 'expl-title');
-      add('p', '随时可在“数学背景”“实验与讲义”与“动手探索”之间切换：', card, 'expl-lead');
+      add('div', uiText('app.switch'), card, 'eyebrow');
+      add('h3', uiText('app.selectTopic'), card, 'expl-title');
+      add('p', uiText('app.sections'), card, 'expl-lead');
       const list = add('div', null, card, 'expl-next-list');
       const bTopic = button('', list, () => setSection('topic', { closeDrawer: true, easeHome: true }), 'expl-next-btn is-primary');
-      add('strong', '进入「主题背景」· 黎曼猜想是什么？', bTopic);
-      add('small', '纯讲素数阶梯、零点声波滑块、167 年外部进展坐标与分级书课（零工程噪音）。', bTopic);
+      add('strong', uiText('app.introQuestion'), bTopic);
+      add('small', uiText('app.introHint'), bTopic);
       const bCont = button('', list, () => setSection('continue', { closeDrawer: true, easeHome: true }), 'expl-next-btn');
-      add('strong', '动手探索', bCont);
-      add('small', '从零点表出发，改变参数，比较前后两次的观察。', bCont);
+      add('strong', uiText('app.handsOn'), bCont);
+      add('small', uiText('app.compareHint'), bCont);
       rendered = true;
     } else if (kind === 'prime-wave') {
       rendered = explorable.renderPrimeWaveLab(mount, {
@@ -5016,16 +5103,16 @@
       const findDeckCh = (deckId, chId) => sectionDecks.get(deckId)?.chapters?.find(c => c.id === chId);
       const nav = add('div', null, parent, 'intro-step-nav');
       if (kind === 'prime-wave') {
-        button('▶ 开启 4 站分层导览', nav, () => startTour(0));
+        button(uiText('app.guided'), nav, () => startTour(0));
         const nextCh = findDeckCh('topic-overview', 'topic:strip');
-        if (nextCh) button('下一板：1/2 与 7/8 →', nav, () => openSectionBoardAction(nextCh), 'primary');
+        if (nextCh) button(uiText('app.nextBoundary'), nav, () => openSectionBoardAction(nextCh), 'primary');
       } else if (kind === 'timeline') {
         const prevCh = findDeckCh('topic-overview', 'topic:primes');
-        if (prevCh) button('← 上一板：素数声波', nav, () => openSectionBoardAction(prevCh));
-        button('回到「教室总览」→', nav, () => setSection('workspace', { closeDrawer: true, easeHome: true }), 'primary');
+        if (prevCh) button(uiText('app.prevWaves'), nav, () => openSectionBoardAction(prevCh));
+        button(uiText('app.backOverview'), nav, () => setSection('workspace', { closeDrawer: true, easeHome: true }), 'primary');
       } else if (kind === 'honesty') {
-        button('查看前 100 个零点 →', nav, () => openItem('lab:zero-table'), 'primary');
-        button('补看「主题背景」', nav, () => setSection('topic', { closeDrawer: true, easeHome: true }));
+        button(uiText('app.viewZeros'), nav, () => openItem('lab:zero-table'), 'primary');
+        button(uiText('app.viewBackground'), nav, () => setSection('topic', { closeDrawer: true, easeHome: true }));
       }
     }
     return true;
@@ -5035,7 +5122,7 @@
   function renderReferenceContent(item, parent) {
     if (activeIntroWidget && renderIntroWidgetBundle(activeIntroWidget, parent)) {
       const fold = add('details', null, parent, 'full-doc-fold');
-      add('summary', `展开阅读完整文字资料（${item.title}）`, fold);
+      add('summary', uiText('app.fullText', item.title), fold);
       renderReferenceDocumentBody(item, fold, false);
       return;
     }
@@ -5046,7 +5133,7 @@
     if (showShelfNav && inRoom() && !viewHistory.length) {
       const bar = add('div', null, parent, 'cc-actions');
       bar.style.marginTop = '0';
-      button('← 返回东墙书架', bar, () => {
+      button(uiText('app.backShelf'), bar, () => {
         classroomDriver?.focusVista('shelf');
         openShelfHub();
       });
@@ -5055,8 +5142,8 @@
     const renderMetaBadges = target => {
       if (item.meta?.authors?.length || item.meta?.year || item.meta?.venue || item.meta?.isbn || item.meta?.tags?.length) {
         const tags = add('div', null, target, 'meta-tags');
-        if (item.meta.authors?.length) add('span', `作者：${item.meta.authors.join(', ')}`, tags, 'meta-tag');
-        if (item.meta.year) add('span', `年份：${item.meta.year}`, tags, 'meta-tag');
+        if (item.meta.authors?.length) add('span', uiText('app.author', item.meta.authors.join(', ')), tags, 'meta-tag');
+        if (item.meta.year) add('span', uiText('app.year', item.meta.year), tags, 'meta-tag');
         if (item.meta.venue) add('span', item.meta.venue, tags, 'meta-tag');
         if (item.meta.isbn) add('span', `ISBN ${item.meta.isbn}`, tags, 'meta-tag');
         for (const t of item.meta.tags || []) add('span', `# ${t}`, tags, 'meta-tag');
@@ -5069,21 +5156,21 @@
       renderMetaBadges(card);
       if (item.summary) add('p', item.summary, card, 'ref-summary');
       const cta = add('div', null, card, 'ref-card-cta');
-      const linkText = item.kind === 'book' ? '打开官方书籍页面 ↗' : '打开外部原文 / 页面 ↗';
+      const linkText = item.kind === 'book' ? uiText('app.publisher') : uiText('app.original');
       const a = add('a', linkText, cta, 'ref-primary-link');
       a.href = item.content.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      button('复制链接', cta, () => { void copyText(item.content.url, '已复制外部链接'); }, 'dt-copy-btn');
+      button(uiText('app.copyLink'), cta, () => { void copyText(item.content.url, uiText('app.linkCopied')); }, 'dt-copy-btn');
       try { add('span', new URL(item.content.url).hostname.replace(/^www\./, ''), cta, 'ref-host-pill'); } catch {}
-      add('div', `${item.attribution} · 外链需联网访问`, card, 'notice');
+      add('div', uiText('app.externalHint', item.attribution), card, 'notice');
     } else if (item.content.access === 'embedded-markdown' && item.content.resourceId) {
       const r = resourceMeta(item.content.resourceId);
       const metaFold = add('details', null, parent, 'doc-toc-fold');
-      add('summary', '查看作者、适合基础与归因说明', metaFold);
+      add('summary', uiText('app.creditsHint'), metaFold);
       renderMetaBadges(metaFold);
       add('div', item.attribution, metaFold, 'notice');
       if (item.summary) add('p', item.summary, metaFold, 'muted');
       const box = add('div', null, parent);
-      add('p', '正在读取文档…', box, 'muted');
+      add('p', uiText('app.opening'), box, 'muted');
       applyTextResource(
         item.content.resourceId,
         box,
@@ -5092,12 +5179,12 @@
           if (r?.mimeType === 'text/markdown' || /\.md$/i.test(r?.path || '')) {
             renderDocWorkbench(text, item.content.resourceId, box);
           } else {
-            appendCodeFrame(box, text, { lang: (r?.path || '').split('.').pop() || 'text', copyLabel: '已复制文件内容' });
+            appendCodeFrame(box, text, { lang: (r?.path || '').split('.').pop() || 'text', copyLabel: uiText('app.contentCopied') });
             const foot = add('div', null, box, 'doc-footer-meta');
             if (r?.sha256) appendHashPill(foot, 'SHA-256', r.sha256);
           }
         },
-        () => { box.replaceChildren(); add('p', '当前宿主未提供该文档正文。', box, 'muted'); }
+        () => { box.replaceChildren(); add('p', uiText('app.noBody'), box, 'muted'); }
       );
     } else if (item.content.access === 'embedded-html' && item.content.resourceId) {
       renderMetaBadges(parent);
@@ -5108,19 +5195,19 @@
       if (item.summary) add('p', item.summary, card, 'ref-summary');
       const r = resourceMeta(item.content.resourceId);
       const foot = add('div', null, card, 'doc-footer-meta');
-      if (r?.storagePath || r?.path) appendHashPill(foot, '路径', r.storagePath || r.path, '已复制路径');
+      if (r?.storagePath || r?.path) appendHashPill(foot, uiText('app.path'), r.storagePath || r.path, uiText('app.pathCopied'));
       if (r?.sha256) appendHashPill(foot, 'SHA-256', r.sha256);
 
       if (item.content.url) {
         const cta = add('div', null, card, 'ref-card-cta');
-        const a = add('a', '访问原始外部链接（需联网） ↗', cta, 'ref-primary-link');
+        const a = add('a', uiText('app.visitExternal'), cta, 'ref-primary-link');
         a.href = item.content.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
       }
       add('div', item.attribution, card, 'notice');
     }
 
     if (item.process?.records?.length) {
-      add('h3', '附带离线脚本与参考文件', parent);
+      add('h3', uiText('app.files'), parent);
       for (const rec of item.process.records) {
         const det = add('details', null, parent, 'cc-evidence-fold');
         det.style.margin = '8px 0';
@@ -5128,19 +5215,19 @@
         const inner = add('div', null, det, 'cc-ev-inner');
         const r = resourceMeta(rec.resourceId);
         const holder = add('div', null, inner);
-        add('p', '正在读取文件内容…', holder, 'muted');
+        add('p', uiText('app.readingFile'), holder, 'muted');
         applyTextResource(
           rec.resourceId,
           holder,
           text => {
             holder.replaceChildren();
             const ext = ((r?.path || '').split('.').pop() || 'text').toLowerCase();
-            appendCodeFrame(holder, text, { lang: ext === 'py' ? 'python' : ext, copyLabel: '已复制脚本内容' });
+            appendCodeFrame(holder, text, { lang: ext === 'py' ? 'python' : ext, copyLabel: uiText('app.scriptCopied') });
           },
-          () => { holder.replaceChildren(); add('p', '当前宿主未提供该附带文件内容。', holder, 'muted'); }
+          () => { holder.replaceChildren(); add('p', uiText('app.noAttachment'), holder, 'muted'); }
         );
         const foot = add('div', null, inner, 'doc-footer-meta');
-        if (r?.storagePath || r?.path) appendHashPill(foot, '路径', r.storagePath || r.path, '已复制路径');
+        if (r?.storagePath || r?.path) appendHashPill(foot, uiText('app.path'), r.storagePath || r.path, uiText('app.pathCopied'));
         if (r?.sha256) appendHashPill(foot, 'SHA-256', r.sha256);
       }
     }
@@ -5152,12 +5239,12 @@
     add('div', proc.note || item.attribution, parent, 'notice');
 
     if (proc.history?.length) {
-      add('h3', '历史执行与审计时间线', parent);
+      add('h3', uiText('app.history'), parent);
       const ol = add('ol', null, parent, 'timeline');
       for (const h of proc.history) {
         const li = add('li', null, ol);
-        add('time', h.time || '时间未记录', li);
-        add('div', h.title || '历史记录', li).style.fontWeight = '600';
+        add('time', h.time || uiText('app.noTime'), li);
+        add('div', h.title || uiText('app.records'), li).style.fontWeight = '600';
       }
     }
 
@@ -5168,13 +5255,13 @@
     for (const rid of proc.evidenceIds || []) put(rid);
 
     if (evidenceEntries.length) {
-      add('h3', `过程文件、源码与数据核验（${evidenceEntries.length} 项）`, parent);
+      add('h3', uiText('app.audit', evidenceEntries.length), parent);
       const activeId = evidenceEntries.some(e => e.id === selectedProcessRecordId) ? selectedProcessRecordId : evidenceEntries[0].id;
       selectedProcessRecordId = activeId;
       const extOf = entry => {
         const p = resPath(entry.id) || entry.title || '';
         const m = String(p).match(/\.([a-z0-9]{1,5})$/i);
-        return (m ? m[1] : 'FILE').toUpperCase();
+        return m ? m[1].toUpperCase() : uiText('app.genericFile');
       };
       const viewerHost = add('div', null, parent);
       const buildFileButton = (e, container) => {
@@ -5206,25 +5293,25 @@
     }
 
     if (proc.limitations?.length) {
-      add('h3', '明确边界与局限', parent);
+      add('h3', uiText('app.limitations'), parent);
       const ul = add('ul', null, parent);
       for (const lim of proc.limitations) add('li', lim, ul);
     }
     if (proc.continuation) {
-      add('h3', '继续探索', parent);
+      add('h3', uiText('app.exploreMore'), parent);
       add('p', proc.continuation, parent);
 
     }
 
     const deep = add('details', null, parent);
-    add('summary', `页面构建信息与资料核对（${data.coverage?.length ?? 0} 条记录）`, deep);
-    add('p', '以下为本展示页构建身份与页面资源映射（与科学实验运行分开记录）。', deep, 'muted');
+    add('summary', uiText('app.buildInfo', data.coverage?.length ?? 0), deep);
+    add('p', uiText('app.buildHint'), deep, 'muted');
     add('pre', JSON.stringify({ ...data.buildIdentity, hostId: host.id, hostVersion: host.version }, null, 2), deep);
     if (data.coverage?.length) {
       const inv = add('div', null, deep, 'inventory');
       const table = add('table', null, inv);
       const trh = add('tr', null, add('thead', null, table));
-      ['路径 / 条目', '角色', '位置'].forEach(h => add('th', h, trh));
+      [uiText('app.pathItem'), uiText('app.role'), uiText('app.position')].forEach(h => add('th', h, trh));
       const tb = add('tbody', null, table);
       for (const c of data.coverage) {
         const tr = add('tr', null, tb);
@@ -5242,7 +5329,7 @@
     const metaRow = add('div', null, viewer, 'doc-footer-meta');
     metaRow.style.cssText = 'margin:6px 0 8px;padding:0;border:0';
     if (r.sha256) appendHashPill(metaRow, 'SHA-256', r.sha256);
-    if (r.bytes != null) add('span', `${r.bytes.toLocaleString()} B`, metaRow, 'ref-host-pill');
+    if (r.bytes != null) add('span', `${r.bytes.toLocaleString(i18n.locale)} B`, metaRow, 'ref-host-pill');
     if (r.mimeType) add('span', r.mimeType, metaRow, 'ref-host-pill');
     for (const o of r.origins || []) {
       add('p', `${o.attribution || item.attribution} · ${o.path}`, viewer, 'muted');
@@ -5257,20 +5344,41 @@
       img.addEventListener('click', () => openLightbox([{ title: r.path || activeId, resourceId: activeId, metaLine: r.mimeType || '' }], 0));
       applyImageResource(img, activeId);
     } else if (r.role === 'embedded-media-gzip') {
-      appendCodeFrame(viewer, `离线 HTML 影像载荷（gzip 独立存储，点开放映幕后自动解压至 sandbox iframe 播放）。\n路径：${r.storagePath || r.path}\n原始大小：${r.bytes ?? '?'} bytes\nSHA-256：${r.sha256}`, { lang: 'media', wrap: true, copyLabel: '已复制说明' });
+      appendCodeFrame(viewer, uiText('app.videoInfo', r.storagePath || r.path, r.bytes ?? '?', r.sha256), { lang: 'media', wrap: true, copyLabel: uiText('app.infoCopied') });
     } else if (isTextLike) {
       const holder = add('div', null, viewer);
-      add('p', '正在读取文件内容…', holder, 'muted');
+      add('p', uiText('app.readingFile'), holder, 'muted');
       const ext = ((r.path || '').split('.').pop() || 'text').toLowerCase();
       applyTextResource(
         activeId,
         holder,
-        text => { holder.replaceChildren(); appendCodeFrame(holder, text, { lang: ext === 'py' ? 'python' : ext, copyLabel: '已复制文件内容' }); },
-        () => { holder.replaceChildren(); appendCodeFrame(holder, `本地文件：${r.storagePath || r.path}\n页面不会执行或原地编辑该附件。`, { lang: 'attachment', wrap: true }); }
+        text => { holder.replaceChildren(); appendCodeFrame(holder, text, { lang: ext === 'py' ? 'python' : ext, copyLabel: uiText('app.contentCopied') }); },
+        () => { holder.replaceChildren(); appendCodeFrame(holder, uiText('app.localFile', r.storagePath || r.path), { lang: 'attachment', wrap: true }); }
       );
     } else {
-      appendCodeFrame(viewer, `本地文件：${r.storagePath || r.path}\n页面不会执行或原地编辑该二进制附件。`, { lang: 'binary', wrap: true });
+      appendCodeFrame(viewer, uiText('app.binaryFile', r.storagePath || r.path), { lang: 'binary', wrap: true });
     }
+  }
+
+  function refreshFocusDrawer() {
+    const item = itemById.get(activeItemId);
+    if (!item) return;
+    const body = $('drawerBody');
+    const folds = Array.from(body.querySelectorAll('details'), el => el.open);
+    const scroll = body.scrollTop;
+    // Anchor the same section of a guide even when paragraphs wrap differently.
+    const headings = '.doc-prose :is(h1,h2,h3)';
+    const offset = el => el.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    const before = [...body.querySelectorAll(headings)];
+    const section = before.findLastIndex(h => offset(h) <= 0);
+    const y = section < 0 ? 0 : offset(before[section]);
+    renderItemHeader(item);
+    renderFocusBody();
+    body.querySelectorAll('details').forEach((el, i) => {
+      if (i < folds.length) el.open = folds[i];
+    });
+    const anchor = body.querySelectorAll(headings)[section];
+    body.scrollTo({ top: anchor ? body.scrollTop + offset(anchor) - y : scroll, behavior: 'instant' });
   }
 
   function renderFocusBody() {
@@ -5306,7 +5414,7 @@
     }
     if (item.category === 'deliverable' && inRoom() && ((item.process?.records?.length || 0) + (item.process?.evidenceIds?.length || 0) > 0)) {
       appendEvidenceFold(body, {
-        label: '查看证据、文件哈希与来源',
+        label: uiText('app.viewEvidence'),
         open: drawerTab === 'process',
         build: ev => renderDeliverableProcess(item, ev)
       });
@@ -5315,23 +5423,23 @@
   }
 
   // ── Presentation Driver 2: Peer 2D Layered Editorial Guide (Synced activeSection) ──
-  const ED_HERO_COPY = {
+  const ED_HERO_COPY = window.ClassroomI18n.table(() => ({
     workspace: {
-      eyebrow: '黎曼猜想.science',
-      title: '互动展厅与资料总览',
-      summary: '从素数台阶、零点声波、零点灯与 7/8 边界出发，配套研究档案、工具台与精选公开读物。'
+      eyebrow: uiText('common.title'),
+      title: uiText('app.overviewTitle'),
+      summary: uiText('app.overviewSummary')
     },
     topic: {
-      eyebrow: '主题背景 · 数学直觉与文献',
-      title: '素数看似毫无规律，却为何暗藏隐秘节奏？',
-      summary: '这一区介绍「黎曼猜想」本身的问题直觉、167 年进展坐标与公开参考文献——所有文献成果归属各自作者。'
+      eyebrow: uiText('app.backgroundTitle'),
+      title: uiText('app.backgroundQuestion'),
+      summary: uiText('app.backgroundSummary')
     },
     continue: {
-      eyebrow: '动手探索 · 从阅读到实验',
-      title: '挑一个好奇问题，继续往下探索',
-      summary: '无需高数或编程基础，可以先用页面互动实验建立画面，再按精选路线阅读书籍、公开课与论文。'
+      eyebrow: uiText('app.handsTitle'),
+      title: uiText('app.handsQuestion'),
+      summary: uiText('app.handsSummary')
     }
-  };
+  }));
   function mountEditorialWidgetsOnce() {
     if (editorialWidgetsMounted) return;
     editorialWidgetsMounted = true;
@@ -5416,15 +5524,15 @@
       const top = add('div', null, card, 'res-card-top');
       add('span', KIND_LABELS[item.kind] || item.kind, top, item.category === 'deliverable' ? 'badge is-deliverable' : 'badge is-reference');
       addLevelBadge(item, top);
-      if (item.content?.access === 'external-link') add('span', '需联网', top, 'badge is-network');
+      if (item.content?.access === 'external-link') add('span', uiText('app.onlineShort'), top, 'badge is-network');
       else if (item.meta?.duration) add('span', item.meta.duration, top, 'badge is-media');
       add('h3', item.title, card);
       if (item.subtitle) add('p', item.subtitle, card, 'sub');
       add('p', item.summary || item.attribution, card);
       const foot = add('div', null, card, 'res-card-foot');
-      button(item.category === 'deliverable' ? '查看详情' : '打开阅读', foot, () => openItem(item.id, { tab: 'content', theater: true, introWidget: null }), 'primary');
+      button(item.category === 'deliverable' ? uiText('app.details') : uiText('app.read'), foot, () => openItem(item.id, { tab: 'content', theater: true, introWidget: null }), 'primary');
       if (item.category === 'deliverable') {
-        button('查看来源说明', foot, () => openItem(item.id, { tab: 'process', theater: true, introWidget: null }));
+        button(uiText('app.viewSource'), foot, () => openItem(item.id, { tab: 'process', theater: true, introWidget: null }));
       }
     };
     const renderSubgroups = (groups, parent) => {
@@ -5434,7 +5542,7 @@
         const head = add('div', null, block, 'ed-subgroup-head');
         add('h3', g.title, head);
         if (g.badge) add('span', g.badge, head, `badge ${g.badgeClass || ''}`);
-        add('span', `${g.items.length} 项${g.note ? ' · ' + g.note : ''}`, head, 'muted');
+        add('span', uiText('app.itemCount', g.items.length, g.note ? ' · ' + g.note : ''), head, 'muted');
         const grid = add('div', null, block, 'ed-grid');
         for (const item of g.items) makeCard(item, grid);
       }
@@ -5447,13 +5555,13 @@
         const card = add('article', null, labGrid, 'res-card');
         add('h3', lab.title, card);
         add('p', lab.subtitle, card);
-        button('打开互动', card, () => openItem(lab.id), 'primary');
+        button(uiText('app.openInteractive'), card, () => openItem(lab.id), 'primary');
       }
       const provItems = allItems.filter(x => itemSection(x) === 'provenance');
       const provFold = $('edProvenanceFold');
       if (provFold) {
         provFold.hidden = !provItems.length;
-        $('edProvenanceSummary').textContent = `参考来源与文献（${provItems.length} 项）`;
+        $('edProvenanceSummary').textContent = uiText('app.bibliography', provItems.length);
         renderSubgroups(groupProvenanceItems(provItems), $('edProvenanceGroups'));
       }
     } else if (activeSection === 'topic') {
@@ -5461,7 +5569,7 @@
       const hostEl = $('edTopicGroups');
       if (!topicItems.length) {
         hostEl.replaceChildren();
-        add('p', '当前学习阶段下没有匹配的主题资料。', hostEl, 'muted');
+        add('p', uiText('app.noResources'), hostEl, 'muted');
       } else {
         renderSubgroups(groupTopicItems(topicItems), hostEl);
       }
@@ -5500,7 +5608,7 @@
 
   registry.set('classroom', {
     id: 'classroom',
-    label: '3D 教室',
+    get label() { return uiText('app.classroom3d'); },
     async activate(opts = {}) {
       $('presentation-editorial').hidden = true;
       if (!opts.keepStoryOverlay) $('presentation-story').hidden = true;
@@ -5552,7 +5660,7 @@
   async function prepareClassroom() {
         if (!classroomPromise) {
           classroomPromise = (async () => {
-            if (typeof window.createClassroomPresentation !== 'function') throw new Error('教室展示组件未提供');
+            if (typeof window.createClassroomPresentation !== 'function') throw new Error(uiText('app.classroomMissing'));
             const initialDeck = findBoardDeck(boardStudyId) || classroomStoryDeck;
             classroomDriver = await window.createClassroomPresentation({
               element: $('sceneStage'),
@@ -5622,7 +5730,7 @@
                   syncResearchRoom();
                   return;
                 }
-                activatePresentation('story', { notice: '无法载入 3D 教室，已切换到平面视图。内置实验和导读可离线使用，外部资料需联网。' });
+                activatePresentation('story', { notice: uiText('app.fallback') });
               }
             });
             diagnostics.scene = classroomDriver.diagnostics;
@@ -5646,7 +5754,7 @@
 
   registry.set('story', {
     id: 'story',
-    label: 'iPad 交互展台',
+    get label() { return uiText('app.ipad'); },
     async activate(opts = {}) {
       endWindowPeek();
       if (!opts.keepClassroomUnderlay) $('presentation-classroom').hidden = true;
@@ -5660,7 +5768,7 @@
       diagnostics.readingMode = true;
       hideRoomLoadingVeil();
       if (!storyDriver) {
-        if (typeof window.createStoryPresentation !== 'function') throw new Error('iPad 交互展台组件未提供');
+        if (typeof window.createStoryPresentation !== 'function') throw new Error(uiText('app.ipadMissing'));
         storyDriver = window.createStoryPresentation({
           root: rootEl,
           data,
@@ -5725,12 +5833,14 @@
       if (opts.zone) storyDriver.setRoomZone?.(opts.zone);
       if (opts.act) storyDriver.goToAct(opts.act, { smooth: false });
       storyDriver.show();
+      syncLanguageButton();
       storyDriver.showNotice(opts.notice || '');
       if (opts.act) requestAnimationFrame(() => storyDriver.goToAct(opts.act, { smooth: false }));
     },
     deactivate() {
       storyDriver?.hide();
       $('presentation-story').hidden = true;
+      syncLanguageButton();
       document.body.classList.remove('mode-story');
     }
   });
@@ -5743,9 +5853,6 @@
   }
 
   // ── 跟着黎曼：序幕加七幕 (world-story.js). One player, on the world where there is one and on eight drawings where there is none. ──
-  const HEARD = 'cl-story-heard';
-  const heardBefore = () => { try { return localStorage.getItem(HEARD) === '1'; } catch { return false; } };
-  const markHeard = () => { try { localStorage.setItem(HEARD, '1'); } catch { /* private windows simply hear it again */ } };
   let storyTeller = null, roomFlightMusic = false;
   function syncRoomAmbient() {
     const want = Boolean(store.get('sound') && !document.hidden && !storyTeller?.active && (roomFlightMusic || inRoom() || (onIpad() && store.get('beneath') === 'classroom')));
@@ -5760,16 +5867,16 @@
         still: lowMotion,
         score: storyScore,
         dissolve: () => { if (criticalStage) { criticalStage.holdFrame(); criticalStage.releaseFrame(); } },
-        onScene: (n, soft) => { if (n > 0 || soft) markHeard(); recordStory(n); },
-        onFinished: markHeard,
+        // Automatic scene changes keep the opening URL. A chosen scene is still shareable.
+        onScene: (n, soft) => { if (!soft) recordStory(n); },
         onEnd: how => {
-          markHeard();
           if (!worldReady()) {
             $('presentation-critical').hidden = true;
             document.body.classList.remove('story-drawn');
             document.documentElement.classList.remove('cl-boot');
             if (how === 'room') { activatePresentation('classroom').then(() => syncRoomAmbient()); return; }
-            recordPlace(true, { force: true });
+            // The drawing fallback sits over the classroom. Keep the home URL for the next visit.
+            recordPlace(true, { force: true, place: 'front' });
             return;
           }
           if (how === 'leave') return;
@@ -5789,7 +5896,14 @@
       }
     });
   }
-  /* Every way in — first visit, ?story=, the button, Riemann himself, the older guide entrances — comes through here. */
+  // A replay or station click can arrive during startup or a portrait/landscape rebuild.
+  async function waitForStageWorld() {
+    try { await criticalStage.ensure(); } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); }
+    if (criticalStage.world) return true;
+    showToast(uiText('app.worldPending'));
+    return false;
+  }
+  /* Replay, scene links and the in-world controls all use the same player. */
   async function startStory(n = 0, opts = {}) {
     const i = Math.min(7, Math.max(0, Math.round(Number(n) || 0)));
     if (navigator.userActivation?.isActive && !userMutedSound && !store.get('sound')) store.set({ sound: true });
@@ -5814,6 +5928,7 @@
     if (onIpad() || onPaper() || !store.get('host')) await activatePresentation('critical', { story: i });
     else {
       if (inRoom()) await goToPlace('room', { inside: false, record: false });
+      if (!criticalStage || (!criticalStage.world && !(await waitForStageWorld()))) return false;
       if (!criticalStage.tell(() => teller().play(i, opts))) return false;
     }
     emitEvent('statechange', getPublicState());
@@ -5922,7 +6037,7 @@
     const spacings = explorable.computeNormalizedSpacings?.(classroomZeros()) || [];
     registry.set('critical', {
       id: 'critical',
-      label: '临界线',
+      get label() { return uiText('app.line'); },
       async activate(opts = {}) {
         if (!opts.keepStoryOverlay) $('presentation-story').hidden = true;
         $('presentation-editorial').hidden = true;
@@ -6004,21 +6119,17 @@
     if (placeBusy) { placeNext = [id, opts]; return false; } // while passing through the window only the latest wish is kept
     /* A classroom opened straight from its address (?place=room) has no world yet: build it before travelling, and say so. */
     if (!criticalStage) {
-      showToast('正在准备外面的世界…');
+      showToast(uiText('app.loadingWorld'));
       try {
         await activatePresentation('critical', { place: inRoom() ? 'room' : (store.get('place') || 'front') });
       } catch (err) {
         diagnostics.errors.push(String(err?.message ?? err));
-        showToast('外面的世界暂时打不开，请稍后再试。');
+        showToast(uiText('app.worldError'));
         return false;
       }
-      if (!criticalStage) { showToast('外面的世界暂时打不开，请稍后再试。'); return false; }
+      if (!criticalStage) { showToast(uiText('app.worldError')); return false; }
     }
-    /* The stage may exist while the world is still being built (for example skipping the story right away). */
-    if (!criticalStage.world) {
-      try { await criticalStage.ensure?.(); } catch (err) { diagnostics.errors.push(String(err?.message ?? err)); }
-      if (!criticalStage.world) { showToast('外面的世界还在准备，请稍后再试。'); return false; }
-    }
+    if (!criticalStage.world && !(await waitForStageWorld())) return false;
     if (storyTeller?.active) storyTeller.finish('leave');
     if (!(id === 'room' && opts.inside) && PlaceState.splitFor(innerWidth, document.body.classList.contains('is-split')) && store.get('panel') === 'read') {
       worldNotes?.setPanelMode?.('operate');
@@ -6256,25 +6367,26 @@
 
   // ── the address follows the viewer; back and forward bring them back ──
   let historyReady = false;
-  function recordPlace(replace = false, { force = false } = {}) {
+  function recordPlace(replace = false, { force = false, place = store.get('place') } = {}) {
     if (!historyReady && !force) return;
     const snap = store.snapshot();
     if (inRoom()) snap.zone = currentRoomZone();
-    const next = `${location.pathname}${PlaceState.searchForPlace(store.get('place'), snap)}`;
+    const next = `${location.pathname}${i18n.withLanguage(PlaceState.searchForPlace(place, snap))}`;
     if (next === `${location.pathname}${location.search}`) return;
-    try { history[replace ? 'replaceState' : 'pushState']({ place: store.get('place') }, '', next); } catch { /* some hosts forbid it; the page still works */ }
+    try { history[replace ? 'replaceState' : 'pushState']({ place }, '', next + location.hash); } catch { /* some hosts forbid it; the page still works */ }
   }
-  /* Entering the story is one step in the history; the scenes that follow only rename it, so „back“ leaves the story and a reload resumes the scene. */
+  /* Keep manual scene selection in a single history entry so Back leaves the story. */
   function recordStory(n) {
-    const next = `${location.pathname}${PlaceState.searchForStory(n)}`, inside = PlaceState.storyFromSearch(location.search) !== null;
-    if (!historyReady && n === 0) return; // a first visit keeps its bare address through the prologue
+    const next = `${location.pathname}${i18n.withLanguage(PlaceState.searchForStory(n))}`, inside = PlaceState.storyFromSearch(location.search) !== null;
+    if (!historyReady && n === 0) return; // keep the original address on every opening
     if (next === `${location.pathname}${location.search}`) return;
-    try { history[inside ? 'replaceState' : 'pushState']({ story: n }, '', next); } catch { /* some hosts forbid it */ }
+    try { history[inside ? 'replaceState' : 'pushState']({ story: n }, '', next + location.hash); } catch { /* some hosts forbid it */ }
   }
   function watchHistory() {
     if (!worldReady() && !canTell()) return;
     historyReady = true;
     window.addEventListener('popstate', () => {
+      i18n.setLocale(i18n.readLanguage());
       const link = parseDeepLink(location.search);
       if (link.story !== null) { startStory(link.story); return; }
       if (storyTeller?.active) storyTeller.finish('leave');
@@ -6327,7 +6439,7 @@
 
   registry.set('editorial', {
     id: 'editorial',
-    label: '图文导读',
+    get label() { return uiText('app.reader'); },
     async activate(opts = {}) {
       endWindowPeek();
       $('presentation-classroom').hidden = true;
@@ -6505,7 +6617,7 @@
           document.body.classList.remove('has-ipad-overlay');
           diagnostics.errors.push(String(err?.message ?? err));
           hideRoomLoadingVeil();
-          await activatePresentation('story', { notice: '无法载入 3D 教室，已切换到平面视图。内置实验和导读可离线使用，外部资料需联网。' });
+          await activatePresentation('story', { notice: uiText('app.fallback') });
           return false;
         }
         await nextTwoFrames();
@@ -6580,7 +6692,7 @@
         return true;
       }
       if (id !== 'story') {
-        await activatePresentation('story', { notice: '无法载入 3D 教室，已切换到平面视图。内置实验和导读可离线使用，外部资料需联网。' });
+        await activatePresentation('story', { notice: uiText('app.fallback') });
       }
     }
     emitEvent('presentationchange', { presentation: store.get('host') });
@@ -6670,9 +6782,20 @@
   // ── Public Runtime Control API (window.PresentationApp) & Allowlisted Host postMessage Bridge ──
   const VALID_VISTAS = new Set(['overview', 'labs', 'surface-proof', 'media', 'shelf']);
 
+  function languageState() {
+    return {
+      language: i18n.locale,
+      supportedLanguages: i18n.locales,
+      story: storyTeller?.active ? {
+        active: true, scene: storyTeller.scene, time: storyTeller.time,
+        paused: storyTeller.paused, ended: storyTeller.ended, subtitle: storyTeller.said
+      } : { active: false }
+    };
+  }
   function getPublicState() {
     return {
       version: 1,
+      ...languageState(),
       hostId: host.id,
       capabilities: { ...host.capabilities },
       activePresentation: store.get('host'),
@@ -6715,10 +6838,7 @@
         if (filter.section && itemSection(item) !== filter.section) return false;
         if (filter.kind && item.kind !== filter.kind) return false;
         if (filter.scope && item.scope !== filter.scope) return false;
-        if (q) {
-          const hay = `${item.id} ${item.title} ${item.subtitle || ''} ${item.summary || ''} ${(item.meta?.tags || []).join(' ')}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
+        if (q && !libraryMatches(q, item)) return false;
         return true;
       })
       .map(item => ({
@@ -6781,6 +6901,11 @@
     }
     // A bare address opens 《临界线》, so a link to the plain classroom has to say where.
     if (pres === 'classroom' && criticalSupported && ![...params.keys()].length) params.set('place', 'room');
+    if (storyTeller?.active && pres === store.get('host') && !overrides.item) {
+      params.delete('place');
+      params.set('story', String(storyTeller.scene));
+    }
+    params.set('lang', i18n.locale);
     const qs = params.toString();
     const base = `${location.origin && location.origin !== 'null' ? location.origin : ''}${location.pathname || ''}`;
     return qs ? `${base}?${qs}` : (base || '?');
@@ -6794,6 +6919,7 @@
     const fMeta = cinemaFilmMeta();
     const snap = store.snapshot();
     return {
+      ...languageState(),
       place: snap.place,
       inside: snap.inside,
       inRoom: inRoom(),
@@ -6809,9 +6935,11 @@
         filmLabel: cinema.active ? fMeta.shortLabel : null,
         shot: cinema.active ? cinema.index + 1 : 0,
         totalShots: sb?.shots?.length || 0,
-        narration: cinema.active && shotObj ? (cinema.lang === 'en' && shotObj.narrationEn ? shotObj.narrationEn : (shotObj.narration || '')) : null,
+        narration: cinema.active && shotObj ? cinemaNarration(shotObj).text : null,
         playing: cinema.playing,
         lang: cinema.lang,
+        narrationLanguage: shotObj ? cinemaNarration(shotObj).lang : null,
+        elapsed: cinema.elapsed,
         voice: cinema.voice,
         speaking: cinema.speaking,
         voiceBlocked: cinema.voiceBlocked,
@@ -6842,6 +6970,12 @@
     capabilities: Object.freeze({ ...host.capabilities }),
     getState: getPublicState,
     getClassroomState,
+    setLanguage(lang) {
+      i18n.changeLanguage(lang);
+      // A language-only film override may differ even when the page is already in this language.
+      if (cinema.lang !== i18n.audioLanguage) setCinemaLanguage(i18n.audioLanguage);
+      return getClassroomState();
+    },
     listItems,
     openItem: (id, opts = {}) => openItem(id, { focusScene: true, ...opts }),
     closePanel: (opts = {}) => { closeDrawers(Boolean(opts.easeCameraHome)); return true; },
@@ -6875,7 +7009,10 @@
     },
     openCinema: async (opts = {}) => {
       await ensureInRoomForCommand();
-      openClassroomCinema(opts || {});
+      if (cinema.active && opts?.lang && !opts.filmId && opts.filmIdx == null && opts.shot == null) {
+        setCinemaLanguage(opts.lang === 'en' ? 'en' : 'zh');
+        if (typeof opts.autoplay === 'boolean' && opts.autoplay !== cinema.playing) toggleCinemaPlay();
+      } else openClassroomCinema(opts || {});
       return getClassroomState();
     },
     exitCinema: (opts = {}) => {
@@ -6951,9 +7088,53 @@
   });
   window.PresentationApp = PresentationApp;
 
+  // Change prose and graphics in place. No route changes, scene resets or film seeks.
+  i18n.subscribe(() => {
+    // A transient notice belongs to the action in the previous language.
+    const toast = $('uiToast');
+    if (toast && !toast.hidden) {
+      clearTimeout(toastTimer);
+      toast.hidden = true;
+      toast.classList.remove('is-visible');
+      toast.textContent = '';
+    }
+    sectionDecks = buildSectionDecks();
+    sectionDecks.set('classroom-story', classroomStoryDeck);
+    renderProjectIdentity();
+    renderLibraryCounts();
+    renderStationNav();
+    for (const pin of SPATIAL_PINS) {
+      const node = spatialPinNodes.get(pin.id);
+      if (!node) continue;
+      node.setAttribute('aria-label', pin.label);
+      node.querySelector('.pin-lbl').textContent = pin.label;
+    }
+    if ($('moodToggle')) $('moodToggle').textContent = store.get('night') ? uiText('app.night') : uiText('app.day');
+    storyTeller?.refreshLanguage();
+    storyDriver?.refreshLanguage?.();
+    classroomDriver?.refreshLanguage?.(findBoardDeck);
+    criticalStage?.refreshLanguage?.();
+    worldNotes?.render(true);
+    if (bookReaderOpen) bookReaderCtrl?.refreshLanguage();
+    refreshMathTool();
+    researchRoomController?.render?.();
+    if (catalogOpen) renderCatalogDirectory(true);
+    if (focusOpen) refreshFocusDrawer();
+    if (store.get('host') === 'editorial') renderEditorialPresentation();
+    if (tourActive) syncTourBar();
+    else syncSectionChrome();
+    syncBoardFocusBar();
+    if (focusOpen || catalogOpen) syncSurfaceLayout();
+    if (cinema.active) renderCinemaLibrary();
+    setCinemaLanguage(i18n.audioLanguage);
+    scheduleBridgeStatePush();
+    emitEvent('statechange', getPublicState());
+  });
+
   const POST_MESSAGE_ACTIONS = {
     ping: () => ({ version: 1, hostId: host.id, capabilities: { ...host.capabilities } }),
     getState: () => getPublicState(),
+    setLanguage: payload => PresentationApp.setLanguage(payload?.lang),
     listItems: payload => listItems(payload || {}),
     openItem: payload => PresentationApp.openItem(payload?.itemId ?? payload?.id, payload || {}),
     closePanel: payload => PresentationApp.closePanel(payload || {}),
@@ -7060,7 +7241,7 @@
       researchRoomController?.render?.();
       renderDeskIpadPreview();
       if (toast && agentBoardCards.length > prevLen) {
-        try { showToast(`Agent 已更新看板：${agentBoardCards[0]?.title || '新卡片'}`); } catch {}
+        try { showToast(uiText('app.newCard', agentBoardCards[0]?.title || uiText('app.card'))); } catch {}
       }
       scheduleBridgeStatePush();
     };
@@ -7104,7 +7285,7 @@
           renderCinemaLibrary();
           if (cinema.active) paintCinemaFrame();
           if (msg.op === 'publish' && msg.film?.title) {
-            try { showToast(`新短片已上线放映厅：${msg.film.title}`); } catch {}
+            try { showToast(uiText('app.newFilm', msg.film.title)); } catch {}
           }
           scheduleBridgeStatePush();
         }
@@ -7119,6 +7300,7 @@
       let ok = true, result = null, error = null;
       try {
         if (action === 'getState') result = getClassroomState();
+        else if (action === 'setLanguage') result = PresentationApp.setLanguage(params.lang);
         else if (action === 'goToPlace') { await goToPlace(params.place || 'room', { inside: params.inside !== false }); result = getClassroomState(); }
         else if (action === 'focusBoard') result = await PresentationApp.focusBoard(params.slot ?? 0);
         else if (action === 'focusShelf') result = await PresentationApp.focusShelf();
@@ -7163,7 +7345,7 @@
   }
 
   async function boot() {
-    await openLink(parseDeepLink(location.search), true);
+    await openLink(parseDeepLink(location.search), window.__criticalBoot?.story);
     if (window.parent && window.parent !== window) {
       try {
         window.parent.postMessage({ namespace: 'riemann-classroom', version: 1, event: 'ready', state: getPublicState() }, '*');
@@ -7175,7 +7357,7 @@
     initLocalAgentBridge();
   }
 
-  async function openLink(link, first = false) {
+  async function openLink(link, defaultStory = -1) {
 
     if (link.section) {
       activeSection = link.section;
@@ -7194,7 +7376,7 @@
 
     if (link.isle) store.set({ isle: link.isle });
     if (link.zero) store.set({ zero: link.zero });
-    const opening = link.story ?? (first && !location.search && !heardBefore() ? 0 : -1);
+    const opening = link.story ?? defaultStory;
     const arrival = link.presentation === 'critical' ? { place: link.place || 'front', story: opening } : {};
     if (opening >= 0 && !worldReady() && canTell()) startStory(opening); // the drawings cover whatever is being set up underneath
     await activatePresentation(link.presentation, { ...(link.notice ? { notice: link.notice } : {}), ...(link.act ? { act: link.act } : {}), ...arrival });

@@ -1,0 +1,17 @@
+{
+  "guide:beginner-start": {
+    "path": "presentation/i18n/en/guides/beginner-start.md",
+    "sourceSha256": "a5750f956c5016e86702afee0671c223c9f278c656c93fda305181c776fa6749",
+    "sha256": "216a226e1834059b96b3dd61f5541139847ebb54699e8ffdf2d6e0270d4b0ae3"
+  },
+  "guide:resource-roadmap": {
+    "path": "presentation/i18n/en/guides/resource-roadmap.md",
+    "sourceSha256": "bd14d6a733cc814993abe0da8ccd7f581f8d3201a0a8a987fdfc7eb302566c1c",
+    "sha256": "ca6e4822a58639125f122663accfa5ea94782869a957e859039be7593df588f9"
+  },
+  "kb:source-guide": {
+    "path": "presentation/i18n/en/guides/seven-eighths-guide.md",
+    "sourceSha256": "fb185c99103b05fbafe268e1a6382b7842c12d08bb51ade5d91872133eee8ebe",
+    "sha256": "1bdd5a7a0dc3d73b87e068469380a9d83de14c7c22437b97ce0f30c3eff2d1a4"
+  }
+}

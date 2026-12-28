@@ -1,6 +1,54 @@
 # Changelog
 
-## Unreleased · 2026-12-28 独立教室
+## 教室 0.2.0-alpha.2 · 2026-12-28 官网发布
+
+The [classroom package](classroom/README.md) includes the bilingual page, CLI and MCP server. The previously distributed 0.2.0-alpha.1 archive remains available for rollback. The [main site](https://riemann-hypothesis.science/) and [backup site](https://imjszhang.github.io/riemann-hypothesis.science/) serve the same verified archive.
+
+- [双站发布](https://github.com/imjszhang/riemann-hypothesis.science/commit/db4050f264a2156c8db50745c84a0c4ad1f2abf2)沿用本机验收过的发行包。首次把恢复原节奏的双语故事、教室和三部短片冻结为独立发行版。下载包自带离线网页，解压可直接阅读。
+- 页面、CLI 和 MCP 共用教室版本号。包内清理缺失的命令与文档链接，保留本机控制、实验和短片导出。
+- [两版校验值](classroom/SHA256SUMS)与来源快照支持本机核验、重建和回退。已分发的旧包保留原字节。
+
+### 恢复开场故事
+
+Both languages follow the [original story](https://github.com/imjszhang/riemann-hypothesis.science/blob/c0e337738eeab7e94677937eb29902618638b86a/presentation/unified/world-story.js#L23-L32). The captions pause twice as the camera returns to the manuscript, ending with Riemann’s words “very likely.”
+
+- 恢复序幕、七幕和窗前结语。中英文共用原版 38 句字幕的时间点，保留猜数字、叠波和推灯。
+- 明确素数幂也有台阶，有限道波只能给出近似，手稿记录的是估算值。第七幕区分 7/8 的范围、完整猜想的证明和后续预印本。
+- 调整窄屏手稿特写和灯的标注。跳到推灯结果时能看到波形变化，无 WebGL 时插画中的曲线也随滑块更新。
+
+### 开发记录 · 中英文教室 P4
+
+The Chinese story and guides now use examples from the classroom to explain prime powers, gaps between zeros and the boundary at 7/8. The three films have new Chinese titles, diagram labels and narration. English remains the default.
+
+- 中文故事从台阶的宽窄讲到零点的位置。用 4、8 和 12 区分素数与素数幂，用前三盏灯解释间距，说明移动模型里的灯能看到什么。
+- 更新五站、黑板、研究册、看板和三篇导读。改善深色面板按钮的可读性，减少窄屏上数学式的断行。
+- 逐镜改写并试听 20 段中文旁白。图表标签支持中文校订，播放器和竖屏导出优先按中文标点换行。详见[本机记录](STATUS.md)。
+
+### 开发记录 · 中英文教室 P3
+
+The English story now follows one question from the gaps between primes to the line of zeros. The guides work through the first two gaps between lamps. All three films pair the spoken explanation with a question or example on screen.
+
+- 开场会解释选 12 或 15 的结果。片尾引文与教室入口分开，读完第七幕注解仍可进入教室。
+- 两版的灯都显示与上一盏的高度差。英文导读和研究册用实例区分数值样本、7/8 界与完整猜想。修复窄屏资料表与目录跳转。
+- 为三部短片的 20 个镜头分别编写双语标题和旁白。在 3/4 画出假设标记，区分证明范围与核验状态。导出的静帧显示完整图表。详见[本机记录](STATUS.md)。
+
+### 开发记录 · 中英文教室 P2
+
+The English edition now explains the 7/8 bound, prime powers and zero spacings more precisely. Both editions use the same reviewed scripts for narration and subtitles. On phones, the research map shows full labels and keeps the selected topic in view when you switch languages.
+
+- 重写英文故事、阅读提示、研究摘要和旁白，核对数学术语与证据归属。中文同步校订，保留原始研究快照、个人内容和历史验收记录。
+- 修复小屏故事注解、黑板和书名排版、关系图截字、切换语言后阅读位置偏移等问题。ζ 函数查看器标明极点，极点处导出值留空。
+- 补充单复数、全角标点残留、两版字段与分镜台词的检查。见[翻译维护](presentation/README.md)和[本地验收记录](STATUS.md)。
+
+### 开发记录 · 双语教室
+
+The classroom now opens in English. Switch between `Riemann-Hypothesis.science` and `黎曼猜想.science` from the page or through a connected Agent. Search in either language, follow the same source IDs and choose a language for calculations, narration and film exports. See the [English guide](README.md).
+
+- 首访默认英文。左上角使用 `Riemann-Hypothesis.science` 和 `黎曼猜想.science`。开场、五站、教室、阅读器、短片和 iPad 可就地切换语言。
+- 资料库和 Agent 支持双语检索。Agent 可用 `classroom_set_language` 切换页面，离线查询和计算可单独选语言。
+- 增加中英文消息、导读、译文与双语旁白校验。Python 讲解、图表、候选更新与本地 MP4 / SRT 导出支持 `--lang`。新增[史料、来源和主张登记的英文对照](research/README.en.md)。见[中文指南](README.zh-CN.md)。
+
+### 开发记录 · 独立教室
 
 - 默认构建和预览直接使用网页资产。静态 HTML 自带数学数表、研究档案、导读和三部短片，可以独立打开。
 - 清理旧包实验、原生影片和会话操作在页面、资料库、CLI 与 MCP 中的入口。五个互动工具直接使用教室数据，两个绘图脚本默认读取同一张零点表。
@@ -59,7 +107,7 @@
 - 固化主要产物显式 MIME、真实 producer、版本与实际预览的项目约定；区分上游可选字段与项目要求。
 - 更新 N20→N40 已完成事实、MIME 修正及包身份；历史验收继续绑定 `0fc99e3803e58d043c094baebc68a6063fcd30a8`，不声称本次文档已进入旧包。
 
-## 0.2.0-alpha.1 — Research presentation implementation（开发中）
+## 0.2.0-alpha.1 — Research presentation implementation（历史开发记录）
 
 - 引入通用研究展示内容与独立教室实现，自包含 HTML 和可携带源码身份记录。
 - 从参考 GLB 清理旧研究纹理/几何，按当前运行动态生成展板与零点。

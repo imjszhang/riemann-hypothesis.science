@@ -10,36 +10,22 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { startBridgeServer } from './bridge.mjs';
+import locale from '../presentation/i18n/locale.cjs';
+import pkg from '../package.json' with { type: 'json' };
+import shelf from '../presentation/shelf.json' with { type: 'json' };
+import classroomContent from '../presentation/i18n/content.mjs';
+import guides from '../presentation/i18n/en/guides.json' with { type: 'json' };
 
 const execFileAsync = promisify(execFile);
 const SERVER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROTOCOL_VERSION = '2024-11-05';
 
-const SHELF_BOOKS = [
-  { id: 'archive:oai-family-003', tier: 0, title: 'Family 003（7/8 无零半平面）' },
-  { id: 'archive:alpoge-rh', tier: 0, title: 'Alpöge 证明（完整 RH · Lean）' },
-  { id: 'archive:oai-family-384', tier: 0, title: 'Family 384（扩展黎曼猜想）' },
-  { id: 'lit:riemann-1859-wilkins', tier: 0, title: '1859 黎曼原稿' },
-  { id: 'ref:lean-joint-statement', tier: 0, title: 'Lean 联合声明' },
-  { id: 'book:open-questions', tier: 0, title: '未解之谜与展望' },
-  { id: 'book:claims-registry', tier: 0, title: '主张边界登记册' },
-  { id: 'guide:beginner-start', tier: 1, title: '零基础入门' },
-  { id: 'kb:source-guide', tier: 1, title: '7/8 与 1/2 导读' },
-  { id: 'guide:resource-roadmap', tier: 1, title: '选读路线图' },
-  { id: 'book:du-sautoy-music-of-the-primes', tier: 1, title: '素数的音乐' },
-  { id: 'book:derbyshire-prime-obsession', tier: 1, title: '素数之恋' },
-  { id: 'book:mazur-stein-primes-rh', tier: 1, title: '素数与 RH' },
-  { id: 'book:edwards-riemanns-zeta', tier: 1, title: '黎曼 ζ 函数' },
-  { id: 'book:titchmarsh-zeta', tier: 1, title: 'ζ 函数理论' },
-  { id: 'book:python-starters', tier: 2, title: 'Python 手册（5 套独立复现脚本）' },
-  { id: 'lit:bombieri-clay-2000', tier: 2, title: 'Bombieri 综述' },
-  { id: 'lit:conrey-ams-2003', tier: 2, title: 'Conrey 综述' },
-  { id: 'archive:arxiv-2612-41354', tier: 2, title: 'Sono · QRH (arXiv:2612.41354)' },
-  { id: 'archive:arxiv-2612-39589', tier: 2, title: 'Conrey 极值 (arXiv:2612.39589)' },
-  { id: 'archive:arxiv-2612-39031', tier: 2, title: 'Eto 张量几何 (arXiv:2612.39031)' },
-  { id: 'ref:lmfdb-zeros', tier: 2, title: 'LMFDB 零点表' },
-  { id: 'ref:dlmf-zeros', tier: 2, title: 'DLMF / mpmath 文档' }
-];
+const { requireLocale: language, wording } = locale;
+const editions = new Map(locale.LOCALES.map(lang => {
+  const books = locale.bindContent({ shelf: shelf.map(({ id, tier, title }) => ({ id, tier, title })) }, classroomContent, () => lang).shelf;
+  return [lang, books];
+}));
+const SHELF_BOOKS = editions.get(locale.DEFAULT_LOCALE);
 
 const ALLOWLISTED_SCRIPTS = {
   zero_calculator: 'research/starters/zero_calculator.py',
@@ -49,241 +35,304 @@ const ALLOWLISTED_SCRIPTS = {
   explore_critical_strip_map: 'research/starters/explore_critical_strip_map.py'
 };
 
-const TOOL_DEFS = [
-  {
-    name: 'classroom_get_state',
-    description: '读取 3D 教室当前状态（所处站点、聚焦黑板、翻开书本及页码、后墙放映厅镜头、iPad 看板状态与已钉入卡片数）。',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false }
-  },
-  {
-    name: 'classroom_go',
-    description: '切换 3D 场景站点（isles/waves/lamps/sea/room/front），或调节场景状态（第 N 盏灯、昼夜、波浪数、间距珠等）。',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        place: { type: 'string', enum: ['isles', 'waves', 'lamps', 'sea', 'room', 'front'] },
-        night: { type: 'boolean', description: 'true 为夜晚模式，false 为白天模式' },
-        zero: { type: 'integer', minimum: 1, maximum: 100, description: '03 灯站选中的零点编号（1–100）' },
-        waves: { type: 'integer', minimum: 0, maximum: 100, description: '叠加的零点波数量' },
-        isle: { type: 'integer', description: '01 台阶站定位的数' },
-        era: { type: 'string', enum: ['1896', '2026'], description: '04 红线站无零区边界' },
-        detuned: { type: 'boolean', description: '是否把第一零点假设性地推离 1/2 线' },
-        spread: { type: 'boolean', description: '03 灯站是否排开 3D 间距珠' }
-      },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'classroom_focus_board',
-    description: '将教室镜头拉近到北墙指定黑板（1–6 号；传 0 返回黑板全景）。1=1859起点, 2=临界带地图, 3=Family 003, 4=Alpöge, 5=Family 384, 6=数值验证≠证明。',
-    inputSchema: {
-      type: 'object',
-      required: ['slot'],
-      properties: { slot: { type: 'integer', minimum: 0, maximum: 6 } },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'classroom_open_book',
-    description: '操控东墙 3 层大书架：抽出指定书本并翻到指定页码/章节，或仅转身看书架（action="shelf"）、合上书（action="close"）。',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        action: { type: 'string', enum: ['open', 'shelf', 'close'], default: 'open' },
-        bookId: { type: 'string', description: '书籍 ID，如 archive:alpoge-rh、archive:oai-family-003、archive:oai-family-384、book:open-questions、book:python-starters、book:claims-registry' },
-        page: { type: 'integer', minimum: 1, description: '1-indexed 目标页码' },
-        chapter: { type: 'string', description: '章节标签模糊匹配（如“核对”、“三分钟”、“逐段精读”）' }
-      },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'classroom_cinema',
-    description: '操控后墙白墙 3D 放映厅：切换短片、跳到指定镜头、播放/暂停、切中/英字幕，或退出回黑板全景。',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        filmId: { type: 'string', description: 'sb:family-003 | sb:alpoge-rh | sb:family-384（也可传对应 archiveId）' },
-        shot: { type: 'integer', minimum: 1, description: '跳到第 N 镜（1-indexed）' },
-        play: { type: 'boolean', description: 'true 播放，false 暂停在当前镜头' },
-        lang: { type: 'string', enum: ['zh', 'en'] },
-        close: { type: 'boolean', description: 'true 退出放映厅并回黑板全景' }
-      },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'classroom_ipad',
-    description: '拿起或放下桌角 iPad 纯研究看板，并可切换“总览 / 动态”视图或脉络子标签（对比 / 时间线 / 关系图）。',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        open: { type: 'boolean', description: 'true 拿起 iPad，false 放下 iPad' },
-        view: { type: 'string', enum: ['home', 'feed'] },
-        mapMode: { type: 'string', enum: ['compare', 'timeline', 'graph'] }
-      },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'research_search',
-    description: '按关键词检索研究档案、东墙书架藏书、原始来源与主张边界。',
-    inputSchema: {
-      type: 'object',
-      required: ['query'],
-      properties: {
-        query: { type: 'string' },
-        limit: { type: 'integer', minimum: 1, maximum: 30, default: 10 }
-      },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'research_read',
-    description: '按 ID 读取完整档案详情、来源链接、书架元数据或短片分镜脚本（如 archive:alpoge-rh、sb:family-384、book:open-questions）。',
-    inputSchema: {
-      type: 'object',
-      required: ['id'],
-      properties: { id: { type: 'string' } },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'research_run_script',
-    description: '在本机直接运行仓库内 5 套白名单 Python 数值脚本（使用 execFile 无 shell 拼接），返回真实计算输出与诚实边界提示。',
-    inputSchema: {
-      type: 'object',
-      required: ['script'],
-      properties: {
-        script: { type: 'string', enum: Object.keys(ALLOWLISTED_SCRIPTS) },
-        first: { type: 'integer', minimum: 1, maximum: 5000 },
-        last: { type: 'integer', minimum: 1, maximum: 5000 },
-        tMin: { type: 'number', minimum: 0.1, maximum: 10000 },
-        tMax: { type: 'number', minimum: 0.1, maximum: 10000 },
-        bins: { type: 'integer', minimum: 3, maximum: 60 },
-        sigma: { type: 'number', minimum: -5, maximum: 5 },
-        t: { type: 'number', minimum: -10000, maximum: 10000 },
-        dps: { type: 'integer', minimum: 10, maximum: 80 },
-        maxX: { type: 'integer', minimum: 10, maximum: 500 },
-        ks: { type: 'string', description: '逗号分隔零点个数，如 "0,20,50"' }
-      },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'board_manage',
-    description: '管理桌角 iPad “动态”看板上的 Agent 研究卡片（pin 钉入新卡片 / remove 移除 / clear 清空 / list 查看），会实时同步到打开的 3D 教室。',
-    inputSchema: {
-      type: 'object',
-      required: ['op'],
-      properties: {
-        op: { type: 'string', enum: ['pin', 'remove', 'clear', 'list'] },
-        id: { type: 'string', description: 'op=remove 时必填' },
-        card: {
-          type: 'object',
-          description: 'op=pin 时必填',
-          properties: {
-            id: { type: 'string' },
-            title: { type: 'string' },
-            kind: { type: 'string', enum: ['experiment', 'check', 'note', 'paper', 'comparison'] },
-            summary: { type: 'string' },
-            metrics: {
-              type: 'array',
-              items: {
-                type: 'object',
-                required: ['label', 'value'],
-                properties: { label: { type: 'string' }, value: { type: 'string' } }
-              }
+function toolDefinitions(lang) {
+  const tr = wording(lang);
+  const languageParam = { type: 'string', enum: ['en', 'zh-CN', 'zh'], description: tr('English or Simplified Chinese (zh is an alias for zh-CN)', '英文或简体中文，zh 是 zh-CN 的别名') };
+  return [
+    {
+      name: 'classroom_get_state',
+      description: tr(
+        'Read the current language, story scene, place, board, book and page, film and shot, iPad view and pinned card count.',
+        '读取当前语言、故事幕次和 3D 教室状态（所处站点、聚焦黑板、翻开书本及页码、后墙放映厅镜头、iPad 看板状态与已钉入卡片数）。'
+      ),
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false }
+    },
+    {
+      name: 'classroom_set_language',
+      description: tr(
+        'Switch the story, classroom, books, captions and narration to English or Simplified Chinese. Save the preference and keep the current position.',
+        '切换故事、教室、图书、字幕和旁白的语言。记住选择并保留当前位置。'
+      ),
+      inputSchema: {
+        type: 'object', required: ['lang'], properties: { lang: languageParam }, additionalProperties: false
+      }
+    },
+    {
+      name: 'classroom_go',
+      description: tr(
+        'Visit isles, waves, lamps, sea, room or front. Adjust the time of day, lamp, waves and spacing beads.',
+        '切换 3D 场景站点（isles/waves/lamps/sea/room/front），或调节场景状态（第 N 盏灯、昼夜、波浪数、间距珠等）。'
+      ),
+      inputSchema: {
+        type: 'object',
+        properties: {
+          place: { type: 'string', enum: ['isles', 'waves', 'lamps', 'sea', 'room', 'front'] },
+          night: { type: 'boolean', description: tr('True for night, false for day', 'true 为夜晚模式，false 为白天模式') },
+          zero: { type: 'integer', minimum: 1, maximum: 100, description: tr('Select a zero at the Lamps station (1–100)', '03 灯站选中的零点编号（1–100）') },
+          waves: { type: 'integer', minimum: 0, maximum: 100, description: tr('Number of zero waves to add', '叠加的零点波数量') },
+          isle: { type: 'integer', description: tr('Number to inspect at the Steps station', '01 台阶站定位的数') },
+          era: { type: 'string', enum: ['1896', '2026'], description: tr('Zero-free boundary at the Red line station', '04 红线站无零区边界') },
+          detuned: { type: 'boolean', description: tr('Move the first zero off the 1/2 line in a hypothetical experiment', '是否把第一零点假设性地推离 1/2 线') },
+          spread: { type: 'boolean', description: tr('Show the spacing beads at the Lamps station', '03 灯站是否排开 3D 间距珠') }
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'classroom_focus_board',
+      description: tr(
+        'Focus the north wall. Use 0 for the overview, 1 for 1859, 2 for the strip, 3 for Family 003, 4 for Alpöge, 5 for Family 384, 6 for numerical evidence and proof.',
+        '将教室镜头拉近到北墙指定黑板（1–6 号；传 0 返回黑板全景）。1=1859起点, 2=临界带地图, 3=Family 003, 4=Alpöge, 5=Family 384, 6=数值验证≠证明。'
+      ),
+      inputSchema: {
+        type: 'object',
+        required: ['slot'],
+        properties: { slot: { type: 'integer', minimum: 0, maximum: 6 } },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'classroom_open_book',
+      description: tr(
+        'Focus the east shelf (shelf), open a book at a page or chapter (open), or close it (close).',
+        '操控东墙 3 层大书架：抽出指定书本并翻到指定页码/章节，或仅转身看书架（action="shelf"）、合上书（action="close"）。'
+      ),
+      inputSchema: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['open', 'shelf', 'close'], default: 'open' },
+          bookId: { type: 'string', description: tr('Book ID such as archive:alpoge-rh, archive:oai-family-003, archive:oai-family-384, book:open-questions or book:python-starters', '书籍 ID，如 archive:alpoge-rh、archive:oai-family-003、archive:oai-family-384、book:open-questions、book:python-starters、book:claims-registry') },
+          page: { type: 'integer', minimum: 1, description: tr('Page number starting at 1', '1-indexed 目标页码') },
+          chapter: { type: 'string', description: tr('Part of a chapter label in English or Chinese', '按中文或英文章节名的一部分匹配') }
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'classroom_cinema',
+      description: tr(
+        'Select a film or shot, play, pause or exit. The lang option changes captions and narration for the film only. Use classroom_set_language for the whole site.',
+        '操控后墙白墙 3D 放映厅：切换短片、跳到指定镜头、播放/暂停、仅切中/英字幕和旁白（全站请用 classroom_set_language），或退出回黑板全景。'
+      ),
+      inputSchema: {
+        type: 'object',
+        properties: {
+          filmId: { type: 'string', description: tr('sb:family-003, sb:alpoge-rh, sb:family-384 or the corresponding archive ID', 'sb:family-003 | sb:alpoge-rh | sb:family-384（也可传对应 archiveId）') },
+          shot: { type: 'integer', minimum: 1, description: tr('Shot number starting at 1', '跳到第 N 镜（1-indexed）') },
+          play: { type: 'boolean', description: tr('True to play, false to pause on the current shot', 'true 播放，false 暂停在当前镜头') },
+          lang: languageParam,
+          close: { type: 'boolean', description: tr('Return to the board overview', 'true 退出放映厅并回黑板全景') }
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'classroom_ipad',
+      description: tr(
+        'Pick up or put down the iPad. Show the feed or overview with a comparison, timeline or graph.',
+        '拿起或放下桌角 iPad 纯研究看板，并可切换“总览 / 动态”视图或脉络子标签（对比 / 时间线 / 关系图）。'
+      ),
+      inputSchema: {
+        type: 'object',
+        properties: {
+          open: { type: 'boolean', description: tr('True to pick up the iPad, false to put it down', 'true 拿起 iPad，false 放下 iPad') },
+          view: { type: 'string', enum: ['home', 'feed'] },
+          mapMode: { type: 'string', enum: ['compare', 'timeline', 'graph'] }
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'research_search',
+      description: tr(
+        'Search both languages for books, archives, sources, claims, catalog items and storyboards. Select the result language with lang.',
+        '同时检索两种语言的书籍、档案、来源、主张、资料库和短片，按 lang 返回结果。'
+      ),
+      inputSchema: {
+        type: 'object',
+        required: ['query'],
+        properties: {
+          query: { type: 'string' },
+          lang: languageParam,
+          limit: { type: 'integer', minimum: 1, maximum: 30, default: 10 }
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'research_read',
+      description: tr(
+        'Read an archive, source, claim, catalog entry, book or storyboard by ID. Select the result language with lang.',
+        '按 ID 读取档案、来源、主张、资料、书籍或短片分镜。lang 指定结果语言。'
+      ),
+      inputSchema: {
+        type: 'object',
+        required: ['id'],
+        properties: { id: { type: 'string' }, lang: languageParam },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'research_run_script',
+      description: tr(
+        'Run one of the five local Python experiments and return its output and limitations. Use lang for the output language.',
+        '在本机运行五个白名单 Python 实验之一，返回计算输出与结论边界。lang 指定输出语言。'
+      ),
+      inputSchema: {
+        type: 'object',
+        required: ['script'],
+        properties: {
+          script: { type: 'string', enum: Object.keys(ALLOWLISTED_SCRIPTS) },
+          lang: languageParam,
+          first: { type: 'integer', minimum: 1, maximum: 5000 },
+          last: { type: 'integer', minimum: 1, maximum: 5000 },
+          tMin: { type: 'number', minimum: 0.1, maximum: 10000 },
+          tMax: { type: 'number', minimum: 0.1, maximum: 10000 },
+          bins: { type: 'integer', minimum: 3, maximum: 60 },
+          sigma: { type: 'number', minimum: -5, maximum: 5 },
+          t: { type: 'number', minimum: -10000, maximum: 10000 },
+          dps: { type: 'integer', minimum: 10, maximum: 80 },
+          maxX: { type: 'integer', minimum: 10, maximum: 500 },
+          ks: { type: 'string', description: tr('Comma-separated zero counts such as "0,20,50"', '逗号分隔零点个数，如 "0,20,50"') }
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'board_manage',
+      description: tr(
+        'Pin, remove, clear or list research cards in the live iPad feed.',
+        '管理桌角 iPad “动态”看板上的 Agent 研究卡片（pin 钉入新卡片 / remove 移除 / clear 清空 / list 查看），会实时同步到打开的 3D 教室。'
+      ),
+      inputSchema: {
+        type: 'object',
+        required: ['op'],
+        properties: {
+          op: { type: 'string', enum: ['pin', 'remove', 'clear', 'list'] },
+          id: { type: 'string', description: tr('Required for remove', 'op=remove 时必填') },
+          card: {
+            type: 'object',
+            description: tr(
+              'Required for pin',
+              'op=pin 时必填'
+            ),
+            properties: {
+              id: { type: 'string' },
+              title: { type: 'string' },
+              kind: { type: 'string', enum: ['experiment', 'check', 'note', 'paper', 'comparison'] },
+              summary: { type: 'string' },
+              metrics: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['label', 'value'],
+                  properties: { label: { type: 'string' }, value: { type: 'string' } }
+                }
+              },
+              details: { type: 'string' },
+              source: { type: 'string' },
+              evidenceStatus: { type: 'string' }
             },
-            details: { type: 'string' },
-            source: { type: 'string' },
-            evidenceStatus: { type: 'string' }
-          },
-          required: ['title', 'summary']
-        }
-      },
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'cinema_publish_film',
-    description: '发布一部纯 HTML 代码电影短片（1–16 镜声明式 JSON 剧本，1080p 暗幕渲染）到后墙放映厅，默认自动转身并从第 1 镜开始播放。',
-    inputSchema: {
-      type: 'object',
-      required: ['film'],
-      properties: {
-        autoplay: { type: 'boolean', default: true, description: '发布后是否自动切入后墙放映厅播放' },
-        film: {
-          type: 'object',
-          required: ['title', 'shots'],
-          properties: {
-            id: { type: 'string' },
-            title: { type: 'string' },
-            shortLabel: { type: 'string' },
-            question: { type: 'string' },
-            evidenceStatus: { type: 'string' },
-            shots: {
-              type: 'array',
-              minItems: 1,
-              maxItems: 16,
-              items: {
-                type: 'object',
-                required: ['narration', 'visual'],
-                properties: {
-                  id: { type: 'string' },
-                  title: { type: 'string' },
-                  kicker: { type: 'string' },
-                  evidenceStatus: { type: 'string' },
-                  narration: { type: 'string' },
-                  narrationEn: { type: 'string' },
-                  duration: { type: 'number', minimum: 2, maximum: 30 },
-                  sourceRef: { type: 'string' },
-                  visual: {
-                    type: 'object',
-                    required: ['type'],
-                    properties: {
-                      type: {
-                        type: 'string',
-                        enum: [
-                          'title-card', 'formula-spotlight', 'number-line-region',
-                          'zeros-on-line', 'prime-staircase-waves', 'spacing-gue',
-                          'claim-scope-compare', 'proof-relations', 'timeline', 'takeaway-card'
-                        ]
-                      },
-                      params: { type: 'object' }
+            required: ['title', 'summary']
+          }
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'cinema_publish_film',
+      description: tr(
+        'Publish a local film from a declarative JSON script with 1–16 shots. Autoplay from shot 1 by default. Set film.language for the original narration.',
+        '发布一部纯 HTML 代码电影短片（1–16 镜声明式 JSON 剧本，1080p 暗幕渲染）到后墙放映厅，默认自动转身并从第 1 镜开始播放。'
+      ),
+      inputSchema: {
+        type: 'object',
+        required: ['film'],
+        properties: {
+          autoplay: { type: 'boolean', default: true, description: tr('Open the cinema and play the new film', '发布后是否自动切入后墙放映厅播放') },
+          film: {
+            type: 'object',
+            required: ['title', 'shots'],
+            properties: {
+              id: { type: 'string' },
+              title: { type: 'string' },
+              language: { type: 'string', enum: ['zh', 'en'], default: 'zh', description: tr('Language of shots[].narration', 'shots[].narration 的原始语言') },
+              shortLabel: { type: 'string' },
+              question: { type: 'string' },
+              evidenceStatus: { type: 'string' },
+              shots: {
+                type: 'array',
+                minItems: 1,
+                maxItems: 16,
+                items: {
+                  type: 'object',
+                  required: ['narration', 'visual'],
+                  properties: {
+                    id: { type: 'string' },
+                    title: { type: 'string' },
+                    kicker: { type: 'string' },
+                    evidenceStatus: { type: 'string' },
+                    narration: { type: 'string' },
+                    narrationEn: { type: 'string' },
+                    narrationZh: { type: 'string' },
+                    duration: { type: 'number', minimum: 2, maximum: 30 },
+                    sourceRef: { type: 'string' },
+                    visual: {
+                      type: 'object',
+                      required: ['type'],
+                      properties: {
+                        type: {
+                          type: 'string',
+                          enum: [
+                            'title-card', 'formula-spotlight', 'number-line-region',
+                            'zeros-on-line', 'prime-staircase-waves', 'spacing-gue',
+                            'claim-scope-compare', 'proof-relations', 'timeline', 'takeaway-card'
+                          ]
+                        },
+                        params: { type: 'object' }
+                      }
                     }
                   }
                 }
               }
             }
           }
-        }
-      },
-      additionalProperties: false
+        },
+        additionalProperties: false
+      }
+    },
+    {
+      name: 'cinema_manage_films',
+      description: tr(
+        'List, pin, unpin, rename, remove, prune or clear personal films and cached audio in the local library.',
+        '管理本地片库（.local/user-films/）中的用户/Agent 生成短片：列表、置顶/取消置顶、重命名、移除、清理未置顶与孤儿语音缓存、清空。'
+      ),
+      inputSchema: {
+        type: 'object',
+        required: ['op'],
+        properties: {
+          op: { type: 'string', enum: ['list', 'remove', 'clear', 'pin', 'unpin', 'rename', 'prune'] },
+          id: { type: 'string', description: tr('Required for remove, pin, unpin and rename', 'op=remove|pin|unpin|rename 时必填') },
+          shortLabel: { type: 'string', description: tr('Optional short label for rename (1–18 characters)', 'op=rename 时可选短标签（1-18 字）') },
+          title: { type: 'string', description: tr('Optional full title for rename', 'op=rename 时可选完整标题') },
+          removeUnpinned: { type: 'boolean', description: tr('Remove unpinned films when pruning (default true)', 'op=prune 时是否移除未置顶短片，默认 true') }
+        },
+        additionalProperties: false
+      }
     }
-  },
-  {
-    name: 'cinema_manage_films',
-    description: '管理本地片库（.local/user-films/）中的用户/Agent 生成短片：列表、置顶/取消置顶、重命名、移除、清理未置顶与孤儿语音缓存、清空。',
-    inputSchema: {
-      type: 'object',
-      required: ['op'],
-      properties: {
-        op: { type: 'string', enum: ['list', 'remove', 'clear', 'pin', 'unpin', 'rename', 'prune'] },
-        id: { type: 'string', description: 'op=remove|pin|unpin|rename 时必填' },
-        shortLabel: { type: 'string', description: 'op=rename 时可选短标签（1-18 字）' },
-        title: { type: 'string', description: 'op=rename 时可选完整标题' },
-        removeUnpinned: { type: 'boolean', description: 'op=prune 时是否移除未置顶短片，默认 true' }
-      },
-      additionalProperties: false
-    }
-  }
-];
+  ];
+}
 
-function numArg(val, name, min, max, fallback) {
+const toolsByLanguage = new Map(locale.LOCALES.map(lang => [lang, toolDefinitions(lang)]));
+const TOOL_DEFS = toolsByLanguage.get(locale.DEFAULT_LOCALE);
+
+function checkedNumber(tr, val, name, min, max, fallback) {
   if (val === undefined || val === null) return fallback;
   const n = Number(val);
-  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`Invalid parameter ${name}: must be between ${min} and ${max}`);
+  if (!Number.isFinite(n) || n < min || n > max) throw new Error(tr(
+    `Invalid parameter ${name}: must be between ${min} and ${max}`,
+    `参数 ${name} 应在 ${min} 到 ${max} 之间`
+  ));
   return n;
 }
 
@@ -304,7 +353,8 @@ async function resolvePythonBin(rootDir) {
   return 'python3';
 }
 
-function buildScriptArgs(script, params, tmpOutDir) {
+function buildScriptArgs(script, params, tmpOutDir, tr) {
+  const numArg = checkedNumber.bind(null, tr);
   const dps = Math.round(numArg(params.dps, 'dps', 10, 80, script === 'zeta_value' ? 30 : 15));
   if (script === 'zero_calculator') {
     if (params.tMin !== undefined || params.tMax !== undefined) {
@@ -330,42 +380,53 @@ function buildScriptArgs(script, params, tmpOutDir) {
   if (script === 'explore_prime_waves') {
     const maxX = Math.round(numArg(params.maxX, 'maxX', 10, 500, 100));
     const ksRaw = String(params.ks || '0,20,50').trim();
-    if (!/^\d+(,\d+)*$/.test(ksRaw)) throw new Error('Invalid ks parameter: expected comma-separated integers');
+    if (!/^\d+(,\d+)*$/.test(ksRaw)) throw new Error(tr('Invalid ks parameter: expected comma-separated integers', 'ks 需要用英文逗号分隔的整数'));
     return ['--max-x', String(maxX), '--ks', ksRaw, '--out-dir', tmpOutDir];
   }
   if (script === 'explore_critical_strip_map') {
     return ['--out-dir', tmpOutDir];
   }
-  throw new Error(`Unsupported script: ${script}`);
+  throw new Error(tr(`Unsupported script: ${script}`, `不支持的脚本：${script}`));
 }
 
 export async function createMcpHandler({
   rootDir = SERVER_ROOT,
+  clientLocale = locale.DEFAULT_LOCALE,
   bridgeUrl = process.env.RIEMANN_BRIDGE_URL || `http://127.0.0.1:${process.env.RIEMANN_BRIDGE_PORT || 4173}`,
   autoServe = process.env.RIEMANN_MCP_NO_AUTO_SERVE !== '1',
   outDir = resolve(rootDir, '.local/build'),
   boardFilePath = resolve(rootDir, '.local/research-board.json')
 } = {}) {
-  let archives = null;
-  let catalog = null;
+  const dataByLanguage = new Map();
   let autoServer = null;
   let resolvedBridgeUrl = bridgeUrl.replace(/\/+$/, '');
 
-  async function loadData() {
-    if (!archives) {
-      archives = JSON.parse(await readFile(resolve(rootDir, 'presentation/research/archives.json'), 'utf8'));
+  // Keep a separate view per language so concurrent Agent requests cannot change one another.
+  async function loadData(lang = locale.DEFAULT_LOCALE) {
+    if (!dataByLanguage.has(lang)) {
+      const archives = JSON.parse(await readFile(resolve(rootDir, 'presentation/research/archives.json'), 'utf8'));
+      const catalog = JSON.parse(await readFile(resolve(rootDir, 'presentation/catalog.json'), 'utf8'));
+      locale.bindContent({ research: archives, catalog }, classroomContent, () => lang);
+      if (lang === 'en') {
+        for (const item of catalog.resources) {
+          const doc = guides[item.id];
+          if (doc) Object.assign(item, { path: doc.path, sha256: doc.sha256, sourceSha256: doc.sourceSha256 });
+        }
+      }
+      dataByLanguage.set(lang, { archives, catalog, shelfBooks: editions.get(lang) });
     }
-    if (!catalog) {
-      catalog = JSON.parse(await readFile(resolve(rootDir, 'presentation/catalog.json'), 'utf8'));
-    }
+    return dataByLanguage.get(lang);
   }
 
-  async function ensureBridge() {
+  async function ensureBridge(tr) {
     try {
       const r = await fetch(`${resolvedBridgeUrl}/api/classroom/board`, { signal: AbortSignal.timeout(800) });
       if (r.ok) return resolvedBridgeUrl;
     } catch {}
-    if (!autoServe) throw new Error(`Classroom bridge not reachable at ${resolvedBridgeUrl}. Start it with "npm run preview".`);
+    if (!autoServe) throw new Error(tr(
+      `Classroom bridge not reachable at ${resolvedBridgeUrl}. Start it with "npm run preview".`,
+      `无法连接教室 ${resolvedBridgeUrl}。请运行 npm run preview 并确认服务地址。`
+    ));
     if (autoServer) {
       resolvedBridgeUrl = autoServer.url;
       return resolvedBridgeUrl;
@@ -373,39 +434,59 @@ export async function createMcpHandler({
     try {
       await access(resolve(outDir, 'presentation.html'));
     } catch {
-      throw new Error(`Built presentation missing at ${resolve(outDir, 'presentation.html')}. Run "npm run presentation:build:local" first.`);
+      const target = resolve(outDir, 'presentation.html');
+      throw new Error(tr(`Built presentation missing at ${target}. Run "npm run presentation:build:local" first.`,
+        `找不到 ${target}。请先运行 npm run presentation:build:local。`));
     }
     const preferredPort = Number(new URL(resolvedBridgeUrl).port) || 4173;
     autoServer = await startBridgeServer({ outDir, rootDir, port: preferredPort, boardFilePath });
     resolvedBridgeUrl = autoServer.url;
-    console.error(`[riemann-mcp] auto-started classroom bridge at ${autoServer.previewUrl}`);
+    console.error('[riemann-mcp] ' + tr('Classroom preview started at ', '教室预览已启动，地址为 ') + autoServer.previewUrl);
     return resolvedBridgeUrl;
   }
 
-  async function bridgeGet(path) {
-    const base = await ensureBridge();
-    const r = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(3000) });
-    if (!r.ok) throw new Error(`Bridge GET ${path} failed: HTTP ${r.status}`);
-    return r.json();
-  }
-
-  async function bridgePost(path, body) {
-    const base = await ensureBridge();
+  async function bridgeRequest(lang, path, body) {
+    const tr = wording(lang);
+    const base = await ensureBridge(tr);
+    const post = body !== undefined;
+    const method = post ? 'POST' : 'GET';
     const r = await fetch(`${base}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(7000)
+      method,
+      headers: { 'Accept-Language': lang, ...(post ? { 'Content-Type': 'application/json' } : {}) },
+      body: post ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(post ? 7000 : 3000)
     });
-    if (!r.ok) throw new Error(`Bridge POST ${path} failed: HTTP ${r.status}`);
-    return r.json();
+    if (!r.ok) {
+      const detail = (await r.json().catch(() => null))?.error;
+      const message = tr(`Bridge ${method} ${path} failed: HTTP ${r.status}`, `教室请求 ${method} ${path} 失败，HTTP ${r.status}`);
+      throw new Error(detail ? message + ' · ' + detail : message);
+    }
+    const result = await r.json();
+    // Machine codes stay stable for clients. Only the guidance text is localized.
+    if (result.error === 'no-connected-classroom') {
+      result.message = tr('Open the preview and retry. No classroom is connected.', '尚无已连接的教室，请打开预览页后重试。');
+      if (body?.action === 'setLanguage' && result.previewUrl) {
+        const url = new URL(result.previewUrl);
+        url.searchParams.set('lang', body.params.lang);
+        result.previewUrl = url.href;
+      }
+    } else if (result.error === 'timeout') {
+      result.message = tr('The classroom did not respond in time. Check its current state.', '教室未及时响应，请回读当前状态。');
+    }
+    return result;
   }
 
-  async function callTool(name, args = {}) {
-    await loadData();
+  async function callTool(name, args = {}, requested = clientLocale) {
+    const lang = language(args.lang ?? requested);
+    const tr = wording(lang);
+    const bridgeGet = path => bridgeRequest(lang, path);
+    const bridgePost = (path, body) => bridgeRequest(lang, path, body);
     switch (name) {
       case 'classroom_get_state': {
         return bridgeGet('/api/classroom/state');
+      }
+      case 'classroom_set_language': {
+        return bridgePost('/api/classroom/command', { action: 'setLanguage', params: { lang: language(args.lang) } });
       }
       case 'classroom_go': {
         const { place, ...rest } = args || {};
@@ -428,7 +509,7 @@ export async function createMcpHandler({
         const act = args.action || 'open';
         if (act === 'shelf') return bridgePost('/api/classroom/command', { action: 'focusShelf', params: {} });
         if (act === 'close') return bridgePost('/api/classroom/command', { action: 'closeBook', params: { keepShelf: true } });
-        if (!args.bookId) throw new Error('bookId is required when action="open"');
+        if (!args.bookId) throw new Error(tr('bookId is required when action="open"', '打开图书时需要 bookId'));
         return bridgePost('/api/classroom/command', { action: 'openBook', params: { bookId: args.bookId, page: args.page, chapter: args.chapter } });
       }
       case 'classroom_cinema': {
@@ -438,8 +519,8 @@ export async function createMcpHandler({
           params: {
             filmId: args.filmId || null,
             shot: args.shot ?? null,
-            autoplay: args.play !== false,
-            lang: args.lang || null
+            autoplay: args.play,
+            lang: args.lang == null ? null : language(args.lang) === 'en' ? 'en' : 'zh'
           }
         });
       }
@@ -451,61 +532,70 @@ export async function createMcpHandler({
         });
       }
       case 'research_search': {
-        const q = String(args.query || '').trim().toLowerCase();
+        const { archives, catalog, shelfBooks } = await loadData(lang);
+        const query = String(args.query || '').trim();
         const limit = Math.max(1, Math.min(30, Number(args.limit) || 10));
-        if (!q) return { query: '', books: SHELF_BOOKS.slice(0, limit), archives: [], sources: [], claims: [] };
-        const match = str => String(str || '').toLowerCase().includes(q);
-        const books = SHELF_BOOKS.filter(b => match(b.id) || match(b.title)).slice(0, limit);
-        const foundArchives = (archives.archives || [])
-          .filter(a => match(a.id) || match(a.title) || match(a.oneLine) || match(a.statement) || match(a.scope))
-          .map(a => ({ id: a.id, title: a.title, date: a.date, oneLine: a.oneLine, evidenceStatus: a.evidenceStatus }))
-          .slice(0, limit);
-        const foundSources = (archives.sources || [])
-          .filter(s => match(s.id) || match(s.title) || match(s.author) || match(s.url))
-          .map(s => ({ id: s.id, title: s.title, author: s.author, date: s.date, url: s.url }))
-          .slice(0, limit);
-        const foundClaims = (archives.claims || [])
-          .filter(c => match(c.id) || match(c.statement) || match(c.scope))
-          .slice(0, limit);
-        return { query: args.query, books, archives: foundArchives, sources: foundSources, claims: foundClaims };
+        const find = rows => locale.searchRecords(query, rows).slice(0, limit);
+        return {
+          query,
+          books: query ? find(shelfBooks) : shelfBooks.slice(0, limit),
+          archives: find(archives.archives).map(({ id, title, date, oneLine, evidenceStatus }) =>
+            ({ id, title, date, oneLine, evidenceStatus })),
+          sources: find(archives.sources).map(({ id, title, author, date, url }) => ({ id, title, author, date, url })),
+          claims: find(archives.claims),
+          catalog: find(catalog.resources).map(({ id, title, kind }) => ({ id, title, kind })),
+          storyboards: find(archives.storyboards).map(({ id, title, archiveId }) => ({ id, title, archiveId }))
+        };
       }
       case 'research_read': {
+        const { archives, catalog, shelfBooks } = await loadData(lang);
         const id = String(args.id || '').trim();
-        if (!id) throw new Error('Research id is required');
+        if (!id) throw new Error(tr('Research id is required', '请提供资料 ID'));
         const arch = (archives.archives || []).find(a => a.id === id);
         if (arch) return { kind: 'archive', data: arch };
         const sb = (archives.storyboards || []).find(s => s.id === id);
-        if (sb) return { kind: 'storyboard', data: sb };
+        if (sb) {
+          // Return a self-contained edition. Keep the other track for bilingual film exports.
+          if (lang === 'en') {
+            const shots = sb.shots.map(({ narration, narrationEn, ...shot }) =>
+              ({ ...shot, narration: narrationEn, narrationZh: narration }));
+            return { kind: 'storyboard', data: { ...sb, language: 'en', shots } };
+          }
+          return { kind: 'storyboard', data: sb };
+        }
         const src = (archives.sources || []).find(s => s.id === id);
         if (src) return { kind: 'source', data: src };
+        const claim = archives.claims?.find(c => c.id === id);
+        if (claim) return { kind: 'claim', data: claim };
         const cat = (catalog.resources || []).find(r => r.id === id);
         if (cat) return { kind: 'catalog', data: cat };
-        const shelf = SHELF_BOOKS.find(b => b.id === id);
+        const shelf = shelfBooks.find(b => b.id === id);
         if (shelf) return { kind: 'book', data: shelf };
-        throw new Error(`Unknown research id: ${id}`);
+        throw new Error(tr(`Unknown research id: ${id}`, `资料 ID 不存在：${id}`));
       }
       case 'research_run_script': {
         const script = String(args.script || '').trim();
-        const relPath = ALLOWLISTED_SCRIPTS[script];
-        if (!relPath) throw new Error(`Script not allowlisted: ${script}`);
+        const relPath = Object.hasOwn(ALLOWLISTED_SCRIPTS, script) && ALLOWLISTED_SCRIPTS[script];
+        if (!relPath) throw new Error(tr(`Script not allowlisted: ${script}`, `脚本不在白名单中：${script}`));
         const absPath = resolve(rootDir, relPath);
         const pyBin = await resolvePythonBin(rootDir);
         const tmpOut = await mkdtemp(join(tmpdir(), 'rh-mcp-'));
         try {
           // Plotting scripts require an unused output directory to protect existing results.
-          const pyArgs = [absPath, ...buildScriptArgs(script, args, join(tmpOut, 'results'))];
+          const pyArgs = [absPath, '--lang', lang, ...buildScriptArgs(script, args, join(tmpOut, 'results'), tr)];
           const { stdout, stderr } = await execFileAsync(pyBin, pyArgs, {
             cwd: rootDir,
             timeout: 20000,
             maxBuffer: 512 * 1024
           });
           return {
-            script,
+            script, language: lang,
             python: pyBin,
             command: `${pyBin} ${relPath} ${pyArgs.slice(1).join(' ')}`,
             stdout: stdout.trim().slice(0, 12000),
             stderr: stderr.trim().slice(0, 2000),
-            limits: '本机有限数值计算结果，不构成黎曼猜想或无零区域定理的证明。'
+            limits: tr('This finite calculation proves neither the Riemann Hypothesis nor a zero-free region.',
+              '本机有限数值计算结果，不构成黎曼猜想或无零区域定理的证明。')
           };
         } finally {
           await rm(tmpOut, { recursive: true, force: true }).catch(() => {});
@@ -533,7 +623,7 @@ export async function createMcpHandler({
         });
       }
       default:
-        throw new Error(`Unknown tool: ${name}`);
+        throw new Error(tr(`Unknown tool: ${name}`, `未知工具：${name}`));
     }
   }
 
@@ -541,6 +631,9 @@ export async function createMcpHandler({
     if (!msg || typeof msg !== 'object') return null;
     const { id, method, params } = msg;
     const isNotification = id === undefined || id === null;
+    // Request metadata only affects this response. It never changes the live classroom.
+    const lang = locale.normalizeLocale(params?._meta?.locale) || language(clientLocale);
+    const tr = wording(lang);
 
     if (method === 'notifications/initialized' || method === 'initialized') return null;
 
@@ -550,41 +643,45 @@ export async function createMcpHandler({
         result = {
           protocolVersion: params?.protocolVersion || PROTOCOL_VERSION,
           capabilities: { tools: {}, resources: {} },
-          serverInfo: { name: 'riemann-hypothesis-classroom', version: '0.2.0-alpha.1' }
+          serverInfo: { name: 'riemann-hypothesis-classroom', version: pkg.version }
         };
       } else if (method === 'ping') {
         result = {};
       } else if (method === 'tools/list') {
-        result = { tools: TOOL_DEFS };
+        result = { tools: toolsByLanguage.get(lang) };
       } else if (method === 'tools/call') {
-        const data = await callTool(params?.name, params?.arguments || {});
+        const args = params?.arguments || {};
+        const data = await callTool(params?.name, args, lang);
         result = { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
       } else if (method === 'resources/list') {
-        await loadData();
         result = {
           resources: [
-            { uri: 'riemann://shelf/catalog', name: '东墙书架目录（23 册藏书）', mimeType: 'application/json' },
-            { uri: 'riemann://archives/summary', name: '核心研究档案摘要', mimeType: 'application/json' },
-            { uri: 'riemann://classroom/state', name: '3D 教室当前实时状态', mimeType: 'application/json' }
+            { uri: 'riemann://shelf/catalog', name: tr('East shelf (23 books)', '东墙书架目录（23 册藏书）'), mimeType: 'application/json' },
+            { uri: 'riemann://archives/summary', name: tr('Research archive summaries', '核心研究档案摘要'), mimeType: 'application/json' },
+            { uri: 'riemann://classroom/state', name: tr('Live classroom state', '3D 教室当前实时状态'), mimeType: 'application/json' }
           ]
         };
       } else if (method === 'resources/read') {
-        await loadData();
         const uri = String(params?.uri || '');
-        if (uri === 'riemann://shelf/catalog') {
-          result = { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(SHELF_BOOKS, null, 2) }] };
-        } else if (uri === 'riemann://archives/summary') {
+        const [resource, search] = uri.split('?');
+        const requested = new URLSearchParams(search).get('lang');
+        const resourceLocale = requested === null ? lang : language(requested);
+        if (resource === 'riemann://shelf/catalog') {
+          const { shelfBooks } = await loadData(resourceLocale);
+          result = { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(shelfBooks, null, 2) }] };
+        } else if (resource === 'riemann://archives/summary') {
+          const { archives } = await loadData(resourceLocale);
           const list = (archives.archives || []).map(a => ({ id: a.id, title: a.title, date: a.date, oneLine: a.oneLine, scope: a.scope, evidenceStatus: a.evidenceStatus }));
           result = { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify({ asOf: archives.snapshot?.asOf, archives: list }, null, 2) }] };
-        } else if (uri === 'riemann://classroom/state') {
-          const st = await bridgeGet('/api/classroom/state');
+        } else if (resource === 'riemann://classroom/state') {
+          const st = await callTool('classroom_get_state', {}, resourceLocale);
           result = { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(st, null, 2) }] };
         } else {
-          throw new Error(`Unknown resource URI: ${uri}`);
+          throw new Error(tr(`Unknown resource URI: ${uri}`, `资源不存在：${uri}`));
         }
       } else {
         if (isNotification) return null;
-        return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } };
+        return { jsonrpc: '2.0', id, error: { code: -32601, message: tr(`Method not found: ${method}`, `找不到方法：${method}`) } };
       }
       if (isNotification) return null;
       return { jsonrpc: '2.0', id, result };

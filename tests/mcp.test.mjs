@@ -106,8 +106,30 @@ test('classroom bridge handles board persistence and SSE command/ack round-trip'
     assert.equal(cmdResp.ok, true);
     assert.equal(cmdResp.result.opened, 'archive:alpoge-rh');
 
+    // 4. Language commands pass through the CLI and MCP, and return a browser acknowledgement.
+    const { runCli } = await import('../scripts/classroom-cli.mjs');
+    buffer = '';
+    const language = runCli(['language', 'zh'], { bridgeUrl: srv.url });
+    while (!buffer.includes('event: command')) {
+      const { value } = await reader.read();
+      buffer += decoder.decode(value, { stream: true });
+    }
+    const command = JSON.parse(buffer.split('\n').find(line => line.startsWith('data: ')).slice(6));
+    assert.equal(command.action, 'setLanguage');
+    assert.deepEqual(command.params, { lang: 'zh-CN' });
+    const state = { language: 'zh-CN', book: { bookId: 'archive:alpoge-rh', page: 3 } };
+    await fetch(srv.url + '/api/classroom/ack', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: command.id, ok: true, result: state, state })
+    });
+    const changed = (await language).data;
+    assert.equal(changed.ok, true);
+    assert.deepEqual(changed.result, state);
+    const readBack = (await runCli(['language'], { bridgeUrl: srv.url })).data;
+    assert.equal(readBack.connectedClients, 1);
+    assert.deepEqual(readBack.lastState, state);
     abort.abort();
-    // 4. Clear board
+    // 5. Clear board
     const cleared = await fetch(`${srv.url}/api/classroom/board`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -137,13 +159,25 @@ test('MCP stdio server supports handshake, tools, resources, search, board ops a
     assert.equal(init.result.serverInfo.name, 'riemann-hypothesis-classroom');
 
     const tools = await rpcCall(proc, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
+    const invalidFilm = await rpcCall(proc, {
+      jsonrpc: '2.0', id: 21, method: 'tools/call', params: {
+        name: 'cinema_publish_film', arguments: { film: { title: 'Missing shots' } }, _meta: { locale: 'zh-CN' }
+      }
+    });
+    assert.equal(invalidFilm.result.isError, true);
+    assert.match(invalidFilm.result.content[0].text, /镜头/);
     const names = tools.result.tools.map(t => t.name);
-    for (const req of ['classroom_get_state', 'classroom_go', 'classroom_focus_board', 'classroom_open_book', 'classroom_cinema', 'cinema_publish_film', 'cinema_manage_films', 'classroom_ipad', 'research_search', 'research_read', 'research_run_script', 'board_manage']) {
+    for (const req of ['classroom_get_state', 'classroom_set_language', 'classroom_go', 'classroom_focus_board', 'classroom_open_book', 'classroom_cinema', 'cinema_publish_film', 'cinema_manage_films', 'classroom_ipad', 'research_search', 'research_read', 'research_run_script', 'board_manage']) {
       assert(names.includes(req), `missing MCP tool: ${req}`);
     }
 
     const resources = await rpcCall(proc, { jsonrpc: '2.0', id: 3, method: 'resources/list', params: {} });
     assert.equal(resources.result.resources.length, 3);
+    const liveResource = await rpcCall(proc, {
+      jsonrpc: '2.0', id: 22, method: 'resources/read',
+      params: { uri: 'riemann://classroom/state', _meta: { locale: 'zh-CN' } }
+    });
+    assert.equal(JSON.parse(liveResource.result.contents[0].text).connectedClients, 0);
 
     const search = await rpcCall(proc, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'research_search', arguments: { query: 'Alpöge' } } });
     const searchData = JSON.parse(search.result.content[0].text);
@@ -245,6 +279,16 @@ test('companion CLI controls live classroom bridge and manages iPad board cards'
 
     const listed = await runCli(['board-cards', 'list', '--bridge-url', srv.url], { rootDir: root });
     assert.equal(listed.data.cards.length, 1);
+
+    // A language request without a connected browser offers the requested link, never a false success.
+    const offline = (await runCli(['language', 'zh'], { bridgeUrl: srv.url })).data;
+    assert.equal(offline.ok, false);
+    assert.equal(offline.error, 'no-connected-classroom');
+    assert.equal(new URL(offline.previewUrl).searchParams.get('lang'), 'zh-CN');
+    assert.match(offline.message, /打开预览/);
+    const again = (await runCli(['language', 'en'], { bridgeUrl: srv.url })).data;
+    assert.match(again.message, /Open the preview/);
+    assert.equal(new URL(again.previewUrl).searchParams.get('lang'), 'en');
 
     // Connect simulated SSE browser client to verify CLI board & book commands
     const esRes = await fetch(`${srv.url}/api/classroom/events`, { signal: abort.signal });
@@ -388,6 +432,8 @@ test('pluggable TTS service rejects path traversal and serves cached audio via b
   const srv = await startBridgeServer({ outDir: tmp, rootDir: root, port: 0, boardFilePath: join(tmp, 'board.json'), filmsFilePath: join(tmp, 'films.json'), ttsCacheDir: cacheDir });
   try {
     const ttsSvc = createTtsService({ rootDir: root, cacheDir });
+    await assert.rejects(ttsSvc.synthesize({ text: '', lang: 'zh-CN' }), /朗读/);
+    await assert.rejects(ttsSvc.synthesize({ text: '' }), /text is required/);
     // Strict filename validation prevents path traversal
     assert.equal(await ttsSvc.readCachedFile('../package.json'), null);
     assert.equal(await ttsSvc.readCachedFile('not-a-hash.mp3'), null);
@@ -396,6 +442,10 @@ test('pluggable TTS service rejects path traversal and serves cached audio via b
     assert.equal(typeof status.available, 'boolean');
 
     if (status.available) {
+      const key = async lang => (await ttsSvc.getCacheFilename({ text: 'ζ', lang })).filename;
+      assert.equal(await key(), await key('en-US'));
+      assert.equal(await key('zh'), await key('zh-CN'));
+      assert.notEqual(await key('en'), await key('zh'));
       const first = await fetch(`${srv.url}/api/classroom/tts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -403,6 +453,8 @@ test('pluggable TTS service rejects path traversal and serves cached audio via b
       }).then(r => r.json());
       assert.equal(first.ok, true);
       assert.equal(first.cached, false);
+      const cached = await ttsSvc.getCacheFilename({ text: '黎曼猜想测试语音。', lang: 'zh-CN' });
+      assert(first.url.endsWith('/' + cached.filename));
       assert.match(first.url, /^\/api\/classroom\/tts\/file\/[a-f0-9]+\.(mp3|m4a|wav)$/);
 
       const audioResp = await fetch(`${srv.url}${first.url}`);
@@ -424,7 +476,7 @@ test('pluggable TTS service rejects path traversal and serves cached audio via b
 
     // Frontend defaults cinema voice ON with smart cross-platform voice selection
     const appSrc = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
-    assert(appSrc.includes("lang: 'zh', voice: true"));
+    assert(appSrc.includes("lang: i18n.audioLanguage, voice: true"));
     assert(appSrc.includes('function pickBestBrowserVoice('));
     assert(appSrc.includes('cinemaUnlockVoiceBtn'));
     assert(appSrc.includes('function unlockCinemaAudioSync('));

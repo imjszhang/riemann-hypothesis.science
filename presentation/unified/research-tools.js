@@ -2,6 +2,7 @@
  * 不依赖网络；不向页面注入外部 HTML；所有数值结果都标明方法与局限。 */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
 
   // ───────────────────────── pure math (self-contained for Worker source) ─────────────────────────
   function cadd(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
@@ -179,33 +180,33 @@
     const est = 2 * Math.PI * k / Math.log(k / (2 * Math.PI));
     return Math.min(LIMITS.zeroMaxHeight, Math.ceil(est * 1.25 + 10));
   }
-  const TOOL_META = Object.freeze({
+  const TOOL_META = window.ClassroomI18n.table(() => ({
     'zero-calculator': {
-      title: '零点计算器', question: '按序号或高度范围计算临界线上的零点。',
-      method: '双精度 Euler–Maclaurin 计算 ζ(1/2+it)，用 Riemann–Siegel θ(t) 取实值 Z(t)，扫描变号并二分到约 1e-14。',
-      limits: '只沿 Re(s)=1/2 寻找，不能排除线外零点；浏览器范围：序号 ≤ 1000、高度 ≤ 1500。前 100 个与冻结数据最大差约 1.1e-13，第 200/500/1000 个与 mpmath 在显示位数上一致；更高请用 Python 命令。有限计算不证明黎曼猜想。'
+      title: uiText('tools.zeros'), question: uiText('tools.zerosHint'),
+      method: uiText('tools.zerosMethod'),
+      limits: uiText('tools.zerosLimit')
     },
     'zeta-viewer': {
-      title: 'ζ 函数查看器', question: '输入任意 σ + it，看数值与附近 |ζ| 地形。',
-      method: '同一 Euler–Maclaurin 级数（N=max(24,⌈|t|/2⌉)，12 项 Bernoulli 修正）计算 ζ(σ+it)，并采样附近网格画 |ζ| 热图。',
-      limits: `浏览器只开放已用 mpmath 抽样核对的范围：σ ∈ [${LIMITS.zetaSigmaMin}, ${LIMITS.zetaSigmaMax}]、|t| ≤ ${LIMITS.zetaAbsTMax}（48 个抽样点最坏相对误差约 1.6e-13）。超出范围不输出数字，改用 Python/mpmath。`
+      title: uiText('tools.zeta'), question: uiText('tools.zetaHint'),
+      method: uiText('tools.zetaMethod'),
+      limits: uiText('tools.zetaLimit', LIMITS.zetaSigmaMin, LIMITS.zetaSigmaMax, LIMITS.zetaAbsTMax)
     },
     'prime-zero-workbench': {
-      title: '素数与零点工作台', question: '自选范围与零点数，比较素数阶梯、显式公式曲线与误差。',
-      method: '精确 ψ(x) 由素数幂筛出；显式公式用前 K 个临界线零点做截断和 ψ(x) ≈ x − ln 2π − ½ln(1−x⁻²) − Σ 2√x(½cos(γ ln x)+γ sin(γ ln x))/(¼+γ²)。',
-      limits: '只到 x ≤ 2000；截断零点数有限，误差不会到零。这是教学与探索用的显式公式演示，不证明 RH。'
+      title: uiText('tools.waves'), question: uiText('tools.wavesHint'),
+      method: uiText('tools.wavesMethod'),
+      limits: uiText('tools.wavesLimit')
     },
     'spacing-stats': {
-      title: '间距统计', question: '自选零点范围与分组，与随机分布及 GUE 近似曲线比较。',
-      method: '标准化间距 = (γ_{n+1}−γ_n)·ln(γ_mid/2π)/(2π)；直方图与 Poisson e^{-s}、GUE Wigner 近似 (32/π²)s²e^{−4s²/π} 比较，给出密度 RMS 差。',
-      limits: '零点由浏览器沿 1/2 线计算（或使用冻结前 100 个）；有限样本、有限范围，只能看趋势，不证明任何渐近分布或 RH。'
+      title: uiText('tools.spacing'), question: uiText('tools.spacingHint'),
+      method: uiText('tools.spacingMethod'),
+      limits: uiText('tools.spacingLimit')
     },
     'data-table': {
-      title: '数据表', question: '浏览前 100 个零点与素数计数表，并一键送入其他工具。',
-      method: '直接读取页面内置的参考数据：前 100 个临界线零点与素数计数 π(x) / ψ(x)。',
-      limits: '参考数据原样展示，不在表格里改写；有限零点列表只沿 1/2 线，不证明定理。'
+      title: uiText('tools.data'), question: uiText('tools.dataHint'),
+      method: uiText('tools.dataMethod'),
+      limits: uiText('tools.dataLimit')
     }
-  });
+  }));
 
   // ───────────────────────── zero computation service (Worker → chunked fallback) ─────────────────────────
   const zeroCache = { zeros: [], coveredIndex: 0, coveredHeight: 0 };
@@ -326,18 +327,18 @@
       const a = document.createElement('a'); a.href = url; a.download = filename; a.rel = 'noopener';
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 2000);
-      ctx.notify && ctx.notify('已导出 ' + filename);
+      ctx.notify && ctx.notify(uiText('tools.exported') + filename);
       return true;
-    } catch { ctx.notify && ctx.notify('下载受限：请复制下方文本自行保存。'); return false; }
+    } catch { ctx.notify && ctx.notify(uiText('tools.manual')); return false; }
   }
   function downloadCanvas(ctx, filename, canvas) {
     try {
       const url = canvas.toDataURL('image/png');
       const a = document.createElement('a'); a.href = url; a.download = filename; a.rel = 'noopener';
       document.body.append(a); a.click(); a.remove();
-      ctx.notify && ctx.notify('已导出图片 ' + filename);
+      ctx.notify && ctx.notify(uiText('tools.imageSaved') + filename);
       return true;
-    } catch { ctx.notify && ctx.notify('图片导出受限：可用 CSV 数据自行绘图。'); return false; }
+    } catch { ctx.notify && ctx.notify(uiText('tools.noImages')); return false; }
   }
   function makeCanvas(parent, w = 640, h = 300) {
     const c = el('canvas', 'rt-canvas', null, parent); c.width = w; c.height = h; c.setAttribute('role', 'img'); return c;
@@ -358,6 +359,9 @@
 
   // ───────────────────────── Python commands ─────────────────────────
   function pythonCommand(toolId, params = state[toolId]) {
+    return window.ClassroomI18n.scriptCommand(scriptInvocation(toolId, params));
+  }
+  function scriptInvocation(toolId, params) {
     if (toolId === 'zero-calculator') {
       if (params.mode === 'height') return `python3 research/starters/zero_calculator.py --t-min ${params.tMin} --t-max ${params.tMax} --dps 15`;
       return `python3 research/starters/zero_calculator.py --first ${params.first} --last ${params.last} --dps 15`;
@@ -373,24 +377,24 @@
   function toolHeader(container, toolId, ctx) {
     const meta = TOOL_META[toolId];
     const head = el('header', 'rt-head', null, container);
-    el('p', 'rt-eyebrow', '工具台 · ' + meta.title, head);
+    el('p', 'rt-eyebrow', uiText('tools.bench') + meta.title, head);
     el('h3', 'rt-title', meta.question, head);
     return head;
   }
   function methodsFold(container, toolId) {
     const meta = TOOL_META[toolId];
     const d = el('details', 'rt-fold', null, container);
-    el('summary', '', '方法与局限', d);
-    el('p', 'rt-muted', '方法：' + meta.method, d);
-    el('p', 'rt-muted', '局限：' + meta.limits, d);
+    el('summary', '', uiText('tools.methods'), d);
+    el('p', 'rt-muted', uiText('tools.method') + meta.method, d);
+    el('p', 'rt-muted', uiText('tools.limit') + meta.limits, d);
   }
   function commandBlock(container, toolId, ctx, params) {
     const cmd = pythonCommand(toolId, params);
     const wrap = el('div', 'rt-cmd', null, container);
-    el('p', 'rt-eyebrow', 'Python 命令（真实可运行）', wrap);
+    el('p', 'rt-eyebrow', uiText('tools.python'), wrap);
     const pre = el('pre', 'rt-code', null, wrap); const code = el('code', '', cmd, pre);
     const row = el('div', 'rt-actions', null, wrap);
-    btn('复制命令', row, () => { if (ctx.copy) ctx.copy(cmd); ctx.notify && ctx.notify('已复制 Python 命令'); }, 'rt-btn');
+    btn(uiText('tools.copy'), row, () => { if (ctx.copy) ctx.copy(cmd); ctx.notify && ctx.notify(uiText('tools.copied')); }, 'rt-btn');
     return { cmd, row };
   }
   function actionsRow(container, items) {
@@ -403,8 +407,20 @@
     el('span', '', text, box);
     const bar = el('div', 'rt-progress', null, box); const fill = el('i', '', null, bar);
     let cancelBtn = null;
-    if (onCancel) cancelBtn = btn('取消', box, onCancel, 'rt-btn');
+    if (onCancel) cancelBtn = btn(uiText('tools.cancel'), box, onCancel, 'rt-btn');
     return { box, fill, cancelBtn, set(t, pct) { const s = box.querySelector('span'); if (s) s.textContent = t; if (fill) fill.style.width = Math.round(Math.max(0, Math.min(1, pct || 0)) * 100) + '%'; }, close() { box.remove(); } };
+  }
+
+  // Language changes replace the form, but keep the running job's status node.
+  // A closed or different tool must never be overwritten by a late completion.
+  function showJobError(container, busy, ctx, error) {
+    if (!container.contains(busy.box)) return;
+    if (error?.message === 'cancelled') ctx.notify?.(uiText('tools.cancelled'));
+    else el('p', 'rt-error', uiText('tools.error') + (error?.message || error), busy.box.parentElement);
+  }
+  function finishJob(container, busy) {
+    if (container.contains(busy.box)) container.querySelector('.rt-primary').disabled = false;
+    busy.close();
   }
 
   // ── 1. zero calculator ──
@@ -412,26 +428,26 @@
     const st = state['zero-calculator'];
     toolHeader(container, 'zero-calculator', ctx);
     const form = el('div', 'rt-form', null, container);
-    const seg = el('div', 'rt-seg', null, form); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '输入方式');
-    const bIdx = btn('按序号', seg, () => { st.mode = 'index'; render(container, ctx); }, 'rt-segbtn');
-    const bH = btn('按高度范围', seg, () => { st.mode = 'height'; render(container, ctx); }, 'rt-segbtn');
+    const seg = el('div', 'rt-seg', null, form); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', uiText('tools.mode'));
+    const bIdx = btn(uiText('tools.byIndex'), seg, () => { st.mode = 'index'; render(container, ctx); }, 'rt-segbtn');
+    const bH = btn(uiText('tools.byHeight'), seg, () => { st.mode = 'height'; render(container, ctx); }, 'rt-segbtn');
     bIdx.setAttribute('aria-pressed', String(st.mode === 'index')); bH.setAttribute('aria-pressed', String(st.mode === 'height'));
     let firstIn, lastIn, tMinIn, tMaxIn;
     if (st.mode === 'index') {
-      firstIn = input(form, { label: '起始序号', value: st.first, min: 1, max: LIMITS.zeroMaxIndex, step: 1, id: 'zc-first', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.first = n; } });
-      lastIn = input(form, { label: '结束序号', value: st.last, min: 1, max: LIMITS.zeroMaxIndex, step: 1, id: 'zc-last', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.last = n; } });
+      firstIn = input(form, { label: uiText('tools.start'), value: st.first, min: 1, max: LIMITS.zeroMaxIndex, step: 1, id: 'zc-first', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.first = n; } });
+      lastIn = input(form, { label: uiText('tools.end'), value: st.last, min: 1, max: LIMITS.zeroMaxIndex, step: 1, id: 'zc-last', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.last = n; } });
     } else {
-      tMinIn = input(form, { label: '最低高度 t_min', value: st.tMin, min: 1, max: LIMITS.zeroMaxHeight, step: 0.1, id: 'zc-tmin', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.tMin = n; } });
-      tMaxIn = input(form, { label: '最高高度 t_max', value: st.tMax, min: 1, max: LIMITS.zeroMaxHeight, step: 0.1, id: 'zc-tmax', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.tMax = n; } });
+      tMinIn = input(form, { label: uiText('tools.minHeight'), value: st.tMin, min: 1, max: LIMITS.zeroMaxHeight, step: 0.1, id: 'zc-tmin', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.tMin = n; } });
+      tMaxIn = input(form, { label: uiText('tools.maxHeight'), value: st.tMax, min: 1, max: LIMITS.zeroMaxHeight, step: 0.1, id: 'zc-tmax', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.tMax = n; } });
     }
     const presets = el('div', 'rt-presets', null, form);
     const applyPreset = p => { Object.assign(st, p); render(container, ctx); };
-    btn('前 100 个', presets, () => applyPreset({ mode: 'index', first: 1, last: 100 }), 'rt-chip');
-    btn('第 300–500 个', presets, () => applyPreset({ mode: 'index', first: 300, last: 500 }), 'rt-chip');
-    btn('第 1000 个', presets, () => applyPreset({ mode: 'index', first: 1000, last: 1000 }), 'rt-chip');
-    btn('高度 100–200', presets, () => applyPreset({ mode: 'height', tMin: 100, tMax: 200 }), 'rt-chip');
+    btn(uiText('tools.first100'), presets, () => applyPreset({ mode: 'index', first: 1, last: 100 }), 'rt-chip');
+    btn(uiText('tools.mid'), presets, () => applyPreset({ mode: 'index', first: 300, last: 500 }), 'rt-chip');
+    btn(uiText('tools.high'), presets, () => applyPreset({ mode: 'index', first: 1000, last: 1000 }), 'rt-chip');
+    btn(uiText('tools.heights'), presets, () => applyPreset({ mode: 'height', tMin: 100, tMax: 200 }), 'rt-chip');
     const runRow = el('div', 'rt-actions', null, form);
-    const runBtn = btn('计算', runRow, run, 'rt-btn rt-primary');
+    const runBtn = btn(uiText('tools.calculate'), runRow, run, 'rt-btn rt-primary');
     const out = el('div', 'rt-out', null, container);
     methodsFold(container, 'zero-calculator');
     commandBlock(container, 'zero-calculator', ctx, st);
@@ -450,7 +466,7 @@
       if (busy) { busy.close(); busy = null; }
       token = { cancelled: false };
       runBtn.disabled = true;
-      busy = showBusy(out, '正在计算零点…', () => { token.cancelled = true; if (token.onCancel) token.onCancel(); });
+      busy = showBusy(out, uiText('tools.calculating'), () => { token.cancelled = true; if (token.onCancel) token.onCancel(); });
       out.querySelector('.rt-busy')?.scrollIntoView?.({ block: 'nearest' });
       try {
         const needHeight = p.mode === 'height' ? Math.min(LIMITS.zeroMaxHeight, p.tMax + 0.2) : heightForIndex(p.last);
@@ -458,9 +474,9 @@
         const zeros = await computeZerosAsync({ maxHeight: needHeight, maxIndex: needIndex }, ctx, prog => {
           if (!busy) return;
           const pct = prog.t ? prog.t / needHeight : 0;
-          busy.set(`正在计算零点… 已扫描到高度 ${fmt(prog.t, 1)}（找到 ${prog.found} 个）`, pct);
+          busy.set(uiText('tools.progress', fmt(prog.t, 1), prog.found), pct);
         }, token);
-        if (token.cancelled) return;
+        if (token.cancelled || !container.contains(busy.box)) return;
         const rows = [];
         for (let i = 0; i < zeros.length; i++) {
           const idx = i + 1, h = zeros[i];
@@ -470,28 +486,31 @@
         }
         if (p.mode === 'index' && rows.length < (p.last - p.first + 1)) {
           // height cap reached before the requested index
-          ctx.notify && ctx.notify('达到浏览器高度上限 1500；更高序号请用 Python 命令。');
+          ctx.notify && ctx.notify(uiText('tools.reached'));
         }
         const result = { mode: p.mode, params: p, rows, scannedZeros: zeros.length };
         st.previous = st.result; st.result = result;
         render(container, ctx);
       } catch (e) {
-        if (String(e && e.message).includes('cancelled')) { if (busy) busy.close(); busy = null; ctx.notify && ctx.notify('已取消计算'); render(container, ctx); return; }
-        if (busy) busy.close(); busy = null; el('p', 'rt-error', '计算失败：' + (e && e.message ? e.message : e), out);
-      } finally { runBtn.disabled = false; if (busy) { busy.close(); busy = null; } token = null; }
+        showJobError(container, busy, ctx, e);
+      } finally {
+        finishJob(container, busy);
+        busy = null;
+        token = null;
+      }
     }
     const r = st.result, prev = st.previous;
     if (r) {
       const card = el('section', 'rt-result', null, out);
       const head = el('div', 'rt-result-head', null, card);
-      el('h4', '', `结果：${r.rows.length} 个零点`, head);
-      if (prev) el('span', 'rt-badge', '与上一次结果对比', head);
+      el('h4', '', uiText('tools.result', r.rows.length), head);
+      if (prev) el('span', 'rt-badge', uiText('tools.compare'), head);
       if (prev) {
         const cmp = el('p', 'rt-muted', null, card);
-        cmp.textContent = `上一次：${prev.rows.length} 个零点` + (prev.rows[0] ? `，首个 ${fmt(prev.rows[0].height, 6)}` : '') + `；本次：${r.rows.length} 个` + (r.rows[0] ? `，首个 ${fmt(r.rows[0].height, 6)}` : '');
+        cmp.textContent = uiText('tools.previous', prev.rows.length) + (prev.rows[0] ? uiText('tools.first', fmt(prev.rows[0].height, 6)) : '') + uiText('tools.now', r.rows.length) + (r.rows[0] ? uiText('tools.first', fmt(r.rows[0].height, 6)) : '');
       }
       if (r.rows.length) {
-        el('p', 'rt-readout', `首个 ${fmt(r.rows[0].height, 10)} · 末个 ${fmt(r.rows[r.rows.length - 1].height, 10)}`, card);
+        el('p', 'rt-readout', uiText('tools.bounds', fmt(r.rows[0].height, 10), fmt(r.rows[r.rows.length - 1].height, 10)), card);
         const canvas = makeCanvas(card, 640, 300);
         const g = canvas.getContext('2d');
         const hs = r.rows.map(x => x.height);
@@ -500,33 +519,42 @@
         const mapY = v => pad.t + (H - pad.t - pad.b) * (1 - (v - lo) / Math.max(1e-9, hi - lo));
         const mapX = i => pad.l + (W - pad.l - pad.r) * (r.rows.length <= 1 ? 0.5 : i / (r.rows.length - 1));
         const yTicks = [0, 0.25, 0.5, 0.75, 1].map(k => +(lo + (hi - lo) * k).toFixed(1));
-        drawAxes(g, W, H, pad, r.rows.length <= 1 ? [r.rows[0].index] : [r.rows[0].index, r.rows[Math.floor(r.rows.length / 2)].index, r.rows[r.rows.length - 1].index], yTicks, '零点序号', 'Im(ρ) 高度', mapX, mapY);
+        drawAxes(g, W, H, pad, r.rows.length <= 1 ? [r.rows[0].index] : [r.rows[0].index, r.rows[Math.floor(r.rows.length / 2)].index, r.rows[r.rows.length - 1].index], yTicks, uiText('tools.index'), uiText('tools.height'), mapX, mapY);
         g.strokeStyle = '#2a7353'; g.lineWidth = 1.6; g.beginPath();
         r.rows.forEach((row, i) => { const x = mapX(i), y = mapY(row.height); if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); });
         g.stroke();
         g.fillStyle = '#a85030'; r.rows.forEach((row, i) => { if (r.rows.length <= 120 || i % Math.ceil(r.rows.length / 120) === 0) { g.beginPath(); g.arc(mapX(i), mapY(row.height), 2, 0, Math.PI * 2); g.fill(); } });
-        canvas.setAttribute('aria-label', `零点高度图：${r.rows.length} 个零点，从 ${fmt(r.rows[0].height, 4)} 到 ${fmt(r.rows[r.rows.length - 1].height, 4)}`);
+        canvas.setAttribute('aria-label', uiText('tools.plot', r.rows.length, fmt(r.rows[0].height, 4), fmt(r.rows[r.rows.length - 1].height, 4)));
         const tableWrap = el('div', 'rt-table-wrap', null, card);
         const tbl = el('table', 'rt-table', null, tableWrap);
         const thead = el('thead', '', null, tbl); const trh = el('tr', '', null, thead);
-        ['序号', '零点高度 Im(ρ)', '与上一个的间距'].forEach(h => el('th', '', h, trh));
+        [uiText('tools.number'), uiText('tools.imaginary'), uiText('tools.gap')].forEach(h => el('th', '', h, trh));
         const tb = el('tbody', '', null, tbl);
         const limitRows = r.rows.length > 200 ? r.rows.slice(0, 100).concat(r.rows.slice(-20)) : r.rows;
         for (const row of limitRows) { const tr = el('tr', '', null, tb); el('td', '', row.index, tr); el('td', '', fmt(row.height, 12), tr); el('td', '', row.gap === null ? '—' : fmt(row.gap, 6), tr); }
-        if (limitRows.length < r.rows.length) { const tr = el('tr', '', null, tb); const td = el('td', '', `… 中间省略 ${r.rows.length - limitRows.length} 行（导出 CSV 含全部）`, tr); td.colSpan = 3; }
+        if (limitRows.length < r.rows.length) { const tr = el('tr', '', null, tb); const td = el('td', '', uiText('tools.omitted', r.rows.length - limitRows.length), tr); td.colSpan = 3; }
         actionsRow(card, [
-          { label: '导出 CSV', fn: () => download(ctx, `zeros-${r.rows[0].index}-${r.rows[r.rows.length - 1].index}.csv`, 'index,height,gap\n' + r.rows.map(x => `${x.index},${x.height.toPrecision(17)},${x.gap === null ? '' : x.gap.toPrecision(17)}`).join('\n') + '\n', 'text/csv') },
-          { label: '导出图片', fn: () => downloadCanvas(ctx, 'zeros-plot.png', canvas) },
-          { label: '复制结果给 AI', fn: () => ctx.copy && ctx.copy(`【零点计算器】范围：第 ${r.rows[0].index}–${r.rows[r.rows.length - 1].index} 个（共 ${r.rows.length} 个零点）；首个 γ=${fmt(r.rows[0].height, 10)}，末个 γ=${fmt(r.rows[r.rows.length - 1].height, 10)}。\n边界说明：这是浏览器离线有限数值计算，不构成黎曼猜想的证明。\n请帮我解释这个结果：`, '已复制结果给 AI') },
-          ...(ctx.dossier ? [{ label: '放入资料夹', fn: () => ctx.dossier.add({ type: 'result', title: `零点计算：${r.rows[0].index}–${r.rows[r.rows.length - 1].index}`, source: '工具台 · 零点计算器', params: r.params, summary: `${r.rows.length} 个零点，首个 ${fmt(r.rows[0].height, 10)}，末个 ${fmt(r.rows[r.rows.length - 1].height, 10)}`, evidenceStatus: ['project-run'], data: r.rows.map(x => ({ index: x.index, height: x.height, gap: x.gap })) }) }] : [])
+          { label: uiText('tools.export'), fn: () => download(ctx, `zeros-${r.rows[0].index}-${r.rows[r.rows.length - 1].index}.csv`, 'index,height,gap\n' + r.rows.map(x => `${x.index},${x.height.toPrecision(17)},${x.gap === null ? '' : x.gap.toPrecision(17)}`).join('\n') + '\n', 'text/csv') },
+          { label: uiText('tools.image'), fn: () => downloadCanvas(ctx, 'zeros-plot.png', canvas) },
+          { label: uiText('tools.copyAI'), fn: () => ctx.copy && ctx.copy(uiText('tools.askZeros', r.rows[0].index, r.rows[r.rows.length - 1].index, r.rows.length, fmt(r.rows[0].height, 10), fmt(r.rows[r.rows.length - 1].height, 10)), uiText('tools.copiedAI')) },
+          ...(ctx.dossier ? [{ label: uiText('tools.add'), fn: () => ctx.dossier.add({ type: 'result', title: uiText('tools.range', r.rows[0].index, r.rows[r.rows.length - 1].index), source: uiText('tools.zeroTool'), params: r.params, summary: uiText('tools.summary', r.rows.length, fmt(r.rows[0].height, 10), fmt(r.rows[r.rows.length - 1].height, 10)), evidenceStatus: ['project-run'], data: r.rows.map(x => ({ index: x.index, height: x.height, gap: x.gap })) }) }] : [])
         ]);
       } else {
-        el('p', 'rt-muted', '该范围没有找到零点；请调整序号或高度范围。', card);
+        el('p', 'rt-muted', uiText('tools.noResults'), card);
       }
     } else {
-      el('p', 'rt-hint', '选择范围后点“计算”。计算在浏览器本地完成，可取消；不会联网。', out);
+      el('p', 'rt-hint', uiText('tools.instructions'), out);
     }
     function render(c, context) { c.replaceChildren(); renderZeroCalculator(c, context); }
+  }
+
+  // Avoid turning a small, nonzero residual into an apparent exact zero.
+  function zetaNumber(value, places) {
+    if (value !== 0 && Math.abs(value) < 10 ** (1 - places)) return value.toExponential(4);
+    return fmt(value, places);
+  }
+  function complexPoint(sigma, t) {
+    return t === 0 ? String(sigma) : `${sigma} ${t < 0 ? '−' : '+'} ${Math.abs(t)}i`;
   }
 
   // ── 2. zeta viewer ──
@@ -534,16 +562,24 @@
     const st = state['zeta-viewer'];
     toolHeader(container, 'zeta-viewer', ctx);
     const form = el('div', 'rt-form', null, container);
-    const sigIn = input(form, { label: 'σ（实部）', value: st.sigma, min: -5, max: 5, step: 0.01, id: 'zv-sigma', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.sigma = n; } });
-    const tIn = input(form, { label: 't（虚部）', value: st.t, min: -200, max: 200, step: 0.01, id: 'zv-t', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.t = n; } });
+    const sigIn = input(form, { label: uiText('tools.sigma'), value: st.sigma, min: -5, max: 5, step: 0.01, id: 'zv-sigma', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.sigma = n; } });
+    const tIn = input(form, { label: uiText('tools.t'), value: st.t, min: -200, max: 200, step: 0.01, id: 'zv-t', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.t = n; } });
     const presets = el('div', 'rt-presets', null, form);
-    for (const [label, sig, t] of [['第一个零点附近', 0.5, 14.134725], ['第二零点附近', 0.5, 21.02204], ['7/8 边界', 0.875, 30], ['临界带左侧', 0.25, 5], ['实部 1.5', 1.5, 10]]) {
+    for (const [label, sig, t] of [[uiText('tools.nearFirst'), 0.5, 14.134725], [uiText('tools.nearSecond'), 0.5, 21.02204], [uiText('tools.boundary'), 0.875, 30], [uiText('tools.left'), 0.25, 5], [uiText('tools.oneHalf'), 1.5, 10]]) {
       btn(label, presets, () => { st.sigma = sig; st.t = t; render(container, ctx); }, 'rt-chip');
     }
     const row = el('div', 'rt-actions', null, form);
-    btn('计算', row, () => {
+    btn(uiText('tools.calculate'), row, () => {
+      if (!sigIn.value.trim() || !tIn.value.trim() || !Number.isFinite(Number(sigIn.value)) || !Number.isFinite(Number(tIn.value))) {
+        ctx.notify?.(uiText('tools.invalid'));
+        return;
+      }
       st.sigma = Number(sigIn.value); st.t = Number(tIn.value);
-      if (!Number.isFinite(st.sigma) || !Number.isFinite(st.t)) { ctx.notify && ctx.notify('请输入有效的 σ 和 t'); return; }
+      if (st.sigma === 1 && st.t === 0) {
+        st.previous = st.result;
+        st.result = { pole: true, sigma: 1, t: 0 };
+        render(container, ctx); return;
+      }
       const inRange = st.sigma >= LIMITS.zetaSigmaMin - 1e-12 && st.sigma <= LIMITS.zetaSigmaMax + 1e-12 && Math.abs(st.t) <= LIMITS.zetaAbsTMax + 1e-12;
       if (!inRange) {
         st.previous = st.result;
@@ -557,39 +593,49 @@
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
         const sg = grid.s0 + (grid.s1 - grid.s0) * (i / (cols - 1));
         const tt = grid.t0 + (grid.t1 - grid.t0) * (j / (rows - 1));
-        const v = Math.hypot(...zetaValue(sg, tt)); vals[j * cols + i] = v; if (v > maxAbs) maxAbs = v;
+        // The map may straddle the pole even when the selected point is regular.
+        const v = sg === 1 && tt === 0 ? NaN : Math.hypot(...zetaValue(sg, tt));
+        vals[j * cols + i] = v;
+        if (Number.isFinite(v) && v > maxAbs) maxAbs = v;
       }
       st.previous = st.result;
-      st.result = { sigma: st.sigma, t: st.t, re: z[0], im: z[1], abs: Math.hypot(z[0], z[1]), arg: Math.atan2(z[1], z[0]), grid, cols, rows, vals: Array.from(vals), maxAbs };
+      st.result = { sigma: st.sigma, t: st.t, re: z[0], im: z[1], abs: Math.hypot(z[0], z[1]), arg: Math.atan2(z[1], z[0]), grid, cols, rows, vals: Array.from(vals, v => Number.isFinite(v) ? v : null), maxAbs };
       render(container, ctx);
     }, 'rt-btn rt-primary');
     const out = el('div', 'rt-out', null, container);
     methodsFold(container, 'zeta-viewer');
     commandBlock(container, 'zeta-viewer', ctx, st);
     const r = st.result;
-    if (r && r.outOfRange) {
+    if (r?.pole) {
       const card = el('section', 'rt-result rt-warn', null, out);
-      el('h4', '', `超出浏览器已核对范围：σ=${r.sigma}, t=${r.t}`, card);
-      el('p', '', `浏览器只开放 σ ∈ [${LIMITS.zetaSigmaMin}, ${LIMITS.zetaSigmaMax}]、|t| ≤ ${LIMITS.zetaAbsTMax} 的已抽样核对范围；为避免输出看似可靠的数字，这里不显示数值。请使用下方 Python/mpmath 命令。`, card);
+      el('h4', '', uiText('tools.pole'), card);
+      el('p', '', uiText('tools.poleHint'), card);
+    } else if (r && r.outOfRange) {
+      const card = el('section', 'rt-result rt-warn', null, out);
+      el('h4', '', uiText('tools.outside', r.sigma, r.t), card);
+      el('p', '', uiText('tools.outsideHint', LIMITS.zetaSigmaMin, LIMITS.zetaSigmaMax, LIMITS.zetaAbsTMax), card);
     } else if (r) {
       const card = el('section', 'rt-result', null, out);
-      el('h4', '', `ζ(${r.sigma} + ${r.t}i)`, card);
-      el('p', 'rt-readout', `ζ = ${fmt(r.re, 12)} ${r.im >= 0 ? '+' : '−'} ${fmt(Math.abs(r.im), 12)} i`, card);
-      el('p', 'rt-readout', `|ζ| = ${fmt(r.abs, 12)} · arg = ${fmt(r.arg, 8)} rad`, card);
+      const point = complexPoint(r.sigma, r.t);
+      const value = `${zetaNumber(r.re, 12)} ${r.im >= 0 ? '+' : '−'} ${zetaNumber(Math.abs(r.im), 12)}i`;
+      const magnitude = zetaNumber(r.abs, 12);
+      el('h4', '', `ζ(${point})`, card);
+      el('p', 'rt-readout', `ζ(s) ≈ ${value}`, card);
+      el('p', 'rt-readout', `|ζ(s)| ≈ ${magnitude} · arg ζ(s) ≈ ${fmt(r.arg, 8)} rad`, card);
       const zp = st.previous;
-      if (zp && !zp.outOfRange) {
+      if (zp && !zp.outOfRange && !zp.pole) {
         const cmp = el('p', 'rt-muted', null, card);
-        cmp.textContent = `与上一次对比：ζ(${zp.sigma} + ${zp.t}i) |ζ| = ${fmt(zp.abs, 6)} → ζ(${r.sigma} + ${r.t}i) |ζ| = ${fmt(r.abs, 6)}`;
+        cmp.textContent = uiText('tools.zetaCompare', complexPoint(zp.sigma, zp.t), zetaNumber(zp.abs, 6), point, zetaNumber(r.abs, 6));
       }
       const canvas = makeCanvas(card, 640, 300); const g = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height, pad = { l: 54, r: 16, t: 16, b: 34 };
       const cw = (W - pad.l - pad.r) / r.cols, ch = (H - pad.t - pad.b) / r.rows;
       const maxLog = Math.log1p(r.maxAbs);
       for (let j = 0; j < r.rows; j++) for (let i = 0; i < r.cols; i++) {
-        const v = Math.log1p(r.vals[j * r.cols + i]) / Math.max(1e-9, maxLog);
-        // dark = low |zeta|, light warm = high
-        const light = 88 - Math.round(v * 62);
-        g.fillStyle = `hsl(${38 + Math.round((1 - v) * 30)}, ${34 + Math.round((1 - v) * 30)}%, ${Math.max(12, light)}%)`;
+        const sample = r.vals[j * r.cols + i];
+        const v = Math.log1p(sample) / Math.max(1e-9, maxLog);
+        // Small magnitudes are dark green. White is reserved for the pole.
+        g.fillStyle = sample === null ? '#fff' : `rgb(${12 + 240 * v},${48 + 178 * v},${45 + 111 * v})`;
         g.fillRect(pad.l + i * cw, pad.t + (r.rows - 1 - j) * ch, cw + 0.6, ch + 0.6);
       }
       const mapS = v => pad.l + (v - r.grid.s0) / Math.max(1e-9, r.grid.s1 - r.grid.s0) * (W - pad.l - pad.r);
@@ -599,15 +645,16 @@
       g.fillStyle = '#ffdf8a'; g.strokeStyle = '#1b332c'; g.lineWidth = 2; g.beginPath(); g.arc(mapS(r.sigma), mapT(r.t), 5, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = '#1b332c'; g.font = '11px ui-monospace,monospace'; g.textAlign = 'center'; g.fillText('σ ' + fmt(r.grid.s0, 2), pad.l + 26, H - pad.b + 16); g.fillText('σ ' + fmt(r.grid.s1, 2), W - pad.r - 26, H - pad.b + 16);
       g.save(); g.translate(14, (pad.t + H - pad.b) / 2); g.rotate(-Math.PI / 2); g.fillText('t ' + fmt(r.grid.t0, 1) + ' … ' + fmt(r.grid.t1, 1), 0, 0); g.restore();
-      canvas.setAttribute('aria-label', `|ζ| 地形图，中心 σ=${r.sigma}, t=${r.t}，|ζ|=${fmt(r.abs, 8)}；暗处接近零点`);
-      el('p', 'rt-muted', '暗处接近零点；虚线是 Re(s)=1/2；黄点是输入位置。地形只在已核对范围内采样。', card);
+      canvas.setAttribute('aria-label', uiText('tools.map', point, magnitude));
+      el('p', 'rt-muted', uiText('tools.mapHint'), card);
+      if (r.vals.includes(null)) el('p', 'rt-muted', uiText('tools.mapPole'), card);
       actionsRow(card, [
-        { label: '导出地形数据 CSV', fn: () => { const lines = ['sigma,t,abs_zeta']; for (let j = 0; j < r.rows; j++) for (let i = 0; i < r.cols; i++) lines.push(`${(r.grid.s0 + (r.grid.s1 - r.grid.s0) * (i / (r.cols - 1))).toFixed(6)},${(r.grid.t0 + (r.grid.t1 - r.grid.t0) * (j / (r.rows - 1))).toFixed(6)},${r.vals[j * r.cols + i].toPrecision(10)}`); download(ctx, 'zeta-terrain.csv', lines.join('\n') + '\n', 'text/csv'); } },
-        { label: '导出图片', fn: () => downloadCanvas(ctx, 'zeta-terrain.png', canvas) },
-        { label: '复制结果给 AI', fn: () => ctx.copy && ctx.copy(`【ζ 函数查看器】s = ${r.sigma} + ${r.t}i；ζ(s) = ${fmt(r.re, 10)} ${r.im >= 0 ? '+' : '−'} ${fmt(Math.abs(r.im), 10)}i，|ζ(s)| = ${fmt(r.abs, 10)}。\n边界说明：这是浏览器离线有限数值计算，不构成证明。\n请帮我理解这个数值位置在临界带里的意义：`, '已复制结果给 AI') },
-        ...(ctx.dossier ? [{ label: '放入资料夹', fn: () => ctx.dossier.add({ type: 'result', title: `ζ(${r.sigma}+${r.t}i)`, source: '工具台 · ζ 函数查看器', params: { sigma: r.sigma, t: r.t }, summary: `ζ = ${fmt(r.re, 10)} ${r.im >= 0 ? '+' : '−'} ${fmt(Math.abs(r.im), 10)}i，|ζ| = ${fmt(r.abs, 10)}`, evidenceStatus: ['project-run'], data: { sigma: r.sigma, t: r.t, re: r.re, im: r.im } }) }] : [])
+        { label: uiText('tools.mapData'), fn: () => { const lines = ['sigma,t,abs_zeta']; for (let j = 0; j < r.rows; j++) for (let i = 0; i < r.cols; i++) lines.push(`${(r.grid.s0 + (r.grid.s1 - r.grid.s0) * (i / (r.cols - 1))).toFixed(6)},${(r.grid.t0 + (r.grid.t1 - r.grid.t0) * (j / (r.rows - 1))).toFixed(6)},${r.vals[j * r.cols + i]?.toPrecision(10) ?? ''}`); download(ctx, 'zeta-terrain.csv', lines.join('\n') + '\n', 'text/csv'); } },
+        { label: uiText('tools.image'), fn: () => downloadCanvas(ctx, 'zeta-terrain.png', canvas) },
+        { label: uiText('tools.copyAI'), fn: () => ctx.copy && ctx.copy(uiText('tools.askZeta', point, value, magnitude), uiText('tools.copiedAI')) },
+        ...(ctx.dossier ? [{ label: uiText('tools.add'), fn: () => ctx.dossier.add({ type: 'result', title: `ζ(${point})`, source: uiText('tools.zetaTool'), params: { sigma: r.sigma, t: r.t }, summary: `ζ(s) ≈ ${value} · |ζ(s)| ≈ ${magnitude}`, evidenceStatus: ['project-run'], data: { sigma: r.sigma, t: r.t, re: r.re, im: r.im } }) }] : [])
       ]);
-    } else el('p', 'rt-hint', '输入 σ + it 后点“计算”。超出已核对范围时会明确提示并给出 Python 命令。', out);
+    } else el('p', 'rt-hint', uiText('tools.zetaInstructions'), out);
     function render(c, context) { c.replaceChildren(); renderZetaViewer(c, context); }
   }
 
@@ -616,12 +663,12 @@
     const st = state['prime-zero-workbench'];
     toolHeader(container, 'prime-zero-workbench', ctx);
     const form = el('div', 'rt-form', null, container);
-    const maxXIn = input(form, { label: '最大 x', value: st.maxX, min: 10, max: LIMITS.primeMaxX, step: 10, id: 'pw-maxx', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.maxX = n; } });
-    const kIn = input(form, { label: '使用的零点数 K', value: st.zeroCount, min: 0, max: 100, step: 1, id: 'pw-k', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.zeroCount = n; } });
+    const maxXIn = input(form, { label: uiText('tools.maxX'), value: st.maxX, min: 10, max: LIMITS.primeMaxX, step: 10, id: 'pw-maxx', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.maxX = n; } });
+    const kIn = input(form, { label: uiText('tools.k'), value: st.zeroCount, min: 0, max: 100, step: 1, id: 'pw-k', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.zeroCount = n; } });
     const presets = el('div', 'rt-presets', null, form);
     for (const [label, mx, k] of [['x=60, K=20', 60, 20], ['x=100, K=50', 100, 50], ['x=200, K=100', 200, 100], ['x=100, K=0', 100, 0]]) btn(label, presets, () => { st.maxX = mx; st.zeroCount = k; render(container, ctx); }, 'rt-chip');
     const row = el('div', 'rt-actions', null, form);
-    btn('计算', row, () => {
+    btn(uiText('tools.calculate'), row, () => {
       st.maxX = Math.max(10, Math.min(LIMITS.primeMaxX, Math.round(Number(maxXIn.value) || 100)));
       st.zeroCount = Math.max(0, Math.min(100, Math.round(Number(kIn.value) || 0)));
       const xs = new Float64Array(360); const start = 2.04, span = st.maxX - start;
@@ -641,9 +688,9 @@
     const r = st.result, prev = st.previous;
     if (r) {
       const card = el('section', 'rt-result', null, out);
-      el('h4', '', `ψ(x) 对比：x ≤ ${r.maxX}，K = ${r.zeroCount}`, card);
-      if (prev) { const p = el('p', 'rt-muted', null, card); p.textContent = `与上一次对比：RMSE ${fmt(prev.errRmse, 4)} → ${fmt(r.errRmse, 4)}；最大绝对误差 ${fmt(prev.errMax, 4)} → ${fmt(r.errMax, 4)}`; }
-      el('p', 'rt-readout', `均方根误差 RMSE = ${fmt(r.errRmse, 6)} · 最大绝对误差 = ${fmt(r.errMax, 6)} · 该范围内素数 ${r.primeCount} 个`, card);
+      el('h4', '', uiText('tools.psi', r.maxX, r.zeroCount), card);
+      if (prev) { const p = el('p', 'rt-muted', null, card); p.textContent = uiText('tools.rmseCompare', fmt(prev.errRmse, 4), fmt(r.errRmse, 4), fmt(prev.errMax, 4), fmt(r.errMax, 4)); }
+      el('p', 'rt-readout', uiText('tools.metrics', fmt(r.errRmse, 6), fmt(r.errMax, 6), r.primeCount), card);
       const canvas = makeCanvas(card, 640, 330); const g = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height, pad = { l: 54, r: 16, t: 16, b: 34 };
       const yMax = Math.max(...r.psi, ...r.approx) * 1.06 + 1, yMin = Math.min(...r.psi, ...r.approx, ...r.err) - 1;
@@ -654,22 +701,22 @@
       drawAxes(g, W, H, pad, xTicks, yTicks, 'x', 'ψ(x)', mapX, mapY);
       g.strokeStyle = '#1f3a2e'; g.lineWidth = 2; g.beginPath(); r.psi.forEach((v, i) => { const x = mapX(r.xs[i]), y = mapY(v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
       g.strokeStyle = '#a85030'; g.lineWidth = 1.6; g.setLineDash([5, 3]); g.beginPath(); r.approx.forEach((v, i) => { const x = mapX(r.xs[i]), y = mapY(v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
-      g.fillStyle = '#1f3a2e'; g.font = '11px sans-serif'; g.textAlign = 'left'; g.fillText('— 精确 ψ(x)', pad.l + 8, pad.t + 12); g.fillStyle = '#a85030'; g.fillText('--- 显式公式截断', pad.l + 92, pad.t + 12);
-      canvas.setAttribute('aria-label', `ψ(x) 精确阶梯与 ${r.zeroCount} 个零点显式公式截断对比，RMSE ${fmt(r.errRmse, 4)}`);
+      g.fillStyle = '#1f3a2e'; g.font = '11px sans-serif'; g.textAlign = 'left'; g.fillText(uiText('tools.exact'), pad.l + 8, pad.t + 12); g.fillStyle = '#a85030'; g.fillText(uiText('tools.partial'), pad.l + 92, pad.t + 12);
+      canvas.setAttribute('aria-label', uiText('tools.wavePlot', r.zeroCount, fmt(r.errRmse, 4)));
       // error plot
       const c2 = makeCanvas(card, 640, 190); const g2 = c2.getContext('2d');
       const pad2 = { l: 54, r: 16, t: 14, b: 30 }, eMax = Math.max(0.5, ...Array.from(r.err, Math.abs));
       const mapE = v => pad2.t + (c2.height - pad2.t - pad2.b) * (1 - (v + eMax) / (2 * eMax));
-      drawAxes(g2, c2.width, c2.height, pad2, xTicks, [(-eMax).toFixed(1), '0', eMax.toFixed(1)], 'x', '近似 − 精确', mapX, mapE);
+      drawAxes(g2, c2.width, c2.height, pad2, xTicks, [(-eMax).toFixed(1), '0', eMax.toFixed(1)], 'x', uiText('tools.errorAxis'), mapX, mapE);
       g2.strokeStyle = '#8c6e4e'; g2.lineWidth = 1.4; g2.beginPath(); r.err.forEach((v, i) => { const x = mapX(r.xs[i]), y = mapE(v); i ? g2.lineTo(x, y) : g2.moveTo(x, y); }); g2.stroke();
-      c2.setAttribute('aria-label', `显式公式截断误差，范围 ±${eMax.toFixed(2)}`);
+      c2.setAttribute('aria-label', uiText('tools.errorPlot', eMax.toFixed(2)));
       actionsRow(card, [
-        { label: '导出 CSV', fn: () => download(ctx, `psi-max${r.maxX}-k${r.zeroCount}.csv`, 'x,psi_exact,psi_explicit,error\n' + r.xs.map((x, i) => `${x.toFixed(4)},${r.psi[i].toPrecision(12)},${r.approx[i].toPrecision(12)},${r.err[i].toPrecision(12)}`).join('\n') + '\n', 'text/csv') },
-        { label: '导出图片', fn: () => downloadCanvas(ctx, `psi-plot-max${r.maxX}.png`, canvas) },
-        { label: '复制结果给 AI', fn: () => ctx.copy && ctx.copy(`【素数与零点工作台】最大 x=${r.maxX}，叠加前 K=${r.zeroCount} 个零点波；与精确 ψ(x) 的 RMSE=${fmt(r.errRmse, 6)}，最大误差=${fmt(r.errMax, 6)}。\n边界说明：这是有限截断的显式公式数值对比，不构成黎曼猜想的证明。\n请帮我解释误差和 K 的关系：`, '已复制结果给 AI') },
-        ...(ctx.dossier ? [{ label: '放入资料夹', fn: () => ctx.dossier.add({ type: 'chart', title: `ψ(x) 对比：x≤${r.maxX}, K=${r.zeroCount}`, source: '工具台 · 素数与零点工作台', params: { maxX: r.maxX, zeroCount: r.zeroCount }, summary: `RMSE ${fmt(r.errRmse, 6)}，最大误差 ${fmt(r.errMax, 6)}`, evidenceStatus: ['project-run'], data: { maxX: r.maxX, zeroCount: r.zeroCount, rmse: r.errRmse, maxError: r.errMax } }) }] : [])
+        { label: uiText('tools.export'), fn: () => download(ctx, `psi-max${r.maxX}-k${r.zeroCount}.csv`, 'x,psi_exact,psi_explicit,error\n' + r.xs.map((x, i) => `${x.toFixed(4)},${r.psi[i].toPrecision(12)},${r.approx[i].toPrecision(12)},${r.err[i].toPrecision(12)}`).join('\n') + '\n', 'text/csv') },
+        { label: uiText('tools.image'), fn: () => downloadCanvas(ctx, `psi-plot-max${r.maxX}.png`, canvas) },
+        { label: uiText('tools.copyAI'), fn: () => ctx.copy && ctx.copy(uiText('tools.askWaves', r.maxX, r.zeroCount, fmt(r.errRmse, 6), fmt(r.errMax, 6)), uiText('tools.copiedAI')) },
+        ...(ctx.dossier ? [{ label: uiText('tools.add'), fn: () => ctx.dossier.add({ type: 'chart', title: uiText('tools.waveRange', r.maxX, r.zeroCount), source: uiText('tools.waveTool'), params: { maxX: r.maxX, zeroCount: r.zeroCount }, summary: uiText('tools.errors', fmt(r.errRmse, 6), fmt(r.errMax, 6)), evidenceStatus: ['project-run'], data: { maxX: r.maxX, zeroCount: r.zeroCount, rmse: r.errRmse, maxError: r.errMax } }) }] : [])
       ]);
-    } else el('p', 'rt-hint', '选择范围与零点数后点“计算”；比较素数阶梯、显式公式曲线和误差。', out);
+    } else el('p', 'rt-hint', uiText('tools.waveInstructions'), out);
     function render(c, context) { c.replaceChildren(); renderPrimeWorkbench(c, context); }
   }
 
@@ -678,16 +725,16 @@
     const st = state['spacing-stats'];
     toolHeader(container, 'spacing-stats', ctx);
     const form = el('div', 'rt-form', null, container);
-    const firstIn = input(form, { label: '起始零点序号', value: st.first, min: 1, max: LIMITS.spacingMaxIndex - 1, step: 1, id: 'sp-first', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.first = n; } });
-    const lastIn = input(form, { label: '结束零点序号', value: st.last, min: 2, max: LIMITS.spacingMaxIndex, step: 1, id: 'sp-last', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.last = n; } });
-    const binsIn = input(form, { label: '分组数', value: st.bins, min: 5, max: 30, step: 1, id: 'sp-bins', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.bins = n; } });
+    const firstIn = input(form, { label: uiText('tools.firstZero'), value: st.first, min: 1, max: LIMITS.spacingMaxIndex - 1, step: 1, id: 'sp-first', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.first = n; } });
+    const lastIn = input(form, { label: uiText('tools.lastZero'), value: st.last, min: 2, max: LIMITS.spacingMaxIndex, step: 1, id: 'sp-last', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.last = n; } });
+    const binsIn = input(form, { label: uiText('tools.bins'), value: st.bins, min: 5, max: 30, step: 1, id: 'sp-bins', onInput: v => { const n = Number(v); if (Number.isFinite(n)) st.bins = n; } });
     const toggles = el('div', 'rt-presets', null, form);
-    const bP = btn('Poisson 曲线：开', toggles, () => { st.showPoisson = !st.showPoisson; render(container, ctx); }, 'rt-chip'); bP.setAttribute('aria-pressed', String(st.showPoisson));
-    const bG = btn('GUE 曲线：开', toggles, () => { st.showGue = !st.showGue; render(container, ctx); }, 'rt-chip'); bG.setAttribute('aria-pressed', String(st.showGue));
+    const bP = btn(uiText('tools.poisson'), toggles, () => { st.showPoisson = !st.showPoisson; render(container, ctx); }, 'rt-chip'); bP.setAttribute('aria-pressed', String(st.showPoisson));
+    const bG = btn(uiText('tools.gue'), toggles, () => { st.showGue = !st.showGue; render(container, ctx); }, 'rt-chip'); bG.setAttribute('aria-pressed', String(st.showGue));
     const presets = el('div', 'rt-presets', null, form);
-    for (const [label, a, b] of [['1–100（冻结）', 1, 100], ['101–300', 101, 300], ['300–500', 300, 500], ['1–500', 1, 500]]) btn(label, presets, () => { st.first = a; st.last = b; render(container, ctx); }, 'rt-chip');
+    for (const [label, a, b] of [[uiText('tools.reference'), 1, 100], ['101–300', 101, 300], ['300–500', 300, 500], ['1–500', 1, 500]]) btn(label, presets, () => { st.first = a; st.last = b; render(container, ctx); }, 'rt-chip');
     const row = el('div', 'rt-actions', null, form);
-    const runBtn = btn('计算', row, run, 'rt-btn rt-primary');
+    const runBtn = btn(uiText('tools.calculate'), row, run, 'rt-btn rt-primary');
     const out = el('div', 'rt-out', null, container);
     methodsFold(container, 'spacing-stats');
     commandBlock(container, 'spacing-stats', ctx, st);
@@ -698,15 +745,15 @@
       st.bins = Math.max(5, Math.min(30, Math.round(Number(binsIn.value) || 15)));
       token = { cancelled: false }; runBtn.disabled = true;
       if (busy) busy.close();
-      busy = showBusy(out, '正在计算零点与间距…', () => { token.cancelled = true; if (token.onCancel) token.onCancel(); });
+      busy = showBusy(out, uiText('tools.scanning'), () => { token.cancelled = true; if (token.onCancel) token.onCancel(); });
       try {
         let zeros;
         if (st.first === 1 && st.last <= 100) zeros = (ctx.zeros100 || []).map(z => z.gamma).slice(0, st.last);
         else {
           const needHeight = heightForIndex(st.last);
-          zeros = await computeZerosAsync({ maxHeight: needHeight, maxIndex: st.last }, ctx, prog => { if (busy) busy.set(`正在计算零点… 高度 ${fmt(prog.t, 1)}（${prog.found} 个）`, prog.t / needHeight); }, token);
+          zeros = await computeZerosAsync({ maxHeight: needHeight, maxIndex: st.last }, ctx, prog => { if (busy) busy.set(uiText('tools.scanned', fmt(prog.t, 1), prog.found), prog.t / needHeight); }, token);
         }
-        if (token.cancelled) return;
+        if (token.cancelled || !container.contains(busy.box)) return;
         const slice = zeros.slice(st.first - 1, st.last);
         const spacings = normalizedSpacings(slice);
         const maxS = 3.0, hist = histogramDensity(spacings, st.bins, maxS);
@@ -714,43 +761,61 @@
         const rmsGue = curveRms(hist.density, hist.step, gueCurve);
         const mean = spacings.reduce((a, b) => a + b, 0) / Math.max(1, spacings.length);
         const min = Math.min(...spacings), max = Math.max(...spacings);
-        const result = { first: st.first, last: st.last, bins: st.bins, zeroCount: slice.length, spacingCount: spacings.length, spacings, hist, maxS, rmsPoisson, rmsGue, mean, min, max, zerosSample: slice.slice(0, 3).concat(slice.slice(-3)), showPoisson: st.showPoisson, showGue: st.showGue };
+        const result = { first: st.first, last: st.last, bins: st.bins, zeroCount: slice.length, spacingCount: spacings.length, spacings, hist, maxS, rmsPoisson, rmsGue, mean, min, max, zerosSample: slice.slice(0, 3).concat(slice.slice(-3)) };
         st.previous = st.result; st.result = result;
         render(container, ctx);
       } catch (e) {
-        if (String(e && e.message).includes('cancelled')) { if (busy) busy.close(); busy = null; ctx.notify && ctx.notify('已取消计算'); render(container, ctx); return; }
-        if (busy) busy.close(); busy = null; el('p', 'rt-error', '计算失败：' + (e && e.message ? e.message : e), out);
-      } finally { runBtn.disabled = false; if (busy) { busy.close(); busy = null; } token = null; }
+        showJobError(container, busy, ctx, e);
+      } finally {
+        finishJob(container, busy);
+        busy = null;
+        token = null;
+      }
     }
     const r = st.result, prev = st.previous;
     if (r) {
       const card = el('section', 'rt-result', null, out);
-      el('h4', '', `标准化间距：第 ${r.first}–${r.last} 个零点（${r.spacingCount} 个间距）`, card);
-      if (prev) { const p = el('p', 'rt-muted', null, card); p.textContent = `与上一次对比：样本 ${prev.spacingCount} → ${r.spacingCount}；密度 RMS 对 GUE ${fmt(prev.rmsGue, 4)} → ${fmt(r.rmsGue, 4)}，对 Poisson ${fmt(prev.rmsPoisson, 4)} → ${fmt(r.rmsPoisson, 4)}`; }
-      el('p', 'rt-readout', `均值 ${fmt(r.mean, 4)} · 最小 ${fmt(r.min, 4)} · 最大 ${fmt(r.max, 4)} · 对 Poisson RMS ${fmt(r.rmsPoisson, 4)} · 对 GUE RMS ${fmt(r.rmsGue, 4)}`, card);
+      el('h4', '', uiText('tools.normalized', r.first, r.last, r.spacingCount), card);
+      if (prev) { const p = el('p', 'rt-muted', null, card); p.textContent = uiText('tools.gapCompare', prev.spacingCount, r.spacingCount, fmt(prev.rmsGue, 4), fmt(r.rmsGue, 4), fmt(prev.rmsPoisson, 4), fmt(r.rmsPoisson, 4)); }
+      el('p', 'rt-readout', uiText('tools.stats', fmt(r.mean, 4), fmt(r.min, 4), fmt(r.max, 4), fmt(r.rmsPoisson, 4), fmt(r.rmsGue, 4)), card);
       const canvas = makeCanvas(card, 640, 320); const g = canvas.getContext('2d');
-      const W = canvas.width, H = canvas.height, pad = { l: 46, r: 16, t: 16, b: 36 };
-      const maxD = Math.max(1.05, ...r.hist.density, r.showGue ? 0.95 : 0, r.showPoisson ? 1 : 0) * 1.12;
+      const W = canvas.width, H = canvas.height, pad = { l: 46, r: 16, t: 36, b: 36 };
+      const maxD = Math.max(1.05, ...r.hist.density) * 1.12;
       const mapX = s => pad.l + (s / r.maxS) * (W - pad.l - pad.r);
       const mapY = d => pad.t + (H - pad.t - pad.b) * (1 - d / maxD);
-      drawAxes(g, W, H, pad, [0, 0.5, 1, 1.5, 2, 2.5, 3], [0, +(maxD / 2).toFixed(1), +maxD.toFixed(1)], '标准化间距 s（1.0 = 平均间距）', '密度', mapX, mapY);
+      drawAxes(g, W, H, pad, [0, 0.5, 1, 1.5, 2, 2.5, 3], [0, +(maxD / 2).toFixed(1), +maxD.toFixed(1)], uiText('tools.s'), uiText('tools.density'), mapX, mapY);
       r.hist.density.forEach((d, i) => { const x = mapX(i * r.hist.step) + 2, w = Math.max(3, mapX((i + 1) * r.hist.step) - mapX(i * r.hist.step) - 4), y = mapY(d); g.fillStyle = 'rgba(42,115,83,.72)'; g.fillRect(x, y, w, mapY(0) - y); });
       const plotCurve = (fn, color, dash) => { g.strokeStyle = color; g.lineWidth = 2; g.setLineDash(dash || []); g.beginPath(); for (let i = 0; i <= 120; i++) { const s = (i / 120) * r.maxS, x = mapX(s), y = mapY(fn(s)); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.setLineDash([]); };
-      if (r.showPoisson) plotCurve(poissonCurve, '#8c6e4e', [5, 4]);
-      if (r.showGue) plotCurve(gueCurve, '#1f3a2e');
-      g.font = '11px sans-serif'; g.textAlign = 'left'; let lx = pad.l + 8;
-      g.fillStyle = '#2a7353'; g.fillText('▮ 实测', lx, pad.t + 12); lx += 54;
-      if (r.showPoisson) { g.fillStyle = '#8c6e4e'; g.fillText('--- Poisson', lx, pad.t + 12); lx += 86; }
-      if (r.showGue) { g.fillStyle = '#1f3a2e'; g.fillText('— GUE', lx, pad.t + 12); }
-      canvas.setAttribute('aria-label', `第 ${r.first} 到 ${r.last} 个零点的 ${r.spacingCount} 个标准化间距直方图，与 Poisson、GUE 曲线对比`);
-      el('p', 'rt-muted', '直方图与两条曲线同图；GUE 为 Wigner 近似曲线，不是渐近定理。', card);
+      // Only the sample is cached. The export, legend and accessible name
+      // must reflect the current switches, including after a language change.
+      const legend = [[uiText('tools.measured'), '#2a7353']];
+      if (st.showPoisson) {
+        plotCurve(poissonCurve, '#8c6e4e', [5, 4]);
+        legend.push(['┄ ' + uiText('tools.poisson'), '#8c6e4e']);
+      }
+      if (st.showGue) {
+        plotCurve(gueCurve, '#1f3a2e');
+        legend.push(['― ' + uiText('tools.gue'), '#1f3a2e']);
+      }
+      g.font = '13px sans-serif';
+      g.textAlign = 'left';
+      let lx = pad.l;
+      for (const [label, color] of legend) {
+        g.fillStyle = color;
+        g.fillText(label, lx, 25);
+        lx += g.measureText(label).width + 22;
+      }
+      const curves = [st.showPoisson && uiText('tools.poisson'), st.showGue && uiText('tools.gue')].filter(Boolean);
+      canvas.setAttribute('aria-label', [uiText('tools.histogram', r.first, r.last, r.spacingCount), ...curves].join(' · '));
+      el('p', 'rt-muted', uiText('tools.histogramHint'), card);
+      if (r.max >= r.maxS) el('p', 'rt-muted', uiText('tools.histogramTail', r.maxS), card);
       actionsRow(card, [
-        { label: '导出间距 CSV', fn: () => download(ctx, `spacings-${r.first}-${r.last}.csv`, 'n,normalized_spacing\n' + r.spacings.map((v, i) => `${r.first + i},${v.toPrecision(12)}`).join('\n') + '\n', 'text/csv') },
-        { label: '导出图片', fn: () => downloadCanvas(ctx, `spacings-${r.first}-${r.last}.png`, canvas) },
-        { label: '复制结果给 AI', fn: () => ctx.copy && ctx.copy(`【零点间距统计】第 ${r.first}–${r.last} 个零点（${r.spacingCount} 个标准化间距，均值 ${fmt(r.mean, 4)}）；与 GUE 近似曲线 RMS=${fmt(r.rmsGue, 4)}，与 Poisson RMS=${fmt(r.rmsPoisson, 4)}。\n边界说明：有限样本与 Wigner 近似曲线对比，不构成渐近定理或黎曼猜想证明。\n请帮我解释这个现象：`, '已复制结果给 AI') },
-        ...(ctx.dossier ? [{ label: '放入资料夹', fn: () => ctx.dossier.add({ type: 'chart', title: `零点间距：第 ${r.first}–${r.last} 个`, source: '工具台 · 间距统计', params: { first: r.first, last: r.last, bins: r.bins }, summary: `${r.spacingCount} 个间距；均值 ${fmt(r.mean, 4)}；对 GUE RMS ${fmt(r.rmsGue, 4)}，对 Poisson RMS ${fmt(r.rmsPoisson, 4)}`, evidenceStatus: ['project-run'], data: { first: r.first, last: r.last, spacings: r.spacings } }) }] : [])
+        { label: uiText('tools.exportGaps'), fn: () => download(ctx, `spacings-${r.first}-${r.last}.csv`, 'n,normalized_spacing\n' + r.spacings.map((v, i) => `${r.first + i},${v.toPrecision(12)}`).join('\n') + '\n', 'text/csv') },
+        { label: uiText('tools.image'), fn: () => downloadCanvas(ctx, `spacings-${r.first}-${r.last}.png`, canvas) },
+        { label: uiText('tools.copyAI'), fn: () => ctx.copy && ctx.copy(uiText('tools.askGaps', r.first, r.last, r.spacingCount, fmt(r.mean, 4), fmt(r.rmsGue, 4), fmt(r.rmsPoisson, 4)), uiText('tools.copiedAI')) },
+        ...(ctx.dossier ? [{ label: uiText('tools.add'), fn: () => ctx.dossier.add({ type: 'chart', title: uiText('tools.gaps', r.first, r.last), source: uiText('tools.gapTool'), params: { first: r.first, last: r.last, bins: r.bins }, summary: uiText('tools.gapSummary', r.spacingCount, fmt(r.mean, 4), fmt(r.rmsGue, 4), fmt(r.rmsPoisson, 4)), evidenceStatus: ['project-run'], data: { first: r.first, last: r.last, spacings: r.spacings } }) }] : [])
       ]);
-    } else el('p', 'rt-hint', '选择零点范围与分组后点“计算”。范围 1–100 直接使用冻结数据；其他范围在浏览器重算。', out);
+    } else el('p', 'rt-hint', uiText('tools.gapInstructions'), out);
     function render(c, context) { c.replaceChildren(); renderSpacingStats(c, context); }
   }
 
@@ -759,12 +824,12 @@
     const st = state['data-table'];
     if (st.tab === 'runs') st.tab = 'zeros';
     toolHeader(container, 'data-table', ctx);
-    const tabs = el('div', 'rt-tabs', null, container); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '数据表类型');
-    for (const [id, label] of [['zeros', '零点（前 100）'], ['primes', '素数计数 π(x)']]) {
+    const tabs = el('div', 'rt-tabs', null, container); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', uiText('tools.table'));
+    for (const [id, label] of [['zeros', uiText('tools.tableZeros')], ['primes', uiText('tools.tablePrimes')]]) {
       const b = btn(label, tabs, () => { st.tab = id; render(container, ctx); }, 'rt-tab'); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(st.tab === id));
     }
     const filterWrap = el('div', 'rt-form', null, container);
-    const filterIn = input(filterWrap, { type: 'search', label: '筛选（序号、高度或 x）', value: st.filter, id: 'dt-filter' });
+    const filterIn = input(filterWrap, { type: 'search', label: uiText('tools.filter'), value: st.filter, id: 'dt-filter' });
     filterIn.addEventListener('input', () => { st.filter = filterIn.value; paintRows(); });
     const out = el('div', 'rt-out', null, container);
     const tableWrap = el('div', 'rt-table-wrap', null, out);
@@ -778,23 +843,23 @@
       const tbl = el('table', 'rt-table', null, tableWrap);
       const thead = el('thead', '', null, tbl); const trh = el('tr', '', null, thead);
       if (st.tab === 'zeros') {
-        ['序号', '零点高度 Im(ρ)'].forEach(h => el('th', '', h, trh));
+        [uiText('tools.number'), uiText('tools.imaginary')].forEach(h => el('th', '', h, trh));
         currentRows = (ctx.zeros100 || []).map(z => [z.index, z.gamma]).filter(match);
         const tb = el('tbody', '', null, tbl);
         for (const [idx, g] of currentRows) { const tr = el('tr', '', null, tb); el('td', '', idx, tr); el('td', '', Number(g).toFixed(12), tr); }
-        info.textContent = `共 ${currentRows.length} 行（冻结前 100 个零点；只沿 1/2 线）。`;
-        btn('送入零点计算器', actRow, () => { const first = currentRows[0]?.[0] || 1, last = currentRows[currentRows.length - 1]?.[0] || 100; setParams('zero-calculator', { mode: 'index', first, last }); ctx.openTool && ctx.openTool('zero-calculator'); }, 'rt-btn');
-        btn('送入间距统计', actRow, () => { const first = currentRows[0]?.[0] || 1, last = currentRows[currentRows.length - 1]?.[0] || 100; setParams('spacing-stats', { first, last: Math.max(first + 1, last) }); ctx.openTool && ctx.openTool('spacing-stats'); }, 'rt-btn');
-        btn('导出当前表 CSV', actRow, () => download(ctx, 'zeros-table.csv', 'index,height\n' + currentRows.map(r => `${r[0]},${Number(r[1]).toPrecision(17)}`).join('\n') + '\n', 'text/csv'), 'rt-btn');
+        info.textContent = uiText('tools.rows', currentRows.length);
+        btn(uiText('tools.sendZeros'), actRow, () => { const first = currentRows[0]?.[0] || 1, last = currentRows[currentRows.length - 1]?.[0] || 100; setParams('zero-calculator', { mode: 'index', first, last }); ctx.openTool && ctx.openTool('zero-calculator'); }, 'rt-btn');
+        btn(uiText('tools.sendGaps'), actRow, () => { const first = currentRows[0]?.[0] || 1, last = currentRows[currentRows.length - 1]?.[0] || 100; setParams('spacing-stats', { first, last: Math.max(first + 1, last) }); ctx.openTool && ctx.openTool('spacing-stats'); }, 'rt-btn');
+        btn(uiText('tools.saveTable'), actRow, () => download(ctx, 'zeros-table.csv', 'index,height\n' + currentRows.map(r => `${r[0]},${Number(r[1]).toPrecision(17)}`).join('\n') + '\n', 'text/csv'), 'rt-btn');
       } else {
         ['x', 'π(x)', 'ψ(x)'].forEach(h => el('th', '', h, trh));
         currentRows = (ctx.primes || []).map(p => Array.isArray(p) ? p : [p.x, p.pi, p.psi]).filter(match);
         const tb = el('tbody', '', null, tbl);
         const step = Math.max(1, Math.ceil(currentRows.length / 200));
         for (let i = 0; i < currentRows.length; i += step) { const r = currentRows[i], tr = el('tr', '', null, tb); r.forEach(v => el('td', '', typeof v === 'number' ? (Number.isInteger(v) ? v : Number(v).toFixed(4)) : v, tr)); }
-        info.textContent = `共 ${currentRows.length} 行（表内按步长显示，导出含全部）。`;
-        btn('送入素数与零点工作台', actRow, () => { const mx = Math.max(10, Math.min(LIMITS.primeMaxX, Math.round(Number(currentRows[currentRows.length - 1]?.[0]) || 100))); setParams('prime-zero-workbench', { maxX: mx }); ctx.openTool && ctx.openTool('prime-zero-workbench'); }, 'rt-btn');
-        btn('导出当前表 CSV', actRow, () => download(ctx, 'primes-table.csv', 'x,pi,psi\n' + currentRows.map(r => r.map(v => typeof v === 'number' ? v.toPrecision(12) : v).join(',')).join('\n') + '\n', 'text/csv'), 'rt-btn');
+        info.textContent = uiText('tools.allRows', currentRows.length);
+        btn(uiText('tools.sendWaves'), actRow, () => { const mx = Math.max(10, Math.min(LIMITS.primeMaxX, Math.round(Number(currentRows[currentRows.length - 1]?.[0]) || 100))); setParams('prime-zero-workbench', { maxX: mx }); ctx.openTool && ctx.openTool('prime-zero-workbench'); }, 'rt-btn');
+        btn(uiText('tools.saveTable'), actRow, () => download(ctx, 'primes-table.csv', 'x,pi,psi\n' + currentRows.map(r => r.map(v => typeof v === 'number' ? v.toPrecision(12) : v).join(',')).join('\n') + '\n', 'text/csv'), 'rt-btn');
       }
     }
     paintRows();

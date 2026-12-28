@@ -1,3 +1,4 @@
+import { classroomLocale, referencedCopy, withCopy } from '../test-support/locale.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -11,7 +12,7 @@ const read = p => readFile(join(root, p), 'utf8');
 const FILES = ['place-state', 'world-places', 'world-cast', 'world-story', 'world-stage', 'world-notes', 'room-window'].map(f => `presentation/unified/${f}.js`);
 
 async function load(...files) {
-  const sandbox = { console, URLSearchParams }; sandbox.window = sandbox; sandbox.globalThis = sandbox;
+  const sandbox = { console, URLSearchParams }; sandbox.window = sandbox; sandbox.ClassroomI18n = classroomLocale(); sandbox.globalThis = sandbox;
   for (const f of files) runInNewContext(await read(`presentation/unified/${f}.js`), sandbox, { filename: f });
   return sandbox;
 }
@@ -83,17 +84,17 @@ test('the pane undoes exactly the grade that the classroom applies', async () =>
 
 test('science wording: the claim keeps its limits, the shift is hypothetical, inherited lamps are not our runs', async () => {
   const [notes, places, stage, app] = await Promise.all(['world-notes', 'world-places', 'world-stage', 'app'].map(f => read(`presentation/unified/${f}.js`)));
-  assert(notes.includes('OpenAI/math 2026 年声明：Re(s) > 7/8 无零点，不含 7/8 这条线。本项目未复核。'));
-  assert(notes.includes('纯假设演示：真实的第一零点没有离开过 1/2 线。'));
-  assert(notes.includes('这 100 盏灯均来自预置零点表'));
-  assert(!notes.includes('前 20 / 40 个零点') && !notes.includes('30 位 / 60 位精度实验'));
-  assert(notes.includes('它本来就沿 1/2 线寻找，所以这排灯的整齐不是独立验证，更不是证明'));
-  assert(notes.includes('灯塔的位置是艺术处理'));
+  assert.match(withCopy(notes), /OpenAI 的 Family 003 论文.*Re\(s\) > 7\/8.*没有零点.*不含 7\/8 这条线.*本项目未独立复核/);
+  assert.match(withCopy(notes), /假设.*模型里的灯.*第一个零点仍在 1\/2 线上/);
+  assert(withCopy(notes).includes('这 100 盏灯均来自预置零点表'));
+  assert(!withCopy(notes).includes('前 20 / 40 个零点') && !withCopy(notes).includes('30 位 / 60 位精度实验'));
+  assert.match(withCopy(notes), /mpmath\.zetazero 只沿临界线找零点.*不能独立验证或证明黎曼猜想/);
+  assert(withCopy(notes).includes('灯塔的位置是艺术处理'));
   for (const src of [notes, places, stage]) for (const banned of ['已证明', '87.5', 'Alpöge', 'Alpoge']) assert(!src.includes(banned), banned);
   assert.match(places, /2026: \[0\.875, 0, 1, 0\]/); assert.match(places, /1896: \[1, 0,/); // the veil stands at 7/8; in 1896 only the line σ = 1 itself is excluded
   assert.match(places, /const n = 40, A = new Float32Array\(n \* 4\)/, 'graduated rings only for the forty computed zeros');
-  const reader = await read('presentation/unified/book-reader.js');
-  assert(['桥', '岛', '灯塔', '艺术处理'].every(k => reader.slice(reader.indexOf('前四站场景中'), reader.indexOf('前四站场景中') + 200).includes(k)), 'the claims book names the artistic choices');
+  const reader = referencedCopy(await read('presentation/unified/book-reader.js'));
+  assert(['桥', '岛', '灯塔', '艺术处理'].every(k => reader.slice(withCopy(reader).indexOf('前四站场景中'), withCopy(reader).indexOf('前四站场景中') + 200).includes(k)), 'the claims book names the artistic choices');
 });
 
 test('the causeway adds the same waves as the stair, one at a time', async () => {
@@ -112,11 +113,12 @@ test('no blank covers between places', async () => {
 test('skipping or finishing the story always returns to the front panoramic view', async () => {
   const app = await read('presentation/unified/app.js');
   const start = app.indexOf('onEnd: how => {');
-  const end = app.indexOf('/* Every way in', start);
+  const end = app.indexOf('async function startStory(', start);
   assert(start > 0 && end > start);
   const block = app.slice(start, end);
   assert(!block.includes('placeForStory'), 'onEnd must not redirect skip via placeForStory');
   assert(!block.includes("how === 'skip'"), 'skip and end must share the same landing path');
+  assert.match(block, /recordPlace\(true, \{ force: true, place: 'front' \}\)/, 'skipping the drawings leaves the main URL ready for a fresh opening');
   assert.match(block, /store\.set\(\{\s*settled:\s*true,\s*place:\s*'front'\s*\}\)/);
   assert.match(block, /criticalStage\?\.toFront\(\)/);
   assert.match(block, /store\.set\(\{\s*note:\s*true\s*\}\)/);
@@ -144,10 +146,10 @@ test('01 台阶 leads with stepping along the prime staircase and keeps the birt
   const end = notes.indexOf('\n      room() {', start);
   assert(start > 0 && end > start);
   const block = notes.slice(start, end);
-  assert(block.includes('← 上一级') && block.includes('下一级 →'));
-  assert(block.includes("deeper(b, '试试你的数字：找守护素数'"));
-  assert(block.includes('灯塔的位置是艺术处理'));
-  assert(block.indexOf('下一级 →') < block.indexOf('试试你的数字：找守护素数'));
+  assert(withCopy(block).includes('← 上一级') && withCopy(block).includes('下一级 →'));
+  assert(block.includes("deeper(b, uiText('world.notes.yourNumber')") && referencedCopy(block).includes("输入一个数，找找离它最近的素数"));
+  assert(withCopy(block).includes('灯塔的位置是艺术处理'));
+  assert(withCopy(block).indexOf('下一级 →') < withCopy(block).indexOf('输入一个数，找找离它最近的素数'));
 });
 
 test('half-screen split is decided in one place, with hysteresis; CSS only presents the state', async () => {
@@ -241,15 +243,16 @@ test('one control per station writes the same store the world reads', async () =
   assert(app.includes('zoneNav.hidden = true;'));
   assert(app.includes('setRoomZone') && app.includes('boards: () => []'));
   // science wording stays in the shared file
-  assert(notes.includes('假设演示'));
-  assert(notes.includes('7/8 的帷幕是外部进展'));
+  assert(withCopy(notes).includes('假设演示'));
+  assert.match(withCopy(notes), /金色帷幕立在 7\/8 处/);
 });
 
 test('half a screen: pointer hints first, keyboard only on focus, idle throttling, drag crops instead of resizing', async () => {
   const [stage, notes, page, critical] = await Promise.all(['presentation/unified/world-stage.js', 'presentation/unified/world-notes.js', 'presentation/unified/page.html', 'presentation/unified/critical-line.js'].map(read));
-  const keysBlock = stage.slice(stage.indexOf('const KEYS = {'), stage.indexOf('const KEYBOARD = {'));
+  const keysBlock = withCopy(stage.slice(stage.indexOf('const KEYS ='), stage.indexOf('const KEYBOARD =')));
+  assert(keysBlock.includes('uiText('));
   for (const k of ['空格', '← →', 'Enter', 'Esc', 'X 推']) assert(!keysBlock.includes(k), `pointer hint must not mention ${k}`);
-  assert(stage.includes('const KEYBOARD = {'));
+  assert(stage.includes('const KEYBOARD ='));
   assert(stage.includes('pageFocused && KEYBOARD[id]'));
   assert(stage.includes('const usedHint = () =>'));
   assert(stage.includes("hintDone: usedHint"));
@@ -312,7 +315,8 @@ test('8-scene story soundtrack stays offline, async-resume safe, mute-aware, and
     read('presentation/unified/place-state.js')
   ]);
   assert.match(state, /sound:\s*\[\s*true,\s*Boolean\s*\]/);
-  assert.match(page, /id="soundToggle"[^>]*aria-pressed="true">声音 · 开<\/button>/);
+  assert.match(page, /id="soundToggle" role="menuitemcheckbox" aria-checked="true" data-i18n="shell.soundOn">Sound on<\/button>/);
+  assert(referencedCopy(page).includes("声音 · 开"));
   assert.match(app, /function createStoryScore\(\)/);
   assert.match(app, /score:\s*storyScore/);
   assert.match(app, /userMutedSound/);
@@ -335,6 +339,32 @@ test('8-scene story soundtrack stays offline, async-resume safe, mute-aware, and
   assert(!/new Audio\(|<audio\b|\.(mp3|wav|ogg)\b/i.test(story), 'story must stay 100% offline Web Audio');
 });
 
+test('changing language keeps the old boards alive until the classroom shaders finish compiling', async () => {
+  const source = await read('presentation/unified/scene.js');
+  const begin = source.indexOf('function clearBoardMaterials()');
+  const end = source.indexOf('function clearHover()', begin);
+  assert(begin >= 0 && end > begin);
+  const freed = [];
+  const board = name => ({
+    map: { dispose: () => freed.push(name + ' texture') },
+    dispose: () => freed.push(name)
+  });
+  const { promise, resolve: finish } = Promise.withResolvers();
+  const dynamicMaterials = new Set([board('en')]);
+  const scope = { dynamicMaterials, warming: promise };
+  runInNewContext(source.slice(begin, end), scope);
+  scope.clearBoardMaterials();
+  dynamicMaterials.add(board('zh'));
+  assert.deepEqual(freed, []);
+  finish();
+  await promise;
+  assert.deepEqual(freed, ['en texture', 'en']);
+  assert.equal(dynamicMaterials.size, 1);
+  scope.warming = null;
+  scope.clearBoardMaterials();
+  assert.deepEqual(freed, ['en texture', 'en', 'zh texture', 'zh']);
+});
+
 test('Act 7 dissolves manuscript into Island 43 window with classroom handoff and soft room ambient music', async () => {
   const [story, app, page] = await Promise.all([
     read('presentation/unified/world-story.js'),
@@ -343,9 +373,9 @@ test('Act 7 dissolves manuscript into Island 43 window with classroom handoff an
   ]);
   assert(story.includes("x.world.places.poseOf('room', pose"));
   assert(story.includes('S.melt = sm(37.4, 39.8, T)'));
-  assert(story.includes('穿窗走进教室 →'));
-  assert(story.includes('退回全景看五站'));
-  assert(story.includes('他没有等到答案。后来的人，在这扇窗里接着找。'));
+  assert(withCopy(story).includes('走进教室 →'));
+  assert(withCopy(story).includes('看看五个站点'));
+  assert(withCopy(story).includes('他没有等到答案。后来的人，在这扇窗里接着找。'));
   assert(story.includes("services.score?.enterRoomAmbient?.()"));
   assert(story.includes("finish('room')"));
   assert(app.includes("if (how === 'room')"));
@@ -383,9 +413,9 @@ test('story skip adapts at Act 7 window and front overview offers dual entry wit
     read('presentation/unified/page.html')
   ]);
   assert(story.includes("finish(n === 7 && T >= 37.0 ? 'room' : 'skip')"));
-  assert(story.includes("skip.textContent = atWin ? '走进教室 →' : '跳过'"));
-  assert(notes.includes('从 01 台阶开始 →') && notes.includes('直接进 05 教室') && notes.includes("el('div', null, b, 'wn-list')"));
-  assert(notes.includes('直接进 05 教室 →') && notes.includes('desk-collapsed-acts desk-collapsed-only'));
+  assert(story.includes("skip.textContent = atWin ? uiText('story.classroom') : uiText('story.skip')"));
+  assert(withCopy(notes).includes('从 01 台阶开始 →') && withCopy(notes).includes('直接进 05 教室') && notes.includes("el('div', null, b, 'wn-list')"));
+  assert(withCopy(notes).includes('直接进 05 教室 →') && notes.includes('desk-collapsed-acts desk-collapsed-only'));
   assert(page.includes('.cs .cs-t.is-room-cta'));
   assert(page.includes('.world-note button.wn-quiet[aria-pressed="true"]{border-color:var(--fn-pine);background:rgba(30,70,58,.12);color:var(--fn-pine);font-weight:600}'));
   assert(app.includes("if (store.get('sound') && !storyTeller?.active) { roomFlightMusic = true; syncRoomAmbient(); }"));
@@ -407,7 +437,7 @@ test('classroom lands live in 3D with wall boards, floating room dock, expandabl
   assert(scene.includes("exhibitAction = { kind: 'room-board', slot: i"));
   assert(scene.includes('function focusBoardSlot(slotIdx)'));
   for (const label of ['1859 起点', '临界带地图', 'OpenAI Family 003', 'Levent Alpöge', 'OpenAI Family 384', '数值验证 ≠ 证明']) {
-    assert(scene.includes(label), `missing board: ${label}`);
+    assert(withCopy(scene).includes(label), `missing board: ${label}`);
   }
   assert(!page.includes('id="roomDock"'));
   assert(page.includes('id="boardFocusBar"') && page.includes('id="boardOpenIpadBtn"') && page.includes('id="boardOverviewBtn"'));
@@ -427,12 +457,12 @@ test('classroom lands live in 3D with wall boards, floating room dock, expandabl
   assert(css.includes('body.room-panel-open #backToWorld') && css.includes('body.room-panel-open #switchToEditorial'));
   assert(!/body\.room-active[^{]*#backToWorld/.test(css));
   assert(!/body\.room-active[^{]*#switchToEditorial/.test(css));
-  assert(rr.includes('放下 iPad') && rr.includes('看 3D 教室') && rr.includes('rr-snd'));
+  assert(withCopy(rr).includes('放下 iPad') && withCopy(rr).includes('看 3D 教室') && rr.includes('rr-snd'));
   const rrHeader = rr.slice(rr.indexOf('function renderHeader('), rr.indexOf('function renderHome('));
-  assert(!rrHeader.includes('← 回到世界'));
-  assert(!stage.includes('点下屏的黑板'));
+  assert(!withCopy(rrHeader).includes('← 回到世界'));
+  assert(!withCopy(stage).includes('点下屏的黑板'));
   assert(notes.includes('if (next && !roomHost)') && notes.includes('desk-room-zones') && notes.includes('setPanelMode: mode => commitPanel(mode)'));
-  assert(story.includes('Family 384'));
+  assert(withCopy(story).includes('Family 384'));
 });
 
 test('rear white-wall cinema plays directly in 3D without opening the iPad', async () => {
@@ -477,9 +507,9 @@ test('east-wall bookshelf shows readable titles without hover and opens the hard
     read('presentation/unified/world-notes.js')
   ]);
   for (const [name, src] of [['scene.js', scene], ['book-reader.js', reader], ['research-room.js', room], ['research-tools.js', tools], ['world-notes.js', notes]]) {
-    assert(!src.includes('本项目 N20/N40') && !src.includes('N20 / N40') && !src.includes('30 位 / 60 位精度实验'), `${name} must not expose legacy N20/N40 project copy`);
+    assert(!withCopy(src).includes('本项目 N20/N40') && !src.includes('N20 / N40') && !withCopy(src).includes('30 位 / 60 位精度实验'), `${name} must not expose legacy N20/N40 project copy`);
   }
-  assert(reader.includes("id: 'book:open-questions'") && reader.includes('未解之谜与展望'));
+  assert(classroomLocale().books.some(b => b.id === 'book:open-questions') && withCopy(reader).includes('未解之谜与展望'));
   assert(!reader.includes('run_zero_precision.py'));
   assert(reader.includes('goToPage') && reader.includes('getState'));
   for (const fn of ['getClassroomState', 'focusBoard', 'openBook', 'openCinema', 'openIpad', 'setBoardCards', 'initLocalAgentBridge']) {

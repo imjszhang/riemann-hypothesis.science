@@ -3,6 +3,7 @@
  * 激光锁定辉光、平滑缓动转场与高对比双语排版。100% 离线、零外部资源、支持 Agent 动态剧本热播。 */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
 
   const VISUAL_TYPES = [
     'number-line-region',
@@ -26,15 +27,22 @@
     'not-run': '#9aa8a1',
     'project-run': '#63dfb4'
   };
-  const STATUS_LABELS = {
-    'author-declaration': '作者声明',
-    'preprint': '预印本',
-    'formal-proof': '形式化证明',
-    'external-check': '外部核对',
-    'missing': '未找到',
-    'not-run': 'not-run',
-    'project-run': '本机实算'
-  };
+  const STATUS_LABELS = window.ClassroomI18n.table(() => ({
+    'author-declaration': uiText('cinema.claim'),
+    'preprint': uiText('cinema.preprint'),
+    'formal-proof': uiText('cinema.formal'),
+    'external-check': uiText('cinema.external'),
+    'missing': uiText('cinema.missing'),
+    'not-run': uiText('cinema.notRun'),
+    'project-run': uiText('cinema.computed'),
+    'project-not-run': uiText('archives.notRun'),
+    'published': uiText('archives.published')
+  }));
+
+  // Only translate known status codes. Free-form notes belong to the film's author.
+  function evidenceLabel(value) {
+    return Object.hasOwn(STATUS_LABELS, value) ? STATUS_LABELS[value] : value;
+  }
 
   const FONT_SANS = '"PingFang SC","Hiragino Sans GB",-apple-system,"Noto Sans SC",sans-serif';
   const FONT_SERIF = '"Songti SC","Noto Serif SC",Georgia,serif';
@@ -73,29 +81,26 @@
   }
 
   function wrapLines(g, text, maxW, maxLines = 4) {
-    const chars = String(text || '').split('');
+    // Keep Latin words intact. Han text may break at individual characters.
+    const tokens = String(text || '').match(/[A-Za-zÀ-ž0-9⁄/._’'-]+|\n|./gu) || [];
     const lines = [];
     let line = '';
-    for (const ch of chars) {
-      if (ch === '\n') {
-        lines.push(line); line = '';
-        if (lines.length >= maxLines) return lines;
-        continue;
+    for (const token of tokens) {
+      if (lines.length < maxLines - 1 &&
+          (token === '\n' || (line.trim() && g.measureText(line + token).width > maxW))) {
+        lines.push(line.trimEnd());
+        line = '';
       }
-      if (g.measureText(line + ch).width > maxW && line) {
-        lines.push(line); line = ch;
-        if (lines.length >= maxLines) return lines;
-      } else {
-        line += ch;
-      }
+      if (token === '\n') continue;
+      if (line || token.trim()) line += token;
     }
-    if (line && lines.length < maxLines) lines.push(line);
+    if (line) lines.push(line.trimEnd());
     return lines;
   }
 
   function drawWrapped(g, text, x, y, maxW, lineH, maxLines = 3) {
     const lines = wrapLines(g, text, maxW, maxLines);
-    lines.forEach((l, i) => g.fillText(l, x, y + i * lineH));
+    lines.forEach((l, i) => g.fillText(l, x, y + i * lineH, maxW));
     return lines.length;
   }
 
@@ -114,7 +119,8 @@
   function drawBadge(g, text, x, y, color = '#f0c46c', align = 'left') {
     g.save();
     g.font = font(22, 600, FONT_SANS);
-    const tw = g.measureText(text).width;
+    const available = align === 'right' ? x : align === 'left' ? LW - x : 2 * Math.min(x, LW - x);
+    const tw = Math.min(g.measureText(text).width, Math.max(40, available - 172));
     const bw = tw + 36, bh = 42;
     const bx = align === 'right' ? x - bw : align === 'center' ? x - bw / 2 : x;
     roundRect(g, bx, y, bw, bh, 21);
@@ -126,7 +132,7 @@
     g.fillStyle = color;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(text, bx + bw / 2, y + bh / 2 + 1);
+    g.fillText(text, bx + bw / 2, y + bh / 2 + 1, tw);
     g.restore();
   }
 
@@ -193,27 +199,32 @@
     if (p.title) return p.title;
     if (p.label) return p.label;
     const map = {
-      'number-line-region': '临界带与无零区域',
-      'zeros-on-line': '临界线 Re(s) = 1/2 上的零点',
-      'prime-staircase-waves': '素数阶梯与零点波叠加',
-      'claim-scope-compare': '陈述范围与边界对比',
-      'proof-relations': '证明链路与核验关系',
-      'timeline': '关键时间脉络',
-      'title-card': '黎曼猜想专题短片',
-      'formula-spotlight': '核心公式拆解',
-      'spacing-gue': '零点间距与 GUE 排斥',
-      'takeaway-card': '核心要点与科学边界'
+      'number-line-region': uiText('cinema.strip'),
+      'zeros-on-line': uiText('cinema.line'),
+      'prime-staircase-waves': uiText('cinema.waves'),
+      'claim-scope-compare': uiText('cinema.scope'),
+      'proof-relations': uiText('cinema.relations'),
+      'timeline': uiText('cinema.timeline'),
+      'title-card': uiText('cinema.title'),
+      'formula-spotlight': uiText('cinema.formula'),
+      'spacing-gue': uiText('cinema.gaps'),
+      'takeaway-card': uiText('cinema.takeaways')
     };
-    return map[v.type] || '研究短片';
+    return map[v.type] || uiText('cinema.short');
+  }
+
+  // The full title is already shown by the player and the export layout.
+  // Keep repeated labels legible when a personal film has a very long title.
+  function filmLabel(g, title, width, fallback) {
+    return title && g.measureText(title).width <= width ? title : fallback;
   }
 
   function drawCinemaHeader(g, shot, ctx, alpha) {
     const shotNo = Number.isInteger(ctx.shotIndex) ? ctx.shotIndex + 1 : null;
     const totalShots = Number.isInteger(ctx.totalShots) ? ctx.totalShots : null;
     const tag = shotNo && totalShots
-      ? `SHOT ${String(shotNo).padStart(2, '0')} / ${String(totalShots).padStart(2, '0')}`
-      : 'CINEMA';
-    const kicker = shot.kicker || ctx.filmTitle || '黎曼猜想.science';
+      ? uiText('cinema.shotLabel', String(shotNo).padStart(2, '0'), String(totalShots).padStart(2, '0'))
+      : uiText('cinema.screenLabel');
     const title = autoTitleFor(shot);
 
     g.save();
@@ -226,13 +237,17 @@
     const tagW = g.measureText(tag).width;
     g.fillStyle = 'rgba(232, 194, 119, 0.45)';
     g.fillText(' · ', 86 + tagW, 98);
+    const ev = evidenceLabel(shot.evidenceStatus || ctx.evidenceStatus);
+    g.font = font(22, 600, FONT_SANS);
+    const labelWidth = LW - tagW - 202 - (ev ? g.measureText(ev).width + 60 : 0);
     g.font = font(23, 500, FONT_SANS);
     g.fillStyle = '#9dd8c2';
-    g.fillText(kicker, 86 + tagW + 30, 98);
+    const kicker = shot.kicker || filmLabel(g, ctx.filmTitle, labelWidth, uiText('common.title'));
+    if (labelWidth > 0) g.fillText(kicker, 86 + tagW + 30, 98, labelWidth);
 
     g.font = font(48, 700, FONT_SERIF);
     g.fillStyle = '#faf6e8';
-    g.fillText(title, 86, 158);
+    g.fillText(title, 86, 158, LW - 172);
 
     // Thin emerald-brass divider line under header
     const divGrad = g.createLinearGradient(86, 182, LW - 86, 182);
@@ -243,7 +258,6 @@
     g.lineWidth = 2.5;
     g.beginPath(); g.moveTo(86, 182); g.lineTo(LW - 86, 182); g.stroke();
 
-    const ev = shot.evidenceStatus || ctx.evidenceStatus;
     if (ev) drawBadge(g, ev, LW - 86, 72, '#e8c277', 'right');
     g.restore();
   }
@@ -251,17 +265,21 @@
   function drawCinemaFooter(g, shot, rawProgress, ctx) {
     // Bottom subtle source badge + luminous progress rail
     g.save();
-    g.font = font(20, 500, FONT_MONO);
     g.fillStyle = 'rgba(186, 214, 202, 0.68)';
     g.textAlign = 'left';
     g.textBaseline = 'alphabetic';
-    const srcText = shot.sourceRef ? `REF · ${shot.sourceRef}` : (ctx.filmTitle || '');
-    if (srcText) g.fillText(srcText, 86, LH - 64);
+    const note = shot.footerNote || uiText('cinema.limit');
+    g.font = font(20, 500, FONT_SANS);
+    const noteWidth = Math.min(g.measureText(note).width, (LW - 200) * 0.55);
+    g.font = font(20, 500, FONT_MONO);
+    const srcWidth = LW - 200 - noteWidth;
+    const srcText = shot.sourceRef ? uiText('cinema.refLabel', shot.sourceRef) : filmLabel(g, ctx.filmTitle, srcWidth, '');
+    if (srcText) g.fillText(srcText, 86, LH - 64, srcWidth);
 
     g.font = font(20, 500, FONT_SANS);
     g.fillStyle = 'rgba(242, 178, 128, 0.72)';
     g.textAlign = 'right';
-    g.fillText(shot.footerNote || '有限数值演示 ≠ 严格证明', LW - 86, LH - 64);
+    g.fillText(note, LW - 86, LH - 64, noteWidth);
 
     // Progress bar rail
     g.fillStyle = 'rgba(255, 255, 255, 0.12)';
@@ -277,7 +295,8 @@
 
   // ── 10 Luminous Code-Video Scene Renderers (logical 1920 × 1080) ──
 
-  function renderNumberLineRegion(g, p, t) {
+  function renderNumberLineRegion(g, p, t, title, cue) {
+    const example = cue === 'hypothetical-zero';
     drawGlassCard(g, 86, 214, LW - 172, 740, 26);
     const smin = Number.isFinite(p.sigmaMin) ? p.sigmaMin : 0;
     const smax = Number.isFinite(p.sigmaMax) ? p.sigmaMax : 1;
@@ -292,15 +311,15 @@
     g.fillStyle = sg;
     g.fillRect(xOf(0), yTop, xOf(1) - xOf(0), yBot - yTop);
 
-    // Highlight zero-free region
+    // Gold marks the region left open by the bound. Green marks the zero-free region.
     if (Array.isArray(p.highlightRegion)) {
       const [a, b] = p.highlightRegion;
       const pulse = 0.22 + 0.10 * Math.sin(t * Math.PI * 2);
       const grow = seg(t, 0.05, 0.45, easeOutCubic);
       const rx = xOf(a), rw = (xOf(b) - xOf(a)) * grow;
-      g.fillStyle = `rgba(99, 223, 180, ${pulse})`;
+      g.fillStyle = example ? 'rgba(232, 194, 119, 0.10)' : `rgba(99, 223, 180, ${pulse})`;
       g.fillRect(rx, yTop, rw, yBot - yTop);
-      g.strokeStyle = '#63dfb4';
+      g.strokeStyle = example ? '#e8c277' : '#63dfb4';
       g.lineWidth = 3.5;
       g.strokeRect(rx, yTop, rw, yBot - yTop);
     }
@@ -351,10 +370,28 @@
       g.beginPath(); g.moveTo(bx, yTop - 16); g.lineTo(bx, yBot + 10); g.stroke();
       g.setLineDash([]);
       g.restore();
-      drawBadge(g, `边界 Re(s) = ${p.boundary === 0.875 ? '7/8' : p.boundary}`, bx - 16, yTop + 26, '#ffe29c', 'right');
+      drawBadge(g, uiText('cinema.boundary', p.boundary === 0.875 ? '7/8' : p.boundary), bx - 16, yTop + 26, '#ffe29c', 'right');
     }
 
-    drawBadge(g, 'Re(s) = 1/2 临界线', xHalf + 20, yTop + 26, '#f28c6e', 'left');
+    drawBadge(g, uiText('cinema.critical'), xHalf - 20, yTop + 26, '#f28c6e', 'right');
+
+    if (example) {
+      // Keep the thought experiment distinct from the filled dots on the line.
+      const x = xOf(0.75), y = (yTop + yBot) / 2 - 24;
+      g.save();
+      g.strokeStyle = '#ffe29c';
+      g.lineWidth = 3;
+      g.setLineDash([9, 7]);
+      g.beginPath(); g.moveTo(x, y + 42); g.lineTo(x, yBot); g.stroke();
+      g.beginPath(); g.arc(x, y, 40, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+      g.textBaseline = 'middle'; g.textAlign = 'center';
+      g.font = font(50, 700, FONT_SANS);
+      g.fillStyle = '#ffe29c';
+      g.fillText('?', x, y);
+      drawBadge(g, uiText('cinema.hypothetical'), x, y + 62, '#ffe29c', 'center');
+      g.restore();
+    }
 
     // Bottom axis & ticks
     g.strokeStyle = 'rgba(232, 194, 119, 0.72)';
@@ -362,7 +399,10 @@
     g.beginPath(); g.moveTo(x0 - 40, yBot); g.lineTo(x1 + 40, yBot); g.stroke();
     g.textAlign = 'center';
     g.textBaseline = 'top';
-    for (const v of [0, 0.5, 0.875, 1]) {
+    const ticks = [0, 0.5, 1];
+    if (Number.isFinite(p.boundary) && !ticks.includes(p.boundary)) ticks.push(p.boundary);
+    if (example) ticks.push(0.75);
+    for (const v of ticks) {
       if (v < smin || v > smax) continue;
       const vx = xOf(v);
       g.strokeStyle = v === 0.5 ? '#f28c6e' : v === 0.875 ? '#ffe29c' : 'rgba(232,194,119,0.65)';
@@ -370,7 +410,7 @@
       g.beginPath(); g.moveTo(vx, yBot - 10); g.lineTo(vx, yBot + 12); g.stroke();
       g.font = font(34, 700, FONT_MONO);
       g.fillStyle = v === 0.5 ? '#ffb099' : v === 0.875 ? '#ffe29c' : '#faf6e8';
-      g.fillText(v === 0.5 ? '1/2' : v === 0.875 ? '7/8' : String(v), vx, yBot + 24);
+      g.fillText(v === 0.5 ? '1/2' : v === 0.875 ? '7/8' : v === 0.75 ? '3/4' : String(v), vx, yBot + 24);
     }
 
     // Sweeping vertical scanner beam
@@ -382,18 +422,21 @@
     g.fillStyle = beam;
     g.fillRect(sx - 30, yTop, 60, yBot - yTop);
 
-    if (p.label) {
+    // The header already uses the region label when there is no separate title.
+    if (p.label && p.label !== title) {
       g.font = font(28, 600, FONT_SANS);
       g.fillStyle = '#d8efe5';
       g.textAlign = 'center';
-      g.fillText(p.label, LW / 2, 272);
+      g.textBaseline = 'middle';
+      g.fillText(p.label, LW / 2, 261, LW - 232);
     }
   }
 
   function renderZerosOnLine(g, p, t, ctx) {
     const count = Math.max(1, Math.min(100, Number(p.count) || 20));
     const zeros = (ctx.zeros100 || []).map(z => z.gamma).slice(0, count);
-    const maxH = Math.max(15, zeros[zeros.length - 1] || 30);
+    // Round the scale up to leave space above the highest marker.
+    const maxH = Math.max(20, Math.ceil((zeros.at(-1) || 30) * 1.08 / 20) * 20);
 
     // Left main critical strip stage
     drawGlassCard(g, 86, 214, 1180, 740, 26);
@@ -434,6 +477,8 @@
     // Illuminated glowing zero orbs
     const shown = Math.min(zeros.length, Math.max(1, Math.ceil(t * zeros.length)));
     const yOf = h => yBot - (h / maxH) * (yBot - yTop);
+    const activeY = shown ? yOf(zeros[shown - 1]) : 0;
+    let previousLabelY = Infinity;
     for (let i = 0; i < shown; i++) {
       const yy = yOf(zeros[i]);
       const isLast = i === shown - 1;
@@ -448,12 +493,14 @@
         g.lineWidth = 3;
         g.beginPath(); g.arc(cx, yy, 24 + 8 * Math.sin(t * Math.PI * 4), 0, Math.PI * 2); g.stroke();
       }
-      if (zeros.length <= 24 || i === 0 || i === shown - 1 || i % Math.ceil(zeros.length / 8) === 0) {
-        g.font = font(21, isLast ? 700 : 500, FONT_MONO);
+      // Show every dot, reserving space for the active height as the chart fills.
+      if (isLast || (previousLabelY - yy >= 52 && yy - activeY >= 46)) {
+        previousLabelY = yy;
+        g.font = font(24, isLast ? 700 : 500, FONT_MONO);
         g.fillStyle = isLast ? '#faf6e8' : 'rgba(220, 238, 230, 0.72)';
         g.textAlign = 'left';
         g.textBaseline = 'middle';
-        g.fillText(`γ${i + 1} ≈ ${zeros[i].toFixed(2)}`, cx + 28, yy);
+        g.fillText(`γ${i + 1} ≈ ${zeros[i].toFixed(2)}`, cx + 44, yy);
       }
     }
 
@@ -463,21 +510,21 @@
     g.textBaseline = 'alphabetic';
     g.font = font(22, 600, FONT_MONO);
     g.fillStyle = '#63dfb4';
-    g.fillText('CRITICAL LINE TELEMETRY', 1352, 290);
+    g.fillText(uiText('cinema.telemetry'), 1352, 290);
 
     g.font = font(96, 700, FONT_MONO);
     g.fillStyle = '#ffe29c';
     g.fillText(`${shown}`, 1352, 412);
     g.font = font(34, 500, FONT_SANS);
     g.fillStyle = '#b7d4c8';
-    g.fillText(`/ ${zeros.length} 颗零点`, 1352, 466);
+    g.fillText(uiText('cinema.count', zeros.length), 1352, 466);
 
     const lastG = zeros[shown - 1] || 0;
     const prevG = shown > 1 ? zeros[shown - 2] : 0;
     const rows = [
-      ['当前高度 Im(ρ)', lastG.toFixed(6)],
-      ['与上一颗间距', shown > 1 ? (lastG - prevG).toFixed(4) : '—'],
-      ['固定实部 Re(s)', '1 / 2（构造约束）']
+      [uiText('cinema.height'), lastG.toFixed(6)],
+      [uiText('cinema.gap'), shown > 1 ? (lastG - prevG).toFixed(4) : '—'],
+      [uiText('cinema.real'), uiText('cinema.byDesign')]
     ];
     rows.forEach(([k, val], idx) => {
       const ry = 532 + idx * 108;
@@ -492,7 +539,7 @@
 
     g.font = font(21, 500, FONT_SANS);
     g.fillStyle = '#f2a486';
-    drawWrapped(g, '沿 1/2 线搜寻出的有限零点只说明局部规律，不能排除线外零点。', 1352, 886, 430, 32, 2);
+    drawWrapped(g, uiText('cinema.warning'), 1352, 886, 430, 32, 2);
   }
 
   function renderPrimeStaircaseWaves(g, p, t, ctx) {
@@ -540,9 +587,9 @@
       g.restore();
     }
 
-    drawBadge(g, `已叠加前 K = ${K} 组零点波`, 190, 240, '#ffe29c', 'left');
-    drawBadge(g, '— 精确素数阶梯 ψ(x)', LW - 500, 240, '#faf6e8', 'right');
-    drawBadge(g, '— 显式公式截断和', LW - 160, 240, '#ffd573', 'right');
+    drawBadge(g, uiText('cinema.k', K), 190, 240, '#ffe29c', 'left');
+    drawBadge(g, uiText('cinema.exact'), LW - 500, 240, '#faf6e8', 'right');
+    drawBadge(g, uiText('cinema.truncated'), LW - 160, 240, '#ffd573', 'right');
   }
 
   function renderClaimScopeCompare(g, p, t) {
@@ -572,17 +619,17 @@
         roundRect(g, bx, by, w, 28, 14); g.fill();
         g.font = font(28, 700, FONT_MONO);
         g.fillStyle = '#ffe29c';
-        g.fillText(Number(it.value).toLocaleString('en-US'), bx + w + 24, by + 23);
+        g.fillText(Number(it.value).toLocaleString(window.ClassroomI18n.locale), bx + w + 24, by + 23);
       } else {
         const x0 = 140, x1 = LW - 140, yLine = cy + cardH * 0.56;
         const xOf = s => x0 + s * (x1 - x0);
         g.strokeStyle = 'rgba(200,224,214,0.45)'; g.lineWidth = 3;
         g.beginPath(); g.moveTo(x0, yLine); g.lineTo(x1, yLine); g.stroke();
-        for (const tick of [0, 0.5, 0.875, 1]) {
+        for (const tick of (items.some(item => item.kind === 'half-plane') ? [0, 0.5, 0.875, 1] : [0, 0.5, 1])) {
           g.strokeStyle = 'rgba(200,224,214,0.45)'; g.lineWidth = 2.5;
           g.beginPath(); g.moveTo(xOf(tick), yLine - 10); g.lineTo(xOf(tick), yLine + 10); g.stroke();
           g.font = font(20, 600, FONT_MONO); g.fillStyle = '#9ac0b0'; g.textAlign = 'center';
-          g.fillText(tick === 0.5 ? '1/2' : tick === 0.875 ? '7/8' : String(tick), xOf(tick), yLine + 32);
+          g.fillText(tick === 0.5 ? '1/2' : tick === 0.875 ? '7/8' : String(tick), xOf(tick), yLine + Math.min(66, cardH * 0.24));
         }
         if (it.kind === 'half-plane') {
           const from = Number(it.from) || 0, to = Number(it.to) || 1;
@@ -602,13 +649,13 @@
       }
       if (it.note) {
         g.textAlign = 'left'; g.font = font(22, 400, FONT_SANS); g.fillStyle = '#a8c8ba';
-        g.fillText(String(it.note), 132, cy + cardH - 22);
+        g.fillText(String(it.note), 132, cy + cardH - 22, LW - 264);
       }
       g.restore();
     });
   }
 
-  function renderProofRelations(g, p, t) {
+  function renderProofRelations(g, p, t, cue) {
     drawGlassCard(g, 86, 214, LW - 172, 740, 26);
     const nodes = Array.isArray(p.nodes) ? p.nodes.slice(0, 6) : [];
     const edges = Array.isArray(p.edges) ? p.edges : [];
@@ -631,14 +678,33 @@
       g.strokeStyle = e.dashed ? '#ef8466' : 'rgba(114, 200, 245, 0.72)';
       g.lineWidth = 4;
       if (e.dashed) g.setLineDash([12, 9]);
-      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+      // A link spanning other cards needs its own row above their labels.
+      const spansCards = rows === 1 && Math.abs(a.x - b.x) > 1.5 * (LW - 380) / cols;
+      g.beginPath();
+      if (spansCards) {
+        g.moveTo(a.x, a.y - 69); g.lineTo(a.x, a.y - 240);
+        g.lineTo(b.x, b.y - 240); g.lineTo(b.x, b.y - 69);
+      } else {
+        g.moveTo(a.x, a.y); g.lineTo(b.x, b.y);
+      }
+      g.stroke();
       g.setLineDash([]);
       if (e.label) {
-        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 22;
-        g.font = font(21, 600, FONT_SANS);
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        g.font = font(23, 600, FONT_SANS);
         g.fillStyle = e.dashed ? '#ffb49e' : '#b7e0f5';
         g.textAlign = 'center';
-        g.fillText(String(e.label), mx, my);
+        if (spansCards) {
+          g.fillText(String(e.label), mx, my - 264, Math.abs(a.x - b.x) - 44);
+        } else if (a.y === b.y) {
+          // The gap between four cards is only 44 px. Keep labels above their connector.
+          const width = Math.min(410, (LW - 380) / cols - 24);
+          const lines = wrapLines(g, String(e.label), width, 2);
+          g.lineWidth = 2;
+          g.beginPath(); g.moveTo(mx, my - 90); g.lineTo(mx, my); g.stroke();
+          g.beginPath(); g.arc(mx, my, 5, 0, Math.PI * 2); g.fill();
+          lines.forEach((line, k) => g.fillText(line, mx, my - 109 - (lines.length - 1 - k) * 29, width));
+        } else g.fillText(String(e.label), mx, my - 22, 320);
       }
       g.restore();
     }
@@ -657,11 +723,12 @@
       g.textAlign = 'center'; g.textBaseline = 'middle';
       const lines = wrapLines(g, String(n.label || ''), bw - 36, 2);
       const startY = pt.y - (n.status ? 18 : 0) - ((lines.length - 1) * 34) / 2;
-      lines.forEach((ln, k) => g.fillText(ln, pt.x, startY + k * 34));
+      lines.forEach((ln, k) => g.fillText(ln, pt.x, startY + k * 34, bw - 36));
       if (n.status) {
         g.font = font(21, 600, FONT_MONO);
         g.fillStyle = col;
-        g.fillText(STATUS_LABELS[n.status] || n.status, pt.x, pt.y + 38);
+        const status = cue === 'formal-scope' && n.id === 'apps' ? uiText('cinema.outsideScope') : evidenceLabel(n.status);
+        g.fillText(status, pt.x, pt.y + 38, bw - 36);
       }
       g.restore();
     });
@@ -669,7 +736,7 @@
     if (p.note) {
       drawGlassCard(g, 160, 848, LW - 320, 74, 18, { border: 'rgba(239, 132, 102, 0.55)', bgTop: 'rgba(48, 22, 16, 0.72)' });
       g.font = font(24, 600, FONT_SANS); g.fillStyle = '#ffc0ac'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(String(p.note), LW / 2, 886);
+      g.fillText(String(p.note), LW / 2, 886, LW - 370);
     }
   }
 
@@ -738,16 +805,17 @@
     g.restore();
 
     const rise = (1 - seg(t, 0, 0.42, easeOutCubic)) * 34;
-    const eyebrow = shot.kicker || p.eyebrow || ctx.filmTitle || '黎曼猜想.science · 专题短片';
+    g.font = font(22, 600, FONT_SANS);
+    const eyebrow = shot.kicker || p.eyebrow || filmLabel(g, ctx.filmTitle, LW - 172, uiText('cinema.title'));
     drawBadge(g, eyebrow, cx, 276 + rise, '#ffe29c', 'center');
 
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
     g.font = font(74, 700, FONT_SERIF);
     g.fillStyle = '#faf6e8';
-    const headline = shot.title || p.title || ctx.filmTitle || '黎曼猜想';
+    const headline = shot.title || p.title || ctx.filmTitle || uiText('cinema.name');
     const lines = wrapLines(g, headline, 1460, 2);
-    lines.forEach((ln, i) => g.fillText(ln, cx, 444 + rise + i * 96));
+    lines.forEach((ln, i) => g.fillText(ln, cx, 444 + rise + i * 96, 1460));
 
     const sub = p.subtitle || p.question || '';
     if (sub) {
@@ -756,14 +824,14 @@
       g.font = font(30, 500, FONT_SANS);
       g.fillStyle = '#c8f0e0';
       g.textBaseline = 'middle';
-      g.fillText(sub, cx, sy + 49);
+      g.fillText(sub, cx, sy + 49, 1060);
     }
 
     if (p.meta) {
       g.font = font(22, 500, FONT_MONO);
       g.fillStyle = 'rgba(232,194,119,0.75)';
       g.textBaseline = 'alphabetic';
-      g.fillText(p.meta, cx, LH - 150);
+      g.fillText(p.meta, cx, LH - 150, LW - 172);
     }
   }
 
@@ -894,21 +962,21 @@
     g.beginPath(); g.moveTo(px0, py0); g.lineTo(px1, py0); g.moveTo(px0, py1); g.lineTo(px0, py0); g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'top'; g.font = font(21, 500, FONT_MONO); g.fillStyle = '#c8e4d8';
     for (let s = 0; s <= xMax + 0.01; s += 0.5) g.fillText(s.toFixed(1), xOf(s), py0 + 16);
-    drawBadge(g, '— GUE 排斥曲线', px1 - 240, 240, '#ffe29c', 'right');
-    drawBadge(g, '-- Poisson 随机雨点', px1, 240, '#f28c6e', 'right');
+    drawBadge(g, uiText('cinema.gue'), px1 - 240, 240, '#ffe29c', 'right');
+    drawBadge(g, uiText('cinema.poisson'), px1, 240, '#f28c6e', 'right');
 
     // Right comparison card
     drawGlassCard(g, 1328, 214, 506, 740, 26, { border: 'rgba(255,226,156,0.38)' });
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.font = font(22, 600, FONT_MONO); g.fillStyle = '#ffe29c';
-    g.fillText('LEVEL REPULSION', 1372, 288);
+    g.fillText(uiText('cinema.repulsion'), 1372, 288);
     g.font = font(34, 700, FONT_SERIF); g.fillStyle = '#faf6e8';
-    g.fillText(p.sampleLabel || '前 100 个零点间距', 1372, 344);
+    g.fillText(p.sampleLabel || uiText('cinema.sample'), 1372, 344);
 
     const stats = [
-      ['GUE 近似 RMS 误差', rmsGue !== null ? rmsGue.toFixed(4) : '—', '#63dfb4'],
-      ['Poisson 随机 RMS 误差', rmsPoisson !== null ? rmsPoisson.toFixed(4) : '—', '#f28c6e'],
-      ['标准化间距均值', meanVal !== null ? meanVal.toFixed(4) : '—', '#ffe29c']
+      [uiText('cinema.gueError'), rmsGue !== null ? rmsGue.toFixed(4) : '—', '#63dfb4'],
+      [uiText('cinema.poissonError'), rmsPoisson !== null ? rmsPoisson.toFixed(4) : '—', '#f28c6e'],
+      [uiText('cinema.mean'), meanVal !== null ? meanVal.toFixed(4) : '—', '#ffe29c']
     ];
     stats.forEach(([lbl, val, col], idx) => {
       const ry = 408 + idx * 130;
@@ -919,7 +987,7 @@
       g.fillText(val, 1398, ry + 86);
     });
     g.font = font(22, 400, FONT_SANS); g.fillStyle = '#d4e6dc';
-    drawWrapped(g, '0 附近直方图几乎为空：零点很少紧挨在一起，像陌生人一样互相躲开。', 1372, 840, 420, 34, 3);
+    drawWrapped(g, uiText('cinema.rare'), 1372, 840, 420, 34, 3);
   }
 
   function renderTakeawayCard(g, p, t) {
@@ -929,7 +997,7 @@
     points.forEach((pt, i) => {
       const a = seg(t, i * 0.14, i * 0.14 + 0.36, easeOutCubic);
       const cx = 86 + i * (cw + gap);
-      const heading = typeof pt === 'string' ? `要点 ${i + 1}` : (pt.title || `要点 ${i + 1}`);
+      const heading = typeof pt === 'string' ? uiText('cinema.point', i + 1) : (pt.title || uiText('cinema.point', i + 1));
       const body = typeof pt === 'string' ? pt : (pt.body || pt.text || '');
       g.save();
       g.globalAlpha = clamp(a, 0.2, 1);
@@ -944,9 +1012,9 @@
       g.restore();
     });
 
-    const boundary = p.boundary || '边界声明：有限个临界线零点的数值实验仅能提供直觉与检验趋势，不构成对黎曼猜想的证明。';
+    const boundary = p.boundary || uiText('cinema.finite');
     drawGlassCard(g, 86, 766, LW - 172, 152, 24, { bgTop: 'rgba(54, 24, 18, 0.84)', bgBot: 'rgba(28, 13, 10, 0.90)', border: 'rgba(242, 140, 110, 0.62)', lineWidth: 3 });
-    drawBadge(g, '科学边界', 124, 796, '#ffaa90', 'left');
+    drawBadge(g, uiText('cinema.limits'), 124, 796, '#ffaa90', 'left');
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.font = font(28, 600, FONT_SANS); g.fillStyle = '#ffe3d8';
     drawWrapped(g, boundary, 124, 876, LW - 248, 38, 2);
@@ -970,11 +1038,11 @@
     g.save();
     g.globalAlpha = enterAlpha;
     switch (v.type) {
-      case 'number-line-region': renderNumberLineRegion(g, p, pAnim); break;
+      case 'number-line-region': renderNumberLineRegion(g, p, pAnim, autoTitleFor(shot), shot.classroomCue); break;
       case 'zeros-on-line': renderZerosOnLine(g, p, pAnim, ctx); break;
       case 'prime-staircase-waves': renderPrimeStaircaseWaves(g, p, pAnim, ctx); break;
       case 'claim-scope-compare': renderClaimScopeCompare(g, p, pAnim); break;
-      case 'proof-relations': renderProofRelations(g, p, pAnim); break;
+      case 'proof-relations': renderProofRelations(g, p, pAnim, shot.classroomCue); break;
       case 'timeline': renderTimeline(g, p, pAnim); break;
       case 'title-card': renderTitleCard(g, shot, p, pAnim, ctx); break;
       case 'formula-spotlight': renderFormulaSpotlight(g, p, pAnim); break;
@@ -983,7 +1051,7 @@
       default:
         drawGlassCard(g, 180, 320, LW - 360, 420, 26);
         g.fillStyle = '#ffe29c'; g.font = font(42, 600, FONT_SERIF); g.textAlign = 'center';
-        g.fillText(`未知镜头模板：${v.type}`, LW / 2, 530);
+        g.fillText(uiText('cinema.unknown', v.type), LW / 2, 530);
     }
     g.restore();
 
@@ -992,23 +1060,25 @@
   }
 
   function createPlayer(container, opts) {
-    const { storyboard, archives, zeros100 = [], language = 'zh', onOpenSource = null, math = null } = opts;
+    const { storyboard, archives, zeros100 = [], onOpenSource = null, math = null } = opts;
+    const i18n = window.ClassroomI18n;
+    let language = i18n.normalizeLocale(opts.language) || i18n.locale;
     const shots = storyboard.shots || [];
     const root = document.createElement('div'); root.className = 'rm-player';
     const canvas = document.createElement('canvas'); canvas.className = 'rm-canvas'; canvas.width = 1920; canvas.height = 1080; canvas.tabIndex = 0;
-    canvas.setAttribute('role', 'button'); canvas.setAttribute('aria-label', '当前分镜画面：点击打开出处');
+    canvas.setAttribute('role', 'button');
     const cap = document.createElement('p'); cap.className = 'rm-caption'; cap.setAttribute('aria-live', 'polite');
     const bar = document.createElement('div'); bar.className = 'rm-controls';
-    const btnPlay = document.createElement('button'); btnPlay.type = 'button'; btnPlay.className = 'rm-btn rm-play'; btnPlay.textContent = '▶ 播放';
-    const btnPrev = document.createElement('button'); btnPrev.type = 'button'; btnPrev.className = 'rm-btn'; btnPrev.textContent = '‹'; btnPrev.setAttribute('aria-label', '上一镜');
-    const btnNext = document.createElement('button'); btnNext.type = 'button'; btnNext.className = 'rm-btn'; btnNext.textContent = '›'; btnNext.setAttribute('aria-label', '下一镜');
-    const seek = document.createElement('input'); seek.type = 'range'; seek.className = 'rm-seek'; seek.min = '0'; seek.max = '1000'; seek.value = '0'; seek.setAttribute('aria-label', '播放进度');
+    const btnPlay = document.createElement('button'); btnPlay.type = 'button'; btnPlay.className = 'rm-btn rm-play';
+    const btnPrev = document.createElement('button'); btnPrev.type = 'button'; btnPrev.className = 'rm-btn'; btnPrev.textContent = '‹';
+    const btnNext = document.createElement('button'); btnNext.type = 'button'; btnNext.className = 'rm-btn'; btnNext.textContent = '›';
+    const seek = document.createElement('input'); seek.type = 'range'; seek.className = 'rm-seek'; seek.min = '0'; seek.max = '1000'; seek.value = '0';
     const time = document.createElement('span'); time.className = 'rm-time'; time.textContent = '0:00 / 0:00';
-    const speedSel = document.createElement('select'); speedSel.className = 'rm-select'; speedSel.setAttribute('aria-label', '播放速度');
+    const speedSel = document.createElement('select'); speedSel.className = 'rm-select';
     for (const s of ['0.75', '1', '1.25', '1.5', '2']) { const o = document.createElement('option'); o.value = s; o.textContent = s + '×'; if (s === '1') o.selected = true; speedSel.append(o); }
-    const btnSub = document.createElement('button'); btnSub.type = 'button'; btnSub.className = 'rm-btn'; btnSub.textContent = '字幕：开'; btnSub.setAttribute('aria-pressed', 'true');
-    const btnVoice = document.createElement('button'); btnVoice.type = 'button'; btnVoice.className = 'rm-btn'; btnVoice.textContent = '旁白：关'; btnVoice.setAttribute('aria-pressed', 'false');
-    const btnSrc = document.createElement('button'); btnSrc.type = 'button'; btnSrc.className = 'rm-btn rm-src'; btnSrc.textContent = '看当前出处 ↗';
+    const btnSub = document.createElement('button'); btnSub.type = 'button'; btnSub.className = 'rm-btn'; btnSub.setAttribute('aria-pressed', 'true');
+    const btnVoice = document.createElement('button'); btnVoice.type = 'button'; btnVoice.className = 'rm-btn'; btnVoice.setAttribute('aria-pressed', 'false');
+    const btnSrc = document.createElement('button'); btnSrc.type = 'button'; btnSrc.className = 'rm-btn rm-src';
     const srcLine = document.createElement('p'); srcLine.className = 'rm-srcline';
     bar.append(btnPlay, btnPrev, btnNext, seek, time, speedSel, btnSub, btnVoice, btnSrc);
     root.append(canvas, cap, srcLine, bar);
@@ -1020,9 +1090,8 @@
     const startOf = i => durs.slice(0, i).reduce((a, b) => a + b, 0);
     const fmtTime = t => { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
     const currentShot = () => shots[Math.min(shots.length - 1, Math.max(0, index))];
-    function narrationText(shot) {
-      if (language === 'en' && shot.narrationEn) return shot.narrationEn;
-      return shot.narration || '';
+    function narration(shot) {
+      return i18n.narrationFor(shot, language, storyboard.language);
     }
     function shotAt(t) { let acc = 0; for (let i = 0; i < durs.length; i++) { if (t < acc + durs[i] || i === durs.length - 1) return { i, local: Math.max(0, Math.min(durs[i], t - acc)) }; acc += durs[i]; } return { i: 0, local: 0 }; }
     function speak(shot) {
@@ -1030,8 +1099,9 @@
       try {
         if (typeof speechSynthesis === 'undefined' || !window.SpeechSynthesisUtterance) return;
         speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(narrationText(shot));
-        u.lang = language === 'en' ? 'en-US' : 'zh-CN'; u.rate = Math.min(2, Math.max(0.5, speed));
+        const track = narration(shot);
+        const u = new SpeechSynthesisUtterance(track.text);
+        u.lang = track.lang === 'en' ? 'en-US' : 'zh-CN'; u.rate = Math.min(2, Math.max(0.5, speed));
         speechSynthesis.speak(u);
       } catch {}
     }
@@ -1040,15 +1110,18 @@
       const local = elapsed - startOf(index);
       const prog = Math.max(0, Math.min(1, local / durs[index]));
       drawVisual(g, canvas.width, canvas.height, shot, prog, {
-        zeros100, math, playing, shotIndex: index, totalShots: shots.length, filmTitle: storyboard.title
+        zeros100, math, playing, shotIndex: index, totalShots: shots.length, filmTitle: storyboard.title,
+        evidenceStatus: storyboard.evidenceStatus
       });
-      cap.textContent = subs ? narrationText(shot) : '';
+      const track = narration(shot);
+      cap.lang = i18n.normalizeLocale(track.lang);
+      cap.textContent = subs ? track.text : '';
       cap.hidden = !subs;
       const ref = archives ? archives.refInfo(shot.sourceRef) : null;
-      srcLine.textContent = ref && ref.source ? `出处：${ref.source.title}${ref.anchorLabel ? ' · ' + ref.anchorLabel : ''}` : `出处：${shot.sourceRef || ''}`;
+      srcLine.textContent = ref && ref.source ? uiText('cinema.source', ref.source.title, ref.anchorLabel ? ' · ' + ref.anchorLabel : '') : uiText('cinema.credit', shot.sourceRef || '');
       seek.value = String(Math.round((elapsed / total) * 1000));
       time.textContent = `${fmtTime(elapsed)} / ${fmtTime(total)}`;
-      btnPlay.textContent = playing ? '❚❚ 暂停' : (ended ? '↻ 重播' : '▶ 播放');
+      btnPlay.textContent = playing ? uiText('cinema.pause') : (ended ? uiText('cinema.replay') : uiText('cinema.play'));
     }
     function tick(ts) {
       if (!playing) return;
@@ -1079,83 +1152,119 @@
     btnNext.addEventListener('click', () => { pause(); index = Math.min(shots.length - 1, index + 1); seekTo(startOf(index)); });
     seek.addEventListener('input', () => { const t = Number(seek.value) / 1000 * total; pause(); seekTo(t); });
     speedSel.addEventListener('change', () => { speed = Number(speedSel.value) || 1; });
-    btnSub.addEventListener('click', () => { subs = !subs; btnSub.textContent = subs ? '字幕：开' : '字幕：关'; btnSub.setAttribute('aria-pressed', String(subs)); paint(); });
+    function refreshControls() {
+      canvas.setAttribute('aria-label', uiText('cinema.sourceHint'));
+      btnPrev.setAttribute('aria-label', uiText('cinema.previous'));
+      btnNext.setAttribute('aria-label', uiText('cinema.next'));
+      seek.setAttribute('aria-label', uiText('cinema.progress'));
+      speedSel.setAttribute('aria-label', uiText('cinema.speed'));
+      btnSrc.textContent = uiText('cinema.openSource');
+      btnSub.textContent = subs ? uiText('cinema.captionsOn') : uiText('cinema.captionsOff');
+      btnVoice.textContent = btnVoice.disabled ? uiText('cinema.voiceUnavailable')
+        : voice ? uiText('cinema.voiceOn') : uiText('cinema.voiceOff');
+      btnSub.setAttribute('aria-pressed', String(subs));
+      btnVoice.setAttribute('aria-pressed', String(voice));
+    }
+    // A film-only request changes the audio track and captions. A site-wide
+    // change also updates the controls, source line and paused canvas.
+    function setLanguage(tag) {
+      const next = i18n.normalizeLocale(tag);
+      if (!next) throw new RangeError(uiText('cinema.invalidLanguage'));
+      const previous = narration(currentShot());
+      language = next;
+      const track = narration(currentShot());
+      if (playing && voice && (track.lang !== previous.lang || track.text !== previous.text)) speak(currentShot());
+      paint();
+      return track.lang;
+    }
+    btnSub.addEventListener('click', () => { subs = !subs; refreshControls(); paint(); });
     btnVoice.addEventListener('click', () => {
       const ok = typeof speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
-      if (!ok) { btnVoice.textContent = '旁白：不可用'; btnVoice.disabled = true; return; }
-      voice = !voice; btnVoice.textContent = voice ? '旁白：开' : '旁白：关'; btnVoice.setAttribute('aria-pressed', String(voice));
+      if (!ok) { btnVoice.disabled = true; refreshControls(); return; }
+      voice = !voice;
+      refreshControls();
       if (voice && playing) speak(currentShot()); else if (!voice) { try { speechSynthesis.cancel(); } catch {} }
     });
     const openSource = () => { const shot = currentShot(); if (shot && onOpenSource) onOpenSource(shot.sourceRef, shot); };
     canvas.addEventListener('click', openSource);
     canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSource(); } });
     btnSrc.addEventListener('click', openSource);
+    const unsubscribe = i18n.subscribe(tag => { refreshControls(); setLanguage(tag); });
+    refreshControls();
     paint();
     return {
       root, play, pause, seekTo, openSource,
-      getState: () => ({ index, elapsed, total, playing, speed, subtitles: subs, voice }),
-      setLanguage: () => {}, destroy() { pause(); cancelAnimationFrame(raf); root.remove(); }
+      getState: () => ({ index, elapsed, total, playing, speed, subtitles: subs, voice,
+        language, narrationLanguage: narration(currentShot()).lang }),
+      setLanguage, destroy() { unsubscribe(); pause(); root.remove(); }
     };
   }
 
   // ── AI task sheet & storyboard import ──
-  function aiTaskSheet(archive, archives, { language = 'zh', duration = 75, difficulty = 'intermediate', focus = 'statement,scope,evidence' } = {}) {
-    const sources = (archive.sourceIds || []).map(id => { const s = archives.source(id); return s ? `- ${s.id}：${s.title}（${s.author}，${s.date}，${s.version}）\n  ${s.url}\n  可用出处锚点：${(s.anchors || []).join('、')}` : ''; }).filter(Boolean).join('\n');
-    const refs = (archive.interpretations.closeReading || []).map(c => `- ${c.ref}：${c.plain}`).join('\n');
+  function aiTaskSheet(archive, archives, { language = window.ClassroomI18n.audioLanguage, duration = 75, difficulty = 'intermediate', focus = 'statement,scope,evidence' } = {}) {
+    const target = window.ClassroomI18n.normalizeLocale(language);
+    if (!target) throw new RangeError(uiText('cinema.invalidLanguage'));
+    const level = { beginner: uiText('archives.beginner'), intermediate: uiText('archives.intermediate'), research: uiText('archives.research') };
+    const mainPoints = String(focus) === 'statement,scope,evidence' ? uiText('cinema.defaultFocus') : String(focus);
+    const sources = (archive.sourceIds || []).map(id => { const s = archives.source(id); return s ? uiText('cinema.sourceRecord', s.id, s.title, s.author, s.date, s.version, s.url, (s.anchors || []).join(uiText('common.listSeparator'))) : ''; }).filter(Boolean).join('\n');
+    const refs = (archive.interpretations.closeReading || []).map(c => '- ' + uiText('common.entry', c.ref, c.plain)).join('\n');
     const unverified = (archive.interpretations.structure.unverified || []).map(u => '- ' + u).join('\n');
     return [
-      `你是数学研究助理。请为下面这份研究档案写一份可直接导入本站放映厅的代码电影分镜（storyboard）。`,
-      `语言：${language === 'en' ? 'English' : '中文'}；目标总时长约 ${duration} 秒；难度：${difficulty}；重点：${focus}。`,
-      `硬性要求：`,
-      `1. 只使用下面列出的来源与原文位置；每一镜必须给出 sourceRef，格式为 "源ID#锚点"（例如 src:oai-384-paper#theorem:1.1），锚点必须在下面列出的可用锚点中。`,
-      `2. 区分作者声明、预印本、形式化证明、外部核对、本项目执行；本项目没有重跑的就写 not-run。不得超出档案的 scope；不得写“证明了”“已获认可”等越界结论。`,
-      `3. 画面必须解释旁白：visual.type 只能取 ${VISUAL_TYPES.join('、')} 之一；params 按类型提供。`,
-      `4. 每镜 5–15 秒；总时长尽量接近 ${duration} 秒；只返回 JSON，不要 Markdown 代码块，不要解释。`,
-      `返回 JSON 结构：{"title":"…","targetDuration":${duration},"language":"${language}","difficulty":"${difficulty}","focus":["…"],"shots":[{"id":"s1","title":"…","kicker":"…","narration":"…","visual":{"type":"…","params":{}},"sourceRef":"src:…#…","data":{},"duration":8}]}`,
+      uiText('cinema.task'),
+      uiText('cinema.taskSpec', target === 'en' ? uiText('app.english') : uiText('cinema.chinese'),
+        duration, Object.hasOwn(level, difficulty) ? level[difficulty] : difficulty, mainPoints),
+      uiText('cinema.rules'),
+      uiText('cinema.sourceRule'),
+      uiText('cinema.evidenceRule'),
+      uiText('cinema.visualRule', VISUAL_TYPES.join(uiText('common.listSeparator'))),
+      uiText('cinema.durationRule', duration),
+      uiText('cinema.schema', duration, target === 'en' ? 'en' : 'zh', difficulty),
       ``,
-      `档案：${archive.id} · ${archive.title}`,
-      `一句话：${archive.oneLine}`,
-      `陈述：${archive.statement}`,
-      `范围：${archive.scope}`,
-      `证据状态：${(archive.evidenceStatus || []).map(s => archives.EVIDENCE_LABELS[s] || s).join('、')}`,
+      uiText('cinema.file', archive.id, archive.title),
+      uiText('cinema.summary', archive.oneLine),
+      uiText('cinema.statement', archive.statement),
+      uiText('cinema.range', archive.scope),
+      uiText('cinema.evidence', (archive.evidenceStatus || []).map(s => archives.EVIDENCE_LABELS[s] || s).join(uiText('common.listSeparator'))),
       ``,
-      `来源：`,
+      uiText('cinema.sources'),
       sources,
       ``,
-      `已核读的原文位置与白话：`,
+      uiText('cinema.readings'),
       refs,
       ``,
-      `明确未核实 / 不能越过：`,
+      uiText('cinema.unverified'),
       unverified
     ].join('\n');
   }
 
   function parseStoryboardJSON(text, { maxBytes = 256 * 1024 } = {}) {
     const raw = String(text || '');
-    if (raw.length > maxBytes) throw new Error('分镜文件过大（上限 256 KB）');
+    if (raw.length > maxBytes) throw new Error(uiText('cinema.tooLarge'));
     let obj;
-    try { obj = JSON.parse(raw); } catch (e) { throw new Error('不是有效的 JSON：' + e.message); }
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('分镜必须是 JSON 对象');
-    if (typeof obj.title !== 'string' || !obj.title.trim()) throw new Error('缺少 title');
-    if (!Array.isArray(obj.shots) || obj.shots.length < 1) throw new Error('缺少 shots 数组');
-    if (obj.shots.length > 40) throw new Error('shots 过多（上限 40）');
+    try { obj = JSON.parse(raw); } catch (e) { throw new Error(uiText('cinema.invalidJson') + e.message); }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error(uiText('cinema.object'));
+    if (typeof obj.title !== 'string' || !obj.title.trim()) throw new Error(uiText('cinema.noTitle'));
+    if (!Array.isArray(obj.shots) || obj.shots.length < 1) throw new Error(uiText('cinema.noShots'));
+    if (obj.shots.length > 40) throw new Error(uiText('cinema.tooMany'));
     const shots = obj.shots.map((s, i) => {
-      if (!s || typeof s !== 'object') throw new Error(`第 ${i + 1} 镜不是对象`);
-      if (typeof s.narration !== 'string' || !s.narration.trim()) throw new Error(`第 ${i + 1} 镜缺少 narration`);
-      if (s.narration.length > 2000) throw new Error(`第 ${i + 1} 镜旁白过长`);
-      if (s.narrationEn !== undefined && typeof s.narrationEn !== 'string') throw new Error(`第 ${i + 1} 镜 narrationEn 无效`);
-      if (!s.visual || !VISUAL_TYPES.includes(s.visual.type)) throw new Error(`第 ${i + 1} 镜 visual.type 无效`);
-      if (!s.visual.params || typeof s.visual.params !== 'object' || Array.isArray(s.visual.params)) throw new Error(`第 ${i + 1} 镜 visual.params 必须是对象`);
-      if (typeof s.sourceRef !== 'string' || !/^(src|local|archive|book):[a-z0-9-]+#[a-z0-9.:-]+$/i.test(s.sourceRef)) throw new Error(`第 ${i + 1} 镜 sourceRef 格式无效（应为 源ID#锚点）`);
+      if (!s || typeof s !== 'object') throw new Error(uiText('cinema.invalidShot', i + 1));
+      if (typeof s.narration !== 'string' || !s.narration.trim()) throw new Error(uiText('cinema.noNarration', i + 1));
+      if (s.narration.length > 2000) throw new Error(uiText('cinema.tooLong', i + 1));
+      if (s.narrationZh !== undefined && typeof s.narrationZh !== 'string') throw new Error(uiText('cinema.invalidZh', i + 1));
+      if (s.narrationEn !== undefined && typeof s.narrationEn !== 'string') throw new Error(uiText('cinema.invalidEn', i + 1));
+      if (!s.visual || !VISUAL_TYPES.includes(s.visual.type)) throw new Error(uiText('cinema.invalidVisual', i + 1));
+      if (!s.visual.params || typeof s.visual.params !== 'object' || Array.isArray(s.visual.params)) throw new Error(uiText('cinema.invalidParams', i + 1));
+      if (typeof s.sourceRef !== 'string' || !/^(src|local|archive|book):[a-z0-9-]+#[a-z0-9.:-]+$/i.test(s.sourceRef)) throw new Error(uiText('cinema.invalidRef', i + 1));
       const duration = Number(s.duration);
-      if (!Number.isFinite(duration) || duration < 2 || duration > 120) throw new Error(`第 ${i + 1} 镜 duration 需在 2–120 秒之间`);
-      if (s.data !== undefined && (typeof s.data !== 'object' || s.data === null || Array.isArray(s.data))) throw new Error(`第 ${i + 1} 镜 data 必须是对象`);
+      if (!Number.isFinite(duration) || duration < 2 || duration > 120) throw new Error(uiText('cinema.invalidDuration', i + 1));
+      if (s.data !== undefined && (typeof s.data !== 'object' || s.data === null || Array.isArray(s.data))) throw new Error(uiText('cinema.invalidData', i + 1));
       return {
         id: typeof s.id === 'string' && s.id ? s.id.slice(0, 40) : `s${i + 1}`,
         ...(s.title ? { title: String(s.title).slice(0, 120) } : {}),
         ...(s.kicker ? { kicker: String(s.kicker).slice(0, 80) } : {}),
         ...(s.evidenceStatus ? { evidenceStatus: String(s.evidenceStatus).slice(0, 60) } : {}),
         narration: s.narration.slice(0, 2000),
+        ...(s.narrationZh ? { narrationZh: s.narrationZh.slice(0, 2000) } : {}),
         ...(s.narrationEn ? { narrationEn: s.narrationEn.slice(0, 2000) } : {}),
         visual: { type: s.visual.type, params: JSON.parse(JSON.stringify(s.visual.params).slice(0, 20000)) },
         sourceRef: s.sourceRef,
@@ -1168,14 +1277,14 @@
       aiDraft: true,
       title: obj.title.slice(0, 160),
       targetDuration: Number(obj.targetDuration) || shots.reduce((a, s) => a + s.duration, 0),
-      language: obj.language === 'en' ? 'en' : 'zh',
+      language: window.ClassroomI18n.normalizeLocale(obj.language) === 'en' ? 'en' : 'zh',
       difficulty: ['beginner', 'intermediate', 'research'].includes(obj.difficulty) ? obj.difficulty : 'intermediate',
       focus: Array.isArray(obj.focus) ? obj.focus.slice(0, 8).map(String) : ['statement'],
       shots
     };
   }
 
-  const api = Object.freeze({ VISUAL_TYPES, createPlayer, aiTaskSheet, parseStoryboardJSON, drawVisual });
+  const api = Object.freeze({ VISUAL_TYPES, evidenceLabel, createPlayer, aiTaskSheet, parseStoryboardJSON, drawVisual });
   if (typeof window !== 'undefined') window.ResearchMedia = api;
   if (typeof globalThis !== 'undefined') globalThis.ResearchMedia = api;
 })();

@@ -1,3 +1,4 @@
+import { classroomLocale, referencedCopy, withCopy } from '../test-support/locale.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -10,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const loadStory = async (dom = {}) => {
   const source = await readFile(join(root, 'presentation/unified/story.js'), 'utf8');
   const sandbox = { Math, Number, String, Boolean, Array, Map, Object, Promise, RegExp, ...dom };
-  sandbox.window = sandbox;
+  sandbox.window = sandbox; sandbox.ClassroomI18n = classroomLocale();
   runInNewContext(source, sandbox, { filename: 'story.js' });
   return { api: sandbox.window.RiemannStory, source };
 };
@@ -54,7 +55,7 @@ test('story driver is transported, inline-safe and has exactly one template slot
 test('normalized zero spacings show level repulsion on the frozen 100 zeros', async () => {
   const source = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
   const sandbox = { Math, Number, String, Boolean, Array, Map, Object, Set, Float64Array, Uint8Array, RegExp };
-  sandbox.window = sandbox;
+  sandbox.window = sandbox; sandbox.ClassroomI18n = classroomLocale();
   sandbox.globalThis = sandbox;
   runInNewContext(source, sandbox, { filename: 'explorable.js' });
   const api = sandbox.window.RiemannExplorable;
@@ -110,12 +111,16 @@ test('story copy stays inside the claim register and keeps internal jargon off t
   const end = source.indexOf('function parseNumber(');
   assert(start > 0 && end > start);
   const copy = source.slice(0, start) + source.slice(end);
-  const literals = [...copy.matchAll(/'([^'\\\n]*(?:\\.[^'\\\n]*)*)'|`([^`]*)`/g)].map(m => m[1] ?? m[2]).filter(t => /[\u4e00-\u9fff]/.test(t)).join('\n');
+  const literals = referencedCopy(copy) + '\n' + [...copy.matchAll(/'([^'\\\n]*(?:\\.[^'\\\n]*)*)'|`([^`]*)`/g)].map(m => m[1] ?? m[2]).filter(t => /[\u4e00-\u9fff]/.test(t)).join('\n');
   const scan = api.scanText(literals);
   assert.equal(JSON.stringify(scan.banned), '[]', 'no internal bookkeeping words in story copy');
   assert.equal(JSON.stringify(scan.forbidden), '[]', 'no statements beyond research/CLAIMS.md');
-  assert.match(literals, /不证明定理/, 'act 3 keeps the finite-computation limit');
-  assert.match(literals, /7\/8 这条线本身不在结论之内/, 'the 7/8 claim keeps its open half-plane boundary');
+  const english = referencedCopy(copy, 'en');
+  assert.match(literals, /这些数值检验无法证明黎曼猜想/);
+  assert.match(english, /Checking these zeros cannot prove RH/);
+  assert.match(literals, /Re\(s\) > 7\/8[^\n]*结论不含边界线本身/);
+  assert.match(english, /Re\(s\) > 7\/8[^\n]*boundary itself/);
+  assert.match(english, /We have not reviewed the full proof or rerun the checker/);
   assert.match(literals, /本项目没有复核/, 'external RH claims stay attributed and unreviewed');
   assert.equal(api.scanText('完成了 RH 的 87.5%').forbidden.length, 1);
 });
@@ -130,12 +135,12 @@ test('first-layer beginner copy stays free of repo and packaging jargon', async 
     const s = src.indexOf(startMarker);
     const e = src.indexOf(endMarker, s);
     assert.ok(s >= 0 && e > s, `could not slice ${label}`);
-    return src.slice(s, e);
+    return withCopy(src.slice(s, e));
   };
 
   // 1. The actual classroom boards, shelf, screen and hover copy.
   const sceneChecks = [
-    ['research boards', sliceBetween(sceneSource, 'const RESEARCH_WALL_BOARDS =', 'function drawResearchBoardDiagram', 'research boards')],
+    ['research boards', sliceBetween(sceneSource, 'const researchBoards =', 'function drawResearchBoardDiagram', 'research boards')],
     ['scene media & shelf labels', sliceBetween(sceneSource, 'const meta = {', 'const frameMat =', 'scene media') + '\n' + sliceBetween(sceneSource, 'const shelfMeta = {', 'const oakMat =', 'scene shelf')],
     ['scene describeHit fallbacks', sliceBetween(sceneSource, 'function describeHit(', 'function probeHover(', 'scene describeHit')],
     ['scene story chalkboards', sliceBetween(sceneSource, "key === 'story-legacy'", "key === 'intro-primes'", 'scene story chalkboards')]
@@ -164,7 +169,7 @@ test('first-layer beginner copy stays free of repo and packaging jargon', async 
   // Old RESEARCH_QUESTS task cards were removed with the old classroom; the tool bench and desk use research-level labels.
   assert.ok(!appSource.includes('const RESEARCH_QUESTS ='), 'old RESEARCH_QUESTS task cards are deleted');
   const bookSource = await readFile(join(root, 'presentation/unified/book-reader.js'), 'utf8');
-  assert.ok(bookSource.includes('扉页') && bookSource.includes('三分钟通读') && bookSource.includes('逐段精读') && bookSource.includes('论证结构') && bookSource.includes('去后墙大幕看短片'), 'book reader offers layered archive pages plus rear-wall cinema link');
+  assert.ok(withCopy(bookSource).includes('扉页') && withCopy(bookSource).includes('三分钟导读') && withCopy(bookSource).includes('逐段精读') && withCopy(bookSource).includes('论证结构') && withCopy(bookSource).includes('看讲解短片'), 'book reader offers layered archive pages plus rear-wall cinema link');
 });
 
 test('3D classroom aesthetics upgrade preserves budgets, Chinese cinema and board labels, mood toggle and orbit inspect', async () => {
@@ -187,32 +192,32 @@ test('3D classroom aesthetics upgrade preserves budgets, Chinese cinema and boar
 test('beginner-first opened panels use progressive disclosure and shelf guidance', async () => {
   const explSource = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
   assert.ok(explSource.includes("advFold.dataset.explAdvanced = 'true'"), 'Board 01 must tuck counterfactual controls inside data-expl-advanced fold');
-  assert.ok(explSource.includes('深绿折线：') && explSource.includes('青色曲线：'), 'Board 01 must include color look-here legend');
+  assert.ok(withCopy(explSource).includes('深绿折线：') && withCopy(explSource).includes('青色曲线：'), 'Board 01 must include color look-here legend');
 
   const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
   // The number of summed waves is now one site-wide value (world, classroom and iPad read the same store), so Board 01 may no longer
   // start from a private K=10. What the old check protected — steps visible the moment the board opens — is asserted on the shared value.
   // Old board 01 / quest studio were removed; the research room keeps progressive disclosure for methods & limits.
-  assert.ok(!appSource.includes('没看懂「ζ 函数」和「零点」从哪来'), 'old classroom board 01 copy is removed');
+  assert.ok(!withCopy(appSource).includes('没看懂「ζ 函数」和「零点」从哪来'), 'old classroom board 01 copy is removed');
   assert.ok(appSource.includes("initialK: store.get('waves')"), 'the shared lab starts from the site-wide wave count');
   const stateSource = await readFile(join(root, 'presentation/unified/place-state.js'), 'utf8');
   assert.ok(Number(/waves: \[ (\d+)/.exec(stateSource)?.[1]) >= 10, 'the shared default must show prime steps immediately');
   const bookSource = await readFile(join(root, 'presentation/unified/book-reader.js'), 'utf8');
   const toolsSource = await readFile(join(root, 'presentation/unified/research-tools.js'), 'utf8');
-  assert.ok(toolsSource.includes("rt-fold") && toolsSource.includes("'方法与局限'"), 'tool methods and limits stay tucked in a fold');
-  assert.ok(bookSource.includes('为什么放在这层书架'), 'book reader explains why each classic book sits on its shelf tier');
+  assert.ok(toolsSource.includes("rt-fold") && referencedCopy(toolsSource).includes("方法与局限"), 'tool methods and limits stay tucked in a fold');
+  assert.ok(referencedCopy(bookSource).includes('为什么推荐它？'), 'book reader explains the choice of each reference');
 });
 
 test('handheld iPad trigger uses a 3D miniature component and mounts a sculptural 3D stage', async () => {
   const pageSource = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
-  assert.ok(!pageSource.includes('>2D 版<'), 'header button must retire plain 2D 版 text label');
-  assert.ok(!pageSource.includes('纯文字版'), 'page.html must retire the 纯文字版 label');
+  assert.ok(!withCopy(pageSource).includes('>2D 版<'), 'header button must retire plain 2D 版 text label');
+  assert.ok(!withCopy(pageSource).includes('纯文字版'), 'page.html must retire the 纯文字版 label');
   assert.ok(pageSource.includes('hud-ipad-3d') && pageSource.includes('mini-ipad-3d'), 'page.html must render a 3D miniature iPad trigger');
   assert.ok(pageSource.includes('has-ipad-overlay'), 'page.html must keep the live 3D classroom visible behind the iPad');
 
   const appSource = await readFile(join(root, 'presentation/unified/app.js'), 'utf8');
-  assert.ok(!appSource.includes('纯文字版'), 'app.js must retire the 纯文字版 label');
-  assert.ok(appSource.includes("label: 'iPad 交互展台'"), 'story registry must identify itself as iPad 交互展台');
+  assert.ok(!withCopy(appSource).includes('纯文字版'), 'app.js must retire the 纯文字版 label');
+  assert.ok(appSource.includes("get label() { return uiText('app.ipad'); }") && referencedCopy(appSource).includes("iPad 交互展台"), 'story registry must identify itself as iPad 交互展台');
   assert.ok(appSource.includes('pin-zone-desk'), 'app.js must add a spatial pin for the desk location');
   assert.ok(appSource.includes('setBackgroundIdle'), 'app.js must throttle the live background classroom while iPad is held');
 
@@ -220,14 +225,14 @@ test('handheld iPad trigger uses a 3D miniature component and mounts a sculptura
   for (const sym of ['createIpadSculptureStage', 'ipad-sculpture-stage', 'ipad-chapter-rail', 'analyzeUserNumber', 'setAtmosphere']) {
     assert.ok(storySource.includes(sym), `story.js must implement ${sym}`);
   }
-  for (const appName of ['素数声波', '前 100 个零点', '7/8 排雷图', '真假翻牌', '零点排斥', '查看百点音阶尺', '百点音阶尺', '零基础入门地图', '书单、课程与论文', '7/8 无零半平面导读', '研究起点与提问']) {
-    assert.ok(storySource.includes(appName), `iPad sculptural stage must include destination ${appName}`);
+  for (const appName of ['素数声波', '前 100 个零点', '7/8 示意图', '真假翻牌', '零点间距', '查看百点音阶尺', '百点音阶尺', '零基础入门地图', '书单、课程与论文', '7/8 无零半平面导读', '研究起点与提问']) {
+    assert.ok(withCopy(storySource).includes(appName), `iPad sculptural stage must include destination ${appName}`);
   }
   for (const gone of ['65秒短片', '两套讲义', '来源与续做指南', '海面地形模型', '60位验算台', '两种精度', 'deliverable:experiment:openai-7-8']) {
-    assert.ok(!storySource.includes(gone), `iPad sculptural stage must not retain removed destination ${gone}`);
+    assert.ok(!withCopy(storySource).includes(gone), `iPad sculptural stage must not retain removed destination ${gone}`);
   }
   const jargonRe = /旧包|原研究|本包副本|N40|N=40|N=100|30\/60 位求根|重评估残差|数值交付物|历史快照|源码快照|explore_prime_waves\.py|run_zero_precision\.py/;
-  const desktopSlice = storySource.slice(storySource.indexOf('const TRUTH_TABS ='), storySource.indexOf('// ── Evidence drawer') > -1 ? storySource.indexOf('// ── Evidence drawer') : storySource.indexOf('function createStoryPresentation('));
+  const desktopSlice = withCopy(storySource.slice(storySource.indexOf('const TRUTH_TABS ='), storySource.indexOf('// ── Evidence drawer') > -1 ? storySource.indexOf('// ── Evidence drawer') : storySource.indexOf('function createStoryPresentation(')));
   assert.ok(desktopSlice.length > 300, 'expected desktopSlice');
   const jm = desktopSlice.match(jargonRe);
   assert.equal(jm, null, `iPad sculptural stage copy leaked beginner jargon: ${jm?.[0]}`);
@@ -240,28 +245,28 @@ test('handheld iPad trigger uses a 3D miniature component and mounts a sculptura
   const msStart = explSource.indexOf('const MILESTONES =');
   const msEnd = explSource.indexOf('function renderZeroFreeTimeline', msStart);
   assert.ok(msStart > 0 && msEnd > msStart);
-  assert.equal(explSource.slice(msStart, msEnd).match(/3344da59|固定提交|上游主稿|本地未复核/), null, 'MILESTONES must not leak internal repo/commit wording');
+  assert.equal(withCopy(explSource.slice(msStart, msEnd)).match(/3344da59|固定提交|上游主稿|本地未复核/), null, 'MILESTONES must not leak internal repo/commit wording');
 
   const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
-  const wallStart = sceneSource.indexOf('const RESEARCH_WALL_BOARDS');
+  const wallStart = sceneSource.indexOf('const researchBoards');
   const wallEnd = sceneSource.indexOf('function drawResearchBoardDiagram', wallStart);
   assert.ok(wallStart > 0 && wallEnd > wallStart);
-  const boardSlice = sceneSource.slice(wallStart, wallEnd);
-  assert.match(boardSlice, /有限计算能做什么，不能做什么/);
+  const boardSlice = withCopy(sceneSource.slice(wallStart, wallEnd));
+  assert.match(boardSlice, /算过 100 个零点，够了吗？/);
   assert.doesNotMatch(boardSlice, /剩余值|在副本里|本地未跑|30 位|60 位/);
 
   const libStart = appSource.indexOf('const READER_LABELS =');
   const libEnd = appSource.indexOf('function renderDirQuickTabs', libStart);
   assert.ok(libStart > 0 && libEnd > libStart);
-  const libSlice = appSource.slice(libStart, libEnd);
+  const libSlice = withCopy(appSource.slice(libStart, libEnd));
   assert.equal(libSlice.match(/原始档案|本包|旧包|原研究|N40|求根|残差/), null, 'Library labels must stay free of internal wording');
-  assert.ok(!appSource.includes('这个包里的全部内容'), 'Library summary must not say 这个包里的全部内容');
+  assert.ok(!withCopy(appSource).includes('这个包里的全部内容'), 'Library summary must not say 这个包里的全部内容');
 });
 
 test('first-visit calm welcome card and the eight-scene story fallback stay inside claim boundaries', async () => {
   const pageSource = await readFile(join(root, 'presentation/unified/page.html'), 'utf8');
   for (const needle of ['id="guidedStageCard"', 'id="exploreModeBtn"', 'first-visit-calm', '黎曼猜想.science']) {
-    assert.ok(pageSource.includes(needle), `page.html must include ${needle}`);
+    assert.ok(withCopy(pageSource).includes(needle), `page.html must include ${needle}`);
   }
   const sceneSource = await readFile(join(root, 'presentation/unified/scene.js'), 'utf8');
   for (const sym of ['buildPrimeGalaxyHologram', 'setPrimeGalaxyState', 'focusPrimeGalaxy', 'setSurfaceTheaterMode', 'triggerSurfaceHeartbeat', 'setSurfaceProbe', 'setSurfaceHistoryYear']) {
@@ -274,7 +279,7 @@ test('first-visit calm welcome card and the eight-scene story fallback stay insi
   assert.ok(!appSource.includes('const GUIDED_STOPS'), 'the old five-act walkthrough must be gone; the eight-scene story is the fallback');
   assert.ok(appSource.includes('t.drawings();'), 'without WebGL2 the story falls back to the eight drawings');
   const explSource = await readFile(join(root, 'presentation/unified/explorable.js'), 'utf8');
-  assert.ok(explSource.includes('quickDetune') && explSource.includes('推偏 1 个零点看看'), 'explorable.js must support 1-click detune button');
+  assert.ok(explSource.includes('quickDetuneBtn.addEventListener') && referencedCopy(explSource).includes('把第一盏灯往右移'), 'explorable.js must support 1-click detune button');
   for (const banned of ['RH 仍未解决', 'RH 已被证明', '已获 Clay', '10 万亿']) {
     assert.ok(!appSource.includes(banned), `app.js must not contain banned claim phrase: ${banned}`);
     assert.ok(!pageSource.includes(banned), `page.html must not contain banned claim phrase: ${banned}`);
@@ -309,7 +314,7 @@ test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency 
   assert.ok(pageSource.includes('id="researchRoom"') && !pageSource.includes('id="roomZones"'), 'old three-zone nav is replaced by the research room');
   assert.ok(pageSource.includes('.spatial-pin.is-right-edge:hover'), 'page.html must unfurl right-edge spatial pins leftward');
   assert.ok(pageSource.includes('.spatial-pins.is-hidden .spatial-pin,body.first-visit-calm .spatial-pins .spatial-pin,body.guided-active .spatial-pins .spatial-pin{pointer-events:none!important}'), 'page.html must block pointer events on hidden spatial pins');
-  assert.ok(pageSource.includes('搜台阶、灯、红线、教室或任意资料…'), 'page.html must update #dirSearch placeholder');
+  assert.ok(withCopy(pageSource).includes('搜台阶、灯、红线、教室或任意资料…'), 'page.html must update #dirSearch placeholder');
 
   // 3. app.js pins, station names from PlaceState, spine mapping, catalog homes & reset
   for (const pinId of ['pin-zone-wall', 'pin-zone-shelf', 'pin-zone-screen', 'pin-zone-bench', 'pin-zone-desk']) {
@@ -320,8 +325,8 @@ test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency 
   }
   assert.ok(appSource.includes('const STATION_ORDER = PlaceState.STATIONS.map(p => p.station);'), 'station order must come from PLACES');
   assert.ok(!appSource.includes('STATION_LABELS'), 'station labels must come from PLACES');
-  assert.ok(appSource.includes("activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits' || activeStoryChapterId === 'board:2026') return '红线 · 04'"));
-  assert.ok(appSource.includes("activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision' || activeStoryChapterId === 'board:machine') return '实验台'"));
+  assert.ok(appSource.includes("activeStoryChapterId === 'story:seven-eighths' || activeStoryChapterId === 'story:limits' || activeStoryChapterId === 'board:2026') return uiText('app.stopLine')"));
+  assert.ok(appSource.includes("activeStoryChapterId === 'story:legacy' || activeStoryChapterId === 'story:precision' || activeStoryChapterId === 'board:machine') return uiText('app.bench')"));
   assert.ok(appSource.includes("const currentHome = (inWorld() || store.get('inside')) ? (store.get('place') === 'front' ? 'all' : store.get('place')) : inRoom() ? 'room' : 'all';"));
   assert.ok(appSource.includes('const disp = readerLabel(item);') && appSource.includes('function libraryHomeOf(entry)') && appSource.includes('function libraryTotal()'));
 
@@ -338,13 +343,14 @@ test('direct quick-labs, spatial anchors, catalog labs/reset, spine consistency 
   const chromeSlice = appSource.slice(chromeStart, chromeEnd);
   assert.ok(chromeSlice.includes('zoneNav.hidden = true;'), 'old three-zone navigation stays hidden; research room has its own five-place nav');
   assert.ok(chromeSlice.includes('syncResearchRoom();'), 'syncSectionChrome must mount/show the research room');
-  assert.ok(chromeSlice.includes('libraryTotal()'), 'catalog count must use one unified total');
+  assert.ok(appSource.includes("$('catalogSpineLbl').textContent = uiText('app.libraryCount', libraryTotal())"), 'the catalog spine shows the unified total');
+  assert.ok(appSource.includes("label: uiText('app.allCount', libraryTotal())"), 'the All filter uses the same total');
   assert.ok(chromeSlice.includes('updateSpatialPins();'), 'syncSectionChrome must call updateSpatialPins()');
 
-  const labStart = appSource.indexOf('const INTERACTIVE_LAB_ENTRIES = [');
+  const labStart = appSource.indexOf('const INTERACTIVE_LAB_ENTRIES =');
   const labEnd = appSource.indexOf('function renderDirQuickTabs()', labStart);
   assert.ok(labStart > 0 && labEnd > labStart, 'app.js must define INTERACTIVE_LAB_ENTRIES');
-  const labSlice = appSource.slice(labStart, labEnd);
+  const labSlice = withCopy(appSource.slice(labStart, labEnd));
   for (const pair of [['lab:prime-wave', 'story:strip'], ['lab:zero-table', 'story:zero-table'], ['lab:strip-78', 'story:seven-eighths'], ['lab:zero-repulsion', 'story:legacy'], ['lab:myth-cards', 'story:limits']]) {
     assert.ok(labSlice.includes(pair[0]) && labSlice.includes(pair[1]), `INTERACTIVE_LAB_ENTRIES must map ${pair[0]} -> ${pair[1]}`);
   }
@@ -372,7 +378,7 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
   // 1. five lamps come from PLACES; old six boards / truth-hub / localized 7/8 boards are removed and redirect
   assert.ok(appSource.includes('PlaceState.STATIONS') && appSource.includes('function renderStationNav()'), 'the five lamps must be built from PLACES');
   for (const id of ['board:1859', 'board:1896', 'board:1932', 'board:machine', 'board:2026', 'board:you']) assert.ok(!appSource.includes(`id: '${id}'`), `old board ${id} must be removed`);
-  assert.ok(!appSource.includes('▶ 观看 65 秒短片'), 'old 65s film button must be removed from story:strip');
+  assert.ok(!withCopy(appSource).includes('▶ 观看 65 秒短片'), 'old 65s film button must be removed from story:strip');
   assert.ok(appSource.includes('LEGACY_BOARD_TARGETS') && appSource.includes("'board:2026': { archiveId: 'archive:oai-family-384' }"), 'legacy board links redirect to the research room');
   assert.ok(!appSource.includes('const OPENAI_78_BOARD_ZH ='), 'old localized 7/8 board copy is removed');
   assert.ok(!appSource.includes('function renderTruthHubBody('), 'old truth-hub side card is removed');
@@ -387,9 +393,9 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
     'function renderPrimeGalaxyCard()',
     "document.body.classList.toggle('galaxy-station-active', showGalaxyStation);",
     '04 · 素数银河星云',
-    "button('从头听黎曼的故事', hActs, () => startStory(0)"
+    "button(uiText('app.listen'), hActs, () => startStory(0)"
   ]) {
-    assert.ok(appSource.includes(needle), `app.js must include standalone galaxy contract: ${needle}`);
+    assert.ok(withCopy(appSource).includes(needle), `app.js must include standalone galaxy contract: ${needle}`);
   }
   assert.ok(appSource.includes("if (name === 'planetarium') {\n      openPrimeGalaxyStation();"), "goToStation('planetarium') must enter standalone galaxy mode");
   const mq680 = cssSource.slice(cssSource.indexOf('@media (max-width:680px)', cssSource.indexOf('@media (max-width:900px)')), cssSource.indexOf('@media (max-width:560px)'));
@@ -400,8 +406,11 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
   const scene78End = sceneSource.indexOf("} else if (key === 'zeros'", scene78Start + 100);
   assert.ok(scene78Start > 0 && scene78End > scene78Start, 'scene.js must contain openai-7-8 drawChalkDiagram branches');
   const scene78Slice = sceneSource.slice(scene78Start, scene78End);
-  assert.ok(scene78Slice.includes('不含 7/8 线') && scene78Slice.includes('≠ 87.5%'));
-  assert.ok(sceneSource.includes('不证明定理'));
+  assert.match(referencedCopy(scene78Slice), /不含 7\/8 线/);
+  assert.match(referencedCopy(scene78Slice, 'en'), /Excludes the line Re\(s\) = 7\/8/);
+  assert.doesNotMatch(withCopy(sceneSource) + referencedCopy(sceneSource, 'en'), /≠\s*87\.5%/);
+  assert.match(referencedCopy(sceneSource), /不能证明黎曼猜想/);
+  assert.match(referencedCopy(sceneSource, 'en'), /Cannot prove RH/);
 
   // 5. slim presentation removes legacy package/video/Open-Science-guide targets across UI modules
   const [notesSource, storyUiSource, explUiSource] = await Promise.all([
@@ -428,7 +437,7 @@ test('3D classroom <-> iPad 5-chapter unification, localized 7/8 boards, cinema 
   assert.ok(mediaStart > 0 && mediaEnd > mediaStart);
   const mediaSlice = appSource.slice(mediaStart, mediaEnd);
   assert.ok(!mediaSlice.includes('NATIVE RESEARCH FILM'), 'renderMediaContent must not expose English NATIVE RESEARCH FILM label');
-  assert.ok(!mediaSlice.includes('去片头 4K'), 'renderMediaContent must not expose 去片头 4K engineering copy');
+  assert.ok(!withCopy(mediaSlice).includes('去片头 4K'), 'renderMediaContent must not expose 去片头 4K engineering copy');
 });
 
 test('targeted review fixes preserve responsive theater clearance, 1024px galaxy clearance, standalone table access, night-mode zeta-bridge contrast and state hygiene', async () => {
@@ -500,7 +509,7 @@ test('targeted review fixes preserve responsive theater clearance, 1024px galaxy
   const catalog = JSON.parse(await readFile(join(root, 'presentation/catalog.json'), 'utf8'));
   const guide = catalog.resources.find(item => item.id === 'kb:source-guide');
   const text = await readFile(join(root, guide.path), 'utf8');
-  assert.match(text, /Re\(s\) > 7\/8.*开半平面.*7\/8 这条边界本身也没包括在内/, 'linked guide must retain the open half-plane boundary');
+  assert.match(text, /开半平面 .*Re\(s\) > 7\/8.*没有零点.*大于号不带等号.*没有说虚线上有没有零点/, 'linked guide must retain the open half-plane boundary');
   assert.doesNotMatch(appSource, /native-film|film:classroom-cut|film:riemann-zeros-residuals/);
   assert.ok(!appSource.includes("appendStationNav(parent, 'media')"), 'dead appendStationNav(parent, media) call must be removed');
 });

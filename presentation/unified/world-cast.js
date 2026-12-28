@@ -6,6 +6,7 @@
  * People are silhouettes made of lathes and tubes: backs and profiles only, no faces. */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
   const CL = window.CriticalLine; if (!CL) return;
   const { M, makeBuilder } = CL.kit, { clamp, waveTerm, smoothBase, rng } = CL.math, TAU = Math.PI * 2;
   const mix = (a, b, t) => a + (b - a) * t, sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -158,8 +159,8 @@ void main(){ if(uGoneM<.999&&ign(gl_FragCoord.xy)>uGoneM) discard; int id=int(vM
     const paperTex = (() => { const S = 2048, k = S / (page.h * KU), cv = document.createElement('canvas'); cv.height = S; cv.width = Math.round(S * page.w / page.h); const g = cv.getContext('2d'), u = S / page.h; void k; window.RiemannPage?.draw(g, cv.width, S, u, cv.width / 2, S / 2, P); const t = keep(new THREE.CanvasTexture(cv)); t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.NoColorSpace; return t; })();
     const SCRIPT = '"Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",Georgia,serif';
     /* „es ist sehr wahrscheinlich“, set down as he writes it; „很有可能“ is a later hand in the margin. */
-    const lineTex = (txt, font, w, h, color) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; let px = h * 0.62; do { g.font = font(px); px *= 0.96; } while (g.measureText(txt).width > w * 0.95); g.fillText(txt, w / 2, h * 0.52); const t = keep(new THREE.CanvasTexture(cv)); t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return { t, half: g.measureText(txt).width / w / 2 }; };
-    const german = lineTex('es ist sehr wahrscheinlich', q => `italic ${q}px ${SCRIPT}`, 2048, 300, '#2b1d10'), chinese = lineTex('很有可能', q => `500 ${q}px "Kaiti SC","STKaiti","KaiTi","Songti SC","Noto Serif SC",serif`, 1024, 300, '#7c2a18');
+    const lineTex = (txt, font, w, h, color) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; const write = text => { txt = text; g.clearRect(0, 0, w, h); let px = h * 0.62; do { g.font = font(px); px *= 0.96; } while (g.measureText(txt).width > w * 0.95); g.fillText(txt, w / 2, h * 0.52); }; write(txt); const t = keep(new THREE.CanvasTexture(cv)); t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return { t, half: g.measureText(txt).width / w / 2, update(text) { write(text); t.needsUpdate = true; } }; };
+    const german = lineTex('es ist sehr wahrscheinlich', q => `italic ${q}px ${SCRIPT}`, 2048, 300, '#2b1d10'), translation = lineTex(uiText('world.cast.likely'), q => `500 ${q}px "Kaiti SC","STKaiti","KaiTi","Songti SC","Noto Serif SC",serif`, 1024, 300, '#7c2a18');
     const sheetVS = `${HEAD} in vec3 position; in vec2 uv; uniform mat4 modelMatrix,viewMatrix,projectionMatrix; out vec2 vQ; out vec3 vW; void main(){ vQ=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
     // while it fills the view the sheet wears exactly the poster's light, so page → sheet → stone never jumps
     const FLATL = `uniform vec2 uRes2; uniform float uFlat; vec3 posterLight(){ vec2 p=vec2(gl_FragCoord.x-uRes2.x*.66,uRes2.y*.70-gl_FragCoord.y); float r=length(p)/(length(uRes2)*.86); vec3 a=vec3(1.,.933,.808),b=vec3(.886,.729,.518),c=vec3(.471,.322,.188),d=vec3(.18,.11,.063); return r<.35?mix(a,b,r/.35):r<.7?mix(b,c,(r-.35)/.35):mix(c,d,clamp((r-.7)/.3,0.,1.)); }
@@ -168,7 +169,7 @@ vec3 sheet(vec3 tex,vec3 P){ vec3 f=-log(1.-min(pow(tex*posterLight(),vec3(2.2))
     const PC = new V3(0, 0.765, 0), sheetFS = `${HEAD}${LIGHT}${FLATL} in vec2 vQ; in vec3 vW; out vec4 o; uniform sampler2D tP; void main(){ o=vec4(sheet(texture(tP,vQ).rgb,vW),1.); }`;
     { const m = inSet('study', plane(page.w * KU, page.h * KU), setMat(sheetVS, sheetFS, { tP: val(paperTex) })); m.position.copy(PC); }
     const inkFS = (rev) => `${HEAD}${LIGHT}${FLATL} in vec2 vQ; in vec3 vW; out vec4 o; uniform sampler2D tP; uniform float ${rev}; void main(){ vec4 t=texture(tP,vQ); float a=t.a*${rev === 'uInk' ? 'smoothstep(0.,.012,uInk-vQ.x)' : 'uNoteA'}; if(a<.004) discard; o=vec4(sheet(t.rgb/max(t.a,.01),vW)*a,a); }`, ink = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
-    const lineZ = -page.line * KU; { const w = page.lw * KU, a = inSet('study', plane(w, w * 300 / 2048), setMat(sheetVS, inkFS('uInk'), { tP: val(german.t) }, ink), 2); a.position.set(0, PC.y + 0.0004, lineZ); const n = w * 0.36, q = inSet('study', plane(n, n * 300 / 1024), setMat(sheetVS, inkFS('uNoteA'), { tP: val(chinese.t) }, ink), 2); q.position.set(P ? 0 : w * 0.02, PC.y + 0.0005, lineZ + w * (P ? 0.17 : 0.125)); }
+    const lineZ = -page.line * KU; { const w = page.lw * KU, a = inSet('study', plane(w, w * 300 / 2048), setMat(sheetVS, inkFS('uInk'), { tP: val(german.t) }, ink), 2); a.position.set(0, PC.y + 0.0004, lineZ); const n = w * 0.36, q = inSet('study', plane(n, n * 300 / 1024), setMat(sheetVS, inkFS('uNoteA'), { tP: val(translation.t) }, ink), 2); q.position.set(P ? 0 : w * 0.02, PC.y + 0.0005, lineZ + w * (P ? 0.17 : 0.125)); }
     const study = { man: null, pen: null };
     { const b = makeBuilder(); b.at(PC.x, PC.y, PC.z, 0, 1, () => buildDesk(b)); const g = keep(b.finish(THREE)); inSet('study', g, setSolid());
       const r = make(q => { q.part(M.WALNUT, 0.35, () => { for (let i = 0; i < 26; i++) q.box(-3 + i * 0.23, -0.02, -1.5, -3 + i * 0.23 + 0.224, 0, 3.4, 0.9, 1); }); q.part(M.STONE, 0.4, () => { const X0 = -1.28, X1 = -0.42, Y0 = 1.02, Y1 = 2.2, Z = -1.32; q.quad([-3, 0, Z], [X0, 0, Z], [X0, 2.9, Z], [-3, 2.9, Z], 0, 0, 1); q.quad([X1, 0, Z], [3, 0, Z], [3, 2.9, Z], [X1, 2.9, Z], 0, 0, 1); q.quad([X0, 0, Z], [X1, 0, Z], [X1, Y0, Z], [X0, Y0, Z], 0, 0, 1); q.quad([X0, Y1, Z], [X1, Y1, Z], [X1, 2.9, Z], [X0, 2.9, Z], 0, 0, 1); q.quad([X0, Y0, Z], [X0, Y0, Z - 0.2], [X0, Y1, Z - 0.2], [X0, Y1, Z], 1, 0, 0); q.quad([X1, Y0, Z - 0.2], [X1, Y0, Z], [X1, Y1, Z], [X1, Y1, Z - 0.2], -1, 0, 0); q.quad([X0, Y0, Z], [X1, Y0, Z], [X1, Y0, Z - 0.2], [X0, Y0, Z - 0.2], 0, 1, 0); q.quad([-1.95, 0, -1.4], [-1.95, 0, 3], [-1.95, 2.9, 3], [-1.95, 2.9, -1.4], 1, 0, 0); });
@@ -217,7 +218,14 @@ void main(){ vec3 d=normalize(uF2+uR2*vQ.x+uP2*vQ.y); vec3 c; float a=atan(d.x,-
     let setRT = null; const free = () => { if (setRT) { setRT.dispose(); setRT = null; } };
     const target = () => { const [w, h] = c.size(); if (setRT && setRT.width === w && setRT.height === h) return setRT; free(); setRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, stencilBuffer: false, samples: c.samples() }); return setRT; };
     /* The sheet seen square-on, as wide as the front view: this is the pose where paper and world coincide. */
-    const PAGE = { p: [0, PC.y + KU, 0], l: [0, PC.y, 0], up: 0, f: a => mainFov(a) }, LINE = { p: [0, PC.y + (P ? 0.222 : 0.182), lineZ + (P ? 0.070 : 0.066)], l: [0, PC.y, lineZ + (P ? 0.034 : 0.016)], up: 0.25, f: () => (P ? 0.92 : 0.72) };
+    const PAGE = { p: [0, PC.y + KU, 0], l: [0, PC.y, 0], up: 0, f: a => mainFov(a) };
+    // Fit the whole handwritten line even in a split window just above the portrait breakpoint.
+    const lineHeight = P ? 0.222 : 0.182;
+    const LINE = {
+      p: [0, PC.y + lineHeight, lineZ + (P ? 0.070 : 0.066)],
+      l: [0, PC.y, lineZ + (P ? 0.034 : 0.016)], up: 0.25,
+      f: aspect => Math.max(P ? 0.5 : 0.72, 2 * Math.atan(page.lw * KU / (2 * lineHeight * aspect)))
+    };
 
     // ───────────────────────────── 4. What the script may set ─────────────────────────────
     const DEF = { reveal: 0, grow: 0, lit: 0, ghost: 0, ecl: 0, rise: 0, mer: 0, star: 1, flash: 0, lift: 0, veil: 0, cause: 0, waveN: 0, uK: -1, uDissolve: 0, ramp: 0, rampX: 60, send: -1, ledge: 0, teacher: 0, era: 0, aur: 0, outline: 0, arm: 0, gal: 0, lan: 1.5, set: null, alpha: 0, melt: 0, near: 0.5, det: 0 };
@@ -232,7 +240,12 @@ void main(){ vec3 d=normalize(uF2+uR2*vQ.x+uP2*vQ.y); vec3 c; float a=atan(d.x,-
     }
     /* Runs after the world has set its own per-frame values. Outside the story it only hands everything back once. */
     function stage(on) { for (const m of extras) m.visible = on; scn.pier.visible &&= on; scn.boat.visible &&= on; }
+    let inkLanguage = window.ClassroomI18n.locale;
     function tick(dt) {
+      if (inkLanguage !== window.ClassroomI18n.locale) {
+        translation.update(uiText('world.cast.likely'));
+        inkLanguage = window.ClassroomI18n.locale;
+      }
       if (st.mode === 'story') {
         U.uLitN.value = S.lit; U.uGhost.value = S.ghost; U.uEclA.value = S.ecl; U.uMerA.value = S.mer; U.uWaveN.value = S.waveN; U.uK.value = S.uK; U.uAur.value = S.aur; U.uOutline.value = S.outline; U.uRamp0.value = mix(2, 60.01, clamp((S.rampX - 2) / 58, 0, 1)); U.uRampA.value = S.ramp; U.uSend.value = S.send; U.uCause.value = S.cause; U.uGal.value = S.gal; U.uEra.value.set(0.875, 0, S.era, 0); c.setRise(S.rise); ledge.set(S.ledge, 40); teacher.set(S.teacher, 60); U.uBell.value = 0; U.uSweep.value = 0; U.uKhot.value = 0;
         scn.causeway.visible = S.cause > 0.002; scn.cwDecal.visible = false; scn.galaxy.visible = S.gal > 0.004; scn.ramp.visible = S.ramp > 0.002; scn.sent.visible = S.send > 0; stage(false); for (const m of arm) m.visible &&= S.arm > 0; for (const k of ['rings', 'shells', 'beads', 'deck', 'beams', 'tower', 'towerNum', 'lampNum']) if (scn[k]) scn[k].visible = false;
@@ -261,7 +274,7 @@ void main(){ vec3 d=normalize(uF2+uR2*vQ.x+uP2*vQ.y); vec3 c; float a=atan(d.x,-
       if (ghost.at && ghost.a > 0.01) { riemann.set({ ...ghost.at, fade: sstep(0.3, 1, ghost.a), lamp: 1, raise: 0.05 * Math.sin(st.time * 0.5) }); U.uLan.value.set(riemann.lamp.x, riemann.lamp.y, riemann.lamp.z, riemann.uni.uOwn.value.w * 0.9); } else { riemann.hide(); U.uLan.value.w = 0; }
     }
     /* Screen test for a click on him; answers with the scene he will pick up from. */
-    function pick(x, y) { if (st.mode === 'story' || !riemann.on || ghost.a < 0.5 || !ghost.at) return null; const g = ghost.at, a = c.screenOf(new V3(g.x, g.y, g.z)), b = c.screenOf(new V3(g.x, g.y + 1.85 * g.scale, g.z)); if (a[2] > 1) return null; const h = Math.max(24, a[1] - b[1]); return y > b[1] - 10 && y < a[1] + 8 && Math.abs(x - (a[0] + b[0]) / 2) < Math.max(18, h * 0.34) ? { kind: 'riemann', scene: g.scene, label: '黎曼 · 从这里接着听' } : null; }
+    function pick(x, y) { if (st.mode === 'story' || !riemann.on || ghost.a < 0.5 || !ghost.at) return null; const g = ghost.at, a = c.screenOf(new V3(g.x, g.y, g.z)), b = c.screenOf(new V3(g.x, g.y + 1.85 * g.scale, g.z)); if (a[2] > 1) return null; const h = Math.max(24, a[1] - b[1]); return y > b[1] - 10 && y < a[1] + 8 && Math.abs(x - (a[0] + b[0]) / 2) < Math.max(18, h * 0.34) ? { kind: 'riemann', scene: g.scene, label: uiText('world.cast.riemann') } : null; }
 
     // ───────────────────────────── 5. Drawing the small scenes ─────────────────────────────
     const camSet = { p: new V3(), l: new V3(), up: new V3(), f: 0.7 };
@@ -277,6 +290,12 @@ void main(){ vec3 d=normalize(uF2+uR2*vQ.x+uP2*vQ.y); vec3 c; float a=atan(d.x,-
     /* A pose is {p, l, up 0…1 (0 = looking straight down at the sheet), f}. */
     function studyPose(a, b, k, flatness, { ink = 0, note = 0, pen = null, man = 1 } = {}) {
       const asp = c.aspect(), fa = a.f(asp), fb = b.f(asp); vecOf(camSet.p, a.p).lerp(vecOf(T1, b.p), k); if (a.mid) { const q = 1 - k; vecOf(camSet.p, a.p).multiplyScalar(q * q).addScaledVector(vecOf(T1, a.mid), 2 * q * k).addScaledVector(vecOf(T2, b.p), k * k); } vecOf(camSet.l, a.l).lerp(vecOf(T1, b.l), k); const u = mix(a.up, b.up, k); camSet.up.set(0, Math.sin(u * Math.PI / 2) + 1e-4, -Math.cos(u * Math.PI / 2)).normalize(); camSet.f = mix(fa, fb, k);
+      // Keep the margin translation above the subtitles in a short landscape window.
+      if (!P && b === LINE) {
+        const lift = (a === LINE ? 1 : k) * lineHeight * 0.19 * (1 - sstep(320, 440, renderer.domElement.clientHeight));
+        camSet.p.z += lift;
+        camSet.l.z += lift;
+      }
       const fl = 0.92 + 0.05 * Math.sin(st.time * 9.1) * Math.sin(st.time * 3.7) + 0.03 * Math.sin(st.time * 17); SU.uL0.value.set(PC.x + CANDLE[0], PC.y + CANDLE[1], PC.z + CANDLE[2], 0.30 * fl); SU.uLC.value.set(1.55, 0.80, 0.33); SU.uAmbT.value.set(0.020, 0.024, 0.036); SU.uAmbB.value.set(0.010, 0.008, 0.008); SU.uDir.value.set(-0.45, 0.35, -0.8).normalize(); SU.uDirC.value.set(0.05, 0.075, 0.13); SU.uFogK.value = 0; SU.uFlat.value = flatness; SU.uInk.value = 0.5 - german.half + (2 * german.half + 0.03) * ink; SU.uNoteA.value = note; study.man.visible = man > 0.01; there.value = man; const O = SU.uOc.value; O[0].set(0, 0.93, 0.42, man ? 0.19 : 0.001); O[1].set(0, 1.30, 0.15, man ? 0.1 : 0.001); O[2].set(0, 0.6, 0.5, man ? 0.17 : 0.001);
       study.pen.visible = Boolean(pen); if (pen) { const w = page.lw * KU, x = (-german.half + (2 * german.half + 0.03) * clamp(ink, 0, 1)) * w + 0.0015; study.pen.position.set(x + pen.dx, PC.y + pen.dy + 0.0007, lineZ + pen.dz); study.pen.rotation.set(0, pen.yaw || 0, 0); }
     }

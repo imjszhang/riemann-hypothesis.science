@@ -4,7 +4,8 @@ description: >-
   Guides collaborative research inside the riemann-hypothesis.science 3D classroom
   via the riemann-hypothesis-classroom MCP server or the companion local CLI.
   Use when inspecting what the user is viewing in the classroom, navigating boards,
-  shelf books, rear-wall cinema, or iPad dashboard, running allowlisted Python
+  shelf books, rear-wall cinema, or iPad dashboard, switching between English and
+  Simplified Chinese, running allowlisted Python
   numerical scripts, or pinning evidence-bound research cards to the iPad feed.
 ---
 
@@ -14,11 +15,19 @@ Use this skill to work alongside the user inside the `riemann-hypothesis.science
 
 ## 1. Entry Routing (MCP First, CLI Fallback)
 
-- **If the `riemann-hypothesis-classroom` MCP tools are connected**, prefer calling them directly (`classroom_get_state`, `classroom_go`, `classroom_focus_board`, `classroom_open_book`, `classroom_cinema`, `classroom_ipad`, `research_search`, `research_read`, `research_run_script`, `board_manage`, `cinema_publish_film`, `cinema_manage_films`).
+- **If the `riemann-hypothesis-classroom` MCP tools are connected**, prefer calling them directly (`classroom_get_state`, `classroom_set_language`, `classroom_go`, `classroom_focus_board`, `classroom_open_book`, `classroom_cinema`, `classroom_ipad`, `research_search`, `research_read`, `research_run_script`, `board_manage`, `cinema_publish_film`, `cinema_manage_films`).
 - **If the MCP server is not mounted in this session**, use the companion CLI from the repository root (zero config, shares the same backend logic):
   `node scripts/classroom-cli.mjs <command>` (or `npm run classroom -- <command>`).
   - Offline commands (`books`, `search`, `read`, `run`) work without a running server.
-  - Live classroom commands (`state`, `go`, `board`, `book`, `cinema`, `ipad`, `pin`, `board-cards`) talk to the localhost SSE bridge started by `npm run preview` (override with `--bridge-url` or `RIEMANN_BRIDGE_URL`).
+  - Live classroom commands (`state`, `language`, `go`, `board`, `book`, `cinema`, `ipad`, `pin`, `board-cards`) talk to the localhost SSE bridge started by `npm run preview` (override with `--bridge-url` or `RIEMANN_BRIDGE_URL`).
+
+### Switching languages
+
+- For “切到中文” call `classroom_set_language` with `{"lang":"zh-CN"}`. For “switch to English” use `{"lang":"en"}`. CLI equivalents are `node scripts/classroom-cli.mjs language zh-CN` and `node scripts/classroom-cli.mjs language en`. English is the first-visit default. Leave the current language alone unless the user asks for a change.
+- Switch in place. Keep the current scene, book, page and film. Check `ok` and `result.language`, then verify `connectedClients` and `lastState.language` via `classroom_get_state` or `language` with no argument. The bridge broadcasts to all tabs served by this instance. An acknowledgement confirms one responding tab. A disconnected client or stale state alone cannot confirm a change.
+- For a film-only request use `classroom_cinema` with `lang` or `cinema --lang zh|en`. Check `cinema.narrationLanguage` for the actual track. Personal films can fall back to their original language.
+- Offline `books`, `search`, `read` and `run` support `--lang en|zh-CN`. Pass `lastState.language` explicitly as `lang` to `research_search`, `research_read` and `research_run_script` for guided reading. Otherwise MCP uses the request's `_meta.locale`, then English. These calls leave the live view unchanged. Search accepts both languages.
+- Preserve the user's original card or film text. Specify the film's `language` for the original narration. Check any alternate track against its source before adding it. When a switch returns `no-connected-classroom`, offer the returned language-specific `previewUrl` and verify the connected state before reporting success.
 
 ## 2. Collaborative Guidance Loop
 
@@ -46,7 +55,7 @@ When the user asks to turn a question, proof route, or experiment into a short v
    - Open with `title-card` (eyebrow, big headline, question subtitle).
    - Build 3–5 middle shots using the best visual templates: `formula-spotlight`, `number-line-region`, `zeros-on-line`, `prime-staircase-waves`, `spacing-gue`, `claim-scope-compare`, `proof-relations`, `timeline`.
    - Close with `takeaway-card` (3 numbered points + explicit `boundary` disclaimer).
-   - Keep each shot 5–10 seconds, clear `title` + `kicker` + concise Chinese `narration` (optional `narrationEn`).
+   - Keep each shot 5–10 seconds, clear `title` + `kicker` + concise `narration`. Set the film’s `language` to `en` or `zh` for this track. Add `narrationZh` or `narrationEn` for the other track when provided.
 3. **Publish and auto-play on the rear-wall cinema** (stored locally under `.local/user-films/`, never committed to Git):
    - MCP: `cinema_publish_film({ film, autoplay: true })`
    - CLI: `node scripts/classroom-cli.mjs film publish --file <path.json>`

@@ -1,0 +1,170 @@
+{
+  "sb:family-384": {
+    "s1": {
+      "title": {
+        "en": "What if the pattern holds for other zeta functions?",
+        "zh-CN": "OpenAI 的 12 月预印本 · 换个 ζ 函数呢？"
+      },
+      "en": "Riemann studied one zeta function. OpenAI’s December paper looks at a whole family.",
+      "zh-CN": "换个泽塔函数，临界带里的零点还会排在正中间吗？"
+    },
+    "s2": {
+      "title": {
+        "en": "One number field, one zeta function",
+        "zh-CN": "每个数域都有一个戴德金 ζ 函数"
+      },
+      "en": "Each number field has its own zeta function. The authors say the nontrivial zeros always lie halfway across the strip.",
+      "zh-CN": "每个数域都有自己的泽塔函数。作者说，无论选哪个数域，临界带里的零点都在中线上。"
+    },
+    "s3": {
+      "title": {
+        "en": "Start with the rational numbers",
+        "zh-CN": "从有理数域 ℚ 看起"
+      },
+      "en": "The simplest number field consists of the rational numbers, the numbers we can write as fractions. Its zeta function is Riemann’s.",
+      "zh-CN": "能写成分数的数，叫有理数。有理数域的泽塔函数，正是黎曼研究的那一个。"
+    },
+    "s4": {
+      "title": {
+        "en": "How much stronger is the new claim?",
+        "zh-CN": "两篇论文，结论差在哪儿？"
+      },
+      "en": "The earlier paper ruled out zeros in the shaded region. The new claim puts every zero inside the strip on the red line.",
+      "zh-CN": "九月的论文说，阴影里没有零点。十二月的论文说，带内的零点都在红线上。"
+    },
+    "s5": {
+      "title": {
+        "en": "What about poles?",
+        "zh-CN": "阿廷 L 函数的极点会出现在哪儿？"
+      },
+      "en": "Near a pole, a function grows without bound in size. On the right, any poles in the strip would also lie on the center line.",
+      "zh-CN": "接近极点时，函数的绝对值趋于无穷大。按推论，带内若有极点，也只能在中线上。"
+    },
+    "s6": {
+      "title": {
+        "en": "Three statements for Comparator to check",
+        "zh-CN": "交给 Comparator 核对的三个命题"
+      },
+      "en": "What should the computer check? The authors list three statements. The broadest covers every number field.",
+      "zh-CN": "从左往右看。第一个命题是经典的黎曼猜想。到第三个，范围已经扩大到了所有数域。"
+    },
+    "s7": {
+      "title": {
+        "en": "What evidence did we find by December 27, 2026?",
+        "zh-CN": "截至 2026 年 12 月 27 日，查到了什么？"
+      },
+      "en": "The authors posted a paper and a proof in Lean, a language for checking proofs. By December twenty-seventh, we’d found no independent check.",
+      "zh-CN": "论文和要核对的命题都已公开。到十二月二十七日，我们还没查到独立核验记录。"
+    },
+    "s8": {
+      "title": {
+        "en": "The same line, two different claims",
+        "zh-CN": "临界线相同，核验记录能通用吗？"
+      },
+      "en": "The red lines match. Now look at the labels. MIT checked the proof below. The broader claim above needs its own review.",
+      "zh-CN": "两条红线的位置一样，证明却要分开检查。麻省理工学院核验的是下面那一份。"
+    }
+  },
+  "sb:family-003": {
+    "s1": {
+      "title": {
+        "en": "Where can we rule out zeros?",
+        "zh-CN": "OpenAI 的 9 月论文说了什么？"
+      },
+      "en": "Where can the zeta function equal zero? OpenAI’s September paper rules out a whole region.",
+      "zh-CN": "泽塔函数的零点在哪儿？九月的论文先回答了另一个问题。哪儿没有零点？"
+    },
+    "s2": {
+      "title": {
+        "en": "Look to the right of the dashed line",
+        "zh-CN": "虚线右边没有零点，线上呢？"
+      },
+      "en": "The dashed line marks seven eighths. The paper rules out zeros to its right. What about zeros on the line? This result doesn’t say.",
+      "zh-CN": "论文说，八分之七这条虚线右边没有零点。线上呢？单凭这个结论，还说不准。"
+    },
+    "s3": {
+      "title": {
+        "en": "Where would the Riemann hypothesis put the zeros?",
+        "zh-CN": "黎曼猜的那条线在哪儿？"
+      },
+      "en": "Zeros inside this strip are called nontrivial zeros. The Riemann hypothesis puts them all on the line at one half.",
+      "zh-CN": "零和一的正中间是二分之一。黎曼猜，临界带里的零点全在这条红线上。"
+    },
+    "s4": {
+      "title": {
+        "en": "Could a zero have real part 3/4?",
+        "zh-CN": "假设有个零点的实部是 3/4"
+      },
+      "en": "Imagine a zero three quarters of the way across. It would satisfy the bound and contradict the Riemann hypothesis.",
+      "zh-CN": "问号在四分之三，还没到虚线。这里要是有个零点，黎曼猜想就不成立了。",
+      "cue": "hypothetical-zero"
+    },
+    "s5": {
+      "title": {
+        "en": "What does the Lean proof cover?",
+        "zh-CN": "论文里的应用也写进 Lean 证明了吗？"
+      },
+      "en": "The authors wrote the proof in Lean so a computer could check it. That proof covers the bound. The later applications are separate.",
+      "zh-CN": "作者把证明写成代码，让计算机逐步检查。最右边列出的应用，没写进这份代码。",
+      "cue": "formal-scope"
+    },
+    "s6": {
+      "title": {
+        "en": "A new claim needs its own checks",
+        "zh-CN": "7/8 和证明进度有什么关系？"
+      },
+      "en": "Seven eighths tells us where to draw a line. It doesn’t measure progress toward a proof. OpenAI’s December claim needs its own checks.",
+      "zh-CN": "八分之七标的是位置，不能拿来算证明进度。十二月那篇论文，需要单独核验。"
+    }
+  },
+  "sb:alpoge-rh": {
+    "s1": {
+      "title": {
+        "en": "Levent Alpöge’s proof of the Riemann hypothesis",
+        "zh-CN": "怎样核验 Levent Alpöge 的证明？"
+      },
+      "en": "How do you check a proof that runs to millions of lines of code? Start by asking exactly what it proves.",
+      "zh-CN": "一份数学证明该怎么查？第一步，先看清它究竟要证明什么。"
+    },
+    "s2": {
+      "title": {
+        "en": "Do all the zeros in the strip lie on this line?",
+        "zh-CN": "每一个非平凡零点都在临界线上吗？"
+      },
+      "en": "Even a trillion dots would only be a sample. The Riemann hypothesis puts every nontrivial zero on this line.",
+      "zh-CN": "哪怕一万亿个零点都在线上，剩下的呢？黎曼说的是每一个非平凡零点。"
+    },
+    "s3": {
+      "title": {
+        "en": "Four checks by Lean FRO and the Mathlib Initiative",
+        "zh-CN": "Lean FRO 与 Mathlib Initiative 的四项检查"
+      },
+      "en": "Lean checks each step of the proof. The reviewers also made sure the code expressed the right mathematical statement.",
+      "zh-CN": "计算机能一步步检查推理。人还要核对一件事。代码里的命题，真的是黎曼猜想吗？"
+    },
+    "s4": {
+      "title": {
+        "en": "What did MIT check?",
+        "zh-CN": "麻省理工学院（MIT）的核验记录"
+      },
+      "en": "MIT reports that independent checkers accepted the proof. The five theorems rely on just three standard axioms, or starting assumptions.",
+      "zh-CN": "麻省理工学院的记录显示，证明通过了两套独立程序的检查。五个定理用到的标准公理一共三条。"
+    },
+    "s5": {
+      "title": {
+        "en": "One proof, two shorter versions",
+        "zh-CN": "精简版也核验过吗？"
+      },
+      "en": "The long bar represents over seventeen million lines of code. Two shorter versions followed. MIT recorded separate checks for both.",
+      "zh-CN": "最上面是原版。下面这两个版本，代码少了很多。麻省理工学院也分别做了检查。"
+    },
+    "s6": {
+      "title": {
+        "en": "Which work do those checks cover?",
+        "zh-CN": "这份核验记录适用于哪项工作？"
+      },
+      "en": "Those checks cover the work on the left. OpenAI’s claim on the right needs a review of its own.",
+      "zh-CN": "刚才的核验针对左边这份证明。右边的论文出自另一个团队，要单独核对。"
+    }
+  }
+}

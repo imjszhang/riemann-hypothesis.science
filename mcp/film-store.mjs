@@ -8,6 +8,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import locale from '../presentation/i18n/locale.cjs';
 
 export const VALID_FILM_VISUALS = new Set([
   'number-line-region',
@@ -22,23 +23,23 @@ export const VALID_FILM_VISUALS = new Set([
   'takeaway-card'
 ]);
 
-export function sanitizeFilm(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('film must be an object');
+export function sanitizeFilm(raw, tr = locale.wording()) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(tr('film must be an object', 'film 必须是对象'));
   const title = String(raw.title || '').trim().slice(0, 120);
-  if (!title) throw new Error('film.title is required');
+  if (!title) throw new Error(tr('film.title is required', '请提供片名 film.title'));
   if (!Array.isArray(raw.shots) || raw.shots.length < 1 || raw.shots.length > 16) {
-    throw new Error('film.shots must contain 1-16 shots');
+    throw new Error(tr('film.shots must contain 1-16 shots', 'film.shots 需要包含 1 至 16 个镜头'));
   }
   const shots = raw.shots.map((s, idx) => {
-    if (!s || typeof s !== 'object') throw new Error(`shot ${idx + 1} must be an object`);
+    if (!s || typeof s !== 'object') throw new Error(tr(`shot ${idx + 1} must be an object`, `第 ${idx + 1} 镜必须是对象`));
     const vType = String(s.visual?.type || '').trim();
-    if (!VALID_FILM_VISUALS.has(vType)) throw new Error(`shot ${idx + 1} invalid visual.type: ${vType}`);
+    if (!VALID_FILM_VISUALS.has(vType)) throw new Error(tr(`shot ${idx + 1} invalid visual.type: ${vType}`, `第 ${idx + 1} 镜的 visual.type 无效：${vType}`));
     const params = (s.visual?.params && typeof s.visual.params === 'object' && !Array.isArray(s.visual.params))
       ? JSON.parse(JSON.stringify(s.visual.params))
       : {};
     const duration = Math.max(2, Math.min(30, Number(s.duration) || 6));
     const narration = String(s.narration || '').trim().slice(0, 1200);
-    if (!narration) throw new Error(`shot ${idx + 1} narration is required`);
+    if (!narration) throw new Error(tr(`shot ${idx + 1} narration is required`, `请提供第 ${idx + 1} 镜的旁白 narration`));
     return {
       id: String(s.id || `s${idx + 1}`).trim().slice(0, 40),
       ...(s.title ? { title: String(s.title).trim().slice(0, 120) } : {}),
@@ -46,6 +47,7 @@ export function sanitizeFilm(raw) {
       ...(s.evidenceStatus ? { evidenceStatus: String(s.evidenceStatus).trim().slice(0, 60) } : {}),
       ...(s.footerNote ? { footerNote: String(s.footerNote).trim().slice(0, 120) } : {}),
       narration,
+      ...(s.narrationZh ? { narrationZh: String(s.narrationZh).trim().slice(0, 1200) } : {}),
       ...(s.narrationEn ? { narrationEn: String(s.narrationEn).trim().slice(0, 1200) } : {}),
       visual: { type: vType, params },
       sourceRef: s.sourceRef ? String(s.sourceRef).trim().slice(0, 120) : '',
@@ -59,6 +61,7 @@ export function sanitizeFilm(raw) {
   return {
     id,
     title,
+    language: locale.normalizeLocale(raw.language) === 'en' ? 'en' : 'zh',
     shortLabel: String(raw.shortLabel || title.slice(0, 10)).trim().slice(0, 18),
     ...(raw.question ? { question: String(raw.question).trim().slice(0, 240) } : {}),
     ...(raw.evidenceStatus ? { evidenceStatus: String(raw.evidenceStatus).trim().slice(0, 60) } : {}),
@@ -239,7 +242,7 @@ export function createUserFilmStore({ rootDir, dir, legacyFilmsPath, maxFilms = 
       const target = String(id || '').trim();
       return films.find(f => f.id === target) || null;
     },
-    async publish(rawFilm) {
+    async publish(rawFilm, tr = locale.wording()) {
       await ensureLoaded();
       const prev = rawFilm?.id ? films.find(f => f.id === String(rawFilm.id).trim()) : null;
       const now = new Date().toISOString();
@@ -249,7 +252,7 @@ export function createUserFilmStore({ rootDir, dir, legacyFilmsPath, maxFilms = 
         createdAt: prev?.createdAt || rawFilm?.createdAt || now,
         updatedAt: now
       };
-      const clean = sanitizeFilm(merged);
+      const clean = sanitizeFilm(merged, tr);
       const nextList = [clean, ...films.filter(f => f.id !== clean.id)];
       const { kept, evicted } = enforceMaxFilms(nextList);
       films = kept;
@@ -258,26 +261,26 @@ export function createUserFilmStore({ rootDir, dir, legacyFilmsPath, maxFilms = 
       await persistIndex();
       return { film: clean, films, evictedCount: evicted.length };
     },
-    async setPinned(id, pinned = true) {
+    async setPinned(id, pinned = true, tr = locale.wording()) {
       await ensureLoaded();
       const target = String(id || '').trim();
       const existing = films.find(f => f.id === target);
-      if (!existing) throw new Error(`Film not found: ${target}`);
+      if (!existing) throw new Error(tr(`Film not found: ${target}`, `找不到短片：${target}`));
       const updated = { ...existing, pinned: Boolean(pinned), updatedAt: new Date().toISOString() };
       films = sortFilms([updated, ...films.filter(f => f.id !== target)]);
       await writeFilmFile(updated);
       await persistIndex();
       return { film: updated, films };
     },
-    async rename(id, { shortLabel, title } = {}) {
+    async rename(id, { shortLabel, title } = {}, tr = locale.wording()) {
       await ensureLoaded();
       const target = String(id || '').trim();
       const existing = films.find(f => f.id === target);
-      if (!existing) throw new Error(`Film not found: ${target}`);
+      if (!existing) throw new Error(tr(`Film not found: ${target}`, `找不到短片：${target}`));
       const nextShort = shortLabel !== undefined ? String(shortLabel).trim().slice(0, 18) : existing.shortLabel;
       const nextTitle = title !== undefined ? String(title).trim().slice(0, 120) : existing.title;
-      if (!nextShort) throw new Error('shortLabel cannot be empty');
-      if (!nextTitle) throw new Error('title cannot be empty');
+      if (!nextShort) throw new Error(tr('shortLabel cannot be empty', '短标签 shortLabel 不能为空'));
+      if (!nextTitle) throw new Error(tr('title cannot be empty', '片名 title 不能为空'));
       const updated = { ...existing, shortLabel: nextShort, title: nextTitle, updatedAt: new Date().toISOString() };
       films = sortFilms([updated, ...films.filter(f => f.id !== target)]);
       await writeFilmFile(updated);

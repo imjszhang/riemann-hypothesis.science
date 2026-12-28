@@ -96,3 +96,27 @@ test('update program produces candidates for new/modified/stale, filters keyword
     assert(failed.sources.filter(s => !s.ok).length === 2, 'failures are recorded, not treated as no update');
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test('language changes candidate prose while preserving sources, failures and deduplication keys', async () => {
+  const run = (lang, failure) => runResearchUpdate({
+    lang, archivesPath, now: new Date('2026-12-28T00:00:00Z'),
+    fetchImpl: mockFetch(failure ? { fail: ['shortgrh', 'export.arxiv.org'], historyHas384: false } : {})
+  });
+  for (const failure of [false, true]) {
+    const [en, zh] = await Promise.all([run(undefined, failure), run('zh', failure)]);
+    assert.equal(en.language, 'en');
+    assert.equal(zh.language, 'zh-CN');
+    assert.doesNotMatch(JSON.stringify(en), /\p{Script=Han}/u);
+    assert.match(zh.sources.find(s => s.id === 'clay').label, /黎曼猜想/);
+    assert.deepEqual(en.counts, zh.counts);
+    for (const bucket of ['added', 'modified', 'stale']) {
+      const keys = report => report[bucket].map(({ key, date, sourceUrl, evidenceStatus }) => ({ key, date, sourceUrl, evidenceStatus }));
+      assert.deepEqual(keys(zh), keys(en));
+    }
+    if (failure) {
+      assert(en.stale.some(row => /status remains unknown/.test(row.reason)));
+      assert(zh.stale.some(row => /旧内容保留/.test(row.reason)));
+    }
+  }
+  await assert.rejects(run('invalid'), /Unsupported/);
+});

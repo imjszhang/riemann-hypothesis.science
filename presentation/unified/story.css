@@ -1684,8 +1684,7 @@ body.room-night #spatialRail.cr-dock{
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
 }
 #spatialRail.cr-dock button.cr-dock-mark,
-#spatialRail.cr-dock button.rail-station,
-#spatialRail.cr-dock button.cr-dock-lib{
+#spatialRail.cr-dock button.rail-station{
   --m:0;
   position:relative;flex:none;
   display:inline-flex;align-items:center;justify-content:center;
@@ -1708,14 +1707,11 @@ body.room-night #spatialRail.cr-dock{
   font:400 .78em/1 "SF Pro Display","Helvetica Neue",system-ui,sans-serif;
   letter-spacing:.04em;color:inherit;opacity:.58;font-variant-numeric:tabular-nums;
 }
-#spatialRail.cr-dock button.rail-station:hover:not(:disabled),
-#spatialRail.cr-dock button.cr-dock-lib:hover:not(:disabled){
+#spatialRail.cr-dock button.rail-station:hover:not(:disabled){
   background:rgba(255,255,255,.06)!important;color:#EFE9DA!important;
 }
 #spatialRail.cr-dock button.rail-station[data-near],
-#spatialRail.cr-dock button.cr-dock-lib[data-near],
-#spatialRail.cr-dock button.rail-station[data-near]:hover,
-#spatialRail.cr-dock button.cr-dock-lib[data-near]:hover{
+#spatialRail.cr-dock button.rail-station[data-near]:hover{
   background:#24413A!important;color:#EFE9DA!important;
   box-shadow:0 14px 24px -14px rgba(8,16,13,.75),inset 0 1px 0 rgba(255,255,255,.08);
 }
@@ -1741,8 +1737,6 @@ body.room-night #spatialRail.cr-dock button.rail-station[aria-pressed="true"]:ho
 }
 #spatialRail.cr-dock button.cr-dock-mark:hover{background:linear-gradient(150deg,#F6DC9C 0%,#D6AE5E 42%,#A57B30 100%)!important;color:#1C2B23!important}
 .cr-dock-sep{flex:none;align-self:center;width:1px;height:20px;margin:0 4px;background:rgba(239,233,218,.16)}
-.rail-lib-count{font:400 1em/1 "SF Pro Display","Helvetica Neue",system-ui,sans-serif;color:#DDBB72;font-variant-numeric:tabular-nums}
-.cr-lib-arrow{width:13px;height:13px;opacity:.75;flex:none}
 
 /* Keep unified top Dock ALWAYS visible (calm landing, explore, guided planetarium); hide retired bottom-left tools */
 body.first-visit-calm #spatialRail,
@@ -1866,8 +1860,7 @@ body.mode-classroom .hud-tr{grid-area:actions;height:38px}
   .cr-dock-wrap{grid-area:dock;position:static;transform:none;justify-self:center;max-width:100%}
   #spatialRail.cr-dock{height:auto;padding:4px;gap:2px;border-radius:16px;max-width:calc(100vw - 16px)}
   #spatialRail.cr-dock button.cr-dock-mark,
-  #spatialRail.cr-dock button.rail-station,
-  #spatialRail.cr-dock button.cr-dock-lib{height:38px;padding:0 9px;gap:5px;border-radius:12px;font-size:12px}
+  #spatialRail.cr-dock button.rail-station{height:38px;padding:0 9px;gap:5px;border-radius:12px;font-size:12px}
   #spatialRail.cr-dock button.cr-dock-mark{width:38px;padding:0;font-size:18px}
   #spatialRail.cr-dock .rail-num{display:none}
   .cr-dock-sep{height:16px;margin:0 2px}
@@ -1914,10 +1907,8 @@ body.mode-classroom:not(.mode-story) .drawer.is-theater .video-frame{
 }
 @media (max-width:560px){
   .classroom-quick-labs .cql-lead{display:none}
-  #spatialRail.cr-dock .rail-lbl,
-  #spatialRail.cr-dock .rail-lib-lbl{display:none}
-  #spatialRail.cr-dock button.rail-station,
-  #spatialRail.cr-dock button.cr-dock-lib{padding:0 9px;gap:4px}
+  #spatialRail.cr-dock .rail-lbl{display:none}
+  #spatialRail.cr-dock button.rail-station{padding:0 9px;gap:4px}
 }
 @media (prefers-reduced-motion:reduce){
   #spatialRail.cr-dock::after{display:none}

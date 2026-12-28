@@ -8,9 +8,10 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
 import { access, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import locale from '../presentation/i18n/locale.cjs';
 
 const execFileAsync = promisify(execFile);
 const MAX_TTS_CHARS = 1200;
@@ -44,7 +45,7 @@ async function findInPath(cmd) {
 async function findFfmpeg() {
   const inPath = await findInPath('ffmpeg');
   if (inPath) return inPath;
-  for (const cand of ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/Users/jszhang/homebrew/bin/ffmpeg']) {
+  for (const cand of ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', join(homedir(), 'homebrew/bin/ffmpeg')]) {
     if (await isExecutable(cand)) return cand;
   }
   return null;
@@ -125,6 +126,8 @@ export function createTtsService({ rootDir, cacheDir } = {}) {
   }
 
   function voiceForLang(info, lang) {
+    const perLanguage = lang === 'en' ? process.env.RIEMANN_TTS_VOICE_EN : process.env.RIEMANN_TTS_VOICE_ZH;
+    if (perLanguage?.trim()) return perLanguage.trim();
     if (info.voice) return info.voice;
     if (info.backend === 'openai-compat') return 'alloy';
     if (info.backend === 'edge-tts') return lang === 'en' ? 'en-US-AriaNeural' : 'zh-CN-XiaoxiaoNeural';
@@ -141,21 +144,28 @@ export function createTtsService({ rootDir, cacheDir } = {}) {
     };
   }
 
-  async function synthesize({ text, lang = 'zh' } = {}) {
+  // Playback and cache pruning must identify a track using the same voice and language.
+  function trackInfo(info, text, lang) {
+    const code = locale.requireLocale(lang) === 'en' ? 'en' : 'zh';
+    const voice = voiceForLang(info, code);
+    const rate = info.backend === 'macos-say' ? locale.macSpeechRate(code) : null;
+    const backend = rate ? `${info.backend}@${rate}` : info.backend;
+    const hash = createHash('sha256')
+      .update(`${backend}|${code}|${voice}|44100|${text}`)
+      .digest('hex')
+      .slice(0, 32);
+    return { voice, rate, filename: `${hash}.${info.ext}` };
+  }
+
+  async function synthesize({ text, lang = locale.DEFAULT_LOCALE } = {}) {
     const cleanText = String(text || '').trim().slice(0, MAX_TTS_CHARS);
-    if (!cleanText) throw new Error('text is required');
-    const cleanLang = lang === 'en' ? 'en' : 'zh';
+    if (!cleanText) throw new Error(locale.wording(lang)('text is required', '请提供需要朗读的文字'));
     const info = await detectBackend();
     if (!info.available) {
       return { ok: false, available: false, backend: 'browser-speech' };
     }
 
-    const voice = voiceForLang(info, cleanLang);
-    const hash = createHash('sha256')
-      .update(`${info.backend}|${cleanLang}|${voice}|44100|${cleanText}`)
-      .digest('hex')
-      .slice(0, 32);
-    const filename = `${hash}.${info.ext}`;
+    const { voice, rate, filename } = trackInfo(info, cleanText, lang);
     const outPath = join(resolvedCacheDir, filename);
 
     await mkdir(resolvedCacheDir, { recursive: true });
@@ -203,7 +213,7 @@ export function createTtsService({ rootDir, cacheDir } = {}) {
       } else if (info.backend === 'macos-say') {
         const tmpAiff = join(tmpDir, 'speech.aiff');
         const tmpOut = join(tmpDir, `speech.${info.ext}`);
-        await execFileAsync(info.sayBin, ['-v', voice, '-r', '188', '-o', tmpAiff, cleanText], {
+        await execFileAsync(info.sayBin, ['-v', voice, '-r', rate, '-o', tmpAiff, cleanText], {
           timeout: 20000
         });
         if (info.encoder === 'ffmpeg') {
@@ -248,18 +258,12 @@ export function createTtsService({ rootDir, cacheDir } = {}) {
     }
   }
 
-  async function getCacheFilename({ text, lang = 'zh' } = {}) {
+  async function getCacheFilename({ text, lang = locale.DEFAULT_LOCALE } = {}) {
     const cleanText = String(text || '').trim().slice(0, MAX_TTS_CHARS);
     if (!cleanText) return { available: false, filename: null };
-    const cleanLang = lang === 'en' ? 'en' : 'zh';
     const info = await detectBackend();
     if (!info.available || !info.ext) return { available: false, filename: null };
-    const voice = voiceForLang(info, cleanLang);
-    const hash = createHash('sha256')
-      .update(`${info.backend}|${cleanLang}|${voice}|44100|${cleanText}`)
-      .digest('hex')
-      .slice(0, 32);
-    return { available: true, filename: `${hash}.${info.ext}` };
+    return { available: true, filename: trackInfo(info, cleanText, lang).filename };
   }
 
   async function getCacheStats() {

@@ -4,6 +4,7 @@ import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createTtsService } from './tts.mjs';
+import locale from '../presentation/i18n/locale.cjs';
 import { createUserFilmStore } from './film-store.mjs';
 
 const MAX_BOARD_CARDS = 40;
@@ -30,14 +31,14 @@ function sendJson(res, status, data) {
   res.end(body);
 }
 
-async function readJsonBody(req) {
+async function readJsonBody(req, tr) {
   return new Promise((resolveBody, rejectBody) => {
     const chunks = [];
     let size = 0;
     req.on('data', chunk => {
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
-        rejectBody(new Error('Request body too large'));
+        rejectBody(new Error(tr('Request body too large', '请求内容过大')));
         req.destroy();
         return;
       }
@@ -48,17 +49,17 @@ async function readJsonBody(req) {
       try {
         resolveBody(JSON.parse(Buffer.concat(chunks).toString('utf8')));
       } catch {
-        rejectBody(new Error('Invalid JSON body'));
+        rejectBody(new Error(tr('Invalid JSON body', '请求中的 JSON 格式有误')));
       }
     });
     req.on('error', rejectBody);
   });
 }
 
-function sanitizeCard(raw) {
-  if (!raw || typeof raw !== 'object') throw new Error('card must be an object');
+function sanitizeCard(raw, tr) {
+  if (!raw || typeof raw !== 'object') throw new Error(tr('card must be an object', 'card 必须是对象'));
   const title = String(raw.title || '').trim().slice(0, 160);
-  if (!title) throw new Error('card.title is required');
+  if (!title) throw new Error(tr('card.title is required', '请提供卡片标题 card.title'));
   const summary = String(raw.summary || '').trim().slice(0, 1200);
   const kindRaw = String(raw.kind || 'note').trim();
   const kind = ['experiment', 'check', 'note', 'paper', 'comparison'].includes(kindRaw) ? kindRaw : 'note';
@@ -126,12 +127,10 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
     } catch {}
     for (const f of sources) {
       for (const shot of f?.shots || []) {
-        if (shot?.narration) {
-          const r = await tts.getCacheFilename({ text: shot.narration, lang: 'zh' });
-          if (r.filename) keep.add(r.filename);
-        }
-        if (shot?.narrationEn) {
-          const r = await tts.getCacheFilename({ text: shot.narrationEn, lang: 'en' });
+        const tracks = locale.LOCALES.map(lang => locale.narrationFor(shot, lang, f.language));
+        for (const [i, track] of tracks.entries()) {
+          if (!track.text || (i && track.lang === tracks[0].lang)) continue;
+          const r = await tts.getCacheFilename(track);
           if (r.filename) keep.add(r.filename);
         }
       }
@@ -184,11 +183,11 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
     });
   }
 
-  async function mutateBoard(body = {}) {
+  async function mutateBoard(body = {}, tr = locale.wording()) {
     await ensureLoaded();
     const op = String(body.op || 'list');
     if (op === 'pin') {
-      const card = sanitizeCard(body.card);
+      const card = sanitizeCard(body.card, tr);
       boardCards = [card, ...boardCards.filter(c => c.id !== card.id)].slice(0, MAX_BOARD_CARDS);
       await persistBoard();
       broadcast('board', { op: 'pin', card, cards: boardCards });
@@ -211,12 +210,12 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
     return { ok: true, op: 'list', cards: boardCards };
   }
 
-  async function mutateFilms(body = {}) {
+  async function mutateFilms(body = {}, tr = locale.wording()) {
     await ensureLoaded();
     const op = String(body.op || 'list');
     if (op === 'publish') {
       const autoplay = body.autoplay !== false;
-      const { film, films, evictedCount } = await filmStore.publish(body.film);
+      const { film, films, evictedCount } = await filmStore.publish(body.film, tr);
       const stats = await getFilmStats();
       broadcast('films', { op: 'publish', film, films, stats, autoplay });
       let playback = null;
@@ -226,13 +225,13 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       return { ok: true, op: 'publish', film, films, stats, evictedCount, autoplay, playback };
     }
     if (op === 'pin') {
-      const { film, films } = await filmStore.setPinned(body.id, body.pinned !== false);
+      const { film, films } = await filmStore.setPinned(body.id, body.pinned !== false, tr);
       const stats = await getFilmStats();
       broadcast('films', { op: 'pin', film, films, stats });
       return { ok: true, op: 'pin', film, films, stats };
     }
     if (op === 'rename') {
-      const { film, films } = await filmStore.rename(body.id, { shortLabel: body.shortLabel, title: body.title });
+      const { film, films } = await filmStore.rename(body.id, { shortLabel: body.shortLabel, title: body.title }, tr);
       const stats = await getFilmStats();
       broadcast('films', { op: 'rename', film, films, stats });
       return { ok: true, op: 'rename', film, films, stats };
@@ -268,6 +267,8 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
     const rawUrl = req.url || '/';
     const pathname = rawUrl.split('?')[0];
     if (!pathname.startsWith('/api/classroom/')) return false;
+    const requested = req.headers['accept-language']?.split(/[,;]/, 1)[0];
+    const tr = locale.wording(locale.normalizeLocale(requested) || locale.DEFAULT_LOCALE);
     await ensureLoaded();
 
     try {
@@ -309,7 +310,7 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       }
 
       if (pathname === '/api/classroom/state' && req.method === 'POST') {
-        const body = await readJsonBody(req);
+        const body = await readJsonBody(req, tr);
         lastState = body;
         lastStateAt = new Date().toISOString();
         sendJson(res, 200, { ok: true });
@@ -317,9 +318,9 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       }
 
       if (pathname === '/api/classroom/command' && req.method === 'POST') {
-        const body = await readJsonBody(req);
+        const body = await readJsonBody(req, tr);
         if (!body || typeof body.action !== 'string') {
-          sendJson(res, 400, { ok: false, error: 'action is required' });
+          sendJson(res, 400, { ok: false, error: tr('action is required', '请指定 action') });
           return true;
         }
         const result = await dispatchCommand(body.action, body.params || {}, body.timeoutMs);
@@ -328,7 +329,7 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       }
 
       if (pathname === '/api/classroom/ack' && req.method === 'POST') {
-        const body = await readJsonBody(req);
+        const body = await readJsonBody(req, tr);
         if (body.state) {
           lastState = body.state;
           lastStateAt = new Date().toISOString();
@@ -354,8 +355,8 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       }
 
       if (pathname === '/api/classroom/board' && req.method === 'POST') {
-        const body = await readJsonBody(req);
-        const result = await mutateBoard(body);
+        const body = await readJsonBody(req, tr);
+        const result = await mutateBoard(body, tr);
         sendJson(res, 200, result);
         return true;
       }
@@ -371,7 +372,7 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
         const id = decodeURIComponent(pathname.slice('/api/classroom/films/export/'.length));
         const exp = await filmStore.exportFilm(id);
         if (!exp) {
-          sendJson(res, 404, { ok: false, error: 'Film not found' });
+          sendJson(res, 404, { ok: false, error: tr('Film not found', '找不到短片') });
           return true;
         }
         const body = Buffer.from(JSON.stringify(exp.film, null, 2) + '\n', 'utf8');
@@ -386,8 +387,8 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       }
 
       if (pathname === '/api/classroom/films' && req.method === 'POST') {
-        const body = await readJsonBody(req);
-        const result = await mutateFilms(body);
+        const body = await readJsonBody(req, tr);
+        const result = await mutateFilms(body, tr);
         sendJson(res, 200, result);
         return true;
       }
@@ -398,7 +399,7 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       }
 
       if (pathname === '/api/classroom/tts' && req.method === 'POST') {
-        const body = await readJsonBody(req);
+        const body = await readJsonBody(req, tr);
         const resTts = await tts.synthesize({ text: body.text, lang: body.lang });
         if (resTts.ok && resTts.available) {
           sendJson(res, 200, {
@@ -420,7 +421,7 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
         const filename = pathname.slice('/api/classroom/tts/file/'.length);
         const fileObj = await tts.readCachedFile(filename);
         if (!fileObj) {
-          sendJson(res, 404, { ok: false, error: 'Audio file not found' });
+          sendJson(res, 404, { ok: false, error: tr('Audio file not found', '找不到音频文件') });
           return true;
         }
         res.writeHead(200, {
@@ -432,7 +433,7 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
         return true;
       }
 
-      sendJson(res, 404, { ok: false, error: 'Unknown bridge endpoint' });
+      sendJson(res, 404, { ok: false, error: tr('Unknown bridge endpoint', '教室服务没有这个接口') });
       return true;
     } catch (err) {
       sendJson(res, 400, { ok: false, error: String(err?.message ?? err) });

@@ -1,0 +1,233 @@
+[
+  {
+    "id": "archive:oai-family-003",
+    "tier": 0,
+    "display": "cover",
+    "shortTitle": "Family 003",
+    "coverTitle": "Family 003",
+    "coverSub": "7/8 无零半平面",
+    "authorHint": "OpenAI/math · 2026.09",
+    "color": "#8b3e28",
+    "accent": "#f0ca82",
+    "motif": "half-plane",
+    "title": "Family 003（7/8 无零半平面）"
+  },
+  {
+    "id": "archive:alpoge-rh",
+    "tier": 0,
+    "display": "cover",
+    "shortTitle": "Alpöge 证明",
+    "coverTitle": "Alpöge 证明",
+    "coverSub": "完整 RH · Lean",
+    "authorHint": "Levent Alpöge · 2026.11",
+    "color": "#1d4e3f",
+    "accent": "#f0ca82",
+    "motif": "critical-line",
+    "title": "Alpöge 证明（完整 RH · Lean）"
+  },
+  {
+    "id": "archive:oai-family-384",
+    "tier": 0,
+    "display": "cover",
+    "shortTitle": "Family 384",
+    "coverTitle": "Family 384",
+    "coverSub": "扩展黎曼猜想",
+    "authorHint": "OpenAI/math · 2026.12",
+    "color": "#284666",
+    "accent": "#f0ca82",
+    "motif": "number-fields",
+    "title": "Family 384（扩展黎曼猜想）"
+  },
+  {
+    "id": "lit:riemann-1859-wilkins",
+    "tier": 0,
+    "display": "spine",
+    "shortTitle": "1859 黎曼原稿",
+    "color": "#6d3326",
+    "accent": "#f0ca82",
+    "title": "1859 黎曼原稿"
+  },
+  {
+    "id": "ref:lean-joint-statement",
+    "tier": 0,
+    "display": "spine",
+    "shortTitle": "Lean 联合声明",
+    "color": "#245646",
+    "accent": "#f0ca82",
+    "title": "Lean 联合声明"
+  },
+  {
+    "id": "book:open-questions",
+    "tier": 0,
+    "display": "spine",
+    "shortTitle": "未解之谜与展望",
+    "color": "#875b22",
+    "accent": "#f5ddaa",
+    "title": "未解之谜与展望"
+  },
+  {
+    "id": "book:claims-registry",
+    "tier": 0,
+    "display": "spine",
+    "shortTitle": "主张边界登记册",
+    "color": "#4b3b57",
+    "accent": "#e7d2aa",
+    "title": "主张边界登记册"
+  },
+  {
+    "id": "guide:beginner-start",
+    "tier": 1,
+    "display": "cover",
+    "shortTitle": "零基础入门",
+    "coverTitle": "零基础入门",
+    "coverSub": "三分钟看懂全站",
+    "authorHint": "本站离线导读",
+    "color": "#a56227",
+    "accent": "#fae4b4",
+    "motif": "staircase",
+    "title": "零基础入门"
+  },
+  {
+    "id": "kb:source-guide",
+    "tier": 1,
+    "display": "cover",
+    "shortTitle": "7/8 与 1/2",
+    "coverTitle": "7/8 与 1/2",
+    "coverSub": "边界与零点导读",
+    "authorHint": "本站离线导读",
+    "color": "#265344",
+    "accent": "#f0ca82",
+    "motif": "critical-line",
+    "title": "7/8 与 1/2 导读"
+  },
+  {
+    "id": "guide:resource-roadmap",
+    "tier": 1,
+    "display": "spine",
+    "shortTitle": "选读路线图",
+    "color": "#8e5122",
+    "accent": "#f5ddaa",
+    "title": "选读路线图"
+  },
+  {
+    "id": "book:du-sautoy-music-of-the-primes",
+    "tier": 1,
+    "display": "spine",
+    "shortTitle": "素数的音乐",
+    "color": "#2c4969",
+    "accent": "#e7d2aa",
+    "title": "素数的音乐"
+  },
+  {
+    "id": "book:derbyshire-prime-obsession",
+    "tier": 1,
+    "display": "spine",
+    "shortTitle": "素数之恋",
+    "color": "#473c61",
+    "accent": "#e7d2aa",
+    "title": "素数之恋"
+  },
+  {
+    "id": "book:mazur-stein-primes-rh",
+    "tier": 1,
+    "display": "spine",
+    "shortTitle": "素数与 RH",
+    "color": "#28546b",
+    "accent": "#e7d2aa",
+    "title": "素数与 RH"
+  },
+  {
+    "id": "book:edwards-riemanns-zeta",
+    "tier": 1,
+    "display": "spine",
+    "shortTitle": "黎曼 ζ 函数",
+    "color": "#5b4636",
+    "accent": "#f0d8a8",
+    "title": "黎曼 ζ 函数"
+  },
+  {
+    "id": "book:titchmarsh-zeta",
+    "tier": 1,
+    "display": "spine",
+    "shortTitle": "ζ 函数理论",
+    "color": "#3d4f63",
+    "accent": "#e7d2aa",
+    "title": "ζ 函数理论"
+  },
+  {
+    "id": "book:python-starters",
+    "tier": 2,
+    "display": "cover",
+    "shortTitle": "Python 手册",
+    "coverTitle": "Python 手册",
+    "coverSub": "5 套独立复现脚本",
+    "authorHint": "可在本机运行",
+    "color": "#1d463a",
+    "accent": "#9ae3c4",
+    "motif": "code",
+    "title": "Python 手册（5 套独立复现脚本）"
+  },
+  {
+    "id": "lit:bombieri-clay-2000",
+    "tier": 2,
+    "display": "spine",
+    "shortTitle": "Bombieri 综述",
+    "color": "#7a3726",
+    "accent": "#f0ca82",
+    "title": "Bombieri 综述"
+  },
+  {
+    "id": "lit:conrey-ams-2003",
+    "tier": 2,
+    "display": "spine",
+    "shortTitle": "Conrey 综述",
+    "color": "#6a3b2a",
+    "accent": "#f0ca82",
+    "title": "Conrey 综述"
+  },
+  {
+    "id": "archive:arxiv-2612-41354",
+    "tier": 2,
+    "display": "spine",
+    "shortTitle": "Sono · QRH",
+    "color": "#514366",
+    "accent": "#e7d2aa",
+    "title": "Sono · QRH (arXiv:2612.41354)"
+  },
+  {
+    "id": "archive:arxiv-2612-39589",
+    "tier": 2,
+    "display": "spine",
+    "shortTitle": "Conrey 极值",
+    "color": "#385168",
+    "accent": "#e7d2aa",
+    "title": "Conrey 极值 (arXiv:2612.39589)"
+  },
+  {
+    "id": "archive:arxiv-2612-39031",
+    "tier": 2,
+    "display": "spine",
+    "shortTitle": "Eto 张量几何",
+    "color": "#5a4a35",
+    "accent": "#f0d8a8",
+    "title": "Eto 张量几何 (arXiv:2612.39031)"
+  },
+  {
+    "id": "ref:lmfdb-zeros",
+    "tier": 2,
+    "display": "spine",
+    "shortTitle": "LMFDB 零点表",
+    "color": "#2c584c",
+    "accent": "#e7d2aa",
+    "title": "LMFDB 零点表"
+  },
+  {
+    "id": "ref:dlmf-zeros",
+    "tier": 2,
+    "display": "spine",
+    "shortTitle": "DLMF/mpmath",
+    "color": "#3e5563",
+    "accent": "#e7d2aa",
+    "title": "DLMF / mpmath 文档"
+  }
+]

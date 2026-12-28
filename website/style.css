@@ -1,0 +1,309 @@
+:root {
+  color-scheme: dark;
+  --paper: #f8f5eb;
+  --bright: #f6d69f;
+  --gold: #edc487;
+  --ground: #0b1015;
+  --body: #b6bec4;
+  --rule: #f9edcf26;
+  --serif: 'Baskerville', 'Times New Roman', 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--ground);
+  color: var(--paper);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+* {box-sizing: border-box}
+body, h1, h2, h3, p, ol {margin: 0}
+h1, h2 {font: normal 1em/1.1 var(--serif)}
+button, a {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transition: color .2s, background-color .2s, border-color .2s, transform .2s;
+  text-decoration: none;
+}
+button, nav, a, .actions, .gallery, .caption, footer, footer div {display: inline-flex; align-items: center; gap: .55em}
+svg {width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0}
+svg.small {width: .95em; height: .95em}
+.symbols {position: absolute; width: 0; height: 0; overflow: hidden}
+:focus-visible {outline: 2px solid var(--gold); outline-offset: 5px}
+::selection {background: #ffe0a5; color: #101820}
+button:hover, a:hover {color: var(--bright)}
+button:active {transform: scale(.98)}
+.wrap {width: min(85%, 1344px); margin-inline: auto}
+
+.hero {
+  position: relative;
+  background: #0b1015;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(645px, 49vw, 790px);
+  overflow: hidden;
+}
+.sky, .sky::before, .sky::after {position: absolute; inset: 0; pointer-events: none}
+.sky {z-index: -1}
+.frame {
+  position: relative;
+  overflow: hidden;
+  margin-left: auto;
+  width: 70%;
+  height: 100%;
+  --framing: 40% 53%;
+  mask-image: linear-gradient(to right, transparent 0, #0001 5%, #0009 25%, #000 43%);
+}
+.frame img, .frame video, #motes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--framing);
+}
+.frame video {opacity: 0}
+.frame video.ready {opacity: 1; transition: opacity .45s}
+#motion[hidden] {display: none}
+#motes i {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fff2c6;
+  box-shadow: 0 0 4px 1px #ffda88ab, 0 0 12px 2px #ffc36865;
+  opacity: 0;
+  animation: drift var(--duration) linear var(--delay) infinite paused;
+}
+#motes.moving i {animation-play-state: running}
+@keyframes drift {
+  0% {transform: translate(0, 0); opacity: 0}
+  25% {transform: translate(-10px, -30px); opacity: .62}
+  58% {transform: translate(2px, -69px); opacity: .28}
+  72% {opacity: .7}
+  100% {transform: translate(-16px, -120px); opacity: 0}
+}
+.sky::before {
+  content: "";
+  z-index: 1;
+  background: linear-gradient(180deg, #080d13c9, #0b101522 22%, transparent 37%),
+              linear-gradient(0deg, var(--ground), #0b101522 17%, transparent 37%),
+              linear-gradient(100deg, #0b1015a1 28%, #0b101524 50%, transparent 64%);
+}
+.sky::after {
+  content: "";
+  opacity: .48;
+  background: url(./assets/sky.svg) 0 0 / 720px 480px repeat;
+  mask-image: linear-gradient(120deg, #000 0, #0007 38%, transparent 69%);
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 89px;
+  border-bottom: 1px solid var(--rule);
+}
+.brand {gap: 11px; font: 23px/1.1 var(--serif); letter-spacing: -.6px; color: var(--paper)}
+.brand .suffix {color: var(--gold)}
+nav {font-size: 14px; font-weight: 500; gap: clamp(20px, 2.6vw, 48px)}
+nav a {gap: 6px}
+.repo {gap: 8px}
+#language {position: relative; font-size: 14px; gap: 8px; padding-block: 10px}
+#language::before {position: absolute; content: ""; height: 17px; width: 1px; left: clamp(-24px, -1.3vw, -10px); background: #fff4}
+.stage {flex: 1; position: relative; display: flex; align-items: center; padding-block: clamp(55px, 5.1vw, 100px) clamp(62px, 5.45vw, 96px)}
+.eyebrow, .figure, .setup li::before {
+  font: 500 11.5px/1.4 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  text-transform: uppercase;
+  color: var(--gold);
+  letter-spacing: .17em;
+}
+.eyebrow {display: flex; gap: 15px; align-items: center; margin-bottom: 24px}
+.eyebrow::before {content: ""; display: block; height: 1px; width: 35px; background: var(--gold)}
+h1 {font-size: clamp(76px, 6.65vw, 110px); letter-spacing: -.048em; line-height: 1.02; margin-left: -.02em}
+h1 em {color: var(--bright); font-weight: 400; letter-spacing: -.05em}
+.pitch {margin: 25px 0 32px; max-width: min(36vw, 486px); color: #dedfdc; font-size: clamp(17px, 1.28vw, 20px); line-height: 1.58; text-wrap: pretty}
+.actions {gap: 28px; font-size: 15px}
+.primary {
+  background: linear-gradient(105deg, #f9deab, #f0c78b);
+  color: #191b1d;
+  justify-content: center;
+  gap: 11px;
+  min-height: 53px;
+  padding-inline: 25px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  border-radius: 8px;
+  box-shadow: 0 2px 15px #f4c6830c, inset 0 1px #ffecce73;
+}
+.primary:hover {color: #0a0e15; background: #ffe6bc; transform: translateY(-2px)}
+.primary:active {transform: translateY(0)}
+.primary svg {stroke-width: 1.8; width: 19px; height: 19px}
+#preview {padding-block: 12px; gap: 9px; font-weight: 500}
+#preview svg {width: 18px; transition: transform .2s}
+#preview:hover svg {transform: translateX(3px)}
+.hint {margin-top: 17px; color: #a5adb5; font-size: 13px}
+#manual-link {width: min(100%, 390px); font: inherit; margin-top: 10px; padding: 8px; border: 1px solid var(--rule); background: var(--ground); color: var(--paper)}
+.gallery {position: absolute; right: 0; bottom: 31px; gap: 10px}
+.caption {gap: 14px; font-size: 14px; color: #f9f6ef; margin-right: 12px; text-shadow: 0 1px 6px #0008}
+.figure {letter-spacing: .06em; font-size: 12px; color: #ffe4b5}
+.circle {width: 40px; height: 40px; border-radius: 50%; border: 1px solid #fff6; background: #0b101538; justify-content: center}
+.circle:hover {background: #ffffff26; border-color: #fff; color: #fff}
+.circle svg {width: 19px; height: 19px}
+#prev svg {transform: rotate(180deg)}
+.features {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 49px 0 52px;
+  border-block: 1px solid var(--rule);
+}
+.features article {padding: 0 clamp(22px, 2.85vw, 54px)}
+.features article + article {border-left: 1px solid var(--rule)}
+.features article:first-child {padding-left: 0}
+.features article:last-child {padding-right: 0}
+.illustration {color: var(--gold); width: 41px; height: 38px; margin-bottom: 19px; display: block; stroke-width: 1.6}
+.features h2 {font-size: clamp(24px, 1.94vw, 31px); letter-spacing: -.025em; margin-bottom: 10px}
+.features p, .setup p {font-size: 15px; color: var(--body); line-height: 1.58; text-wrap: pretty}
+.setup {display: grid; grid-template-columns: 40% 1fr; padding: clamp(65px, 7vw, 110px) 0; scroll-margin-top: 24px}
+.setup h2 {font-size: clamp(46px, 4.3vw, 72px); letter-spacing: -.04em; margin-bottom: 20px}
+.setup a, dialog a {color: var(--gold); font-size: 15px}
+.setup a:hover, dialog a:hover {color: #fff2d0}
+.setup .agent-note, .invitation {margin: 16px 0 0; max-width: min(86%, 390px)}
+.setup .agent-note, .invitation p {font-size: 14px}
+.invitation {border-left: 1px solid var(--gold); padding-left: 16px}
+.invitation p {color: #dedfdc}
+.setup .upgrade {display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; margin-top: 16px; padding-right: 12px; font-size: 14px}
+#copy-upgrade {min-height: 44px; color: var(--gold); gap: 6px}
+#copy-upgrade:hover {color: #fff2d0}
+#copy-upgrade svg {width: 16px; height: 16px}
+.setup ol {padding: 0; list-style: none; counter-reset: step; max-width: 650px}
+.setup li {position: relative; padding-left: 54px; counter-increment: step}
+.setup li::before {content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 3px; font-size: 14px}
+.setup li + li {margin-top: 28px}
+.setup h3 {font-size: 19px; line-height: 1.4; margin-bottom: 5px; font-weight: 500; letter-spacing: -.02em}
+#inline-preview {text-decoration: underline; text-underline-offset: 4px}
+footer {border-top: 1px solid var(--rule); padding: 28px 0 34px; display: flex; justify-content: space-between; color: var(--body); font-size: 14px}
+footer div {gap: 26px}
+.version {font-size: 12px; margin-left: 8px; color: #9da5ad; font-family: monospace; white-space: nowrap}
+dialog {width: min(520px, 92vw); background: #111920; color: var(--paper); padding: 36px; border: 1px solid #f9edcf42; border-radius: 18px; box-shadow: 0 20px 84px #0007}
+dialog::backdrop {background: #02070bbd; backdrop-filter: blur(7px)}
+dialog .circle {position: absolute; right: 24px; top: 27px; border-color: transparent}
+dialog h2 {font-size: 34px; padding-right: 32px; letter-spacing: -.03em}
+.instructions, #manual {color: var(--body); font-size: 15px; margin-top: 16px}
+#manual {color: var(--bright); margin: 0 0 18px}
+textarea {display: block; width: 100%; padding: 16px; background: var(--ground); color: var(--paper); border: 1px solid var(--rule); resize: vertical; border-radius: 9px; font: inherit; line-height: 1.6; margin: 21px 0 24px}
+.sr {position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden}
+:lang(zh-CN) h1 {font-size: clamp(68px, 5.85vw, 96px); letter-spacing: .01em; line-height: 1.22; margin-left: -.045em}
+:lang(zh-CN) h1 em {font-style: normal; letter-spacing: inherit}
+:lang(zh-CN) .eyebrow {font-family: inherit; letter-spacing: .3em; font-size: 14px}
+:lang(zh-CN) .pitch {line-height: 1.8}
+:lang(zh-CN) .features h2 {font-size: 25px; letter-spacing: .02em}
+:lang(zh-CN) .features p, :lang(zh-CN) .setup p {line-height: 1.8}
+@media (min-width: 1660px) {
+  .frame {width: calc(50% + 330px); --framing: 32% 53%}
+}
+@media (max-width: 1120px) {
+  .wrap {width: 88%}
+  .hero {min-height: 605px}
+  .stage {padding-block: 60px 76px}
+  h1 {font-size: 7.2vw}
+  :lang(zh-CN) h1 {font-size: 6.3vw}
+  .frame {width: 65%; --framing: 15% 50%}
+  .pitch {max-width: 41vw; font-size: 16px}
+  .features {padding: 38px 0}
+  .features article {padding-inline: 20px}
+  .features p {font-size: 14px}
+  .features h2 {font-size: 23px}
+}
+@media (max-width: 930px) {
+  .wrap {width: 90%}
+  .brand {font-size: 21px; gap: 7px}
+  .brand img {width: 38px; height: 38px}
+  nav {gap: 24px; font-size: 13px}
+  .repo span {display: none}
+  .repo svg {width: 21px; height: 21px}
+  .hint {max-width: 41vw}
+  .actions {gap: 20px}
+  .primary {font-size: 15px; padding-inline: 19px}
+  .frame {width: 64%; --framing: 8% center}
+  .features {grid-template-columns: repeat(2, 1fr); row-gap: 40px}
+  .features article {padding: 0 34px}
+  .features article:nth-child(odd) {padding-left: 0; border-left: none}
+  .features h2 {font-size: 26px}
+  .illustration {margin-bottom: 12px}
+}
+@media (max-width: 740px) {
+  .wrap {width: 89%}
+  header {min-height: 72px}
+  .nav-text {display: none}
+  .hero {min-height: auto}
+  .hero {--art-height: clamp(310px, 68vw, 500px)}
+  .stage {display: block; padding-top: 40px; padding-bottom: calc(var(--art-height) + 16px)}
+  .sky {top: auto; bottom: 20px; height: var(--art-height)}
+  .frame {width: 100%; mask-image: none; --framing: 42% center}
+  .sky::before {background: linear-gradient(180deg, var(--ground) 0, #0b1015bf 9%, transparent 31%, transparent 73%, var(--ground) 100%)}
+  .sky::after {display: none}
+  .eyebrow {margin-bottom: 17px; font-size: 11px; gap: 11px}
+  h1 {font-size: min(12vw,76px)}
+  :lang(zh-CN) h1 {font-size: min(11.5vw,68px)}
+  .pitch {margin: 18px 0 23px; max-width: 490px; font-size: 16px; line-height: 1.55}
+  .hint {margin-top: 12px; max-width: 100%; font-size: 12px}
+  .actions {gap: 20px; font-size: 14px; white-space: nowrap}
+  .primary {min-height: 48px; font-size: 15px}
+  .gallery {bottom: 16px; width: 100%}
+  .caption {margin-right: auto; font-size: 13px; gap: 11px}
+  .figure {font-size: 11px}
+  .features {padding-block: 34px; row-gap: 33px}
+  .features article {padding-inline: 18px}
+  .features article:nth-child(even) {padding-right: 0}
+  .features h2, :lang(zh-CN) .features h2 {font-size: clamp(20px, 4.5vw, 24px)}
+  .features p {font-size: 14px}
+  .illustration {width: 34px; height: 32px}
+  .setup {display: block; padding-block: 42px}
+  .setup h2 {font-size: 37px; margin-bottom: 12px}
+  .setup .agent-note, .invitation {max-width: none}
+  .setup .upgrade {padding-right: 0}
+  .setup ol {margin-top: 32px}
+  .setup li {padding-left: 37px}
+  .setup h3 {font-size: 17px}
+  .setup p {font-size: 14px}
+  footer {font-size: 13px; flex-direction: column; align-items: flex-start; gap: 14px}
+  dialog {padding: 24px}
+  dialog .circle {right: 12px; top: 18px}
+  dialog h2 {font-size: 30px}
+  textarea {font-size: 16px; min-height: 195px}
+}
+@media (max-width: 480px) {
+  .brand {font-size: 18px; letter-spacing: -.6px; gap: 6px}
+  .brand img {width: 31px; height: 31px}
+  nav {gap: 20px}
+  #language {font-size: 13px; gap: 5px}
+  .repo svg {width: 18px}
+  .features article {padding-inline: 0 12px}
+  .features article:nth-child(even) {padding-inline: 17px 0}
+  .gallery {gap: 8px}
+  .gallery .circle {width: 36px; height: 36px}
+  dialog .actions {flex-wrap: wrap; gap: 16px}
+}
+@media (max-width: 389px) {
+  .caption {flex-direction: column; gap: 2px; align-items: start}
+  .actions {gap: 14px; font-size: 13px}
+  .primary {font-size: 14px; padding-inline: 12px; gap: 6px}
+  #preview {gap: 4px}
+  #preview svg {width: 15px}
+}
+@media (max-width: 360px) {
+  .brand {font-size: 16px; gap: 4px}
+  .brand img {width: 27px; height: 27px}
+  #language svg, #preview svg {display: none}
+  .version {display: block; margin: 5px 0 0}
+  .features {grid-template-columns: 1fr}
+  .features article:nth-child(even) {padding-inline: 0; border: 0}
+  .caption {font-size: 12px}
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {scroll-behavior: auto}
+  button, a, #preview svg, .frame video.ready {transition: none}
+}

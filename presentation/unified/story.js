@@ -3,6 +3,7 @@
  */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
@@ -84,7 +85,7 @@
     const tMax = Math.max(60, Math.ceil(((zeros.at(-1)?.t) || 120) / 25) * 25);
     const x = re => padL + (re - reMin) / (reMax - reMin) * (W - padL - padR);
     const y = t => H - padB - t / tMax * (H - padT - padB);
-    const svg = s('svg', { class: `st-strip${compact ? ' is-compact' : ''}`, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': '临界带示意：1/2 临界线、7/8 线及零点' });
+    const svg = s('svg', { class: `st-strip${compact ? ' is-compact' : ''}`, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': uiText('reader.strip') });
     svg.append(s('defs', null,
       s('pattern', { id: hatchId, width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' },
         s('line', { x1: 0, y1: 0, x2: 0, y2: 7, stroke: '#B07A1E', 'stroke-width': 1.4, 'stroke-opacity': 0.55 }))));
@@ -101,13 +102,13 @@
     for (const [re, label] of [[0, '0'], [0.5, '1/2'], [7 / 8, '7/8'], [1, '1']]) {
       svg.append(s('text', { x: x(re), y: H - padB + 22, 'text-anchor': 'middle', class: `st-axis st-axis-x${re === 0.5 ? ' is-half' : re === 7 / 8 ? ' is-78' : ''}`, text: label }));
     }
-    svg.append(s('text', { x: (x(0) + x(1)) / 2, y: H - 8, 'text-anchor': 'middle', class: 'st-axis-title', text: '实部  Re(s)' }));
-    svg.append(s('text', { x: padL - 10, y: 16, 'text-anchor': 'end', class: 'st-axis-title', text: '虚部 t' }));
+    svg.append(s('text', { x: (x(0) + x(1)) / 2, y: H - 8, 'text-anchor': 'middle', class: 'st-axis-title', text: uiText('reader.real') }));
+    svg.append(s('text', { x: padL - 10, y: 16, 'text-anchor': 'end', class: 'st-axis-title', text: uiText('reader.imaginary') }));
     const cursorLine = s('line', { x1: padL, x2: W - padR, stroke: '#1E2A24', 'stroke-opacity': 0.35, 'stroke-dasharray': '2 4' });
     svg.append(s('g', { class: 'st-cursor' }, cursorLine));
     const dots = zeros.map(z => {
       const c = s('circle', { cx: x(0.5), cy: y(z.t), r: compact ? 3.8 : 4.6, class: 'st-zero', 'data-index': z.index });
-      c.append(s('title', { text: `第 ${z.index} 个零点 · t ≈ ${z.t.toFixed(4)}` }));
+      c.append(s('title', { text: uiText('reader.zero', z.index, z.t.toFixed(4)) }));
       svg.append(c);
       return { z, c };
     });
@@ -115,7 +116,7 @@
     let animated = Boolean(startFilled);
     const count = h('strong', { class: 'st-count' });
     const tLabel = h('span', { class: 'st-tlabel' });
-    const range = h('input', { type: 'range', min: 0, max: tMax, step: 0.5, value: startFilled ? tMax : 0, class: 'st-range', 'aria-label': '显示到虚部高度 t' });
+    const range = h('input', { type: 'range', min: 0, max: tMax, step: 0.5, value: startFilled ? tMax : 0, class: 'st-range', 'aria-label': uiText('reader.height') });
     range.addEventListener('input', () => { animated = true; setT(Number(range.value)); });
     function setT(t) {
       range.value = String(t);
@@ -126,23 +127,23 @@
         if (on) shown++;
       }
       cursorLine.setAttribute('y1', y(t)); cursorLine.setAttribute('y2', y(t));
-      count.textContent = String(shown);
-      tLabel.textContent = `t ≤ ${Math.round(t)}`;
+      count.textContent = uiText('reader.count', shown);
+      tLabel.textContent = `t ≤ ${t}`;
     }
     setT(startFilled ? tMax : 0);
     const figure = h('figure', { class: `st-figure st-figure-strip${compact ? ' is-compact' : ''}` },
       svg,
       h('div', { class: 'st-control' },
         h('div', { class: 'st-control-row' },
-          h('label', { class: 'st-control-label' }, '向上拖动，看零点出现'),
-          h('span', { class: 'st-control-value' }, tLabel, ' · ', count, ' 个零点')),
+          h('label', { class: 'st-control-label' }, uiText('reader.drag')),
+          h('span', { class: 'st-control-value' }, tLabel, ' · ', count)),
         range),
       h('figcaption', { class: 'st-legend' },
-        h('span', { class: 'st-key st-key-half' }, '1/2 临界线'),
-        h('span', { class: 'st-key st-key-78' }, '7/8 线'),
-        h('span', { class: 'st-key st-key-hatch' }, '稿件声称无零的区域'),
-        h('span', { class: 'st-key st-key-zero' }, '零点（预置数据）', chipEl)),
-      h('p', { class: 'st-footnote' }, '这些点由数值工具直接在 1/2 线上算出，只用来示意零点的高度，不能当作“零点都在线上”的证据。')
+        h('span', { class: 'st-key st-key-half' }, uiText('reader.line')),
+        h('span', { class: 'st-key st-key-78' }, uiText('reader.boundary')),
+        h('span', { class: 'st-key st-key-hatch' }, uiText('reader.reported')),
+        h('span', { class: 'st-key st-key-zero' }, uiText('reader.dots'), chipEl)),
+      h('p', { class: 'st-footnote' }, uiText('reader.limit'))
     );
     return {
       element: figure,
@@ -199,45 +200,41 @@
 
 
   // ── Awwwards Optical 3D Sculptural Chapters (5 stages, zero clutter, zero internal jargon) ──
-  const TRUTH_TABS = [
+  const TRUTH_TABS = window.ClassroomI18n.table(() => [
     {
       key: 'rh',
-      label: '1859 猜想',
-      chip: '标准表述',
+      label: uiText('reader.conjecture'),
+      chip: uiText('reader.statement'),
       chipKind: 'author',
-      detail: '素数像一首由神秘波浪叠加的合奏。黎曼猜想断言：所有神秘零点（数学上叫非平凡零点）都排在正中 1/2 红线上。就算将来被证明，也不会立刻破解你的银行密码。'
+      detail: uiText('reader.conjectureIntro')
     },
     {
       key: 'openai',
-      label: 'OpenAI >7/8',
-      chip: '外部进展',
+      label: 'OpenAI/math · 7/8',
+      chip: uiText('reader.progress'),
       chipKind: 'ext',
-      detail: '2026 年 OpenAI/math 论文声称在严格大于 7/8 的区域内没有零点——注意 7/8 这条线本身不在结论之内，仅推进了右半边的 25%，绝不是“完成了近九成”。此处仅做客观介绍，未运行证明验证。'
+      detail: uiText('reader.partial')
     },
     {
       key: 'lean',
       label: 'Alpöge · Lean',
-      chip: '外部进展',
+      chip: uiText('reader.progress'),
       chipKind: 'ext',
-      detail: '另一条完全独立的前沿工作，尝试用 Lean 计算机证明助手推进完整证明。两条研究线彼此独立，本项目没有复核完整证明，也未重跑证明检查器。'
+      detail: uiText('reader.independent')
     }
-  ];
+  ]);
 
   /* 五站，按故事的顺序：台阶、波、灯、红线、教室。名字、编号和问题只从 PlaceState.PLACES 读取。 */
-  const STAGE_CHAPTERS = [
-    { id: 'prime', num: '01', nav: '', short: '', glyph: 'p ∈ ℙ', eyebrow: '第一、二幕', headline: '素数为什么难捉摸', lead: '每遇到一个素数，台阶就上一级。看不出规律，对吧？几千年来，大家也看不出。' },
-    { id: 'wave', num: '02', nav: '', short: '', glyph: 'ζ(s)', eyebrow: '第三幕', headline: '台阶是怎么叠出来的', lead: '每盏灯送出一道波。把波一道道加上去，坡就折成了台阶。' },
-    { id: 'labs', num: '03', nav: '', short: '', glyph: 'Δt', eyebrow: '第四幕', headline: '黎曼猜了什么', lead: '他猜：所有这样的灯，都在同一条直线上。' },
-    { id: 'truth', num: '04', nav: '', short: '', glyph: 'Re = ½', eyebrow: '第五幕', headline: '如果有一盏灯不在线上', lead: '哪怕只有一盏灯不在线上，台阶的起伏都会大得多。这只是假设。' },
-    { id: 'archive', num: '05', nav: '', short: '', glyph: '∞', eyebrow: '第六、七幕', headline: '后来的人怎样接过这盏灯', lead: '他没有等到答案。后来的人，在这样的房间里接着找。' }
-  ];
-  if (typeof window !== 'undefined' && window.PlaceState) {
-    const stations = window.PlaceState.STATIONS || [];
-    STAGE_CHAPTERS.forEach((ch, i) => {
-      const p = stations[i];
-      if (p) { ch.num = p.no; ch.nav = p.label; ch.short = p.label; ch.question = p.question; ch.story = p.story; }
-    });
-  }
+  const STAGE_CHAPTERS = window.ClassroomI18n.table(() => [
+    { id: 'prime', num: '01', nav: '', short: '', glyph: 'p ∈ ℙ', eyebrow: uiText('reader.acts12'), headline: uiText('reader.why'), lead: uiText('reader.steps') },
+    { id: 'wave', num: '02', nav: '', short: '', glyph: 'ζ(s)', eyebrow: uiText('reader.act3'), headline: uiText('reader.how'), lead: uiText('reader.waves') },
+    { id: 'labs', num: '03', nav: '', short: '', glyph: 'Δt', eyebrow: uiText('reader.act4'), headline: uiText('reader.guess'), lead: uiText('reader.lamps') },
+    { id: 'truth', num: '04', nav: '', short: '', glyph: 'Re(s) = ½', eyebrow: uiText('reader.act5'), headline: uiText('reader.whatIf'), lead: uiText('reader.consequence') },
+    { id: 'archive', num: '05', nav: '', short: '', glyph: '∞', eyebrow: uiText('reader.acts67'), headline: uiText('reader.next'), lead: uiText('reader.legacy') }
+  ].map((ch, i) => {
+    const p = window.PlaceState?.STATIONS[i];
+    return p ? { ...ch, num: p.no, nav: p.label, short: p.label, question: p.question, story: p.story } : ch;
+  }));
 
   // Minimal offline editorial SVG fallback (used ONLY when WebGL is unavailable)
   function renderChapterFallbackSvg(kind, isNight) {
@@ -246,7 +243,7 @@
     const terra = isNight ? '#E0624A' : '#B83B28';
     const brass = isNight ? '#E2B968' : '#B88832';
     const soft = isNight ? 'rgba(237,232,218,0.14)' : 'rgba(23,34,28,0.1)';
-    const svg = s('svg', { class: 'ipad-sculpture-svg', viewBox: '0 0 560 440', role: 'img', 'aria-label': '章节点缀示意图' });
+    const svg = s('svg', { class: 'ipad-sculpture-svg', viewBox: '0 0 560 440', role: 'img', 'aria-label': uiText('reader.diagram') });
     if (kind === 'wave') {
       svg.append(
         s('ellipse', { cx: 280, cy: 226, rx: 210, ry: 120, fill: 'none', stroke: soft, 'stroke-width': 1.2, 'stroke-dasharray': '4 6' }),
@@ -328,7 +325,9 @@
       requestAnimationFrame(fallbackResize);
     };
 
-    if (typeof THREE === 'undefined') {
+    function fallbackStage() {
+      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fallbackResize);
+      observer?.observe(container);
       mountSvg();
       return {
         setChapter(i) { chapterIdx = Math.max(0, Math.min(STAGE_CHAPTERS.length - 1, i)); diag.chapter = chapterIdx; mountSvg(); },
@@ -339,26 +338,16 @@
         resize: fallbackResize,
         pulse() {},
         getDiagnostics: () => ({ ...diag }),
-        dispose() { disposed = true; }
+        dispose() { disposed = true; observer?.disconnect(); }
       };
     }
 
-    let renderer = null;
+    if (typeof THREE === 'undefined') return fallbackStage();
+    let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
     } catch {
-      mountSvg();
-      return {
-        setChapter(i) { chapterIdx = Math.max(0, Math.min(STAGE_CHAPTERS.length - 1, i)); diag.chapter = chapterIdx; mountSvg(); },
-        setSubFocus(i) { truthSubIdx = i; },
-        triggerPrimeLock() {},
-        setNight(n) { isNight = Boolean(n); mountSvg(); },
-        setActive(a) { active = Boolean(a); diag.active = active; if (active) fallbackResize(); },
-        resize: fallbackResize,
-        pulse() {},
-        getDiagnostics: () => ({ ...diag }),
-        dispose() { disposed = true; }
-      };
+      return fallbackStage();
     }
 
     diag.mode = 'three-webgl';
@@ -1790,13 +1779,13 @@
     'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'
   }, ...(DOCK_GLYPHS[key] || []).map(([tag, attrs]) => s(tag, attrs)));
 
-  const CHAPTER_CARDS = [
-    { label: '第一、二幕', title: '素数为什么难捉摸', text: '每遇到一个素数，台阶就上一级。', go: null, goLabel: '' },
-    { label: '第三幕', title: '台阶是怎么叠出来的', text: '每盏灯送出一道波。把波一道道加上去，坡就折成了台阶。', go: 'wave', goLabel: '打开素数声波' },
-    { label: '第四幕', title: '黎曼猜了什么', text: '他猜：所有这样的灯，都在同一条直线上。', go: 'ruler', goLabel: '查看前 100 个零点' },
-    { label: '第五幕', title: '如果有一盏灯不在线上', text: '', go: 'map78', goLabel: '打开 7/8 排雷图' },
-    { label: '第六、七幕', title: '后来的人怎样接过这盏灯', text: '从 1859 到 2026，人们怎样算、怎样证、怎样查。', go: null, goLabel: '' }
-  ];
+  const CHAPTER_CARDS = window.ClassroomI18n.table(() => [
+    { label: uiText('reader.acts12'), title: uiText('reader.why'), text: uiText('reader.prime'), go: null, goLabel: '' },
+    { label: uiText('reader.act3'), title: uiText('reader.how'), text: uiText('reader.waves'), go: 'wave', goLabel: uiText('reader.openWaves') },
+    { label: uiText('reader.act4'), title: uiText('reader.guess'), text: uiText('reader.lamps'), go: 'ruler', goLabel: uiText('reader.openZeros') },
+    { label: uiText('reader.act5'), title: uiText('reader.whatIf'), text: '', go: 'map78', goLabel: uiText('reader.openMap') },
+    { label: uiText('reader.acts67'), title: uiText('reader.next'), text: uiText('reader.methods'), go: null, goLabel: '' }
+  ]);
 
   function createStoryPresentation({ root, data, services }) {
     const svc = services || {};
@@ -1865,7 +1854,7 @@
     const onOutsideClick = e => {
       if (e.target === backdrop || e.target === root) svc.enterClassroom?.();
     };
-    const backdrop = h('div', { class: 'ipad-stage-backdrop', title: '点击收起 iPad' });
+    const backdrop = h('div', { class: 'ipad-stage-backdrop', title: uiText('reader.hide') });
     root.addEventListener('click', onOutsideClick);
 
     const device = h('div', { class: 'ipad-device' },
@@ -1887,10 +1876,10 @@
     const bgLayer = h('div', { class: 'ipad-bg', 'aria-hidden': 'true' }, pool, guides, watermark);
 
     // ── Layer 1: field-note card (behind the sculpture) ──
-    const cardSpineLbl = h('span', { class: 'ipad-card-spine-lbl', text: '图版 · 01' });
+    const cardSpineLbl = h('span', { class: 'ipad-card-spine-lbl', text: uiText('reader.plate') });
     const cardBody = h('div', { class: 'ipad-card-body' });
     const cardKnob = h('button', {
-      type: 'button', class: 'ipad-card-knob', 'aria-label': '打开',
+      type: 'button', class: 'ipad-card-knob', 'aria-label': uiText('reader.open'),
       onclick: ev => {
         const go = CHAPTER_CARDS[state.chapter]?.go;
         if (go) { spark(ev); launchDestination(go, ev); }
@@ -1915,11 +1904,11 @@
     const vcue = h('div', { class: 'ipad-vcue' },
       stepCounter,
       h('span', { class: 'ipad-vcue-track', 'aria-hidden': 'true' }, vTicks),
-      h('span', { class: 'ipad-vcue-hint', text: '滚轮翻页 · 拖拽旋转' })
+      h('span', { class: 'ipad-vcue-hint', text: uiText('reader.gestures') })
     );
     const statsWrap = h('div', { class: 'ipad-foot' },
       statsEl,
-      h('p', { class: 'ipad-micro-note', text: '有限计算不证明定理 · 离线可用' })
+      h('p', { class: 'ipad-micro-note', text: uiText('reader.note') })
     );
     const heroStage = h('main', { class: 'ipad-frame is-front ipad-hero-stage', id: 'act-1' }, editorialPanel, statsWrap, vcue);
 
@@ -1929,8 +1918,8 @@
       type: 'button',
       id: 'storyMoodBtn',
       class: 'ipad-icon-pill',
-      title: '切换昼夜（世界与教室同步）',
-      'aria-label': '切换浅色或深色氛围',
+      title: uiText('reader.dayNight'),
+      'aria-label': uiText('reader.theme'),
       'aria-pressed': String(state.mood === 'night'),
       onclick: () => {
         if (typeof svc.toggleAtmosphere === 'function') {
@@ -1949,13 +1938,13 @@
       type: 'button',
       id: 'storyEnterRoom',
       class: 'ipad-icon-pill is-putdown',
-      title: '收起 iPad',
-      'aria-label': '放下 iPad',
+      title: uiText('reader.collapse'),
+      'aria-label': uiText('reader.putDown'),
       onclick: () => svc.enterClassroom?.()
     }, putdownSvg);
 
     const dockMark = h('button', {
-      type: 'button', class: 'ipad-dock-mark', title: '回到开头', 'aria-label': '回到第一章',
+      type: 'button', class: 'ipad-dock-mark', title: uiText('reader.restart'), 'aria-label': uiText('reader.first'),
       onclick: ev => dockGo(0, ev)
     }, h('span', { text: 'ζ', 'aria-hidden': 'true' }));
     const railButtons = STAGE_CHAPTERS.map((ch, i) => h('button', {
@@ -1975,17 +1964,17 @@
       type: 'button',
       id: 'ipadLibraryBtn',
       class: 'ipad-rail-lib',
-      title: '全部资料',
-      'aria-label': `全部资料 ${catalogCount}`,
+      title: uiText('reader.all'),
+      'aria-label': uiText('reader.total', catalogCount),
       onclick: ev => { spark(ev); svc.openLibrary?.(); }
     },
-      h('span', { class: 'ipad-lib-lbl', text: '资料', 'aria-hidden': 'true' }),
+      h('span', { class: 'ipad-lib-lbl', text: uiText('reader.resources'), 'aria-hidden': 'true' }),
       h('span', { class: 'ipad-lib-count', text: String(catalogCount), 'aria-hidden': 'true' }),
       dockGlyph('arrow', 'ipad-lib-arrow')
     );
     const dockItems = [dockMark, ...railButtons, libraryBtn];
     dockItems.forEach((el, i) => el.style.setProperty('--i', String(i)));
-    const chapterRail = h('nav', { class: 'ipad-chapter-rail', 'data-spec': '', 'aria-label': '章节导航' },
+    const chapterRail = h('nav', { class: 'ipad-chapter-rail', 'data-spec': '', 'aria-label': uiText('reader.chapters') },
       dockMark,
       h('span', { class: 'ipad-rail-sep', 'aria-hidden': 'true' }),
       railButtons,
@@ -1995,8 +1984,8 @@
     const dockWrap = h('div', { class: 'ipad-dock-wrap' }, chapterRail);
     const header = h('header', { class: 'ipad-minimal-top' },
       h('div', { class: 'ipad-brand-lockup' },
-        h('span', { class: 'ipad-brand-name', 'aria-label': '黎曼猜想.science' },
-          h('b', { text: '黎曼猜想', 'aria-hidden': 'true' }),
+        h('span', { class: 'ipad-brand-name', 'aria-label': uiText('common.title') },
+          h('b', { text: uiText('common.name'), 'aria-hidden': 'true' }),
           h('span', { text: '.science', 'aria-hidden': 'true' })
         )
       ),
@@ -2020,7 +2009,7 @@
       const aspect = scrW / scrH;
       const stacked = scrW < 900 || aspect < 1.08;
       const u = stacked ? clamp(scrW / 720, 0.6, 0.92) : Math.min(scrW / FRAME_W, scrH / FRAME_H);
-      const phoneRail = scrW < 560;
+      const phoneRail = scrW < (window.ClassroomI18n.locale === 'en' ? 688 : 560);
       root.classList.toggle('is-stacked', stacked);
       root.classList.toggle('is-compact-w', !stacked && u < 0.84);
       root.classList.toggle('is-short-h', !stacked && scrH < 690);
@@ -2109,11 +2098,11 @@
 
     function chapterStats(idx) {
       switch (idx) {
-        case 0: return [[String(state.primeResult?.n ?? '—'), '你输入的数字'], [String(state.primeResult?.nearestPrime ?? '—'), '离它最近的素数']];
-        case 1: return [['½', '零点都该站的那条红线'], [String(zeroCount), '个零点给出波的频率']];
-        case 2: return [['3', '个点开就能玩的实验'], [String(zeroCount), '个零点排成的音阶尺']];
-        case 3: return [['7/8', '外部论文声明的边界'], ['25%', '右半边被推进的部分']];
-        default: return [['6', '块从 1859 到 2026 的黑板'], ['3', '个去处 · 书架、放映厅、看板']];
+        case 0: return [[String(state.primeResult?.n ?? '—'), uiText('reader.yourNumber')], [String(state.primeResult?.nearestPrime ?? '—'), uiText('reader.nearest')]];
+        case 1: return [['½', uiText('reader.redLine')], [String(zeroCount), uiText('reader.frequencies')]];
+        case 2: return [['3', uiText('reader.experiments')], [String(zeroCount), uiText('reader.scale')]];
+        case 3: return [['7/8', uiText('reader.external')], ['25%', uiText('reader.width')]];
+        default: return [['6', uiText('reader.boards')], ['3', uiText('reader.places')]];
       }
     }
     function renderStats(idx) {
@@ -2142,7 +2131,7 @@
       const ch = STAGE_CHAPTERS[idx];
       const meta = CHAPTER_CARDS[idx];
       primeUpdater = null;
-      cardSpineLbl.textContent = `图版 · ${ch.num}`;
+      cardSpineLbl.textContent = uiText('reader.plateNumber', ch.num);
       cardKnob.hidden = !meta.go;
       if (meta.go) cardKnob.setAttribute('aria-label', meta.goLabel);
       const head = [
@@ -2157,13 +2146,13 @@
           h('div', { class: 'ipad-card-figure', 'aria-hidden': 'true' }, waveFigure()),
           h('p', { class: 'ipad-card-meta' },
             h('i', { class: 'ipad-dot' }),
-            `前 ${zeroCount} 个零点 · 试着把波一道道叠起来`
+            uiText('reader.addWaves', zeroCount)
           )
         );
       } else if (ch.id === 'truth') {
         const detailEl = h('p', { class: 'ipad-truth-detail' });
         const chipEl = h('span', { class: 'ipad-prov-chip' });
-        const tabsWrap = h('div', { class: 'ipad-truth-tabs', role: 'tablist', 'aria-label': '热点三件事切换' });
+        const tabsWrap = h('div', { class: 'ipad-truth-tabs', role: 'tablist', 'aria-label': uiText('reader.compare') });
         const updateTruthTab = ti => {
           state.truthTab = ti;
           stage.setSubFocus(ti);
@@ -2187,9 +2176,9 @@
         cardBody.append(tabsWrap, h('div', { class: 'ipad-truth-box' }, chipEl, detailEl));
       } else if (ch.id === 'labs') {
         cardBody.append(launchList([
-          ['I', 'ruler', '百点音阶尺', `前 ${zeroCount} 个零点和素数表`],
-          ['II', 'repel', '零点排斥', '比较相邻两盏灯之间的距离'],
-          ['III', 'quiz', '真假翻牌', '看见的规律能当作证明吗？']
+          ['I', 'ruler', uiText('reader.heights'), uiText('reader.data', zeroCount)],
+          ['II', 'repel', uiText('reader.repulsion'), uiText('reader.gap')],
+          ['III', 'quiz', uiText('reader.quiz'), uiText('reader.pattern')]
         ]));
       } else if (ch.id === 'prime') {
         const bigEl = h('span', { class: 'ipad-prime-big' });
@@ -2197,15 +2186,15 @@
         const facEl = h('div', { class: 'ipad-prime-factors' });
         const inputEl = h('input', {
           type: 'text', inputmode: 'numeric', class: 'ipad-prime-input',
-          value: String(state.primeResult.n), placeholder: '输入生日或数字', 'aria-label': '输入任意数字锁定守护素数'
+          value: String(state.primeResult.n), placeholder: uiText('reader.placeholder'), 'aria-label': uiText('reader.find')
         });
         const applyPrime = (raw, silent = false) => {
           const r = resolvePrime(raw);
           state.primeResult = r;
           inputEl.value = String(r.n);
           bigEl.textContent = String(r.nearestPrime);
-          distEl.textContent = r.isPrime ? '本身就是素数' : `只差 ${r.delta} 步`;
-          facEl.textContent = r.isPrime ? `${r.n} 无法再拆分` : `${r.n} = ${r.factorExpr}`;
+          distEl.textContent = r.isPrime ? uiText('reader.isPrime') : uiText('reader.away', r.delta);
+          facEl.textContent = r.isPrime ? uiText('reader.noFactors', r.n) : `${r.n} = ${r.factorExpr}`;
           stage.triggerPrimeLock(r.nearestPrime);
           if (state.chapter === 0) renderStats(0);
           restartAnim(bigEl, 'is-swap');
@@ -2217,7 +2206,7 @@
         });
         const lockBtn = h('button', {
           type: 'button', id: 'ipadPrimeLockBtn', class: 'ipad-btn is-primary is-compact',
-          text: '锁定', onclick: ev => { spark(ev); applyPrime(inputEl.value); }
+          text: uiText('reader.locate'), onclick: ev => { spark(ev); applyPrime(inputEl.value); }
         });
         cardBody.append(
           h('div', { class: 'ipad-prime-readout' }, bigEl, distEl),
@@ -2231,8 +2220,8 @@
         );
         applyPrime(state.primeResult.n, true);
       } else {
-        const zoneLabels = (window.PlaceState?.ZONES || [{ id: 'board', label: '黑板' }, { id: 'bench', label: '实验台' }, { id: 'shelf', label: '书架' }]);
-        const zoneRow = h('div', { class: 'ipad-room-zones', role: 'tablist', 'aria-label': '教室三区' });
+        const zoneLabels = (window.PlaceState?.ZONES || [{ id: 'board', label: uiText('reader.board') }, { id: 'bench', label: uiText('reader.lab') }, { id: 'shelf', label: uiText('reader.shelf') }]);
+        const zoneRow = h('div', { class: 'ipad-room-zones', role: 'tablist', 'aria-label': uiText('reader.zones') });
         zoneLabels.forEach(z => {
           const b = h('button', {
             type: 'button', role: 'tab', class: 'ipad-room-zone', text: z.label,
@@ -2245,26 +2234,26 @@
         cardBody.append(zoneRow);
         if (z === 'board') {
           cardBody.append(launchList([
-            ['I', 'board:1859', '1859 · 很有可能', '论文原话与未完成的证明'],
-            ['II', 'board:1896', '1896 · 坡度被证明了', '素数定理不是黎曼猜想'],
-            ['III', 'board:1932', '1932 · 旧稿里的算法', 'Riemann–Siegel 公式'],
-            ['IV', 'board:machine', '机器点亮更多的灯', '算得再多也不等于证明'],
-            ['V', 'board:2026', '2026 · 研究进展', 'Family 003、Alpöge 与 Family 384'],
-            ['VI', 'board:you', '你也可以接过这盏灯', '找一个想亲自探索的问题']
+            ['I', 'board:1859', uiText('reader.likely'), uiText('reader.paper')],
+            ['II', 'board:1896', uiText('reader.pnt'), uiText('reader.difference')],
+            ['III', 'board:1932', uiText('reader.algorithm'), uiText('reader.siegel')],
+            ['IV', 'board:machine', uiText('reader.machines'), uiText('reader.many')],
+            ['V', 'board:2026', uiText('reader.research'), uiText('reader.results')],
+            ['VI', 'board:you', uiText('reader.yourTurn'), uiText('reader.choose')]
           ]));
         } else if (z === 'bench') {
           cardBody.append(launchList([
-            ['I', 'ruler', '前 100 盏灯的尺子', '前 100 个零点与素数计数'],
-            ['II', 'wave', '素数声波', '叠加不同数量的波，观察素数阶梯'],
-            ['III', 'repel', '灯的间距', '相邻零点互相排斥'],
-            ['IV', 'quiz', '真假翻牌', '三张卡片分清观察与证明']
+            ['I', 'ruler', uiText('reader.firstScale'), uiText('reader.table')],
+            ['II', 'wave', uiText('reader.primeWaves'), uiText('reader.vary')],
+            ['III', 'repel', uiText('reader.spacing'), uiText('reader.repel')],
+            ['IV', 'quiz', uiText('reader.quiz'), uiText('reader.cards')]
           ]));
         } else {
           cardBody.append(launchList([
-            ['I', 'beginner', '零基础入门地图', '三分钟看懂全站路线'],
-            ['II', 'roadmap', '书单、课程与论文', '按难度分层选读'],
-            ['III', 'source78', '7/8 无零半平面导读', '分清 1/2 线与 >7/8 区域'],
-            ['IV', 'spark', '研究起点与提问', '挑一个小问题继续探索']
+            ['I', 'beginner', uiText('reader.guide'), uiText('reader.guideSummary')],
+            ['II', 'roadmap', uiText('reader.reading'), uiText('reader.levels')],
+            ['III', 'source78', uiText('reader.halfPlane'), uiText('reader.compareRegions')],
+            ['IV', 'spark', uiText('reader.questions'), uiText('reader.chooseSmall')]
           ]));
         }
       }
@@ -2301,9 +2290,13 @@
       const ch = STAGE_CHAPTERS[idx];
       const headline = h('h1', { class: 'ipad-headline', 'aria-label': ch.headline });
       let ci = 0;
-      ch.headline.split(/(?<=，)/).forEach(phrase => {
+      const english = window.ClassroomI18n.locale === 'en';
+      const phrases = english ? ch.headline.split(' ') : ch.headline.split(/(?<=，)/);
+      phrases.forEach((phrase, index) => {
+        // Inline blocks collapse a space on its own. Keep the break between whole words.
+        if (english && index) headline.append(' ');
         const word = h('span', { class: 'ipad-hw', 'aria-hidden': 'true' });
-        [...phrase].forEach(c => {
+        (english ? [phrase] : [...phrase]).forEach(c => {
           const sp = h('span', { class: 'ipad-ch', text: c });
           sp.style.setProperty('--ci', String(ci++));
           word.append(sp);
@@ -2322,20 +2315,20 @@
       const row = h('div', { class: 'ipad-cta-row' });
       if (ch.id === 'wave') {
         row.append(
-          btn('ipad-btn is-primary', '听素数合奏 →', ev => launchDestination('wave', ev), { 'data-app-id': 'wave', 'data-spec': '' }),
-          btn('ipad-btn is-ghost', '前 100 个零点', ev => launchDestination('ruler', ev), { 'data-app-id': 'ruler' })
+          btn('ipad-btn is-primary', uiText('reader.listen'), ev => launchDestination('wave', ev), { 'data-app-id': 'wave', 'data-spec': '' }),
+          btn('ipad-btn is-ghost', uiText('reader.first100'), ev => launchDestination('ruler', ev), { 'data-app-id': 'ruler' })
         );
       } else if (ch.id === 'truth') {
         row.append(
-          btn('ipad-btn is-primary', '7/8 排雷图 →', ev => launchDestination('map78', ev), { 'data-app-id': 'map78', 'data-spec': '' }),
-          btn('ipad-btn is-ghost', '真假翻牌', ev => launchDestination('quiz', ev), { 'data-app-id': 'quiz' })
+          btn('ipad-btn is-primary', uiText('reader.map'), ev => launchDestination('map78', ev), { 'data-app-id': 'map78', 'data-spec': '' }),
+          btn('ipad-btn is-ghost', uiText('reader.quiz'), ev => launchDestination('quiz', ev), { 'data-app-id': 'quiz' })
         );
       } else if (ch.id === 'labs') {
-        row.append(btn('ipad-btn is-primary', '查看百点音阶尺 →', ev => launchDestination('ruler', ev), { 'data-spec': '' }));
+        row.append(btn('ipad-btn is-primary', uiText('reader.showScale'), ev => launchDestination('ruler', ev), { 'data-spec': '' }));
       } else if (ch.id === 'prime') {
-        row.append(btn('ipad-btn is-ghost', '✦ 去台阶上看它', () => svc.enterPlanetarium?.()));
+        row.append(btn('ipad-btn is-ghost', uiText('reader.see'), () => svc.enterPlanetarium?.()));
       } else {
-        row.append(btn('ipad-btn is-ghost', `全部资料 ${catalogCount} ↗`, () => svc.openLibrary?.()));
+        row.append(btn('ipad-btn is-ghost', uiText('reader.library', catalogCount), () => svc.openLibrary?.()));
       }
       editorialPanel.append(row);
       restartAnim(editorialPanel);
@@ -2553,6 +2546,33 @@
     let introDone = false;
 
     return {
+      refreshLanguage() {
+        backdrop.title = uiText('reader.hide');
+        cardKnob.setAttribute('aria-label', uiText('reader.open'));
+        root.querySelector('.ipad-vcue-hint').textContent = uiText('reader.gestures');
+        root.querySelector('.ipad-micro-note').textContent = uiText('reader.note');
+        moodBtn.title = uiText('reader.dayNight');
+        moodBtn.setAttribute('aria-label', uiText('reader.theme'));
+        enterRoomBtn.title = uiText('reader.collapse');
+        enterRoomBtn.setAttribute('aria-label', uiText('reader.putDown'));
+        dockMark.title = uiText('reader.restart');
+        dockMark.setAttribute('aria-label', uiText('reader.first'));
+        railButtons.forEach((btn, i) => {
+          const ch = STAGE_CHAPTERS[i];
+          btn.title = ch.nav;
+          btn.setAttribute('aria-label', ch.num + ' ' + ch.nav);
+          btn.querySelector('.ipad-rail-lbl').textContent = ch.short;
+        });
+        libraryBtn.title = uiText('reader.all');
+        libraryBtn.setAttribute('aria-label', uiText('reader.total', catalogCount));
+        libraryBtn.querySelector('.ipad-lib-lbl').textContent = uiText('reader.resources');
+        chapterRail.setAttribute('aria-label', uiText('reader.chapters'));
+        header.querySelector('.ipad-brand-name').setAttribute('aria-label', uiText('common.title'));
+        header.querySelector('.ipad-brand-name b').textContent = uiText('common.name');
+        root.querySelector('.ipad-sculpture-svg')?.setAttribute('aria-label', uiText('reader.diagram'));
+        renderChapter(state.chapter);
+        requestAnimationFrame(() => { stage.resize(); measureDock(); });
+      },
       show() {
         root.hidden = false;
         requestAnimationFrame(() => {

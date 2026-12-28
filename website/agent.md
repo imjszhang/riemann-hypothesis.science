@@ -1,0 +1,80 @@
+# The Critical Line · 临界线
+
+If the user requested an upgrade, follow **Upgrade an existing classroom** below. If you find an existing installation during setup, keep its data in place. Check whether the user wants to resume it or upgrade it before changing anything.
+
+## When someone shares just the link
+
+The Critical Line is a 3D classroom for exploring the Riemann hypothesis with an agent. If the user just shared the homepage or this guide, introduce it in one sentence and offer local setup with one yes-or-no question. Wait for their answer. A link alone does not authorize a download or installation. If the user asked a different question, answer it.
+
+Follow the user's stated preference or the language of their own messages. In a new chat with only a URL, the plain homepage and `?lang=en` both use the English invitation below. Translate it into Chinese for `?lang=zh-CN`. If the language is unknown, default to English. A tool or project file can be written in a different language from the user.
+
+> The Critical Line is a 3D classroom for exploring the Riemann hypothesis with AI. Would you like me to set it up on this computer and start the tour?
+
+When the user agrees to this offer (for example, “好” or “yes”) or has already requested setup, proceed. Recheck the language at that point. For “好” use Chinese and `zh-CN`, for “yes” use English and `en`, unless the user specified otherwise. Match the classroom and tour to the user. For other languages, explain that the interface supports English and Simplified Chinese and guide them in their language. If you only have a remote shell, explain that local setup requires an agent on their computer.
+
+## Get the classroom
+
+Check `node --version` and `npm --version`. The preview and CLI need Node.js 22.13 or later. Skip `npm ci` and Python for this first visit. If Node is missing or too old, use an available compatible runtime or ask before installing system software.
+
+<!-- classroom-source -->
+
+<!-- public-download -->If the official download at `https://riemann-hypothesis.science/classroom.tar.gz` times out, stalls or returns a server error, discard any partial file and try the [GitHub Pages backup](https://imjszhang.github.io/riemann-hypothesis.science/classroom.tar.gz) once. Verify it against the same SHA-256 above and stop on a mismatch. The [backup homepage](https://imjszhang.github.io/riemann-hypothesis.science/) and [backup guide](https://imjszhang.github.io/riemann-hypothesis.science/agent.md) are also available independently.<!-- end-public-download -->
+
+For a first installation, extract the verified archive into a new, empty folder such as `critical-line` in the user's workspace. Preserve existing files. Go to **Start the preview** below and run the commands beside `package.json`.
+
+## Upgrade an existing classroom
+
+<!-- upgrade -->
+Upgrade only at the user's request. This path supports the official unpacked 0.2.0-alpha.1 classroom. A verified 0.2.0-alpha.2 installation is already current. For a standalone HTML file, a Git checkout, modified program files, an unknown version or conflicting data, stop and report the situation. Do not replace the installation or send personal files anywhere.
+
+1. Identify the existing installation using the current workspace, preview process or configured MCP path. Resolve ambiguity with the user. Record its absolute path, the browser profile and the exact previous preview origin (protocol, hostname and port). Preserve the MCP configuration, launch directory, Python and voice settings. Resolve a relative `RIEMANN_USER_FILMS_DIR` against the previous server’s working directory. Reuse its absolute location on restart. If the data location is unclear, stop. Keep external folders in place. Do not print secrets, card text, film contents or raw bridge responses.
+2. In a private temporary folder **outside** the installation, download [upgrade.mjs](./upgrade.mjs) as a file. Verify its SHA-256 against `{{UPGRADE_SHA256}}` before running it. Use the verified package from **Get the classroom** above for the upgrade. Stop on any mismatch. Never extract over an existing installation. The helper uses Node.js 22.13+ and system tar.
+3. Run the check from that temporary folder. Replace each bracketed argument with the actual value. For `current`, keep the running classroom and stop here. Only `ready` can proceed. The check reads program files without changing them.
+
+```sh
+node upgrade.mjs check --dir "<absolute-installation-directory>"
+```
+
+4. Save work. Close the classroom tabs and stop only this installation’s preview, MCP server and other writers. Back up external data separately before opening it. Compare counts locally from `.local/research-board.json` and the film index at `.local/user-films/index.json` or the configured location. Do not start a server to count files. It can trigger migration of a legacy film library. If an index is damaged, or missing alongside an existing library, stop and preserve the original for review. Do not proceed if the original port is unknown or an unrelated process occupies it. Allow space for a second copy, including personal data. Do not use film import, prune or reset.
+
+```sh
+node upgrade.mjs apply --dir "<absolute-installation-directory>" --archive "<absolute-path-to-classroom.tar.gz>" --port <original-port>
+```
+
+5. Require `upgraded` and retain the returned `backup` path. The original tree is kept there. Restart from the **same installation directory** using the original environment, for example `node scripts/local-presentation.mjs --serve --no-build --port <original-port>`. For a short-lived shell, adapt the detached launch below with these same arguments. Verify the actual port before opening anything. If it changed, stop the new service and resolve the conflict.
+6. Open the original origin plus `/presentation.html?story=0` in the same browser profile. Leave out `lang` to respect the saved preference unless the reader asks for a different language. Local storage holds the dossier, question, followed topics and preferences. A different port, host, profile or file URL can hide them. Never clear browser storage.
+7. Verify the served page and `node scripts/status.mjs --validate` both report the target version. Restart the MCP client if used. Check the bridge with the original port, compare the card and film counts and confirm the reader's stored items are visible. Summarize the result, URL and backup path. If browser access is unavailable, clearly identify what remains unverified. Keep both copies until the user accepts the result.
+
+If validation fails, stop the affected processes and keep the backup. To roll back, use the same verified helper and the exact backup returned by `apply`. It restores the previous program alongside the **current** user files, including new work. Restart on the original port and check again. After an interruption, check the sibling `.<installation-name>.upgrade-lock/recovery.json` for the original, backup and staging paths. Do not remove a lock while a process may still be running. If the installation path is missing, verify the backup and restore it to that vacant path before retrying. If both trees exist, keep both until their identity and data are confirmed.
+
+```sh
+node upgrade.mjs rollback --dir "<absolute-installation-directory>" --backup "<returned-backup-directory>" --port <original-port>
+```
+<!-- end-upgrade -->
+
+## Start the preview
+
+The preview is local to this computer. For a **short-lived agent command** such as Codex exec, launch it independently so it can survive the end of the turn. Set the final argument to `zh-CN` for Chinese or `en` for English. This starts one Node process and prints its PID and log path. It does not configure startup at login.
+
+```sh
+node -e "const fs=require('node:fs'),log='.local/preview-'+Date.now()+'.log';fs.mkdirSync('.local',{recursive:true});const fd=fs.openSync(log,'wx'),p=require('node:child_process').spawn(process.execPath,['scripts/local-presentation.mjs','--serve','--lang',process.argv[1]],{detached:true,windowsHide:true,stdio:['ignore',fd,fd]});p.unref();console.log(p.pid,log)" en
+```
+
+If using a persistent terminal instead, keep `npm run preview -- --lang en` running there, replacing `en` with `zh-CN` for Chinese.
+
+Read the actual URL from the log or terminal. The port can change if 4173 is busy. Append `&story=0` to the printed address so even returning readers start at the prologue. For example, use `presentation.html?lang=en&story=0` or `presentation.html?lang=zh-CN&story=0` on that origin. Verify the full link in a separate command and open it in the user’s browser. Let the reader choose **Skip**. If you cannot open the link, share it and wait for the classroom to connect.
+
+## Check the connection
+
+Use a second terminal in the same project. In every command below, replace `http://127.0.0.1:4173` with the printed URL's actual origin, including the port and excluding the path.
+
+1. Run `node scripts/classroom-cli.mjs state --bridge-url http://127.0.0.1:4173`. Wait for `connectedClients` to be positive and `lastState.language` to match the selected language. Commands reach all tabs on this preview. Use one classroom tab for the check.
+2. Check `lastState.story.active` and `lastState.story.scene`. The prologue is scene 0. If the reader has moved on or skipped the story, leave their view as it is. If the connection fails, check the port and the open tab, then retry. Report any remaining issue separately from server startup.
+
+## Begin the first lesson
+
+Let the opening play. When the reader wants to visit the second board, run `node scripts/classroom-cli.mjs board 2 --bridge-url http://127.0.0.1:4173` using the actual origin. Verify `result.focusedBoard.slot` is 2 and run `state` again to confirm it in `lastState.focusedBoard.slot`. Point out the critical strip between 0 and 1. Ask which vertical line is halfway across. Explain that the Riemann hypothesis places every nontrivial zero of the zeta function on that line, at real part 1/2. A finite sample illustrates the question but cannot prove a claim about every zero.
+
+Give the user the project location, working link and verified result. Leave the preview running for them. For a background preview, report the PID and how to stop that specific process after checking it still serves this preview. For a terminal preview use Ctrl+C. To restart, run the same preview command in that folder and append `&story=0` to the newly printed URL.
+
+For further tours see `.agents/skills/riemann-classroom/SKILL.md`. The CLI works on its own. For optional MCP integration see `mcp/README.en.md` or `mcp/README.md` in Chinese.

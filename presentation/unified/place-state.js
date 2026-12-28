@@ -3,28 +3,29 @@
  * Pure logic, no DOM: every surface subscribes here instead of asking "is the classroom open?" on its own. */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
 
   /* One red line: five lamps in the order of the story. Internal ids never change, so old links keep working. */
   const PLACES = Object.freeze([
-    { id: 'front', no: '', label: '全景', question: '先看全貌，再选一处。', station: null, story: null },
-    { id: 'isles', no: '01', label: '台阶', question: '素数为什么难捉摸？', station: 'planetarium', story: Object.freeze([1, 2]) },
-    { id: 'waves', no: '02', label: '波', question: '台阶是怎么叠出来的？', station: 'overview', story: Object.freeze([3]) },
-    { id: 'lamps', no: '03', label: '灯', question: '黎曼猜了什么？', station: 'labs', story: Object.freeze([4]) },
-    { id: 'sea', no: '04', label: '红线', question: '如果有一盏灯不在线上？', station: 'surface-proof', story: Object.freeze([5]) },
-    { id: 'room', no: '05', label: '教室', question: '后来的人怎样接过这盏灯？', station: 'shelf', story: Object.freeze([6, 7]) }
+    { id: 'front', no: '', get label() { return uiText('world.front'); }, get question() { return uiText('world.frontHint'); }, station: null, story: null },
+    { id: 'isles', no: '01', get label() { return uiText('world.isles'); }, get question() { return uiText('world.islesHint'); }, station: 'planetarium', story: Object.freeze([1, 2]) },
+    { id: 'waves', no: '02', get label() { return uiText('world.waves'); }, get question() { return uiText('world.wavesHint'); }, station: 'overview', story: Object.freeze([3]) },
+    { id: 'lamps', no: '03', get label() { return uiText('world.lamps'); }, get question() { return uiText('world.lampsHint'); }, station: 'labs', story: Object.freeze([4]) },
+    { id: 'sea', no: '04', get label() { return uiText('world.sea'); }, get question() { return uiText('world.seaHint'); }, station: 'surface-proof', story: Object.freeze([5]) },
+    { id: 'room', no: '05', get label() { return uiText('world.room'); }, get question() { return uiText('world.roomHint'); }, station: 'shelf', story: Object.freeze([6, 7]) }
   ].map(Object.freeze));
   /* The room's five places: each manages one kind of work; 'home' is the entrance landing. */
   const ZONES = Object.freeze([
-    { id: 'wall', label: '研究墙', question: '最近发生了什么？', station: null },
-    { id: 'shelf', label: '书架', question: '论文、原文、证明、数据和代码', station: 'shelf' },
-    { id: 'screen', label: '放映角', question: '分层解读与讲解短片', station: 'media' },
-    { id: 'bench', label: '工具台', question: '计算、画图、比较和导出', station: 'labs' },
-    { id: 'desk', label: '书桌', question: '我的资料夹、笔记和 AI 简报', station: null }
+    { id: 'wall', get label() { return uiText('world.wall'); }, get question() { return uiText('world.wallHint'); }, station: null },
+    { id: 'shelf', get label() { return uiText('world.shelf'); }, get question() { return uiText('world.shelfHint'); }, station: 'shelf' },
+    { id: 'screen', get label() { return uiText('world.screen'); }, get question() { return uiText('world.screenHint'); }, station: 'media' },
+    { id: 'bench', get label() { return uiText('world.bench'); }, get question() { return uiText('world.benchHint'); }, station: 'labs' },
+    { id: 'desk', get label() { return uiText('world.desk'); }, get question() { return uiText('world.deskHint'); }, station: null }
   ].map(Object.freeze));
   const ZONE_ALIASES = Object.freeze({ board: 'wall', 黑板: 'wall', 实验台: 'bench', 放映幕: 'screen', 书桌: 'desk' });
   const byId = new Map(PLACES.map(p => [p.id, p])), byStation = new Map(PLACES.filter(p => p.station).map(p => [p.station, p]));
   const STATIONS = Object.freeze(PLACES.filter(p => p.station));
-  const zoneById = new Map([{ id: 'home', label: '进门', question: '最近更新、三条最值得看的新进展、搜索与五个入口。', station: null }, ...ZONES].map(z => [z.id, z]));
+  const zoneById = new Map([{ id: 'home', get label() { return uiText('world.home'); }, get question() { return uiText('world.homeHint'); }, station: null }, ...ZONES].map(z => [z.id, z]));
   const ERAS = Object.freeze(['1859', '1896', '1958', '2026']);
   /* No standalone interiors remain after folding the observatory into 03 灯; kept empty for legacy links and store compatibility. */
   const INTERIORS = Object.freeze([]);

@@ -1,3 +1,4 @@
+import { classroomLocale, withCopy } from '../test-support/locale.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +14,7 @@ const plain = v => JSON.parse(JSON.stringify(v));
 
 async function loadPure(file, extra = {}) {
   const sandbox = { console, Math, Number, String, Boolean, Array, Map, Set, Object, JSON, Date, RegExp, Error, Float64Array, Uint8Array, Promise, URLSearchParams, ...extra };
-  sandbox.window = sandbox; sandbox.globalThis = sandbox;
+  sandbox.window = sandbox; sandbox.ClassroomI18n = classroomLocale(); sandbox.globalThis = sandbox;
   runInNewContext(await read(`presentation/unified/${file}`), sandbox, { filename: file });
   return sandbox;
 }
@@ -55,7 +56,8 @@ test('classroom archives only reference standalone assets and published sources'
 
 test('archives index supports search, source anchors, comparison, relations, citations and BibTeX', async () => {
   const { obj } = await loadResearchArchives(root);
-  const { ResearchArchives } = await loadPure('research-archives.js');
+  const { ResearchArchives, ClassroomI18n } = await loadPure('research-archives.js');
+  ClassroomI18n.bind({ research: obj });
   const api = ResearchArchives.create(obj);
   assert.equal(api.archive('archive:oai-family-384').interpretations.closeReading.length >= 5, true);
   const hits = api.search('Family 384 Dedekind');
@@ -63,7 +65,14 @@ test('archives index supports search, source anchors, comparison, relations, cit
   assert(hits.total > 0);
   const info = api.refInfo('src:oai-384-paper#theorem:1.1');
   assert.equal(info.source.id, 'src:oai-384-paper');
-  assert.equal(info.anchorLabel, 'Theorem 1.1');
+  assert.equal(info.anchorLabel, '定理 1.1');
+  ClassroomI18n.setLocale('en');
+  const englishRef = api.refInfo('src:oai-384-paper#theorem:1.1');
+  assert.equal(englishRef.anchor, info.anchor);
+  assert.equal(englishRef.anchorLabel, 'Theorem 1.1');
+  assert.equal(api.search('Alpoge 证明').archives.some(x => x.id === 'archive:alpoge-rh'), true);
+  assert.doesNotMatch(JSON.stringify(api.compare('archive:oai-family-384', 'archive:alpoge-rh').rows), /[：，（）、]/);
+  ClassroomI18n.setLocale('zh-CN');
   const cmp = api.compare('archive:oai-family-384', 'archive:alpoge-rh');
   assert.equal(cmp.rows.find(r => r.key === 'checks').label, '检查情况');
   assert.match(cmp.rows.find(r => r.key === 'checks').a, /未找到|作者声明/);
@@ -78,7 +87,7 @@ test('archives index supports search, source anchors, comparison, relations, cit
 });
 
 test('research tools math matches frozen zeros, mpmath reference values and spacing statistics', async () => {
-  const { ResearchTools } = await loadPure('research-tools.js');
+  const { ResearchTools, ClassroomI18n } = await loadPure('research-tools.js');
   const math = ResearchTools.math;
   const csv = (await read('presentation/assets/zeros-100.csv')).trim().split(/\r?\n/).slice(1).map(l => Number(l.split(',')[1]));
   const first100 = math.scanZerosRange({ maxIndex: 100, maxHeight: 240 });
@@ -119,15 +128,26 @@ test('research tools math matches frozen zeros, mpmath reference values and spac
   const exact = math.computePsiExact(xs, 50).psi;
   const approx = math.computePsiExplicit(xs, all.slice(0, 50), 50);
   assert(math.rmse(approx, exact) > 0 && math.rmse(approx, exact) < 5);
-  // every tool generates a real Python command
+  // Switch both ways. A copied command must reproduce the same parameters in either language.
   for (const id of ['zero-calculator', 'zeta-viewer', 'prime-zero-workbench', 'spacing-stats', 'data-table']) {
+    const zh = ResearchTools.pythonCommand(id);
+    ClassroomI18n.setLocale('en');
     const cmd = ResearchTools.pythonCommand(id);
+    assert.equal(zh, cmd + ' --lang zh-CN');
+    ClassroomI18n.setLocale('zh-CN');
+    assert.equal(ResearchTools.pythonCommand(id), zh);
     assert.match(cmd, /^python3 research\/starters\//, `${id} command`);
   }
+  ClassroomI18n.setLocale('en');
   const waves = ResearchTools.pythonCommand('prime-zero-workbench', { maxX: 100, zeroCount: 40 });
   assert.match(waves, /--max-x 100 --ks 0,20,40 --out-dir explore-prime-waves-out$/);
   assert.doesNotMatch(waves, /--zeros-csv/);
-  const { BookReader } = await loadPure('book-reader.js');
+  const { BookReader, ClassroomI18n: reader } = await loadPure('book-reader.js');
+  const scripts = BookReader.CODE_SCRIPTS;
+  assert.equal(scripts.length, 5);
+  const commands = scripts.map(s => s.cmd);
+  reader.setLocale('en');
+  assert.deepEqual(commands, scripts.map(s => s.cmd + ' --lang zh-CN'));
   const plotScripts = BookReader.CODE_SCRIPTS.filter(s => s.title.startsWith('explore_'));
   assert.equal(plotScripts.length, 2);
   for (const { cmd } of plotScripts) {
@@ -140,7 +160,7 @@ test('research tools math matches frozen zeros, mpmath reference values and spac
 
 test('standalone storyboard import validates format, size and AI source references', async () => {
   const { obj } = await loadResearchArchives(root);
-  const { ResearchMedia } = await loadPure('research-media.js');
+  const { ResearchMedia, ClassroomI18n } = await loadPure('research-media.js');
   const sb = obj.storyboards.find(x => x.id === 'sb:family-384');
   const parsed = ResearchMedia.parseStoryboardJSON(JSON.stringify(sb));
   assert.equal(parsed.aiDraft, true);
@@ -162,6 +182,17 @@ test('standalone storyboard import validates format, size and AI source referenc
   assert(!('openScienceFilmSteps' in ResearchMedia));
   assert.doesNotMatch(sheet, /Open-Science|\.science\b/i);
   assert.equal(ResearchMedia.VISUAL_TYPES.length, 10);
+  assert.equal(ResearchMedia.evidenceLabel('author-declaration'), '作者声明');
+  assert.equal(ResearchMedia.evidenceLabel('Personal label'), 'Personal label');
+  assert.match(sheet, /进阶.*命题、适用范围和证据/);
+  assert.match(ResearchMedia.aiTaskSheet(a, api, { language: 'en' }), /语言：英文/);
+  ClassroomI18n.setLocale('en');
+  assert.equal(ResearchMedia.evidenceLabel('author-declaration'), 'Author claim');
+  const request = ResearchMedia.aiTaskSheet(a, api, { language: 'zh-CN' });
+  assert.match(request, /Write in Chinese.*Intermediate.*the statement, its scope and the evidence/);
+  assert.match(request, /"language":"zh"/);
+  assert.throws(() => ResearchMedia.aiTaskSheet(a, api, { language: 'fr' }), /Simplified Chinese/);
+  assert.equal(ResearchMedia.parseStoryboardJSON(JSON.stringify({ ...sb, language: 'en-US' })).language, 'en');
 });
 
 test('dossier keeps source/params/time/evidence, flags archive changes without silent replace, exports and survives no storage', async () => {
@@ -197,7 +228,8 @@ test('dossier keeps source/params/time/evidence, flags archive changes without s
   assert.match(brief, /已有结果/);
   assert.match(brief, /待查问题/);
   assert.match(brief, /不能越过的结论边界/);
-  assert.match(brief, /不是“完成了 87\.5%”/);
+  assert.match(brief, /Family 003.*7\/8 右侧.*不含 7\/8.*87\.5% 吗？不能.*位置/);
+  assert.match(brief, /Alpöge.*MIT.*不适用于 OpenAI Family 384/);
   assert.match(brief, /not-run/);
   // storage unavailable: still works and exports
   const denied = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
@@ -293,17 +325,18 @@ test('research room build integration, five locations, old-link mapping and clea
   assert(css.includes('#researchRoom.research-room') && css.includes('body.room-active #roomZones'));
   // streamlined 2-tab pure dashboard iPad (总览 / 动态); cinema & library live in 3D, compute lives in Agent MCP
   for (const view of ['home', 'feed']) assert(room.includes(`'${view}'`), `room view ${view}`);
-  for (const label of ['总览', '动态']) assert(room.includes(`label: '${label}'`), `room label ${label}`);
+  const roomCopy = withCopy(room);
+  for (const label of ['总览', '动态']) assert(roomCopy.split('\n').includes(label), `room label ${label}`);
   assert(room.includes("const VIEWS = ['home', 'feed'];"));
-  assert(room.includes('资料截至') && room.includes('核心三线进展') && room.includes('翻开纸书详读 ›'));
-  assert(room.includes('Agent 研究动态') && room.includes('Agent 已连接'));
+  assert(roomCopy.includes('资料截至') && roomCopy.includes('2026 年的三项研究') && roomCopy.includes('翻开这本书 ›'));
+  assert(roomCopy.includes('Agent 研究动态') && roomCopy.includes('Agent 已连接'));
   assert(!room.includes('function renderBench('), 'browser calculator forms removed from pure dashboard iPad');
-  assert(room.includes('展开工作区'));
+  assert(roomCopy.includes('展开工作区'));
   // legacy view aliases delegate or normalize safely instead of blank page
   assert(room.includes("view === 'shelf'") && room.includes("view === 'screen'") && room.includes("view === 'bench'") && room.includes("view === 'wall'") && room.includes("view === 'desk'"));
   // removed maintainer / video-director UI stays out of the reader iPad
   for (const removed of ['检查更新（联网，仅 GitHub API）', 'Open-Science 研究影片', 'render-storyboard.mjs', 'AI 分镜任务单', '导入更新文件 JSON', 'AI 草稿，待核对']) {
-    assert(!room.includes(removed), `removed UI string should not appear in research-room.js: ${removed}`);
+    assert(!roomCopy.includes(removed), `removed UI string should not appear in research-room.js: ${removed}`);
   }
   // cleanup: old classroom content removed
   assert(!app.includes('const RESEARCH_QUESTS ='));
@@ -312,7 +345,7 @@ test('research room build integration, five locations, old-link mapping and clea
   assert(!app.includes('id="board:1859"'));
   assert(!scene.includes('buildMythCards'));
   assert(!notes.includes('const BENCH =') && !notes.includes('const SHELF ='));
-  assert(!app.includes('天文台找灯'), 'stale observatory copy removed');
+  assert(!withCopy(app).includes('天文台找灯'), 'stale observatory copy removed');
   assert(!notes.includes('openStoryBoard'));
   // old links redirect instead of blank
   for (const pair of [["'board:2026': { archiveId: 'archive:oai-family-384' }", '2026 board'], ["'board:1859': { view: 'wall' }", '1859 board'], ["'story:continue': { view: 'shelf' }", 'continue'], ["'story:limits': { view: 'shelf' }", 'limits']]) assert(app.includes(pair[0]), `redirect ${pair[1]}`);

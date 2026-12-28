@@ -1,0 +1,367 @@
+{
+  "claim:oai-384-scope": {
+    "text": {
+      "statement": "OpenAI/math 在 2026 年 12 月 12 日提交的 Family 384 范围文档中声称，作者已用 Lean 证明扩展黎曼猜想。对每个数域 K，戴德金 ζ 函数在 0 < Re(s) < 1 内的每个零点的实部都是 1/2。文档还列出了经典黎曼猜想、原始狄利克雷特征的广义黎曼猜想，以及有限阶赫克 L 函数和阿廷 L 函数的相应结论。"
+    }
+  },
+  "claim:oai-003-scope": {
+    "text": {
+      "statement": "OpenAI/math 的 Family 003 给出的形式化陈述声称，在开半平面 Re(s) > 7/8 内，黎曼 ζ 函数和所有狄利克雷 L 函数都没有零点。这个界对模数和特征一致，也适用于 ℚ(√−3) 上的有限阶赫克 L 函数。结论不含边界，形式化范围未涵盖论文后续的应用。"
+    }
+  },
+  "claim:alpoge-rh": {
+    "text": {
+      "scope": "这些记录涉及 Alpöge 的黎曼猜想证明，以及较短版本对黎曼猜想和狄利克雷 L 函数广义黎曼猜想的证明。它们不涵盖 OpenAI 的 Family 384。"
+    }
+  },
+  "claim:arxiv-39589": {
+    "text": {
+      "statement": "Conrey 等人（arXiv:2612.39589）在假设黎曼猜想成立的条件下，计算了 t < 2⁵⁹ ≈ 5.76 × 10¹⁷ 范围内 |ζ| 的全部 237 个纪录峰值，最大 |ζ(1/2 + it)| = 1423.4498… 出现在 t ≈ 3.78 × 10¹⁷；并与 Farmer–Gonek–Hughes 猜想和独立高斯峰模型比较。"
+    }
+  },
+  "archive:oai-family-384": {
+    "text": {
+      "title": "OpenAI/math Family 384 · 其他 ζ 函数也一样吗？",
+      "oneLine": "OpenAI 于 2026 年 12 月 12 日提交了 Family 384。作者称，他们用 Lean 证明了扩展黎曼猜想。对每个数域 K，戴德金 ζ 函数在临界带内的零点都在 Re(s) = 1/2 上。取有理数域 K = ℚ，得到的就是经典黎曼猜想。",
+      "scope": "定理 1.1 涉及所有数域，也就包括了经典黎曼猜想。推论 1.2 讨论临界带内有限阶赫克 L 函数的零点，以及阿廷 L 函数的零点和极点。按作者的结论，它们都在临界线上。推论没有排除线上可能有极点。",
+      "statement": "每个数域 K 都有一个戴德金 ζ 函数。作者说，无论选哪个数域，只要零点的实部在 0 和 1 之间，就一定等于 1/2。",
+      "interpretations.oneLine": "比如 1/2、−3 和 0，都能写成两个整数的比，分母不能是零。这样的数叫有理数。所有有理数组成的数域记作 ℚ。",
+      "interpretations.threeMinute.0": "取 K = ℚ，戴德金 ζ 函数就变成了黎曼研究的 ζ 函数。9 月的论文只排除了 7/8 右边的零点。12 月的论文说，临界带内的零点全部在 1/2 线上，而且换成其他数域也成立。",
+      "interpretations.threeMinute.3": "先读定理 1.1 和推论 1.2。再看 lean/docs/384.md 列出的三个核对目标。除了所有数域上的扩展黎曼猜想，还有经典黎曼猜想和原始狄利克雷特征的广义黎曼猜想。",
+      "interpretations.closeReading.0.plain": "OpenAI/math 的更新记录 history.md 写道，团队于 2026 年 12 月 12 日提交 Family 384。作者称，他们给出了所有数域的戴德金 ζ 函数所满足的扩展黎曼猜想的证明，并用 Lean 写出了这份证明。",
+      "interpretations.closeReading.2.plain": "按论文摘要，对任意数域 K，只要 ζ_K(s) = 0 且 0 < Re(s) < 1，就有 Re(s) = 1/2。",
+      "interpretations.closeReading.2.terms.1": "戴德金 ζ 函数",
+      "interpretations.closeReading.2.prereq": "了解黎曼 ζ 函数及其非平凡零点所在的临界带 0 < Re(s) < 1。",
+      "interpretations.closeReading.3.plain": "这就是定理 1.1 的内容。取 K = ℚ，就有 ζ_K = ζ。作者据此认为，他们也给出了经典黎曼猜想的一份新证明。",
+      "interpretations.closeReading.3.terms.0": "戴德金 ζ 函数",
+      "interpretations.closeReading.4.plain": "推论 1.2 只讨论临界带内部。作者称，有限阶赫克 L 函数的零点、阿廷 L 函数的零点和极点都在 Re(s) = 1/2 上。这并不排除临界线上存在极点。",
+      "interpretations.closeReading.4.terms.0": "赫克 L 函数",
+      "interpretations.closeReading.4.terms.1": "阿廷 L 函数",
+      "interpretations.closeReading.5.plain": "论文在介绍前人工作时引用了准黎曼猜想论文中的定理 1.1，指出该推论加强了先前 Re(s) > 7/8 的无零结果。文中还提到 Alpöge 的公告。作者表示工作独立完成，未主张优先权。",
+      "interpretations.closeReading.6.plain": "Lean 范围文档列出所有数域上戴德金 ζ 函数的扩展黎曼猜想、经典黎曼猜想、原始狄利克雷特征的广义黎曼猜想，以及赫克和阿廷 L 函数的临界线结论。文档附有 Comparator 链接。",
+      "interpretations.closeReading.6.terms.1": "原始狄利克雷特征",
+      "interpretations.closeReading.6.prereq": "知道狄利克雷 L 函数与特征。",
+      "interpretations.closeReading.9.plain": "第 81–84 行列出了另一个核对目标，即原始狄利克雷特征的广义黎曼猜想。",
+      "interpretations.closeReading.9.prereq": "知道狄利克雷特征的原始性。",
+      "interpretations.structure.premises.0": "对每个数域 K，戴德金 ζ 函数可亚纯延拓，只在 s = 1 处有一个单极点（赫克）。",
+      "interpretations.structure.premises.2": "张量泛函、乘积公式和阿代尔比较（论文第 2、4 节）。",
+      "interpretations.structure.steps.0.text": "假设临界带内有一个零点偏离临界线，由此导出一段区间内持续的素数超额（第 3 节，定理 3.1）。",
+      "interpretations.structure.steps.1.text": "构造论文中称为“placed tensors”的张量及其泛函，建立数域上的阿代尔比较（第 4 节）。",
+      "interpretations.structure.steps.2.text": "使用容许张量的算术估计得到上界（第 5 节，定理 5.1）。",
+      "interpretations.structure.steps.3.text": "构造一个使超额为正的容许张量，由此得到与上界矛盾的下界（第 5 节，定理 5.2）。",
+      "interpretations.structure.steps.4.text": "把论证从有理数域 ℚ 推广到任意数域 K，得到定理 1.1 与推论 1.2。",
+      "interpretations.structure.conclusion": "作者声称证明了所有数域上戴德金 ζ 函数的扩展黎曼猜想（定理 1.1），并给出赫克和阿廷 L 函数的临界线结论（推论 1.2）。作者提供了 Lean 形式化范围文档和 Comparator 核对目标。本项目未逐行核读完整证明，也未重跑 Lean。",
+      "interpretations.threeMinute.1": "论文引言说，作者借鉴了 Stepanov 和 Bombieri 研究有限域时的思路，用张量泛函和乘积公式处理重数问题。作者说他们独立完成了这项研究，方法与 Alpöge 不同。",
+      "interpretations.threeMinute.2": "我们查到作者的预印本、说明和 Lean 证明。截至 2026 年 12 月 27 日，尚未查到这份证明的独立核验记录。我们没有在本机重跑检查。作者也没有主张优先权。",
+      "checks.0.what": "2026 年 12 月 11 日版预印本、介绍 Lean 证明范围的文档，以及列出 Comparator 核对目标的文件。",
+      "checks.1.what": "截至 2026 年 12 月 27 日，未查到 Family 384 的外部核验记录。麻省理工学院（MIT）核验的是 Alpöge 的证明。",
+      "checks.2.what": "读过范围说明、论文摘要、引言、定理 1.1、推论 1.2 和 Lean 目标文件。未在本机运行 Lean 或 Comparator。",
+      "interpretations.closeReading.1.plain": "MIT 在 2026 年 11 月 27 日更新的页面里列出了对 Alpöge 证明的检查结果。该页没有核验 OpenAI 的 Family 384。",
+      "interpretations.closeReading.7.plain": "看 ExtendedRiemannHypothesis.lean 第 110–111 行。这里用 sorry 给 extended_riemann_hypothesis 留了一个占位符。Comparator 用这个模板核对要证明的命题，证明代码另行提供。仅凭模板中的 sorry，不能判断证明是否有缺口。",
+      "interpretations.closeReading.8.plain": "同一文件第 58 行给出了经典黎曼猜想的核对目标，采用 Mathlib 的 RiemannHypothesis 定义。",
+      "interpretations.structure.unverified.0": "从论文第 3 节起，我们没有逐行核读后续论证。",
+      "interpretations.structure.unverified.1": "我们没有在本机运行 Comparator 或 Lean 内核复查这份证明。"
+    }
+  },
+  "archive:oai-family-003": {
+    "text": {
+      "oneLine": "OpenAI 的论文落款为 2026 年 9 月 30 日。作者称，黎曼 ζ 函数和狄利克雷 L 函数在 Re(s) > 7/8 的区域里没有零点。10 月 5 日的另一份证明给出了较弱的 11/12 界。单凭其中任一个界，都推不出黎曼猜想。",
+      "scope": "7/8 界涉及黎曼 ζ 函数、所有狄利克雷 L 函数，以及 ℚ(√−3) 上的有限阶赫克 L 函数。主特征在 s = 1 处的极点另作处理。论文后半部分的应用没有写进这份形式化证明。",
+      "statement": "在 7/8 处画一条竖线。按论文的说法，线的右边没有零点。这里的“右边”指实部大于 7/8 的区域，不含竖线本身。",
+      "interpretations.oneLine": "假如有个零点的实部是 3/4，它会落在两条线之间。7/8 的结论能排除它吗？",
+      "interpretations.threeMinute.0": "不能。3/4 就是 6/8，比 7/8 小。可它又比 1/2 大，没落在临界线上。这样的零点一旦存在，就会推翻黎曼猜想。这里只是举个假想的例子。",
+      "interpretations.threeMinute.2": "作者用 Lean 写下证明，让计算机逐步检查。7/8 这个界适用于所有模数和特征的狄利克雷 L 函数。12 月的 Family 384 提出的是另一项结论，需另行核验。",
+      "interpretations.threeMinute.3": "去「04 红线」找到金色帷幕。想核对证明涉及哪些命题，可以再读 lean/docs/003.md，查看其中四个 Comparator 核对目标。",
+      "interpretations.closeReading.0.plain": "三类函数的无零区域都以 7/8 为界。对于狄利克雷和赫克 L 函数，主特征对应的极点要单独处理。论文中的后续应用不在这份 Lean 证明的范围内。",
+      "interpretations.closeReading.0.terms.0": "狄利克雷 L 函数",
+      "interpretations.closeReading.0.terms.1": "赫克 L 函数",
+      "interpretations.closeReading.0.prereq": "知道狄利克雷 L 函数与欧拉乘积。",
+      "interpretations.closeReading.1.plain": "前三个核对目标分别是 ζ 函数、狄利克雷 L 函数和赫克 L 函数的 7/8 界。第四个目标涉及朗道–西格尔实零点的一致间隙。",
+      "interpretations.closeReading.1.prereq": "了解实狄利克雷特征对应的 L 函数的实零点。",
+      "interpretations.closeReading.2.plain": "原论文的定理 1.1 使用严格大于号。它只排除了 Re(s) > 7/8 区域内的零点，没有说 Re(s) = 7/8 这条线上是否有零点。",
+      "interpretations.closeReading.2.prereq": "知道临界带 0 < Re(s) < 1。",
+      "interpretations.structure.premises.1": "黎曼 ζ 函数、狄利克雷 L 函数和赫克 L 函数的函数方程与显式公式。",
+      "interpretations.structure.steps.0.text": "对 ζ 与狄利克雷 L 证明 θ = 7/8 的一致无零区域。",
+      "interpretations.structure.steps.1.text": "推广到 ℚ(√−3) 上有限阶赫克 L 函数。",
+      "title": "OpenAI/math Family 003 · 7/8 右边有零点吗？",
+      "interpretations.threeMinute.1": "7/8 是横坐标，和证明进度无关。把 7/8 写成 21/24，再把 11/12 写成 22/24。后者那条线更靠右，能排除的区域反而更小。",
+      "checks.1.what": "我们查阅了指定版本的范围说明和论文条目，没有在本机运行 Lean 或 Comparator。",
+      "interpretations.structure.conclusion": "作者公布了原论文、另一份证明和 Lean 证明的范围说明。本项目未在本机运行 Lean。12 月的 Family 384 提出了更强的临界线结论，需另查这份工作的证据。"
+    }
+  },
+  "archive:alpoge-rh": {
+    "text": {
+      "scope": "原证明针对经典黎曼猜想。较短的证明还涉及狄利克雷 L 函数的广义黎曼猜想。这里的核验记录只适用于相应的证明，与 OpenAI 的 Family 003 和 Family 384 各自独立。",
+      "statement": "黎曼 ζ 函数的每一个非平凡零点都在临界线上，实部都是 1/2。这是原证明处理的完整命题，在 Mathlib 中叫作 RiemannHypothesis。",
+      "checks.3.what": "较短证明核对页更新至 12 月 24 日，分别记录了 lsernau/grh-lean 提交 72fead10 的可读版和紧凑版检查结果。",
+      "interpretations.threeMinute.1": "原证明的代码有 1,700 多万行。11 月 25 日公布了较短的证明，有可读版和紧凑版。麻省理工学院（MIT）逐项记录了结果，其中 lean4lean 检查可读版时内存不足，没得出结论。",
+      "interpretations.closeReading.3.plain": "MIT 把较短证明的两种版本分别列了出来。两者都证明同样的五个定理，使用 Lean v4.35.0 和 Mathlib 56a00585。源码于 2026 年 11 月 25 日公开，见 lsernau/grh-lean 的提交 72fead10。",
+      "interpretations.structure.unverified.1": "检查可读版时，lean4lean 因内存不足而未给出结论，较短证明的核对页对此有明确说明。",
+      "title": "Alpöge 的证明，谁核验过？",
+      "oneLine": "2026 年 11 月 20 日，Levent Alpöge 公布了黎曼猜想的 Lean 证明。Lean FRO 与 Mathlib Initiative 发表了联合核验声明，麻省理工学院（MIT）也公布了检查记录。11 月 25 日发布的较短证明另有核验记录。",
+      "interpretations.oneLine": "程序能检查每一步推理。可是，怎么知道写进程序的命题正是黎曼猜想？",
+      "interpretations.threeMinute.0": "核验者先把代码里的命题和数学原意逐项对照。还要编译代码，核对声明是否一致，再用独立的检查器复查证明。Lean FRO 与 Mathlib Initiative 的联合声明列出了四项标准。",
+      "interpretations.threeMinute.2": "这项工作独立于 OpenAI。即使两份证明谈到同一个猜想，一份的核验记录也不能用来替另一份作证。我们没有在本机重跑这些检查。",
+      "interpretations.threeMinute.3": "先看联合声明，再对照 MIT 原证明和较短证明的核验页。逐行读 Check 和 Result 两栏，看每个程序检查了什么、得到了什么结果。",
+      "checks.0.what": "Alpöge 公布了 Lean 证明，并在说明中写明与 Claude 合作。",
+      "checks.1.what": "两家机构宣布四项检查都通过了，命题表述和证明均正确。",
+      "checks.2.what": "原证明的核验页更新至 11 月 27 日，列出了编译、内核重放、独立内核检查和 Comparator 比对的结果。",
+      "checks.4.what": "我们读过核验记录，未在本机重跑任何检查。",
+      "interpretations.closeReading.0.plain": "Alpöge 在说明中写道，他与 Claude 一起找到了黎曼猜想的证明，并在 Lean 中完成了形式化，没有引入额外假设。他预计这种方法还能用于广义黎曼猜想和扩展黎曼猜想。",
+      "interpretations.closeReading.1.plain": "联合声明列出四项标准。首先要核对命题的数学含义。代码库要能编译。用 Comparator 和 con-leche 比对时，证明的命题要和 Mathlib 的定义一致。最后，导出的证明还要通过多个检查器的检查。",
+      "interpretations.closeReading.2.plain": "MIT 记录的原版 Lean 代码共有 175,187 个文件、17,374,215 行，编译时没有报错。五个定理只依赖三条标准公理。内核逐个模块重放了证明，两个独立内核都接受了导出的结果，Comparator 比对也通过了。",
+      "interpretations.structure.conclusion": "联合声明和核验记录针对 Alpöge 的完整证明。较短证明的核验记录还涉及狄利克雷 L 函数的广义黎曼猜想。本项目没有在本机重跑这些检查。"
+    }
+  },
+  "archive:arxiv-2612-39589": {
+    "text": {
+      "title": "Conrey 等：假设黎曼猜想成立时 |ζ| 的纪录峰值",
+      "oneLine": "在黎曼猜想成立的前提下，Conrey、Farmer、Hiary 等人计算了 t < 2⁵⁹ 范围内 |ζ(1/2 + it)| 的全部 237 个纪录峰值，并与猜想及高斯峰模型作比较。",
+      "scope": "这项数值统计假设黎曼猜想成立，范围为 t < 2⁵⁹ ≈ 5.76 × 10¹⁷。它无法证明黎曼猜想。",
+      "statement": "摘要：在假设 RH 成立的条件下，t < 2⁵⁹ 内共有 237 个 ζ 函数的纪录峰值，最大 |ζ(1/2 + it)| = 1423.4498… 位于 t ≈ 3.78 × 10¹⁷；与 Farmer–Gonek–Hughes 猜想及独立高斯峰模型比较。",
+      "checks.1.what": "仅核对元数据与摘要；未复算纪录峰值",
+      "interpretations.threeMinute.1": "在黎曼猜想成立的前提下，作者报告 t < 2⁵⁹ 范围内共有 237 个刷新纪录的峰值，最大值约为 1423.4498。作者还观察到，峰值附近的 ζ 函数值接近正实数。",
+      "interpretations.closeReading.0.plain": "论文把超过此前所有取值的 |ζ(1/2 + it)| 局部极大值称为纪录峰值。在假设黎曼猜想成立的前提下，作者列出了 t < 2⁵⁹ 时的所有纪录峰值，并与 Farmer–Gonek–Hughes 猜想和独立高斯峰模型进行比较。",
+      "interpretations.structure.steps.0.text": "在 t < 2⁵⁹ 的范围内寻找 |ζ(1/2 + it)| 的局部极大值，筛选出超过此前纪录的峰值。",
+      "interpretations.structure.unverified.1": "未复算任何纪录峰值。"
+    }
+  },
+  "archive:arxiv-2612-39031": {
+    "text": {
+      "statement": "摘要研究特定张量的几何泛函与算术估计。作者指出，在整数张量上，Alpöge 和 OpenAI 使用的预序关系一致，两类泛函可纳入同一个定义。涉及九个谱点的比较问题仍未解决。作者还比较了 OpenAI 在黎曼猜想、abc 猜想等问题中使用的乘积不等式及其不同构造。",
+      "interpretations.threeMinute.1": "摘要称两种预序关系在整数张量上一致，两类泛函可纳入同一个定义。涉及九个谱点的比较问题仍未解决。",
+      "interpretations.structure.steps.0.text": "比较两套几何公理与预序关系；给出统一泛函定义。"
+    }
+  },
+  "sb:family-384": {
+    "text": {
+      "title": "Family 384 · 换一个 ζ 函数呢？",
+      "shots.s1.visual.params.events.0.label": "黎曼的论文",
+      "shots.s2.visual.params.label": "作者讨论的是临界带里的零点",
+      "shots.s3.visual.params.label": "取有理数域 ℚ，得到黎曼 ζ 函数",
+      "shots.s5.visual.params.nodes.hecke.label": "有限阶赫克 L 函数",
+      "shots.s5.visual.params.nodes.artin.label": "阿廷 L 函数",
+      "shots.s6.visual.params.note": "第二项涉及原始狄利克雷特征，第三项涉及所有数域。",
+      "shots.s7.visual.params.nodes.author.label": "预印本和作者说明",
+      "shots.s7.visual.params.nodes.ext.label": "未查到独立核验记录",
+      "shots.s7.visual.params.nodes.proj.label": "本项目未复核",
+      "shots.s1.visual.params.events.1.label": "Family 003 · 7/8 界",
+      "shots.s1.visual.params.events.2.label": "Alpöge 的证明",
+      "shots.s1.visual.params.events.3.label": "Family 384 · 扩展猜想",
+      "shots.s4.visual.params.items.0.label": "9 月 · 论文排除了实部大于 7/8 的零点",
+      "shots.s4.visual.params.items.1.label": "12 月 · 作者称非平凡零点的实部都是 1/2",
+      "shots.s5.visual.params.nodes.zeta.label": "戴德金 ζ 函数",
+      "shots.s5.visual.params.edges.0.label": "推论 1.2",
+      "shots.s5.visual.params.edges.1.label": "零点和极点的位置",
+      "shots.s5.visual.params.note": "按推论，阿廷 L 函数在临界带内的零点和极点都在临界线上。",
+      "shots.s6.visual.params.nodes.rh.label": "经典黎曼猜想",
+      "shots.s6.visual.params.nodes.grh.label": "广义黎曼猜想",
+      "shots.s6.visual.params.nodes.erh.label": "扩展黎曼猜想",
+      "shots.s7.visual.params.nodes.formal.label": "Lean 核对目标",
+      "shots.s8.visual.params.items.0.label": "OpenAI Family 384 · 扩展黎曼猜想",
+      "shots.s8.visual.params.items.0.note": "作者声明和 Lean 核对目标 · 尚未查到独立核验记录",
+      "shots.s8.visual.params.items.1.label": "Alpöge · 经典黎曼猜想",
+      "shots.s8.visual.params.items.1.note": "Lean 社区的联合声明和麻省理工学院（MIT）的核验记录"
+    }
+  },
+  "sb:family-003": {
+    "text": {
+      "title": "Family 003 · 7/8 表示什么？",
+      "shots.s1.visual.params.events.0.label": "黎曼的论文",
+      "shots.s2.visual.params.label": "论文中的无零区域 · Re(s) > 7/8",
+      "shots.s4.visual.params.label": "问号代表假想的零点   ·   1/2 < 3/4 < 7/8",
+      "shots.s5.visual.params.nodes.dir.label": "狄利克雷 L 函数 · 7/8",
+      "shots.s5.visual.params.nodes.hecke.label": "赫克 L 函数 · 7/8",
+      "shots.s5.visual.params.edges.0.label": "对所有模数成立",
+      "shots.s1.visual.params.events.1.label": "Family 003 论文落款",
+      "shots.s1.visual.params.events.2.label": "另一份证明 · 11/12",
+      "shots.s3.visual.params.items.0.label": "Family 003 · 实部 > 7/8 时没有零点",
+      "shots.s3.visual.params.items.1.label": "黎曼猜想 · 非平凡零点的实部都是 1/2",
+      "shots.s5.visual.params.nodes.zeta.label": "黎曼 ζ 函数 · 7/8",
+      "shots.s5.visual.params.nodes.apps.label": "论文中的应用",
+      "shots.s5.visual.params.edges.2.label": "未写入 Lean 证明",
+      "shots.s6.visual.params.events.0.label": "Family 003 · 7/8 界",
+      "shots.s6.visual.params.events.1.label": "另一份证明 · 11/12",
+      "shots.s6.visual.params.events.2.label": "Family 384 · 更多数域",
+      "shots.s5.visual.params.edges.1.label": "ℚ(√−3) 上的有限阶特征"
+    }
+  },
+  "sb:alpoge-rh": {
+    "text": {
+      "title": "怎样核验 Alpöge 的证明？",
+      "shots.s6.visual.params.edges.0.label": "两项独立工作",
+      "shots.s1.visual.params.events.0.label": "原证明公布",
+      "shots.s1.visual.params.events.1.label": "联合核验声明",
+      "shots.s1.visual.params.events.2.label": "精简版公布",
+      "shots.s1.visual.params.events.3.label": "精简版核验记录更新",
+      "shots.s2.visual.params.label": "临界线 Re(s) = 1/2",
+      "shots.s3.visual.params.nodes.stmt.label": "命题表述正确",
+      "shots.s3.visual.params.nodes.build.label": "代码编译通过",
+      "shots.s3.visual.params.nodes.match.label": "与原命题一致",
+      "shots.s3.visual.params.nodes.kernel.label": "导出的证明通过检查",
+      "shots.s4.visual.params.nodes.ax.label": "共用 3 条标准公理",
+      "shots.s4.visual.params.edges.2.label": "核对命题",
+      "shots.s5.visual.params.items.0.label": "原版 · 约 1,737 万行代码",
+      "shots.s5.visual.params.items.1.label": "精简版（便于阅读）· 约 47.7 万行",
+      "shots.s5.visual.params.items.2.label": "精简版（紧凑）· 约 11.3 万行",
+      "shots.s6.visual.params.nodes.alp.label": "Alpöge 的证明"
+    }
+  },
+  "upd:oai-384": {
+    "text": {
+      "oneLine": "OpenAI/math 发布了 Family 384 预印本，声称给出了所有数域上戴德金 ζ 函数扩展黎曼猜想的形式化证明，范围包括经典黎曼猜想和狄利克雷 L 函数的广义黎曼猜想。"
+    }
+  },
+  "upd:alpoge-short": {
+    "text": {
+      "changes.0": "区分 Alpöge 最初长版本与 11 月 25 日精简版 Lean 证明（提交 72fead10）。"
+    }
+  },
+  "upd:arxiv-39589": {
+    "text": {
+      "oneLine": "Conrey 等人在假设 RH 成立的条件下计算 t < 2⁵⁹ 内全部 237 个 |ζ(1/2 + it)| 的纪录峰值，最大 1423.4498… 在 t ≈ 3.78 × 10¹⁷；并与猜想和高斯峰模型比较。"
+    }
+  },
+  "map.nodes.node:rh-statement": {
+    "text": {
+      "summary": "黎曼猜想断言，ζ(s) 的每个非平凡零点的实部都等于 1/2。"
+    }
+  },
+  "map.nodes.node:oai-78": {
+    "text": {
+      "summary": "声明只排除实部严格大于 7/8 的零点，涵盖黎曼 ζ 函数、狄利克雷 L 函数及 ℚ(√−3) 上的有限阶赫克 L 函数。"
+    }
+  },
+  "map.nodes.node:oai-384": {
+    "text": {
+      "summary": "涉及所有数域上戴德金 ζ 函数的扩展黎曼猜想、经典黎曼猜想、狄利克雷 L 函数的广义黎曼猜想，以及赫克和阿廷 L 函数的相应结论。"
+    }
+  },
+  "map.nodes.node:alpoge-short": {
+    "text": {
+      "summary": "可读版和紧凑版都涉及经典黎曼猜想和狄利克雷 L 函数的广义黎曼猜想。MIT 另有核对记录。"
+    }
+  },
+  "map.nodes.node:arxiv-39589": {
+    "text": {
+      "summary": "Conrey 等人在假定黎曼猜想成立的前提下，计算了 |ζ(1/2 + it)| 的纪录峰值。"
+    }
+  },
+  "map.edges.node:oai-78>node:rh-statement": {
+    "text": {
+      "label": "只覆盖 Re(s) > 7/8，不含 7/8 线"
+    }
+  },
+  "map.edges.node:oai-384>node:rh-statement": {
+    "text": {
+      "label": "K = ℚ 时为经典 RH"
+    }
+  },
+  "map.edges.node:arxiv-39589>node:dir-zeros": {
+    "text": {
+      "label": "假设 RH 成立时的纪录峰值"
+    }
+  },
+  "map.nodes.node:oai-1112": {
+    "text": {
+      "summary": "后来的替代证明给出的是 Re(s) > 11/12。因为 11/12 大于 7/8，它排除零点的区域反而更小。"
+    }
+  },
+  "map.nodes.node:alpoge-rh": {
+    "text": {
+      "summary": "Alpöge 给出了黎曼猜想的 Lean 证明。Lean FRO、Mathlib Initiative 和 MIT 公布了对这份证明的核验记录。"
+    }
+  },
+  "map.nodes.node:lean-statement": {
+    "text": {
+      "summary": "Lean FRO 与 Mathlib Initiative 的联合声明说明了他们如何核验 Alpöge 写下的形式化命题及其证明。"
+    }
+  },
+  "map.nodes.node:mit-check": {
+    "text": {
+      "summary": "MIT 记录了编译结果、Lean 内核重放、独立内核核验和 Comparator 检查。"
+    }
+  },
+  "map.nodes.node:mit-short-check": {
+    "text": {
+      "summary": "MIT 分别记录了对 lsernau/grh-lean 中可读版和紧凑版证明的核验结果。"
+    }
+  },
+  "map.nodes.node:arxiv-41354": {
+    "text": {
+      "summary": "Sono 提出了自守 L 函数准黎曼猜想的一个判据。论文没有解决高次数情形。"
+    }
+  },
+  "map.nodes.node:arxiv-39031": {
+    "text": {
+      "summary": "Eto 运用算术张量几何，比较 Alpöge 与 OpenAI 的证明方法。"
+    }
+  },
+  "map.nodes.node:qrh-direction": {
+    "text": {
+      "summary": "目标是找到一个固定的 θ < 1，使半平面 Re(s) > θ 内没有零点。",
+      "label": "准黎曼猜想"
+    }
+  },
+  "map.nodes.node:dir-primes": {
+    "text": {
+      "summary": "零点如何影响素数计数函数 π(x) 和加权阶梯 ψ(x) 的估计误差？"
+    }
+  },
+  "map.nodes.node:dir-zeros": {
+    "text": {
+      "summary": "相邻零点靠得很近的情形有多常见？临界线上 |ζ(s)| 的峰值能有多大？"
+    }
+  },
+  "map.nodes.node:dir-compute": {
+    "text": {
+      "summary": "提高计算精度或更换工具后，算出的零点高度会怎样变化？"
+    }
+  },
+  "map.nodes.node:dir-formal": {
+    "text": {
+      "summary": "怎样核对 Lean 里的定理陈述和证明用到的公理？独立内核核验能告诉我们什么？"
+    }
+  },
+  "map.nodes.node:proof-compare": {
+    "text": {
+      "summary": "这些证明用到了哪些相同的公理和方法？推理过程有哪些不同？"
+    }
+  },
+  "catalog.guide:beginner-start": {
+    "text": {
+      "subtitle": "先看 4 为什么也有一级台阶，再看一盏灯代表什么。",
+      "summary": "从数素数开始，认识零点和临界线，比较前三盏灯的间距，再选一站动手试试。",
+      "attribution": "教室编写的入门导读，可离线阅读。",
+      "meta.prerequisite": "会加减乘除就能开始。",
+      "meta.howToUse": "先看台阶和灯，再选一站试试。"
+    }
+  },
+  "catalog.guide:resource-roadmap": {
+    "text": {
+      "subtitle": "从一段动画、一本书或黎曼的原文开始。",
+      "summary": "按阅读难度挑选书、课和论文，看看每份资料能回答什么问题。",
+      "attribution": "教室编写的选读指南，可离线阅读。外部资料的版权归原作者和出版方所有。",
+      "meta.prerequisite": "按兴趣和数学基础选择即可。",
+      "meta.howToUse": "挑一两份适合自己的资料，边看边对照教室里的图。"
+    }
+  },
+  "catalog.kb:source-guide": {
+    "text": {
+      "subtitle": "假如有一个零点的实部是 3/4，会怎样？",
+      "summary": "画一条红线、一条虚线，再在 3/4 处画一个问号。看看 7/8 的结论能排除什么，100 盏灯又能告诉我们什么。",
+      "attribution": "教室编写的专题导读，可离线阅读。"
+    }
+  },
+  "shelf.guide:beginner-start": {
+    "text": {
+      "coverSub": "从台阶到红线"
+    }
+  },
+  "shelf.archive:alpoge-rh": {
+    "text": {
+      "coverSub": "黎曼猜想 · 核验记录",
+      "title": "Alpöge 证明与外部核验记录"
+    }
+  }
+}

@@ -4,51 +4,59 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import locale from '../presentation/i18n/locale.cjs';
 import { createMcpHandler } from '../mcp/server.mjs';
 import { exportFilmFilename } from '../mcp/film-store.mjs';
 
+const { wording } = locale;
 const CLI_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const HELP_TEXT = [
-  'Usage: riemann-classroom <command> [args] [options]',
-  '   or: npm run classroom -- <command> [args] [options]',
-  '',
-  'Offline commands (no preview server needed):',
-  '  books                                List the 23 East-wall shelf books',
-  '  search <query> [--limit N]           Search archives, shelf books, sources & claims',
-  '  read <id>                            Read full archive, storyboard, source or book entry',
-  '  run <script> [script flags]          Run allowlisted Python starter script',
-  '                                       (zero_calculator | zero_spacing | zeta_value |',
-  '                                        explore_prime_waves | explore_critical_strip_map)',
-  '',
-  'Live 3D classroom commands (require running preview/bridge server):',
-  '  state                                Get current classroom & iPad dashboard state',
-  '  go [place] [--night|--day]           Navigate place (isles|waves|lamps|sea|room|front)',
-  '     [--zero N] [--waves N] [--isle N] or adjust scene state',
-  '     [--era 1896|2026] [--detuned|--no-detuned] [--spread|--no-spread]',
-  '  board <0-6>                          Focus North-wall board 1-6 (0 = overview)',
-  '  book [bookId] [--page N]             Open book & jump to page/chapter',
-  '       [--chapter TEXT] [--shelf|--close]',
-  '  cinema [--film ID] [--shot N]        Control rear white-wall 3D cinema',
-  '         [--play|--pause] [--lang zh|en] [--close]',
-  '  ipad [--open|--close]                Control desk-corner pure dashboard iPad',
-  '       [--view home|feed] [--map compare|timeline|graph]',
-  '  pin --title T --summary S            Pin a research card to the iPad feed dashboard',
-  '      [--kind K] [--metric k=v]... [--details D] [--source S] [--evidence E] [--id ID]',
-  '  board-cards list|clear|remove <id>   Manage pinned cards on the iPad dashboard',
-  '  film list|clear|remove <id>          Manage local user films in rear cinema',
-  '  film publish|import --file F [--no-autoplay]',
-  '                                       Publish/import a .film.json into local library',
-  '  film pin|unpin <id>                  Protect/unprotect a film from pruning',
-  '  film rename <id> --label L [--title T]',
-  '                                       Rename short tab label or title',
-  '  film export <id> [--out F]           Export one film to *.film.json (gitignored)',
-  '  film prune [--audio-only]            Remove unpinned films & orphaned audio cache',
-  '',
-  'Global options:',
-  '  --bridge-url URL                     Override bridge URL (default: http://127.0.0.1:4173)',
-  '  -h, --help                           Show this help message'
-].join('\n');
+function helpText(tr) {
+  const line = (usage, en, zh) => '  ' + usage.padEnd(37) + tr(en, zh);
+  return [
+    tr('Usage: riemann-classroom <command> [args] [options]', '用法：riemann-classroom <命令> [参数] [选项]'),
+    tr('   or: npm run classroom -- <command> [args] [options]', '也可用 npm run classroom -- <命令> [参数] [选项]'),
+    '',
+    tr('Offline commands (no preview server needed)', '离线命令（不需要启动预览服务）'),
+    tr('  Add --lang en|zh-CN to help, books, search, read or run (default en).',
+       '  help、books、search、read 和 run 支持 --lang en|zh-CN，默认英文。'),
+    line('books', 'List the 23 books on the east shelf', '列出东墙书架的 23 本书'),
+    line('search <query> [--limit N]', 'Search both languages for books, archives, sources, claims, catalog entries and films', '用中英文搜索图书、档案、来源、主张、资料库和短片'),
+    line('read <id>', 'Read a record, book or storyboard by ID', '按 ID 读取资料、书目或短片分镜'),
+    line('run <script> [script flags]', 'Run a local Python experiment', '运行本机 Python 实验'),
+    '                                       (zero_calculator | zero_spacing | zeta_value |',
+    '                                        explore_prime_waves | explore_critical_strip_map)',
+    '',
+    tr('Live classroom commands (require the preview server)', '实时教室命令（需要启动预览服务）'),
+    line('language [en|zh-CN]', 'Switch the whole experience or show current state', '切换全站语言，不带参数时查询当前状态'),
+    line('state', 'Get classroom and iPad state', '查看教室和 iPad 状态'),
+    line('go [place] [--night|--day]', 'Visit a place or adjust the scene', '前往站点或调整场景'),
+    '     [isles|waves|lamps|sea|room|front] [--zero N] [--waves N] [--isle N]',
+    '     [--era 1896|2026] [--detuned|--no-detuned] [--spread|--no-spread]',
+    line('board <0-6>', 'Focus board 1–6 (0 for overview)', '聚焦北墙黑板 1–6（0 为全景）'),
+    line('book [bookId] [--page N]', 'Open a book at a page or chapter', '打开图书并跳至指定页或章节'),
+    '       [--chapter TEXT] [--shelf|--close]',
+    line('cinema [--film ID] [--shot N]', 'Control the cinema (lang affects the film only)', '控制放映厅（lang 只切换短片语言）'),
+    '         [--play|--pause] [--lang zh-CN|en] [--close]',
+    line('ipad [--open|--close]', 'Control the iPad dashboard', '控制 iPad 看板'),
+    '       [--view home|feed] [--map compare|timeline|graph]',
+    line('pin --title T --summary S', 'Pin a research card to the iPad feed', '将研究卡片钉到 iPad 动态'),
+    '      [--kind K] [--metric k=v]... [--details D] [--source S] [--evidence E] [--id ID]',
+    line('board-cards list|clear|remove <id>', 'Manage pinned cards', '管理看板卡片'),
+    line('film list|clear|remove <id>', 'Manage local films', '管理本机短片'),
+    line('film publish|import --file F', 'Add a .film.json file to the local library', '把 .film.json 添加到本机片库'),
+    '     [--no-autoplay]',
+    line('film pin|unpin <id>', 'Protect or unprotect a film from pruning', '置顶或取消置顶，置顶短片不参与清理'),
+    line('film rename <id> --label L', 'Rename the tab or title', '修改短标签或片名'),
+    '     [--title T]',
+    line('film export <id> [--out F]', 'Export a .film.json file', '导出 .film.json 文件'),
+    line('film prune [--audio-only]', 'Remove unpinned films and orphaned audio', '清理未置顶短片和孤立音频'),
+    '',
+    tr('Global options', '通用选项'),
+    line('--bridge-url URL', 'Override the bridge address', '指定连接地址') + ' (http://127.0.0.1:4173)',
+    line('-h, --help', 'Show this help', '显示帮助')
+  ].join('\n');
+}
 
 const BOOL_FLAGS = new Set([
   'help', 'night', 'day', 'detuned', 'no-detuned', 'spread', 'no-spread',
@@ -59,12 +67,15 @@ const MULTI_FLAGS = new Set(['metric']);
 
 export function parseCli(argv) {
   const args = Array.isArray(argv) ? argv.slice() : [];
-  if (!args.length || args[0] === 'help' || args[0] === '--help' || args[0] === '-h') {
-    return { cmd: 'help', positionals: [], flags: {} };
-  }
-  const cmd = args.shift();
-  const positionals = [];
   const flags = {};
+  if (args[0] === '--lang' || args[0]?.startsWith('--lang=')) {
+    const opt = args.shift();
+    flags.lang = opt === '--lang' ? args.shift() : opt.slice(7);
+    if (!flags.lang) throw new Error('Missing value for --lang');
+  }
+  const first = args.shift();
+  const cmd = !first || first === '--help' || first === '-h' ? 'help' : first;
+  const positionals = [];
   for (let i = 0; i < args.length; i++) {
     const tok = args[i];
     if (tok === '--') {
@@ -85,7 +96,7 @@ export function parseCli(argv) {
         flags[key] = true;
       } else {
         const next = args[i + 1];
-        if (next === undefined) throw new Error(`Missing value for --${key}`);
+        if (next === undefined) throw new Error(wording(flags.lang)(`Missing value for --${key}`, `请为 --${key} 指定值`));
         i++;
         if (MULTI_FLAGS.has(key)) {
           (flags[key] ||= []).push(next);
@@ -103,45 +114,48 @@ export function parseCli(argv) {
   return { cmd, positionals, flags };
 }
 
-function toNum(val, name) {
+function numberFlag(tr, val, name) {
   if (val === undefined) return undefined;
   const n = Number(val);
-  if (!Number.isFinite(n)) throw new Error(`Invalid numeric value for --${name}: ${val}`);
+  if (!Number.isFinite(n)) throw new Error(tr(`Invalid numeric value for --${name}: ${val}`, `--${name} 需要数字，收到 ${val}`));
   return n;
 }
 
-function parseMetrics(list) {
+function parseMetrics(list, tr) {
   if (!list || !list.length) return [];
   return list.map(item => {
     const eq = String(item).indexOf('=');
-    if (eq <= 0) throw new Error(`Invalid --metric "${item}": expected label=value`);
+    if (eq <= 0) throw new Error(tr(`Invalid --metric "${item}": expected label=value`, `--metric "${item}" 格式有误，请使用 名称=值`));
     return { label: item.slice(0, eq).trim(), value: item.slice(eq + 1).trim() };
   });
 }
 
-function buildPinCard(flags) {
+function buildPinCard(flags, tr) {
   const title = flags.title;
   const summary = flags.summary;
-  if (!title || !summary) throw new Error('pin requires both --title and --summary');
+  if (!title || !summary) throw new Error(tr('pin requires both --title and --summary', `pin 需要 --title 和 --summary`));
   const card = { title, summary };
   if (flags.id) card.id = flags.id;
   if (flags.kind) card.kind = flags.kind;
   if (flags.details) card.details = flags.details;
   if (flags.source) card.source = flags.source;
   if (flags.evidence) card.evidenceStatus = flags.evidence;
-  const metrics = parseMetrics(flags.metric);
+  const metrics = parseMetrics(flags.metric, tr);
   if (metrics.length) card.metrics = metrics;
   return card;
 }
 
 export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
   const parsed = parseCli(argv);
+  const tr = wording(parsed.flags.lang);
+  const toNum = numberFlag.bind(null, tr);
   if (parsed.cmd === 'help') {
-    return { text: HELP_TEXT, isHelp: true };
+    return { text: helpText(tr), isHelp: true };
   }
   const effectiveBridgeUrl = parsed.flags['bridge-url'] || bridgeUrl || process.env.RIEMANN_BRIDGE_URL || `http://127.0.0.1:${process.env.RIEMANN_BRIDGE_PORT || 4173}`;
   const mcp = await createMcpHandler({
     rootDir,
+    clientLocale: parsed.flags.lang,
     bridgeUrl: effectiveBridgeUrl,
     autoServe: false
   });
@@ -150,9 +164,14 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
     let result;
     switch (cmd) {
       case 'books': {
-        const resp = await mcp.handleMessage({ jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri: 'riemann://shelf/catalog' } });
-        if (resp?.error) throw new Error(resp.error.message);
-        result = JSON.parse(resp.result.contents[0].text);
+        result = (await mcp.callTool('research_search', { query: '', limit: 30, lang: flags.lang })).books;
+        break;
+      }
+      case 'language':
+      case 'lang': {
+        const lang = positionals[0] ?? flags.lang;
+        result = lang === undefined ? await mcp.callTool('classroom_get_state')
+          : await mcp.callTool('classroom_set_language', { lang });
         break;
       }
       case 'state':
@@ -175,7 +194,7 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
         break;
       }
       case 'board': {
-        if (positionals[0] === undefined) throw new Error('board requires a slot number (0-6)');
+        if (positionals[0] === undefined) throw new Error(tr('board requires a slot number (0-6)', `board 需要黑板编号（0–6）`));
         const slot = toNum(positionals[0], 'slot');
         result = await mcp.callTool('classroom_focus_board', { slot });
         break;
@@ -186,7 +205,7 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
         else if (flags.close) params.action = 'close';
         else {
           params.action = 'open';
-          if (!positionals[0]) throw new Error('book requires a bookId (or use --shelf / --close)');
+          if (!positionals[0]) throw new Error(tr('book requires a bookId (or use --shelf / --close)', `book 需要图书 ID，也可以使用 --shelf 或 --close`));
           params.bookId = positionals[0];
           if (flags.page !== undefined) params.page = toNum(flags.page, 'page');
           if (flags.chapter !== undefined) params.chapter = flags.chapter;
@@ -217,20 +236,20 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
         break;
       }
       case 'search': {
-        if (!positionals.length) throw new Error('search requires a query');
-        const params = { query: positionals.join(' ') };
+        if (!positionals.length) throw new Error(tr('search requires a query', `search 需要关键词`));
+        const params = { query: positionals.join(' '), lang: flags.lang };
         if (flags.limit !== undefined) params.limit = toNum(flags.limit, 'limit');
         result = await mcp.callTool('research_search', params);
         break;
       }
       case 'read': {
-        if (!positionals[0]) throw new Error('read requires a resource id');
-        result = await mcp.callTool('research_read', { id: positionals[0] });
+        if (!positionals[0]) throw new Error(tr('read requires a resource id', `read 需要资料 ID`));
+        result = await mcp.callTool('research_read', { id: positionals[0], lang: flags.lang });
         break;
       }
       case 'run': {
-        if (!positionals[0]) throw new Error('run requires a script name');
-        const params = { script: positionals[0] };
+        if (!positionals[0]) throw new Error(tr('run requires a script name', `run 需要脚本名`));
+        const params = { script: positionals[0], lang: flags.lang };
         if (flags.first !== undefined) params.first = toNum(flags.first, 'first');
         if (flags.last !== undefined) params.last = toNum(flags.last, 'last');
         if (flags['t-min'] !== undefined) params.tMin = toNum(flags['t-min'], 't-min');
@@ -245,19 +264,19 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
         break;
       }
       case 'pin':
-        result = await mcp.callTool('board_manage', { op: 'pin', card: buildPinCard(flags) });
+        result = await mcp.callTool('board_manage', { op: 'pin', card: buildPinCard(flags, tr) });
         break;
       case 'board-cards': {
         const sub = positionals[0] || 'list';
         if (sub === 'list') result = await mcp.callTool('board_manage', { op: 'list' });
         else if (sub === 'clear') result = await mcp.callTool('board_manage', { op: 'clear' });
         else if (sub === 'remove') {
-          if (!positionals[1]) throw new Error('board-cards remove requires an id');
+          if (!positionals[1]) throw new Error(tr('board-cards remove requires an id', `board-cards remove 需要卡片 ID`));
           result = await mcp.callTool('board_manage', { op: 'remove', id: positionals[1] });
         } else if (sub === 'pin') {
-          result = await mcp.callTool('board_manage', { op: 'pin', card: buildPinCard(flags) });
+          result = await mcp.callTool('board_manage', { op: 'pin', card: buildPinCard(flags, tr) });
         } else {
-          throw new Error(`Unknown board-cards subcommand: ${sub}`);
+          throw new Error(tr(`Unknown board-cards subcommand: ${sub}`, `未知看板命令：${sub}`));
         }
         break;
       }
@@ -266,14 +285,14 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
         if (sub === 'list') result = await mcp.callTool('cinema_manage_films', { op: 'list' });
         else if (sub === 'clear') result = await mcp.callTool('cinema_manage_films', { op: 'clear' });
         else if (sub === 'remove') {
-          if (!positionals[1]) throw new Error('film remove requires a film id');
+          if (!positionals[1]) throw new Error(tr('film remove requires a film id', `film remove 需要短片 ID`));
           result = await mcp.callTool('cinema_manage_films', { op: 'remove', id: positionals[1] });
         } else if (sub === 'pin' || sub === 'unpin') {
-          if (!positionals[1]) throw new Error(`film ${sub} requires a film id`);
+          if (!positionals[1]) throw new Error(tr(`film ${sub} requires a film id`, `film ${sub} 需要短片 ID`));
           result = await mcp.callTool('cinema_manage_films', { op: sub, id: positionals[1] });
         } else if (sub === 'rename') {
-          if (!positionals[1]) throw new Error('film rename requires a film id');
-          if (!flags.label && !flags.title) throw new Error('film rename requires --label and/or --title');
+          if (!positionals[1]) throw new Error(tr('film rename requires a film id', `film rename 需要短片 ID`));
+          if (!flags.label && !flags.title) throw new Error(tr('film rename requires --label and/or --title', `film rename 需要 --label 或 --title`));
           result = await mcp.callTool('cinema_manage_films', {
             op: 'rename',
             id: positionals[1],
@@ -283,10 +302,10 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
         } else if (sub === 'prune') {
           result = await mcp.callTool('cinema_manage_films', { op: 'prune', removeUnpinned: !flags['audio-only'] });
         } else if (sub === 'export') {
-          if (!positionals[1]) throw new Error('film export requires a film id');
+          if (!positionals[1]) throw new Error(tr('film export requires a film id', `film export 需要短片 ID`));
           const listRes = await mcp.callTool('cinema_manage_films', { op: 'list' });
           const target = (listRes?.films || []).find(f => f.id === positionals[1]);
-          if (!target) throw new Error(`Film not found: ${positionals[1]}`);
+          if (!target) throw new Error(tr(`Film not found: ${positionals[1]}`, `找不到短片：${positionals[1]}`));
           const filename = exportFilmFilename(target);
           const outPath = resolve(flags.out || resolve(rootDir, '.local/user-films/exports', filename));
           await mkdir(dirname(outPath), { recursive: true });
@@ -296,16 +315,18 @@ export async function runCli(argv, { rootDir = CLI_ROOT, bridgeUrl } = {}) {
           let raw;
           if (flags.file) raw = await readFile(resolve(flags.file), 'utf8');
           else if (flags.json) raw = flags.json;
-          else throw new Error(`film ${sub} requires --file <path> or --json <string>`);
-          const film = JSON.parse(raw);
+          else throw new Error(tr(`film ${sub} requires --file <path> or --json <string>`, `film ${sub} 需要 --file <路径> 或 --json <字符串>`));
+          let film;
+          try { film = JSON.parse(raw); }
+          catch { throw new Error(tr('Invalid film JSON', '短片 JSON 格式有误')); }
           result = await mcp.callTool('cinema_publish_film', { film, autoplay: !flags['no-autoplay'] });
         } else {
-          throw new Error(`Unknown film subcommand: ${sub}`);
+          throw new Error(tr(`Unknown film subcommand: ${sub}`, `未知短片命令：${sub}`));
         }
         break;
       }
       default:
-        throw new Error(`Unknown command: ${cmd}. Run with --help for usage.`);
+        throw new Error(tr(`Unknown command: ${cmd}. Run with --help for usage.`, `未知命令：${cmd}，请用 --help 查看用法。`));
     }
     return { data: result, text: JSON.stringify(result, null, 2) };
   } finally {

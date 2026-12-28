@@ -4,6 +4,7 @@ import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildUnifiedPresentation } from './build-unified-presentation.mjs';
 import { createClassroomBridge } from '../mcp/bridge.mjs';
+import { languageOption } from '../presentation/adapters/localization.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = resolve(root, '.local/build');
@@ -21,8 +22,10 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
-function parseArgs(argv) {
+function parseArgs(input) {
+  const { args: argv, language, tr } = languageOption(input);
   const opts = {
+    language, tr,
     serve: false,
     noBuild: false,
     outDir: DEFAULT_OUT_DIR,
@@ -32,16 +35,15 @@ function parseArgs(argv) {
     const flag = argv[i];
     if (flag === '--help' || flag === '-h') {
       console.log([
-        'Usage: node scripts/local-presentation.mjs [options]',
+        tr('Usage: node scripts/local-presentation.mjs [options]', '用法：node scripts/local-presentation.mjs [选项]'),
         '',
-        'Builds the unified presentation from presentation/ assets into .local/build/',
-        'and optionally serves it on 127.0.0.1 for local browsing.',
+        tr('Build a bilingual classroom and optionally serve it on 127.0.0.1.', '生成双语教室网页，可在 127.0.0.1 开启本地预览。'),
         '',
-        'Options:',
-        '  --serve        Start a local static HTTP server after building',
-        '  --no-build     Skip rebuilding and serve existing .local/build/ directly (with --serve)',
-        '  --out-dir DIR  Output directory (default: .local/build)',
-        '  --port PORT    Preferred localhost port for --serve (default: 4173; falls back to free port)'
+        tr('  --serve        Start the local preview', '  --serve        启动本地预览'),
+        tr('  --no-build     Serve existing files with --serve', '  --no-build     配合 --serve 直接预览已有文件'),
+        tr('  --out-dir DIR  Output directory (default: .local/build)', '  --out-dir DIR  输出目录，默认 .local/build'),
+        tr('  --port PORT    Preferred port (default: 4173, or a free port)', '  --port PORT    首选端口为 4173，占用时另选空闲端口'),
+        tr('  --lang TAG     Help and preview link language (en or zh-CN)', '  --lang TAG     选择帮助和预览链接语言，支持 en 和 zh-CN')
       ].join('\n'));
       process.exit(0);
     } else if (flag === '--serve') {
@@ -49,14 +51,14 @@ function parseArgs(argv) {
     } else if (flag === '--no-build') {
       opts.noBuild = true;
     } else if (flag === '--out-dir') {
-      if (!argv[i + 1]) throw new Error('Missing value for --out-dir');
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error(tr('Missing value for --out-dir', '请指定 --out-dir 的路径'));
       opts.outDir = resolve(argv[++i]);
     } else if (flag === '--port') {
       const p = Number(argv[++i]);
-      if (!Number.isInteger(p) || p < 0 || p > 65535) throw new Error('Invalid --port');
+      if (!Number.isInteger(p) || p < 0 || p > 65535) throw new Error(tr('Invalid --port', '端口 --port 需要 0 到 65535 之间的整数'));
       opts.port = p;
     } else {
-      throw new Error(`Unknown option: ${flag}`);
+      throw new Error(tr('Unknown option: ', '未知选项：') + flag);
     }
   }
   return opts;
@@ -83,13 +85,11 @@ function listenOnPort(server, port) {
   });
 }
 
-async function serveDirectory(dir, preferredPort) {
+async function serveDirectory({ outDir: dir, port: preferredPort, language, tr }) {
   const canonicalDir = resolve(dir);
   let actualPort = preferredPort;
-  const bridge = createClassroomBridge({
-    rootDir: root,
-    previewUrlGetter: () => `http://127.0.0.1:${actualPort}/presentation.html`
-  });
+  const previewUrlGetter = () => `http://127.0.0.1:${actualPort}/presentation.html` + (language ? '?lang=' + language : '');
+  const bridge = createClassroomBridge({ rootDir: root, previewUrlGetter });
   const server = createServer(async (req, res) => {
     try {
       if (await bridge.handleRequest(req, res)) return;
@@ -98,13 +98,13 @@ async function serveDirectory(dir, preferredPort) {
       const target = resolve(canonicalDir, rel);
       if (target !== canonicalDir && !target.startsWith(canonicalDir + sep)) {
         res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Forbidden');
+        res.end(tr('Forbidden', '无法访问'));
         return;
       }
       const info = await stat(target);
       if (!info.isFile()) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Not found');
+        res.end(tr('Not found', '找不到文件'));
         return;
       }
       const bytes = await readFile(target);
@@ -116,7 +116,7 @@ async function serveDirectory(dir, preferredPort) {
       res.end(bytes);
     } catch {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Not found');
+      res.end(tr('Not found', '找不到文件'));
     }
   });
 
@@ -129,9 +129,9 @@ async function serveDirectory(dir, preferredPort) {
       throw err;
     }
   }
-  console.log(`Preview ready at http://127.0.0.1:${actualPort}/presentation.html`);
-  console.log(`Classroom MCP bridge ready at http://127.0.0.1:${actualPort}/api/classroom/state`);
-  console.log('Press Ctrl+C to stop the local server.');
+  console.log(tr('Preview ready at ', '教室预览地址为 ') + previewUrlGetter());
+  console.log(tr('Classroom MCP bridge ready at ', '教室 MCP 服务地址为 ') + `http://127.0.0.1:${actualPort}/api/classroom/state`);
+  console.log(tr('Press Ctrl+C to stop the local server.', '按 Ctrl+C 停止本机服务。'));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -142,7 +142,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(JSON.stringify(result, null, 2));
     }
     if (opts.serve) {
-      await serveDirectory(opts.outDir, opts.port);
+      await serveDirectory(opts);
     }
   } catch (error) {
     console.error(error?.stack ?? error?.message ?? error);

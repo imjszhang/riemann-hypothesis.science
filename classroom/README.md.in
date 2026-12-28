@@ -1,0 +1,115 @@
+# The Critical Line · 黎曼猜想教室
+
+[English](#open-the-classroom) · [简体中文](#打开教室)
+
+## Open the classroom
+
+Unpack the download and open **[presentation.html](presentation.html)** in a browser. The story, books and films work offline without installing anything. The story starts each time you open the page. Choose **Skip** to explore on your own.
+
+Your first visit starts in English. Choose **中文** or **EN** to switch languages without losing your place. Narration depends on the voices available on your device. External papers and courses require an internet connection.
+
+## Local preview and Agent controls
+
+For live controls, use Node.js 22.13 or later. Run these commands in the unpacked folder.
+
+```sh
+npm run validate
+npm run preview
+```
+
+The first command checks the source files and translations. The second rebuilds a development copy from source in `.local/build/` and leaves the packaged HTML untouched. Open the URL printed in the terminal. The default port is `4173`. If the port changes, set `RIEMANN_BRIDGE_URL` to the printed address up to and including the port.
+
+Keep the preview open. Follow the [Agent setup guide](mcp/README.en.md) and ask “Switch to Chinese” or “Switch back to English.” You can also run these commands in a second terminal from the same folder.
+
+```sh
+npm run classroom -- language zh-CN
+npm run classroom -- language en
+npm run classroom -- language
+```
+
+The first two commands switch all connected tabs. The last checks the current language. Press Ctrl+C in the preview terminal to stop the server.
+
+## Python experiments
+
+In a Python 3 virtual environment, run `python3 -m pip install mpmath`, then try the [zero calculator](research/starters/README.en.md).
+
+```sh
+python3 research/starters/zero_calculator.py --first 1 --last 5 --dps 15
+```
+
+For plots, also install `numpy` and `matplotlib`. The calculator looks for zeros on the critical line. A finite sample cannot rule out zeros elsewhere or prove the Riemann hypothesis.
+
+## Research updates
+
+To check for new material, run `node scripts/update-research.mjs --lang en`. It checks online sources against the [bundled research snapshot](presentation/research/archives.json) and saves candidates for review locally in `.local/research-updates/`. Check each source before using a result. The command leaves the snapshot and packaged HTML unchanged.
+
+## Film export
+
+Install Google Chrome, FFmpeg and FFprobe. This command exports a built-in film as an MP4 with a matching SRT subtitle file.
+
+```sh
+node scripts/render-storyboard.mjs --archive archive:oai-family-003 --lang en --out .local/video/003.en.mp4
+```
+
+For a personal film, replace `--archive archive:oai-family-003` with `--storyboard FILE`, using the `.film.json` file from [the CLI’s film export command](mcp/README.en.md). Use `--chrome PATH` to locate Chrome. Narration uses `say` on macOS. Use `--no-voice` for a silent film.
+
+## License
+
+Original code and documentation are licensed under [Apache 2.0](LICENSE). Third-party materials retain their own licenses. See [NOTICE](NOTICE) and the [Three.js license](presentation/assets/Three-LICENSE.txt).
+
+---
+
+## 打开教室
+
+解压后，用浏览器打开 **[presentation.html](presentation.html)**。无需安装软件，离线也能看故事、翻书、看短片。每次打开都会从开场故事讲起，想自己逛逛可以点**跳过**。
+
+首次打开默认为英文。点 **中文** 或 **EN** 就能切换语言，阅读和播放进度会保留。能否听到旁白取决于设备上可用的语音。打开外部论文和课程需要联网。
+
+## 本地预览与 Agent 控制
+
+如需让 Agent 操作教室，请安装 Node.js 22.13 或更高版本，在解压后的目录中运行以下命令。
+
+```sh
+npm run validate
+npm run preview
+```
+
+第一条命令检查源文件和中英文内容。第二条命令从源码重新构建开发预览，输出到 `.local/build/`，不会覆盖随包提供的 HTML。请打开终端打印的预览链接。默认端口为 `4173`，如果端口有变，请把 `RIEMANN_BRIDGE_URL` 设为实际地址，保留协议、主机名和端口号即可。
+
+保持预览页打开，按 [Agent 接入指南](mcp/README.md) 完成配置，就可以对 Agent 说“切到中文”或“换回英文”。也可以另开一个终端，在同一目录中运行以下命令。
+
+```sh
+npm run classroom -- language zh-CN
+npm run classroom -- language en
+npm run classroom -- language
+```
+
+前两条命令会切换所有已连接标签页的语言，最后一条查询当前语言。要停止服务，在运行预览的终端按 Ctrl+C。
+
+## Python 实验
+
+在 Python 3 虚拟环境中运行 `python3 -m pip install mpmath`，再试试[零点计算器](research/starters/README.md)。
+
+```sh
+python3 research/starters/zero_calculator.py --first 1 --last 5 --dps 15 --lang zh-CN
+```
+
+绘图还需安装 `numpy` 和 `matplotlib`。计算器沿临界线寻找零点。有限个样本无法排除临界线以外还有零点，也不能证明黎曼猜想。
+
+## 资料更新
+
+运行 `node scripts/update-research.mjs --lang zh-CN` 可联网查询新资料。脚本会对照[随包提供的研究资料](presentation/research/archives.json)，把待核实的更新保存在本机的 `.local/research-updates/`。使用前请逐条核对原始来源。脚本不会改写 `archives.json` 或随包提供的 HTML。
+
+## 导出短片
+
+安装 Google Chrome、FFmpeg 和 FFprobe 后，运行以下命令即可将内置短片导出为 MP4，并生成配套的 SRT 字幕文件。
+
+```sh
+node scripts/render-storyboard.mjs --archive archive:oai-family-003 --lang zh-CN --out .local/video/003.zh-CN.mp4
+```
+
+要导出个人短片，请把 `--archive archive:oai-family-003` 换成 `--storyboard FILE`，其中 `FILE` 是[用命令行导出](mcp/README.md)的 `.film.json` 文件路径。可用 `--chrome PATH` 指定浏览器路径。旁白由 macOS 的 `say` 命令生成，添加 `--no-voice` 可导出无声版。
+
+## 许可
+
+原创代码和文档采用 [Apache 2.0 许可](LICENSE)。第三方材料沿用各自的许可，详见 [NOTICE](NOTICE) 和 [Three.js 许可](presentation/assets/Three-LICENSE.txt)。

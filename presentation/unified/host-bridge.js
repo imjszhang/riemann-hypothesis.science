@@ -1,6 +1,7 @@
 /* Read-only classroom resources, embedded in the page or supplied by a host. */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
 
   const HOST_BRIDGE_VERSION = 1;
 
@@ -82,7 +83,7 @@
       if (!mediaId) return null;
       if (decodedMediaCache.has(mediaId)) return decodedMediaCache.get(mediaId);
       const script = findMediaScript?.(mediaId);
-      if (!script) throw new Error('离线影片载荷未随本构建嵌入');
+      if (!script) throw new Error(uiText('app.host.missingFilm'));
       const html = await decodeGzipBase64(script.textContent.trim());
       decodedMediaCache.set(mediaId, html);
       return html;

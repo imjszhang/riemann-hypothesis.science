@@ -1,7 +1,10 @@
 * text=auto
 *.md text eol=lf
+*.md.in text eol=lf
 *.mjs text eol=lf
+*.cjs text eol=lf
 *.js text eol=lf
+*.css text eol=lf
 *.json text eol=lf
 *.html text eol=lf
 *.py text eol=lf
@@ -9,10 +12,20 @@
 *.svg text eol=lf
 *.yml text eol=lf
 *.cff text eol=lf
+.gitignore text eol=lf
+.node-version text eol=lf
+LICENSE text eol=lf
+NOTICE text eol=lf
+classroom/SHA256SUMS text eol=lf
+website/classroom.version text eol=lf
 *.science binary
 *.png binary
+*.jpg binary
+*.webp binary
 *.mp4 binary
 *.zip binary
 
 # Preserve exact byte-for-byte SHA-256 hashes of frozen research datasets and assets across macOS/Linux/Windows.
 data/** -text
+# The classroom embeds the original CRLF tables in its release snapshot.
+presentation/assets/*.csv text eol=crlf

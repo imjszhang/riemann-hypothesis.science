@@ -3,12 +3,20 @@ import {readFile,writeFile,mkdir,lstat} from 'node:fs/promises';
 import {resolve,relative,dirname,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
+import {realpathSync} from 'node:fs';
 import {hash,inputWithin,createResources,validateData,mimeType} from '../presentation/adapters/common.mjs';
 import {adaptRuntimeAssets} from '../presentation/adapters/runtime-assets.mjs';
 import {compileResourceCatalog,getDeclaredResourcePaths} from '../presentation/adapters/catalog-resources.mjs';
 import {loadResearchArchives,RESEARCH_ARCHIVES_PATH} from '../presentation/adapters/research-archives.mjs';
+import {languageOption,localizationPaths,loadLocalization,checkMessageReferences} from '../presentation/adapters/localization.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const defaultCatalog=resolve(root,'presentation/catalog.json');
+function localSource() {
+  // An extracted classroom may sit inside an unrelated Git checkout.
+  const git = (...args) => execFileSync('git', args, {cwd:root, encoding:'utf8', stdio:['ignore','pipe','ignore']}).trim();
+  assert.equal(realpathSync(git('rev-parse','--show-toplevel')), realpathSync(root), 'Expected a Git checkout at the classroom root');
+  return {commit:git('rev-parse','HEAD'), dirty:Boolean(git('status','--porcelain'))};
+}
 export async function getUnifiedSourcePaths(catalog=defaultCatalog){
   const catalogRelative=relative(root,resolve(catalog)).replaceAll('\\','/');assert(catalogRelative&&!catalogRelative.startsWith('../')&&!isAbsolute(catalogRelative),'Catalog must be within source tree');
   const configuration=JSON.parse(await readFile(resolve(catalog)));
@@ -18,13 +26,14 @@ export async function getUnifiedSourcePaths(catalog=defaultCatalog){
   const sceneInputs=configuration.scene?Object.values(configuration.scene).filter(p=>typeof p==='string'):[];
   for(const path of sceneInputs)assert(!isAbsolute(path)&&!path.split(/[\\/]/).includes('..'),'Scene asset must belong to source tree');
   // Enumerate runtime inputs explicitly. Archived adapters and experiment records are not build inputs.
-  const adapters=['common','runtime-assets','catalog-resources','research-archives'].map(name=>'presentation/adapters/'+name+'.mjs');
+  const adapters=[...await localizationPaths(root), ...['common','runtime-assets','catalog-resources','research-archives'].map(name=>'presentation/adapters/'+name+'.mjs')];
   return [...new Set(['scripts/build-unified-presentation.mjs',catalogRelative,...adapters,...readingInputs,...declaredInputs,...sceneInputs,'presentation/unified/page.html','presentation/unified/host-bridge.js','presentation/unified/stage-fx.js','presentation/unified/explorable.js','presentation/unified/critical-line.js','presentation/unified/place-state.js','presentation/unified/world-places.js','presentation/unified/world-stage.js','presentation/unified/world-notes.js','presentation/unified/world-cast.js','presentation/unified/world-story.js','presentation/unified/room-window.js','presentation/unified/story.js','presentation/unified/story.css','presentation/unified/app.js','presentation/unified/scene.js','presentation/unified/research-archives.js','presentation/unified/research-tools.js','presentation/unified/research-media.js','presentation/unified/research-dossier.js','presentation/unified/research-update.js','presentation/unified/book-reader.js','presentation/unified/research-room.js','presentation/unified/research-room.css',RESEARCH_ARCHIVES_PATH,'package.json'])].sort();
 }
 export async function writeUnifiedSourceRecord(outFile,{catalog=defaultCatalog}={}){
-  assert(!execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'}).trim(),'Freeze a clean committed source tree first');
-  const sourceCommit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();assert(/^[a-f0-9]{40}$/.test(sourceCommit));
-  const files=[];for(const path of await getUnifiedSourcePaths(catalog)){const bytes=await inputWithin(root,path),committed=execFileSync('git',['show',sourceCommit+':'+path],{cwd:root});assert.equal(hash(bytes),hash(committed),'Source differs from commit: '+path);files.push({path,sha256:hash(bytes),bytes:bytes.length});}
+  const {commit:sourceCommit,dirty}=localSource();
+  assert(!dirty,'Freeze a clean committed source tree first');
+  assert(/^[a-f0-9]{40}$/.test(sourceCommit));
+  const files=[];for(const path of await getUnifiedSourcePaths(catalog)){const bytes=await inputWithin(root,path),committed=execFileSync('git',['show',sourceCommit+':'+path],{cwd:root,maxBuffer:bytes.length+1024});assert.equal(hash(bytes),hash(committed),'Source differs from commit: '+path);files.push({path,sha256:hash(bytes),bytes:bytes.length});}
   const result={schemaVersion:1,kind:'unified-presentation-source-record',createdAt:new Date().toISOString(),sourceCommit,files};await writeFile(resolve(outFile),JSON.stringify(result,null,2)+'\n',{flag:'wx'});return result;
 }
 async function adaptReading({config,store,inputs,projectRoot}){
@@ -53,29 +62,41 @@ export async function assembleUnifiedData({catalog=defaultCatalog,catalogObject,
   }
   const {scene,library,mathData}=await adaptRuntimeAssets({root:projectRoot,config:config.scene,store,inputs});
   const {catalog:semanticCatalog,mediaPayloads}=await compileResourceCatalog({studies,declaredResources:config.resources??[],projectRoot,store,inputs,coverage});
+  const localization=await loadLocalization(projectRoot,{
+    config,research:researchArchives.obj,store,inputs,customCatalog:Boolean(catalogObject)||resolve(catalog)!==defaultCatalog
+  });
   const data={schemaVersion:2,project,studies,catalog:semanticCatalog,resources:store.resources,scene,mathData,coverage};
   validateData(data);
-  return {data,inputs,library,mediaPayloads,researchArchives};
+  return {data,inputs,library,mediaPayloads,researchArchives,localization};
+}
+export async function checkUnifiedSources(messages, catalog=defaultCatalog) {
+  const files = [], ui = new Map();
+  for (const path of await getUnifiedSourcePaths(catalog)) {
+    const bytes = await inputWithin(root, path);
+    files.push({ path, sha256: hash(bytes), bytes: bytes.length });
+    if (/^presentation\/(?:unified\/[^/]+\.(?:html|js)|i18n\/runtime\.js)$/.test(path)) ui.set(path, bytes.toString());
+  }
+  checkMessageReferences(messages, ui);
+  return files;
 }
 export async function buildUnifiedPresentation({catalog=defaultCatalog,outDir,sourceRecord,release=false,replaceBuild=false}={}){
   assert(outDir,'Output directory required');
-  const {data,inputs,library,mediaPayloads,researchArchives}=await assembleUnifiedData({catalog});
-  const files=[];
-  for(const path of await getUnifiedSourcePaths(catalog)){
-    const bytes=await inputWithin(root,path);
-    files.push({path,sha256:hash(bytes),bytes:bytes.length});
-  }
+  const {data,inputs,library,mediaPayloads,researchArchives,localization}=await assembleUnifiedData({catalog});
+  const files=await checkUnifiedSources(localization.messages,catalog);
   let sourceCommit=null,sourceDirty=null,sourceIdentityMethod='unavailable',sourceRecordSha256=null;
   if(sourceRecord){const bytes=await readFile(resolve(sourceRecord)),record=JSON.parse(bytes);assert.equal(record.kind,'unified-presentation-source-record');assert.equal(record.schemaVersion,1);assert(/^[a-f0-9]{40}$/.test(record.sourceCommit??''),'Source commit missing');assert.deepEqual(record.files,files,'Transported source differs from frozen record');sourceCommit=record.sourceCommit;sourceIdentityMethod='transported-source-record';sourceRecordSha256=hash(bytes);}
-  else try{sourceCommit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();sourceDirty=Boolean(execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim());sourceIdentityMethod='local-git';}catch{}
+  else try{const {commit,dirty}=localSource();sourceCommit=commit;sourceDirty=dirty;sourceIdentityMethod='local-git';}catch{}
   if(release)assert(sourceCommit&&(sourceIdentityMethod==='transported-source-record'||sourceDirty===false),'Release requires clean frozen source');
   data.buildIdentity={sourceCommit,sourceDirty,sourceIdentityMethod,sourceRecordSha256,mode:release?'release':'development',project:data.project};
   const template=(await inputWithin(root,'presentation/unified/page.html')).toString(),hostBridge=(await inputWithin(root,'presentation/unified/host-bridge.js')).toString(),stageFx=(await inputWithin(root,'presentation/unified/stage-fx.js')).toString(),explorable=(await inputWithin(root,'presentation/unified/explorable.js')).toString(),criticalLine=(await inputWithin(root,'presentation/unified/critical-line.js')).toString(),placeState=(await inputWithin(root,'presentation/unified/place-state.js')).toString(),worldPlaces=(await inputWithin(root,'presentation/unified/world-places.js')).toString(),worldStage=(await inputWithin(root,'presentation/unified/world-stage.js')).toString(),worldNotes=(await inputWithin(root,'presentation/unified/world-notes.js')).toString(),worldCast=(await inputWithin(root,'presentation/unified/world-cast.js')).toString(),worldStory=(await inputWithin(root,'presentation/unified/world-story.js')).toString(),roomWindow=(await inputWithin(root,'presentation/unified/room-window.js')).toString(),story=(await inputWithin(root,'presentation/unified/story.js')).toString(),storyCss=(await inputWithin(root,'presentation/unified/story.css')).toString(),app=(await inputWithin(root,'presentation/unified/app.js')).toString(),scene=(await inputWithin(root,'presentation/unified/scene.js')).toString(),researchArchivesJs=(await inputWithin(root,'presentation/unified/research-archives.js')).toString(),researchTools=(await inputWithin(root,'presentation/unified/research-tools.js')).toString(),researchMedia=(await inputWithin(root,'presentation/unified/research-media.js')).toString(),researchDossier=(await inputWithin(root,'presentation/unified/research-dossier.js')).toString(),researchUpdate=(await inputWithin(root,'presentation/unified/research-update.js')).toString(),bookReader=(await inputWithin(root,'presentation/unified/book-reader.js')).toString(),researchRoom=(await inputWithin(root,'presentation/unified/research-room.js')).toString(),researchCss=(await inputWithin(root,'presentation/unified/research-room.css')).toString(),archivesJson=researchArchives.raw.replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');
   const mediaTags=Object.values(mediaPayloads).map(m=>`<script type="application/x-media-gzip" data-media-id="${m.id}">${m.gzipBase64}</script>`).join('');
-  let html=template;const replacements={'/*LIBRARY*/':library,'/*DATA*/':JSON.stringify(data).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029'),'/*MEDIA*/':mediaTags,'/*HOST*/':hostBridge,'/*STAGEFX*/':stageFx,'/*SCENE*/':scene,'/*EXPLORABLE*/':explorable,'/*CRITICAL*/':criticalLine,'/*PLACESTATE*/':placeState,'/*PLACES*/':worldPlaces,'/*STAGE*/':worldStage,'/*NOTES*/':worldNotes,'/*WORLDCAST*/':worldCast,'/*WORLDSTORY*/':worldStory,'/*ROOMWINDOW*/':roomWindow,'/*STORY*/':story,'/*STORYCSS*/':storyCss,'/*RESEARCHCSS*/':researchCss,'/*ARCHIVES*/':archivesJson,'/*RESEARCHARCHIVES*/':researchArchivesJs,'/*RESEARCHTOOLS*/':researchTools,'/*RESEARCHMEDIA*/':researchMedia,'/*RESEARCHDOSSIER*/':researchDossier,'/*RESEARCHUPDATE*/':researchUpdate,'/*BOOKREADER*/':bookReader,'/*RESEARCHROOM*/':researchRoom,'/*APP*/':app};
+  const localeCode=(await Promise.all(['locale.cjs','runtime.js'].map(name=>inputWithin(root,'presentation/i18n/'+name)))).join('\n');
+  const localeData=JSON.stringify(localization).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');
+  const localeCss=(await inputWithin(root,'presentation/i18n/layout.css')).toString();
+  let html=template;const replacements={'/*LOCALEDATA*/':localeData,'/*LOCALE*/':localeCode,'/*LOCALECSS*/':localeCss,'/*LIBRARY*/':library,'/*DATA*/':JSON.stringify(data).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029'),'/*MEDIA*/':mediaTags,'/*HOST*/':hostBridge,'/*STAGEFX*/':stageFx,'/*SCENE*/':scene,'/*EXPLORABLE*/':explorable,'/*CRITICAL*/':criticalLine,'/*PLACESTATE*/':placeState,'/*PLACES*/':worldPlaces,'/*STAGE*/':worldStage,'/*NOTES*/':worldNotes,'/*WORLDCAST*/':worldCast,'/*WORLDSTORY*/':worldStory,'/*ROOMWINDOW*/':roomWindow,'/*STORY*/':story,'/*STORYCSS*/':storyCss,'/*RESEARCHCSS*/':researchCss,'/*ARCHIVES*/':archivesJson,'/*RESEARCHARCHIVES*/':researchArchivesJs,'/*RESEARCHTOOLS*/':researchTools,'/*RESEARCHMEDIA*/':researchMedia,'/*RESEARCHDOSSIER*/':researchDossier,'/*RESEARCHUPDATE*/':researchUpdate,'/*BOOKREADER*/':bookReader,'/*RESEARCHROOM*/':researchRoom,'/*APP*/':app};
   for(const token of Object.keys(replacements))assert.equal(template.split(token).length,2,'Exactly one template slot required: '+token);
   // Substitute the original template once: source text inside DATA or MEDIA is never rescanned.
-  html=template.replace(/\/\*(?:LIBRARY|DATA|MEDIA|HOST|STAGEFX|SCENE|EXPLORABLE|CRITICAL|PLACESTATE|PLACES|STAGE|NOTES|WORLDCAST|WORLDSTORY|ROOMWINDOW|STORYCSS|RESEARCHCSS|ARCHIVES|RESEARCHARCHIVES|RESEARCHTOOLS|RESEARCHMEDIA|RESEARCHDOSSIER|RESEARCHUPDATE|BOOKREADER|RESEARCHROOM|STORY|APP)\*\//g,token=>replacements[token]);
+  html=template.replace(/\/\*(?:LOCALE|LOCALEDATA|LOCALECSS|LIBRARY|DATA|MEDIA|HOST|STAGEFX|SCENE|EXPLORABLE|CRITICAL|PLACESTATE|PLACES|STAGE|NOTES|WORLDCAST|WORLDSTORY|ROOMWINDOW|STORYCSS|RESEARCHCSS|ARCHIVES|RESEARCHARCHIVES|RESEARCHTOOLS|RESEARCHMEDIA|RESEARCHDOSSIER|RESEARCHUPDATE|BOOKREADER|RESEARCHROOM|STORY|APP)\*\//g,token=>replacements[token]);
   const htmlBytes=Buffer.from(html);const coverageRecord={kind:'unified-presentation-content-coverage',schemaVersion:1,sourceCommit,entries:data.coverage,catalog:{deliverables:data.catalog.deliverables.length,references:data.catalog.references.length},studies:data.studies.map(s=>({id:s.id,chapters:s.chapters.length,figures:s.figures.length,runs:s.runs.map(r=>({id:r.id,rows:r.rows.length,figures:r.figures.length})),documents:s.documents.length,records:s.records.length,sources:s.sources.length,reader:Boolean(s.readerResourceId)})),checks:{sourceMappingBuilt:true,browserCoverageVerified:false}};
   const coverageBytes=Buffer.from(JSON.stringify(coverageRecord,null,2)+'\n');
   const record={schemaVersion:1,kind:'unified-research-presentation-build',builtAt:new Date().toISOString(),...data.buildIdentity,environment:{node:process.version,platform:process.platform,arch:process.arch},sources:files,inputs,studies:coverageRecord.studies,outputs:[{path:'presentation.html',sha256:hash(htmlBytes),bytes:htmlBytes.length},{path:'content-coverage.json',sha256:hash(coverageBytes),bytes:coverageBytes.length}],checks:{inputHashesVerified:true,internalReferencesVerified:true,browserVerified:false,scienceReviewPassed:false},limitations:['Build verifies input and content identity; it does not rerun inherited research or prove mathematical claims.','Reference asset redistribution permissions remain separate from local compatibility.']};
@@ -95,18 +116,19 @@ export async function buildUnifiedPresentation({catalog=defaultCatalog,outDir,so
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const options={};
-  const args=process.argv.slice(2);
   try{
+    const {args,tr}=languageOption(process.argv.slice(2));
     for(let i=0;i<args.length;i++){
       const flag=args[i];
-      if(flag==='--help'){
-        console.log('node scripts/build-unified-presentation.mjs --out-dir NEWDIR [--catalog PATH] [--source-record PATH --release]\nnode scripts/build-unified-presentation.mjs --write-source-record NEWFILE [--catalog PATH]');
+      if(flag==='--help'||flag==='-h'){
+        console.log(tr('Build a standalone bilingual page or record its sources.', '生成单文件双语网页或记录本次构建的来源。'));
+        console.log('node scripts/build-unified-presentation.mjs --out-dir NEWDIR [--lang en|zh-CN] [--catalog PATH] [--source-record PATH --release]\nnode scripts/build-unified-presentation.mjs --write-source-record NEWFILE [--catalog PATH]');
         process.exit(0);
       }
       if(flag==='--release'){options.release=true;continue;}
       const key={'--catalog':'catalog','--out-dir':'outDir','--source-record':'sourceRecord','--write-source-record':'writeSourceRecord'}[flag];
-      assert(key,'Unknown option: '+flag);
-      assert(args[i+1]&&!args[i+1].startsWith('--'),'Missing value: '+flag);
+      assert(key,tr('Unknown option: ','未知选项：')+flag);
+      assert(args[i+1]&&!args[i+1].startsWith('--'),tr('Missing value: ','缺少参数值：')+flag);
       options[key]=resolve(args[++i]);
     }
     if(options.writeSourceRecord)console.log(JSON.stringify(await writeUnifiedSourceRecord(options.writeSourceRecord,{catalog:options.catalog}),null,2));else console.log(JSON.stringify(await buildUnifiedPresentation(options),null,2));

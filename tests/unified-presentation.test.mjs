@@ -1,3 +1,4 @@
+import { classroomLocale, referencedCopy } from '../test-support/locale.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {copyFile,mkdtemp,writeFile,mkdir,rm,symlink,readFile} from 'node:fs/promises';
@@ -111,7 +112,7 @@ async function loadHostBridgeModule(){
  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
  const source=await readFile(join(root,'presentation/unified/host-bridge.js'),'utf8');
  const sandbox={globalThis:{},atob:b64=>Buffer.from(b64,'base64').toString('binary'),Uint8Array,ArrayBuffer,Map,Object,Number,String,Boolean,Error};
- sandbox.window=sandbox.globalThis;
+ sandbox.window=sandbox.globalThis; sandbox.window.ClassroomI18n=classroomLocale();
  runInNewContext(source,sandbox,{filename:'host-bridge.js'});
  return sandbox.window.PresentationHostBridge;
 }
@@ -259,7 +260,7 @@ test('explorable comprehension module math matches real stored zeros, respects c
   assert(sourcePaths.includes('presentation/unified/explorable.js'));
   const source=await readFile(join(root,'presentation/unified/explorable.js'),'utf8');
   const sandbox={globalThis:{},Math,Number,String,Boolean,Array,Map,Object,Uint8Array,Float64Array};
-  sandbox.window=sandbox.globalThis;
+  sandbox.window=sandbox.globalThis; sandbox.window.ClassroomI18n=classroomLocale();
   runInNewContext(source,sandbox,{filename:'explorable.js'});
   const api=sandbox.window.RiemannExplorable;
   assert(api,'RiemannExplorable must attach to window');
@@ -299,11 +300,13 @@ test('explorable comprehension module math matches real stored zeros, respects c
     assert(!copyText.includes(banned),`Explorable copy must not contain banned claim: ${banned}`);
     assert(!source.includes(banned),`Explorable source must not contain banned claim: ${banned}`);
   }
-  assert(copyText.includes('≠ 87.5%'));
-  assert(copyText.includes('不是。'));
+  assert.match(copyText, /87\.5%[^。]*吗？/);
+  assert.match(copyText, /不能这么算。7\/8 是图上那条竖线的横坐标/);
+  assert.match(copyText, /从?7\/8 到 1 占右半边宽度的四分之一/);
+  assert.doesNotMatch(copyText, /≠\s*87\.5%/);
   assert(!source.includes('画面左侧的东墙'),'Step 4 copy must avoid ambiguous left/east-wall phrasing');
-  assert(source.includes('左侧 3D 视口正对着教室右侧东墙'));
-  assert(source.includes('未运行计算机证明检查器'));
+  assert.match(referencedCopy(source), /跟着动画再看一遍.*翻书、查数据或读论文/);
+  assert(referencedCopy(source).includes('未运行计算机证明检查器'));
   const pageHtml=await readFile(join(root,'presentation/unified/page.html'),'utf8');
   assert(!/id="startGuideBtn"[^>]*is-accent/.test(pageHtml),'#startGuideBtn must remain secondary so #startTourBtn is the sole landing accent CTA');
   const appSource=await readFile(join(root,'presentation/unified/app.js'),'utf8');

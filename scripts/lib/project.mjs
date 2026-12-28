@@ -1,10 +1,8 @@
 import { resolve } from 'node:path';
-import { readFile, lstat } from 'node:fs/promises';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import { ROOT, assert, readJson, SEMVER, COMMIT } from './common.mjs';
+import { lstat } from 'node:fs/promises';
+import { ROOT, assert, readJson, SEMVER, COMMIT, checkWorkspace } from './common.mjs';
 
-const execFileAsync = promisify(execFile);
+export { checkWorkspace };
 
 export const BASELINE_COMMIT = '82fe6d4844b3dd3b916e8c8669d7f4aab598345b';
 export async function loadProject(root = ROOT) {
@@ -36,27 +34,4 @@ export async function validateRepository(root = ROOT) {
   const template = await readJson(resolve(root, 'benchmark/run.template.json'));
   assert(template.checks.every(check => check.status === 'not-run' || check.status === 'not-applicable'), 'The benchmark template must never claim a completed run.');
   return { kind: 'repository-validation', status: 'passed', version: data.project.version, baseline: data.baseline.tag, nativeImportTested: false, scienceCaseReleased: false };
-}
-
-// Shared repository hygiene for both the independent classroom and the archived tooling.
-export async function checkWorkspace(root, pkg) {
-  assert(SEMVER.test(pkg.version), 'Invalid classroom version.');
-  const lock = await readJson(resolve(root, 'package-lock.json'));
-  assert(lock.version === pkg.version && lock.packages?.['']?.version === pkg.version, 'package-lock version is stale.');
-  for (const [name, value] of Object.entries({...pkg.dependencies,...pkg.devDependencies})) {
-    assert(/^\d+\.\d+\.\d+$/.test(value), `Pin the exact dependency version: ${name}`);
-    assert(lock.packages?.[`node_modules/${name}`]?.version === value, `Dependency lock mismatch: ${name}`);
-  }
-  const gitignore = await readFile(resolve(root, '.gitignore'), 'utf8');
-  assert(gitignore.includes('*.science'), 'Keep research package binaries out of source Git history.');
-  assert(gitignore.includes('.local/'), 'Keep .local workspace files (including user films) out of Git history.');
-  assert(gitignore.includes('*.film.json'), 'Keep exported *.film.json files out of Git history.');
-  try {
-    await lstat(resolve(root, '.git'));
-    const { stdout } = await execFileAsync('git', ['ls-files', '--', '.local', '*.film.json', '**/*.film.json'], { cwd: root, timeout: 5000 });
-    const badTracked = stdout.trim().split(/\r?\n/).filter(Boolean);
-    assert(badTracked.length === 0, `User film or .local files must not be tracked in Git: ${badTracked.join(', ')}`);
-  } catch (err) {
-    if (err?.code !== 'ENOENT') throw err;
-  }
 }

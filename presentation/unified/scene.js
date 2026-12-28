@@ -1,6 +1,7 @@
 /* Classroom renderer for the interactive boards, bookshelf and rear-wall cinema. */
 (() => {
   'use strict';
+  const { t: uiText } = window.ClassroomI18n;
 
   window.createClassroomPresentation = async function createClassroomPresentation({
     element,
@@ -258,8 +259,14 @@
       mats.forEach(m => { m.map?.dispose(); m.dispose(); });
     }
     function clearBoardMaterials() {
-      dynamicMaterials.forEach(m => { m.map?.dispose(); m.dispose(); });
+      if (!dynamicMaterials.size) return;
+      // A language change can replace all six boards while Three.js is polling
+      // their programs. Swap the boards now and retire only the old materials later.
+      const old = [...dynamicMaterials];
       dynamicMaterials.clear();
+      const release = () => { for (const m of old) { m.map?.dispose(); m.dispose(); } };
+      if (warming) warming.then(release, release);
+      else release();
     }
     function clearHover() {
       hoverBoardTargetOpacity = 0;
@@ -370,7 +377,7 @@
 
     function home() { focusVista('overview'); }
     // ── The tall west window as a way in and out: the page drives this camera together with the world's own ──
-    let warmed = false, lastPortalW = 0, lastPortalH = 0;
+    let warmed = false, warming = null, lastPortalW = 0, lastPortalH = 0;
     const syncPortalSize = () => { const cw = element.clientWidth, ch = element.clientHeight; if (cw > 1 && ch > 1 && (cw !== lastPortalW || ch !== lastPortalH)) { lastPortalW = cw; lastPortalH = ch; resize(); } };
     const portal = {
       begin() { portalOn = true; tween = null; orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false; keys.clear(); pointer = null; clearHover(); parallaxX = parallaxY = 0; syncPortalSize(); },
@@ -398,17 +405,39 @@
       /* Compiles every program and uploads every texture before anyone walks in: a few milliseconds per frame, never one long stall. */
       async warm() {
         if (warmed) return;
-        warmed = true;
-        resize();
-        const breathe = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))), probe = new THREE.WebGLRenderTarget(4, 4), textures = new Set();
-        const compile = async target => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); let job = null; try { job = renderer.compileAsync?.(world, camera); } catch {} renderer.setRenderTarget(was); try { await job; } catch {} };
-        world.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture && !v.isRenderTargetTexture && v.image) textures.add(v); });
-        let t0 = performance.now(); await breathe();
-        for (const t of textures) { if (disposed) return; try { renderer.initTexture(t); } catch {} if (performance.now() - t0 > 5) { await breathe(); t0 = performance.now(); } }
-        await compile(probe); probe.dispose(); await breathe(); // the effect chain draws into linear targets, so its programs differ from direct ones
-        if (!disposed) portal.frame(null);
+        if (warming) return warming;
+        warming = warmRoom();
+        try { await warming; warmed = true; }
+        finally { warming = null; }
       }
     };
+    async function warmRoom() {
+      resize();
+      const breathe = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))), textures = new Set();
+      world.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture && !v.isRenderTargetTexture && v.image) textures.add(v); });
+      await breathe();
+      let t0 = performance.now();
+      for (const t of textures) {
+        if (disposed) return;
+        try { renderer.initTexture(t); } catch {}
+        if (performance.now() - t0 > 5) { await breathe(); t0 = performance.now(); }
+      }
+      if (disposed) return;
+      // The effect chain draws into a linear target. Restore the active target
+      // before yielding so the story can keep rendering during compilation.
+      const probe = new THREE.WebGLRenderTarget(4, 4), was = renderer.getRenderTarget();
+      try {
+        let job;
+        try {
+          renderer.setRenderTarget(probe);
+          job = renderer.compileAsync?.(world, camera);
+        } finally { renderer.setRenderTarget(was); }
+        await job;
+      } catch { /* A normal frame can still compile the programs on demand. */ }
+      finally { probe.dispose(); }
+      await breathe();
+      if (!disposed) portal.frame(null);
+    }
     function setWorldView(v) { westWindow?.setView(v); forceIdleFrame = true; }
 
     function applyViewOffset() {
@@ -518,8 +547,8 @@
           ctx.fillText(String(p), nx - 6, py + ph + 24);
         });
         ctx.font = 'bold 19px "PingFang SC", sans-serif';
-        ctx.fillStyle = '#9fe2c2'; ctx.fillText('素数台阶', px + 18, py + 32);
-        ctx.fillStyle = '#e5b86d'; ctx.fillText('1/2 线零点波', px + pw - 140, py + ph - 18);
+        ctx.fillStyle = '#9fe2c2'; ctx.fillText(uiText('room.steps'), px + 18, py + 32);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText(uiText('room.waves'), px + pw - 140, py + ph - 18);
       } else if (key === 'story-strip-78') {
         const px = x0 + 64, py = y0 + 38, pw = w - 128, ph = h - 98;
         const sx = v => px + v * pw;
@@ -549,9 +578,9 @@
         ctx.stroke();
         ctx.font = 'bold 20px "PingFang SC", sans-serif';
         ctx.fillStyle = '#f5efdb'; ctx.textAlign = 'center';
-        ctx.fillText('管不到', (sx(0.5) + sx(7 / 8)) / 2, by + 28);
+        ctx.fillText(uiText('room.outside'), (sx(0.5) + sx(7 / 8)) / 2, by + 28);
         ctx.fillStyle = '#e5b86d'; ctx.font = '18px "PingFang SC", sans-serif';
-        ctx.fillText('声称无零', (sx(7 / 8) + sx(1)) / 2 + 26, py - 10);
+        ctx.fillText(uiText('room.claimed'), (sx(7 / 8) + sx(1)) / 2 + 26, py - 10);
         ctx.textAlign = 'left';
         ctx.font = 'bold 22px ui-monospace, monospace';
         ctx.fillStyle = '#c5d6c5'; ctx.fillText('0', sx(0) - 6, py + ph + 32);
@@ -559,12 +588,12 @@
         ctx.fillStyle = '#e5b86d'; ctx.fillText('7/8', sx(7 / 8) - 18, py + ph + 32);
         ctx.fillStyle = '#c5d6c5'; ctx.fillText('1', sx(1) - 6, py + ph + 32);
         ctx.font = '18px "PingFang SC", sans-serif';
-        ctx.fillStyle = '#d7e0cf'; ctx.fillText('≠ 87.5%', sx(0.5) + 18, by - 16);
+        ctx.fillStyle = '#d7e0cf'; ctx.fillText(uiText('room.distance'), sx(0.5) + 18, by - 16, sx(1) - sx(0.5) - 18);
       } else if (key === 'story-legacy') {
         // Chalk zero-spacing level-repulsion histogram (pure RH math discovery, zero packaging jargon)
         const px = x0 + 52, py = y0 + 54, pw = w - 104, ph = h - 112;
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
-        ctx.fillText(`零点间距 · 前 ${zeros.length} 个零点`, x0 + 36, y0 + 34);
+        ctx.fillText(uiText('room.gaps', zeros.length), x0 + 36, y0 + 34);
         ctx.strokeStyle = 'rgba(215,224,207,0.45)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
         // Density histogram of normalized gaps in the classroom's zero table.
@@ -609,12 +638,12 @@
         ctx.stroke();
         ctx.font = '15px "PingFang SC", sans-serif';
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#f3cf8e'; ctx.fillText('--- 随机分布（易挤在一起）', px + pw - 12, py + 24);
-        ctx.fillStyle = '#f7f2df'; ctx.fillText('— 互相避开（像原子能级）', px + pw - 12, py + 48);
+        ctx.fillStyle = '#f3cf8e'; ctx.fillText(uiText('room.random'), px + pw - 12, py + 24);
+        ctx.fillStyle = '#f7f2df'; ctx.fillText(uiText('room.repel'), px + pw - 12, py + 48);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#c5d6c5'; ctx.font = '16px ui-monospace, monospace';
         ctx.fillText('0', px - 4, py + ph + 24);
-        ctx.fillText('1.0（平均间距）', px + pw * 0.4 - 52, py + ph + 24);
+        ctx.fillText(uiText('room.mean'), px + pw * 0.4 - 52, py + ph + 24);
         ctx.fillText('2.5', px + pw - 22, py + ph + 24);
       } else if (key === 'story-limits' || key === 'machine') {
         const cy = y0 + h / 2 - 4;
@@ -623,25 +652,25 @@
         ctx.strokeStyle = '#e5b86d';
         ctx.strokeRect(x0 + w - 228, cy - 86, 200, 172);
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
-        ctx.fillText('有限数值计算', x0 + 52, cy - 36);
+        ctx.fillText(uiText('room.finite'), x0 + 52, cy - 36);
         ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#c9dac8';
-        ctx.fillText(`仅 ${zeros.length} 个零点`, x0 + 52, cy + 4);
-        ctx.fillText('在 1/2 线上构造', x0 + 52, cy + 36);
+        ctx.fillText(uiText('room.sample', zeros.length), x0 + 52, cy + 4);
+        ctx.fillText(uiText('room.constructed'), x0 + 52, cy + 36);
         ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 58px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillText('⇏', x0 + w / 2, cy + 16);
-        ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillText('不证明定理', x0 + w / 2, cy + 52);
+        ctx.font = '15px "PingFang SC", sans-serif'; ctx.fillText(uiText('room.noProof'), x0 + w / 2, cy + 52);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px "PingFang SC", sans-serif';
-        ctx.fillText('全平面定理', x0 + w - 188, cy - 36);
+        ctx.fillText(uiText('room.full'), x0 + w - 188, cy - 36);
         ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d';
-        ctx.fillText('所有无穷个零点', x0 + w - 188, cy + 4);
-        ctx.fillText('未运行证明检查器', x0 + w - 188, cy + 36);
+        ctx.fillText(uiText('room.allZeros'), x0 + w - 188, cy + 4);
+        ctx.fillText(uiText('room.noChecker'), x0 + w - 188, cy + 36);
       } else if (key === 'story-continue') {
         const steps = [
-          ['1. 选两盏相邻的灯', '记下它们在红线上的高度'],
-          ['2. 比较两盏灯的距离', '换一对邻居，间距还一样吗？'],
-          ['3. 多看几个间距', '留意有限样本的局限']
+          [uiText('room.pair'), uiText('room.noteHeights')],
+          [uiText('room.measure'), uiText('room.compare')],
+          [uiText('room.more'), uiText('room.limit')]
         ];
         steps.forEach(([t, sub], i) => {
           const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
@@ -697,11 +726,11 @@
         }
         ctx.stroke();
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px sans-serif';
-        ctx.fillText('素数阶梯 π(x)', px + 14, py + 28);
+        ctx.fillText(uiText('room.pi'), px + 14, py + 28);
         ctx.fillStyle = '#e5b86d'; ctx.font = '18px sans-serif';
-        ctx.fillText('光滑主趋势 Li(x)', px + 14, py + 54);
+        ctx.fillText(uiText('room.trend'), px + 14, py + 54);
         ctx.fillStyle = '#9dd8c4'; ctx.font = '18px sans-serif';
-        ctx.fillText('零点频率波叠加 → 阶梯起伏', px + 88, y0 + h - 12);
+        ctx.fillText(uiText('room.sum'), px + 88, y0 + h - 12);
       } else if (key === 'intro-strip') {
         const px = x0 + 52, py = y0 + 44, pw = w - 104, ph = h - 118;
         const sx = v => px + v * pw;
@@ -731,10 +760,10 @@
         ctx.fillStyle = '#e5b86d'; ctx.fillText('7/8', sx(7 / 8) - 18, py + ph + 30);
         ctx.fillStyle = '#f2ebd4'; ctx.fillText('1', sx(1) - 6, py + ph + 30);
         ctx.fillStyle = '#8ad1bb'; ctx.font = '18px sans-serif';
-        ctx.fillText('完整 RH 猜想线', sx(0.11), py + 34);
-        ctx.fillStyle = '#e5b86d'; ctx.fillText('OpenAI 无零区', sx(0.56), py + 34);
+        ctx.fillText(uiText('room.rhLine'), sx(0.11), py + 34);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText(uiText('room.region'), sx(0.56), py + 34);
         ctx.fillStyle = '#f2ebd4'; ctx.font = '17px sans-serif';
-        ctx.fillText('只推进半宽 1/4，≠ 87.5%', sx(0.45), py + 62);
+        ctx.fillText(uiText('room.width'), sx(0.45), py + 62);
       } else if (key === 'intro-honesty') {
         const cy = y0 + h / 2;
         ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5;
@@ -742,20 +771,20 @@
         ctx.strokeStyle = '#e5b86d';
         ctx.strokeRect(x0 + w - 228, cy - 86, 200, 172);
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px sans-serif';
-        ctx.fillText('有限数值实验', x0 + 48, cy - 42);
+        ctx.fillText(uiText('room.computation'), x0 + 48, cy - 42);
         ctx.font = '18px sans-serif'; ctx.fillStyle = '#c9dac8';
-        ctx.fillText(`前 ${zeros.length} 个零点`, x0 + 48, cy + 0);
-        ctx.fillText('看懂素数与误差', x0 + 48, cy + 32);
+        ctx.fillText(uiText('room.first', zeros.length), x0 + 48, cy + 0);
+        ctx.fillText(uiText('room.error'), x0 + 48, cy + 32);
         ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 58px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillText('⇏', x0 + w / 2, cy + 16);
-        ctx.font = '18px sans-serif'; ctx.fillText('不等于证明', x0 + w / 2, cy + 52);
+        ctx.font = '18px sans-serif'; ctx.fillText(uiText('room.proofLimit'), x0 + w / 2, cy + 52);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px sans-serif';
-        ctx.fillText('全平面定理', x0 + w - 208, cy - 42);
+        ctx.fillText(uiText('room.full'), x0 + w - 208, cy - 42);
         ctx.font = '18px sans-serif'; ctx.fillStyle = '#e5b86d';
-        ctx.fillText('无穷多个零点 ∀ρ', x0 + w - 208, cy + 0);
-        ctx.fillText('本地 Lean 未运行', x0 + w - 208, cy + 32);
+        ctx.fillText(uiText('room.infinite'), x0 + w - 208, cy + 0);
+        ctx.fillText(uiText('room.noLean'), x0 + w - 208, cy + 32);
       } else if (key === 'intro-route-labs') {
         const px = x0 + 40, py = y0 + 44, pw = w - 80;
         ctx.strokeStyle = '#c9dac8'; ctx.lineWidth = 2.5;
@@ -768,9 +797,9 @@
         ctx.fillStyle = '#b65430';
         ctx.beginPath(); ctx.arc(px + 26 + 5 * ((pw - 52) / 13), py + 20, 10, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 19px sans-serif';
-        ctx.fillText('零点音阶尺 · 观察相邻零点的间距', px + 4, py + 132);
+        ctx.fillText(uiText('room.scale'), px + 4, py + 132);
         ctx.fillStyle = '#8ad1bb'; ctx.font = '19px sans-serif';
-        ctx.fillText('在「灯」里拖动滑块，选一盏灯', px + 4, py + 186);
+        ctx.fillText(uiText('room.slider'), px + 4, py + 186);
       } else if (key === 'intro-route-east') {
         // Cinema play icon + 3-tier bookshelf sketch
         const cx = x0 + 132, cy = y0 + 124;
@@ -780,7 +809,7 @@
         ctx.fillStyle = '#f2ebd4';
         ctx.beginPath(); ctx.moveTo(cx - 15, cy - 24); ctx.lineTo(cx - 15, cy + 24); ctx.lineTo(cx + 26, cy); ctx.closePath(); ctx.fill();
         ctx.font = '17px sans-serif'; ctx.fillStyle = '#c9dac8';
-        ctx.fillText('后墙大幕 · 专题短片', cx - 76, cy + 82);
+        ctx.fillText(uiText('room.films'), cx - 76, cy + 82);
         const bx = x0 + 278, by = y0 + 36;
         ctx.strokeStyle = '#8ad1bb'; ctx.lineWidth = 2.5;
         ctx.strokeRect(bx, by, 224, 144);
@@ -795,14 +824,14 @@
           }
         }
         ctx.fillStyle = '#f2ebd4'; ctx.font = '17px sans-serif';
-        ctx.fillText('零基础 / 进阶 / 前沿书架', bx + 14, by + 170);
+        ctx.fillText(uiText('room.shelves'), bx + 14, by + 170);
         ctx.fillStyle = '#8ad1bb'; ctx.font = 'bold 19px sans-serif';
-        ctx.fillText('后墙放映厅 · 东墙书架', x0 + 136, y0 + h - 18);
+        ctx.fillText(uiText('room.media'), x0 + 136, y0 + h - 18);
       } else if (key === 'intro-route-archive') {
         const steps = [
-          ['1. 看懂概念', '入门导览 · 书课选读'],
-          ['2. 核对严谨资料', '在书架翻阅原始来源与研究档案'],
-          ['3. 动手试一试', '改参数跑出你的新图']
+          [uiText('room.intro'), uiText('room.guides')],
+          [uiText('room.check'), uiText('room.originals')],
+          [uiText('room.try'), uiText('room.plot')]
         ];
         steps.forEach(([t, sub], i) => {
           const bx = x0 + 44, by = y0 + 24 + i * 100, bw = w - 88, bh = 74;
@@ -847,13 +876,13 @@
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 20px "PingFang SC", Georgia, serif';
         ctx.fillText('0', sx(0) - 6, py + ph + 32);
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#8ad1bb'; ctx.fillText('1/2（猜想）', sx(0.5), py + ph + 32);
+        ctx.fillStyle = '#8ad1bb'; ctx.fillText(uiText('room.critical'), sx(0.5), py + ph + 32);
         ctx.fillStyle = '#e5b86d'; ctx.fillText('7/8', sx(7 / 8), py + ph + 32);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f2ebd4'; ctx.fillText('1', sx(1) - 6, py + ph + 32);
         ctx.textAlign = 'right';
-        ctx.font = 'bold 19px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d'; ctx.fillText('实部 > 7/8 声称无零', px + pw - 8, py + 42);
-        ctx.font = '16px "PingFang SC", sans-serif'; ctx.fillStyle = '#d7e0cf'; ctx.fillText('不含 7/8 线 · ≠ 87.5%', px + pw - 8, py + 68);
+        ctx.font = 'bold 19px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d'; ctx.fillText(uiText('room.excluded'), px + pw - 8, py + 42);
+        ctx.font = '16px "PingFang SC", sans-serif'; ctx.fillStyle = '#d7e0cf'; ctx.fillText(uiText('room.excluding'), px + pw - 8, py + 68);
         ctx.textAlign = 'left';
       } else if (key === 'zeros' && zeros.length) {
         const rows = zeros.map(([, height]) => Number(height));
@@ -876,12 +905,12 @@
           ctx.beginPath(); ctx.arc(rx, ry, rows.length > 25 ? 4 : 5.5, 0, Math.PI * 2); ctx.fill();
         });
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
-        ctx.fillText(`已保存前 ${rows.length} 个零点`, px + 14, py + 26);
+        ctx.fillText(uiText('room.included', rows.length), px + 14, py + 26);
         ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#b9cbb8';
-        ctx.fillText(`第 1 个 ≈ ${rows[0].toFixed(2)}`, px + 14, py + 56);
-        ctx.fillText(`第 ${rows.length} 个 ≈ ${maxT.toFixed(2)}`, px + 14, py + 84);
+        ctx.fillText(uiText('room.firstValue', rows[0].toFixed(2)), px + 14, py + 56);
+        ctx.fillText(uiText('room.value', rows.length, maxT.toFixed(2)), px + 14, py + 84);
         ctx.textAlign = 'right';
-        ctx.fillText('零点序号', px + pw, py + ph + 32);
+        ctx.fillText(uiText('room.index'), px + pw, py + ph + 32);
         ctx.textAlign = 'left';
       } else if (key === '1859') {
         // 1859 paper page + 1/2 critical line + German quote
@@ -901,7 +930,7 @@
         ctx.font = 'bold 20px "PingFang SC", sans-serif'; ctx.fillStyle = '#8ad1bb';
         ctx.fillText('Re(s) = 1/2 ?', lx - 62, y0 + h - 50);
         ctx.font = '18px "PingFang SC", sans-serif'; ctx.fillStyle = '#f2ebd4';
-        ctx.fillText('提出猜想 · 未给证明', x0 + 62, y0 + h - 50);
+        ctx.fillText(uiText('room.conjecture'), x0 + 62, y0 + h - 50);
       } else if (key === '1896') {
         // Prime Number Theorem smooth slope vs prime staircase
         const px = x0 + 44, py = y0 + 48, pw = w - 88, ph = h - 108;
@@ -924,10 +953,10 @@
         });
         ctx.lineTo(px + pw, sy); ctx.stroke();
         ctx.font = 'bold 19px "PingFang SC", sans-serif'; ctx.textAlign = 'left';
-        ctx.fillStyle = '#e5b86d'; ctx.fillText('— x / ln x（1896 已证明）', px + 16, py + 28);
-        ctx.fillStyle = '#f2ebd4'; ctx.fillText('┐ π(x) 阶梯起伏（仍在猜想里）', px + 16, py + 58);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText(uiText('room.pnt'), px + 16, py + 28);
+        ctx.fillStyle = '#f2ebd4'; ctx.fillText(uiText('room.fluctuation'), px + 16, py + 58);
         ctx.fillStyle = '#8ad1bb'; ctx.textAlign = 'center';
-        ctx.fillText('素数定理 ≠ 黎曼猜想', x0 + w / 2, y0 + h - 24);
+        ctx.fillText(uiText('room.pntDifference'), x0 + w / 2, y0 + h - 24);
       } else if (key === '1932') {
         // Riemann-Siegel oscillation curve + zero crossings
         const ax = x0 + 40, ay = y0 + h * 0.52, aw = w - 80;
@@ -946,8 +975,8 @@
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 22px Georgia, serif'; ctx.textAlign = 'center';
         ctx.fillText('1932 · Riemann–Siegel', x0 + w / 2, y0 + 44);
         ctx.font = '19px "PingFang SC", sans-serif'; ctx.fillStyle = '#e5b86d';
-        ctx.fillText('从旧稿读出的算法 · 让零点算得更快更准', x0 + w / 2, y0 + h - 52);
-        ctx.fillStyle = '#f2ebd4'; ctx.fillText('高效算法 ≠ 证明', x0 + w / 2, y0 + h - 22);
+        ctx.fillText(uiText('room.method'), x0 + w / 2, y0 + h - 52);
+        ctx.fillStyle = '#f2ebd4'; ctx.fillText(uiText('room.speed'), x0 + w / 2, y0 + h - 22);
       } else if (key === '2026') {
         // Two independent 2026 columns
         const mid = x0 + w / 2, top = y0 + 38, bh = h - 98;
@@ -966,20 +995,20 @@
         ctx.fillStyle = '#8ad1bb'; ctx.font = 'bold 17px "PingFang SC", sans-serif';
         ctx.fillText('OpenAI · 2026-09', x0 + 24 + (w / 2 - 34) / 2, top + 30);
         ctx.fillStyle = '#f2ebd4'; ctx.font = '15px "PingFang SC", sans-serif';
-        ctx.fillText('Re(s) > 7/8（不含线）', x0 + 24 + (w / 2 - 34) / 2, top + 54);
-        ctx.fillStyle = '#e5b86d'; ctx.fillText('半宽 25% · ≠ 87.5%', x0 + 24 + (w / 2 - 34) / 2, top + bh - 14);
+        ctx.fillText(uiText('room.right'), x0 + 24 + (w / 2 - 34) / 2, top + 54);
+        ctx.fillStyle = '#e5b86d'; ctx.fillText(uiText('room.quarter'), x0 + 24 + (w / 2 - 34) / 2, top + bh - 14);
         // Right: Alpöge / Lean
         const rcx = mid + 10 + (w / 2 - 34) / 2;
         ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 17px "PingFang SC", sans-serif';
         ctx.fillText('Alpöge / Lean', rcx, top + 30);
         ctx.fillStyle = '#f2ebd4'; ctx.font = '15px "PingFang SC", sans-serif';
         ctx.fillText('2026-11-20 / 21', rcx, top + 56);
-        ctx.fillText('完整 RH 外部声明', rcx, top + 104);
+        ctx.fillText(uiText('room.external'), rcx, top + 104);
         ctx.fillStyle = '#8ad1bb'; ctx.fillText('Lean FRO · Mathlib', rcx, top + 132);
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 18px "PingFang SC", sans-serif';
-        ctx.fillText('两项独立 · 本项目未重跑', mid, y0 + h - 22);
+        ctx.fillText(uiText('room.separate'), mid, y0 + h - 22);
       } else if (key === 'you') {
-        const steps = ['1. 挑一个小问题', '2. Python / mpmath 试算', '3. 分清观察与证明'];
+        const steps = [uiText('room.question'), uiText('room.python'), uiText('room.evidence')];
         steps.forEach((label, i) => {
           const bx = x0 + 48, by = y0 + 36 + i * 94, bw = w - 96, bh = 62;
           ctx.strokeStyle = i === 1 ? '#e5b86d' : '#8ad1bb'; ctx.lineWidth = 2.5;
@@ -996,7 +1025,7 @@
         ctx.fillStyle = '#f2ebd4'; ctx.font = 'bold 54px Georgia, serif'; ctx.textAlign = 'center';
         ctx.fillText(String(index + 1).padStart(2, '0'), x0 + w / 2, y0 + h / 2 + 4);
         ctx.font = '20px "PingFang SC", sans-serif'; ctx.fillStyle = '#b9cbb8';
-        ctx.fillText('黎曼猜想', x0 + w / 2, y0 + h - 38);
+        ctx.fillText(uiText('room.title'), x0 + w / 2, y0 + h - 38);
       }
       ctx.restore();
     }
@@ -1118,7 +1147,7 @@
         ctx.fillText(chapter.subtitle || '', 84, 322, 1272);
         ctx.fillStyle = '#e8bf74';
         ctx.font = '600 28px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-        ctx.fillText(chapter.actionLabel || '进入查看 →', 84, 416, 1272);
+        ctx.fillText(chapter.actionLabel || uiText('room.enter'), 84, 416, 1272);
       } else {
         const bg = ctx.createLinearGradient(0, 0, 1440, 500);
         bg.addColorStop(0, '#184035'); bg.addColorStop(0.55, '#15372d'); bg.addColorStop(1, '#122f26');
@@ -1135,7 +1164,7 @@
         ctx.fillStyle = '#d3dfd0'; ctx.font = '25px -apple-system, BlinkMacSystemFont, sans-serif';
         wrap(ctx, chapter.body, 56, 168 + titleLines * 58, 740, 38, 4);
         ctx.fillStyle = '#dfba78'; ctx.font = '21px ui-monospace, SFMono-Regular, "PingFang SC", monospace';
-        const foot = chapter.footer || `${study.title} · 来源阅读`;
+        const foot = chapter.footer || uiText('room.source', study.title);
         ctx.fillText(foot.slice(0, 68), 56, 452);
         drawChalkDiagram(ctx, chapter, index);
       }
@@ -1148,81 +1177,84 @@
       return material;
     }
 
-    const RESEARCH_WALL_BOARDS = [
+    const researchBoards = () => [
       {
-        no: '01 · 1859 起点',
-        tag: '黎曼原稿',
-        title: '一页纸与素数密码',
+        no: uiText('room.start'),
+        tag: uiText('room.manuscript'),
+        title: uiText('room.paperTitle'),
         lines: [
-          'ζ(s) = ∑ n⁻ˢ = ∏ (1 - p⁻ˢ)⁻¹',
-          'ψ(x) = x - ∑ x^ρ/ρ - ln(2π) - ½ ln(1 - x⁻²)',
-          '1859 年 11 月柏林科学院：猜测非平凡零点皆在 Re(s) = 1/2'
+          'ζ(s) = ∑ n⁻ˢ = ∏ (1 − p⁻ˢ)⁻¹    Re(s) > 1',
+          'ψ₀(x) = x − ∑ x^ρ/ρ − ln(2π) − ½ ln(1 − x⁻²)',
+          uiText('room.midpoint'),
+          uiText('room.berlin')
         ],
-        foot: '点击拉近看素数阶梯 · 可在 iPad 看 1859→2026 脉络',
-        target: { view: 'home', section: 'timeline', cta: '在 iPad 看 1859→2026 脉络 ›' }
+        foot: uiText('room.paperHint'),
+        target: { view: 'home', section: 'timeline', cta: uiText('room.timeline') }
       },
       {
-        no: '02 · 临界带地图',
-        tag: '核心图景',
-        title: '0 < Re(s) < 1：红线与边界',
+        no: uiText('room.strip'),
+        tag: uiText('room.map'),
+        title: uiText('room.stripTitle'),
         lines: [
-          'Re(s) = 1/2 临界线：所有已知非平凡零点均落在此线上',
-          'Re(s) > 7/8 区域：2026.09 声称无零点（不含 7/8 线本身）',
-          '零点实部位置直接决定素数分布误差阶的上限'
+          uiText('room.stripLine'),
+          uiText('room.stripRegion'),
+          uiText('room.stripError')
         ],
-        foot: '点击拉近看临界带图解 · 可在 iPad 看板对比脉络',
-        target: { view: 'home', section: 'compare', cta: '在 iPad 看板对比脉络 ›' }
+        foot: uiText('room.stripHint'),
+        target: { view: 'home', section: 'compare', cta: uiText('room.compareIpad') }
       },
       {
-        no: '03 · 2026.09',
-        tag: '7/8 半平面',
-        title: 'OpenAI Family 003：准黎曼猜想',
+        no: uiText('room.boardSep'),
+        tag: uiText('room.halfPlane'),
+        title: uiText('room.family3'),
         lines: [
-          '2026-09-30 署期 / 10-06 公开 · 针对 ζ(s) 与 Dirichlet L 函数',
-          '声明 Re(s) > 7/8 无零点，附 4 条 Lean Comparator 目标',
-          '边界：不含 Re(s) = 7/8 线本身，独立于完整黎曼猜想'
+          uiText('room.family3Date'),
+          uiText('room.family3Claim'),
+          uiText('room.family3Scope')
         ],
-        foot: '点击拉近看半平面图 · 可翻开 Family 003 档案书',
-        target: { bookId: 'archive:oai-family-003', cta: '翻开 Family 003 档案书 ›' }
+        foot: uiText('room.family3Hint'),
+        target: { bookId: 'archive:oai-family-003', cta: uiText('room.family3Book') }
       },
       {
-        no: '04 · 2026.11',
-        tag: '外部已核对',
-        title: 'Levent Alpöge：完整 RH Lean 证明',
+        no: uiText('room.boardNov'),
+        tag: uiText('room.externalCheck'),
+        title: uiText('room.alpoge'),
         lines: [
-          '2026-11-20 公开完整黎曼猜想的 Lean 形式化证明',
-          '2026-11-21 Lean FRO 与 Mathlib Initiative 联合声明核验无误',
-          '2026-11-25 发布更精简版；MIT 核对页记录编译与内核重放'
+          uiText('room.alpogeDate'),
+          uiText('room.alpogeCheck'),
+          uiText('room.alpogeMIT')
         ],
-        foot: '点击拉近看核验链路 · 可翻开 Alpöge 证明书',
-        target: { bookId: 'archive:alpoge-rh', cta: '翻开 Alpöge 证明书 ›' }
+        foot: uiText('room.alpogeHint'),
+        target: { bookId: 'archive:alpoge-rh', cta: uiText('room.alpogeBook') }
       },
       {
-        no: '05 · 2026.12',
-        tag: '预印本 · 作者声明',
-        title: 'OpenAI Family 384：扩展黎曼猜想',
+        no: uiText('room.boardDec'),
+        tag: uiText('room.preprint'),
+        title: uiText('room.family384'),
         lines: [
-          '2026-12-12 提交：声称并形式化所有数域 Dedekind ζ 的 ERH',
-          '涵盖经典 RH（K = ℚ）与原始 Dirichlet 特征 GRH',
-          '证据状态：作者声明与预印本，尚无独立外部核对记录'
+          uiText('room.family384Date'),
+          uiText('room.family384Scope'),
+          uiText('room.family384Evidence')
         ],
-        foot: '点击拉近看数域层级 · 可翻开 Family 384 档案书',
-        target: { bookId: 'archive:oai-family-384', cta: '翻开 Family 384 档案书 ›' }
+        foot: uiText('room.family384Hint'),
+        target: { bookId: 'archive:oai-family-384', cta: uiText('room.family384Book') }
       },
       {
-        no: '06 · 数值验证 ≠ 证明',
-        tag: '验证边界',
-        title: '有限计算能做什么，不能做什么',
+        no: uiText('room.verification'),
+        tag: uiText('room.limits'),
+        title: uiText('room.verificationTitle'),
         lines: [
-          '预置零点表给出前 100 个零点的高度，可观察间距与波形',
-          '方法局限：沿 Re(s) = 1/2 搜寻零点，无法排除临界线外存在零点',
-          '严格边界：任意有限高度的数值验证，都不构成对黎曼猜想的证明'
+          uiText('room.heights'),
+          uiText('room.onLine'),
+          uiText('room.numerical')
         ],
-        foot: '点击拉近看验证边界 · 可在 iPad 查看 Agent 实验动态',
-        target: { view: 'feed', cta: '在 iPad 看 Agent 实验动态 ›' }
+        foot: uiText('room.verificationHint'),
+        target: { view: 'feed', cta: uiText('room.updates') }
       }
     ];
 
+    let RESEARCH_WALL_BOARDS = researchBoards();
+    let currentDeck = null;
     function drawResearchBoardDiagram(ctx, slotIdx) {
       ctx.save();
       const x0 = 965, y0 = 138, w = 398, h = 250;
@@ -1233,21 +1265,26 @@
       ctx.fillRect(x0, y0, w, h);
 
       if (slotIdx === 0) {
-        // Prime staircase ψ(x) vs smooth slope x
+        // ψ has a jump of ln p at every prime power, including 4, 8 and 9.
+        const sx = n => x0 + 24 + 25 * n, sy = v => y0 + 213 - 12 * v;
+        const jumps = [[2, 2], [3, 3], [4, 2], [5, 5], [7, 7], [8, 2], [9, 3], [11, 11], [13, 13]];
         ctx.strokeStyle = 'rgba(232,194,119,0.52)';
         ctx.setLineDash([7, 6]);
-        ctx.beginPath(); ctx.moveTo(x0 + 28, y0 + 216); ctx.lineTo(x0 + 368, y0 + 48); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx(0), sy(0)); ctx.lineTo(sx(14), sy(14)); ctx.stroke();
         ctx.setLineDash([]);
-        const pts = [[28, 216], [68, 216], [68, 192], [112, 192], [112, 162], [164, 162], [164, 134], [218, 134], [218, 102], [278, 102], [278, 76], [340, 76], [340, 52], [368, 52]];
         ctx.strokeStyle = '#faf6e8'; ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        pts.forEach(([dx, dy], k) => k === 0 ? ctx.moveTo(x0 + dx, y0 + dy) : ctx.lineTo(x0 + dx, y0 + dy));
-        ctx.stroke();
-        ctx.fillStyle = '#e8c277'; ctx.font = 'bold 20px ui-monospace, monospace';
-        [[68, 212, '2'], [112, 186, '3'], [164, 158, '5'], [218, 128, '7'], [278, 98, '11']].forEach(([dx, dy, lbl]) => {
-          ctx.beginPath(); ctx.arc(x0 + dx, y0 + dy, 4.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillText(lbl, x0 + dx - 6, y0 + dy + 26);
-        });
+        ctx.beginPath(); ctx.moveTo(sx(0), sy(0));
+        let psi = 0;
+        for (const [n, prime] of jumps) {
+          ctx.lineTo(sx(n), sy(psi));
+          psi += Math.log(prime);
+          ctx.lineTo(sx(n), sy(psi));
+        }
+        ctx.lineTo(sx(14), sy(psi)); ctx.stroke();
+        ctx.fillStyle = '#e8c277'; ctx.font = 'bold 17px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        for (const [n] of jumps) ctx.fillText(String(n), sx(n), y0 + 237);
+        ctx.textAlign = 'left';
         ctx.fillStyle = '#aee3d2'; ctx.font = 'bold 21px ui-monospace, monospace';
         ctx.fillText('ζ(s) ↔ ψ(x)', x0 + 26, y0 + 36);
       } else if (slotIdx === 1) {
@@ -1289,13 +1326,20 @@
         ctx.beginPath(); ctx.arc(sHalf, axY, 6, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#e8c277'; ctx.font = 'bold 21px ui-monospace, monospace';
         ctx.fillText('1/2', sHalf - 16, axY + 30);
-        ctx.fillText('7/8 (不含线)', s78 - 44, axY + 30);
+        ctx.fillText(uiText('room.strict'), s78 - 44, axY + 30);
         ctx.fillStyle = '#aee3d2'; ctx.font = 'bold 24px "PingFang SC", sans-serif';
-        ctx.fillText('Re(s) > 7/8', s78 + 20, y0 + 98);
-        ctx.fillText('声明无零区', s78 + 24, y0 + 134);
+        ctx.textAlign = 'center';
+        const regionWidth = x0 + w - 24 - s78;
+        ctx.fillText('Re(s) > 7/8', s78 + regionWidth / 2, y0 + 98);
+        ctx.font = 'bold 19px "PingFang SC", sans-serif';
+        ctx.fillText(uiText('room.claimedRegion'), s78 + regionWidth / 2, y0 + 134, regionWidth - 12);
       } else if (slotIdx === 3) {
         // Alpöge + Lean FRO / Mathlib check chain
-        const rows = [['Statement', 'Lean 联合声明 ✓'], ['Proof', '完整 RH 形式化 ✓'], ['Kernel', '编译与重放 ✓']];
+        const rows = [
+          [uiText('room.statement'), uiText('room.joint')],
+          [uiText('room.proof'), uiText('room.formal')],
+          [uiText('room.kernel'), uiText('room.replay')]
+        ];
         rows.forEach(([k, v], idx) => {
           const ry = y0 + 36 + idx * 66;
           ctx.fillStyle = 'rgba(138,209,187,0.14)';
@@ -1306,7 +1350,9 @@
           ctx.fillStyle = '#e8c277'; ctx.font = 'bold 21px ui-monospace, monospace';
           ctx.fillText(k, x0 + 44, ry + 31);
           ctx.fillStyle = '#c8f0df'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
-          ctx.fillText(v, x0 + 186, ry + 31);
+          ctx.textAlign = 'right';
+          ctx.fillText(v, x0 + w - 44, ry + 31, w - 224);
+          ctx.textAlign = 'left';
         });
       } else if (slotIdx === 4) {
         // Family 384: Number field tower ℚ -> K₁, K₂, Kₙ
@@ -1348,19 +1394,19 @@
         ctx.strokeRect(rx, by, bw, bh);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#aee3d2'; ctx.font = 'bold 19px "PingFang SC", sans-serif';
-        ctx.fillText('有限数值验算', lx + bw / 2, by + 34);
+        ctx.fillText(uiText('room.test'), lx + bw / 2, by + 34);
         ctx.fillStyle = '#e8efe8'; ctx.font = '15px "PingFang SC", sans-serif';
-        ctx.fillText('前 100 / 1000 个', lx + bw / 2, by + 68);
-        ctx.fillText('零点 · 素数波 · GUE', lx + bw / 2, by + 96);
+        ctx.fillText(uiText('room.count'), lx + bw / 2, by + 68);
+        ctx.fillText(uiText('room.observations'), lx + bw / 2, by + 96);
         ctx.fillStyle = '#ffdca0'; ctx.font = 'bold 19px "PingFang SC", sans-serif';
-        ctx.fillText('无穷严格证明', rx + bw / 2, by + 34);
+        ctx.fillText(uiText('room.rigorous'), rx + bw / 2, by + 34);
         ctx.fillStyle = '#faf6e8'; ctx.font = '15px "PingFang SC", sans-serif';
-        ctx.fillText('覆盖全部无穷多', rx + bw / 2, by + 68);
-        ctx.fillText('非平凡零点', rx + bw / 2, by + 96);
+        ctx.fillText(uiText('room.coversAll'), rx + bw / 2, by + 68);
+        ctx.fillText(uiText('room.nontrivial'), rx + bw / 2, by + 96);
         ctx.fillStyle = '#e8c277'; ctx.font = 'bold 34px ui-monospace, monospace';
         ctx.fillText('≠', x0 + w / 2, by + 76);
         ctx.fillStyle = '#f29a80'; ctx.font = 'bold 21px "PingFang SC", sans-serif';
-        ctx.fillText('有限零点验证 ≠ 严格证明', x0 + w / 2, y0 + 222);
+        ctx.fillText(uiText('room.testLimit'), x0 + w / 2, y0 + 222);
         ctx.textAlign = 'left';
       }
       ctx.restore();
@@ -1403,7 +1449,7 @@
       ctx.font = '25px -apple-system, BlinkMacSystemFont, "PingFang SC", ui-monospace, sans-serif';
       cfg.lines.forEach((ln, idx) => {
         ctx.fillStyle = idx === 0 && slotIdx === 0 ? '#f6d691' : '#dbe7dc';
-        ctx.fillText(`·  ${ln}`, 68, 250 + idx * 52, 868);
+        ctx.fillText(`·  ${ln}`, 68, cfg.lines.length === 4 ? 235 + idx * 45 : 250 + idx * 52, 868);
       });
 
       ctx.fillStyle = '#e8c277';
@@ -1422,6 +1468,7 @@
       if (disposed) return;
       clearChalk();
       clearBoardMaterials();
+      currentDeck = study;
       boardChapters = slice ?? study.chapters.slice(0, 6);
       for (let i = 0; i < boards.length; i++) {
         const board = boards[i], chapter = boardChapters[i];
@@ -1438,7 +1485,7 @@
           board.userData.exhibitAction = { kind: 'room-board', slot: i, title: `${cfg.no} · ${cfg.title}`, target: cfg.target };
           board.userData.category = 'ours';
           board.userData.label = `${cfg.no} · ${cfg.title}`;
-          board.userData.hint = '点击拉近细看黑板';
+          board.userData.hint = uiText('room.zoomBoard');
           continue;
         }
         board.visible = true;
@@ -1493,7 +1540,7 @@
 
       ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 26px "PingFang SC", sans-serif';
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText('● 教室后墙放映厅 · 离线数学短片', 74, 98);
+      ctx.fillText(uiText('room.cinema'), 74, 98);
 
       ctx.strokeStyle = '#e5b86d'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(1035, 345, 76, 0, Math.PI * 2); ctx.stroke();
@@ -1502,12 +1549,12 @@
       ctx.beginPath(); ctx.moveTo(1014, 308); ctx.lineTo(1014, 382); ctx.lineTo(1078, 345); ctx.closePath(); ctx.fill();
 
       ctx.fillStyle = '#f8f3df'; ctx.font = 'bold 62px Georgia, "Songti SC", "PingFang SC", serif';
-      ctx.fillText('从 7/8 到完整黎曼猜想', 74, 248);
+      ctx.fillText(uiText('room.cinemaTitle'), 74, 248, 850);
       ctx.fillStyle = '#d3dfd0'; ctx.font = '30px "PingFang SC", sans-serif';
-      wrap(ctx, '3 段可视化数学短片 · 直接在后墙大幕放映，对照讲解理解 2026 核心进展与边界。', 74, 330, 810, 48, 2);
+      wrap(ctx, uiText('room.cinemaDescription'), 74, 330, 810, 48, 2);
 
       ctx.fillStyle = '#e5b86d'; ctx.font = 'bold 26px "PingFang SC", sans-serif';
-      ctx.fillText('▶ 点击幕布开始放映 · 无需打开 iPad', 74, 622);
+      ctx.fillText(uiText('room.cinemaStart'), 74, 622);
       ctx.restore();
     }
 
@@ -1521,8 +1568,8 @@
         exhibitAction: { kind: 'room-cinema' },
         groupKind: 'media',
         category: 'ours',
-        label: '教室后墙放映厅',
-        hint: '点击拉近后墙大幕直接放映'
+        get label() { return uiText('room.screen'); },
+        get hint() { return uiText('room.screenHint'); }
       };
 
       const walnutTex = makeWoodTexture('#463a30', '#2b231c', 22, 2, 1);
@@ -1600,74 +1647,102 @@
     }
 
     // East-Wall Walnut/Oak Library Bookshelf framed squarely in Bay 2 (z=4.90, between pilasters at z=3.0 and z=6.8).
-    // Every book carries a high-contrast printed cover or wide vertical Chinese spine title readable without hovering.
+    // Repaint the same canvas and GPU texture. Never move the camera or replace the shelf geometry.
+    const repaintLabels = [];
+    function localizedTexture(draw) {
+      const canvas = document.createElement('canvas');
+      draw(canvas);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+      proceduralTextures.add(texture);
+      repaintLabels.push(() => { draw(canvas); texture.needsUpdate = true; });
+      return texture;
+    }
+    // Measure in the active typeface. Canvas maxWidth alone can squash long
+    // names on a spine until the letters touch.
+    function bookLabel(g, text, x, y, width, twoLines = false) {
+      const base = g.font;
+      const size = Number(base.match(/([\d.]+)px/)[1]);
+      const measure = line => g.measureText(line).width;
+      const natural = measure(text);
+      let lines = [text], widest = natural;
+      if (twoLines && natural > width * 1.2) {
+        const words = text.split(/\s+/);
+        for (let i = 1; i < words.length; i++) {
+          const pair = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+          const required = Math.max(...pair.map(measure));
+          if (required < widest) { lines = pair; widest = required; }
+        }
+      }
+      const px = Math.floor(size * Math.min(1, width / widest));
+      if (px < size) g.font = base.replace(/[\d.]+px/, px + 'px');
+      lines.forEach((line, i) => g.fillText(line, x, y + (i - (lines.length - 1) / 2) * px * 1.08, width));
+      g.font = base;
+    }
     function makeBookCoverTexture(entry) {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 640;
-      const g = c.getContext('2d');
-      const base = entry.color || '#1d4e3f';
-      const acc = entry.accent || '#f0ca82';
-      g.fillStyle = base; g.fillRect(0, 0, 512, 640);
-      // Subtle woven linen grain
-      const grad = g.createLinearGradient(0, 0, 512, 640);
-      grad.addColorStop(0, 'rgba(255,255,255,0.12)');
-      grad.addColorStop(0.55, 'rgba(0,0,0,0.03)');
-      grad.addColorStop(1, 'rgba(0,0,0,0.22)');
-      g.fillStyle = grad; g.fillRect(0, 0, 512, 640);
-      // Left binding groove
-      g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, 26, 640);
-      g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(26, 0, 4, 640);
-      // Double gold frame
-      g.strokeStyle = acc; g.lineWidth = 4; g.strokeRect(46, 36, 434, 568);
-      g.globalAlpha = 0.45; g.lineWidth = 1.5; g.strokeRect(58, 48, 410, 544); g.globalAlpha = 1;
-      // Top label
-      g.fillStyle = acc; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '600 22px -apple-system, "PingFang SC", sans-serif';
-      g.fillText(entry.tier === 0 ? '2026 研究档案' : entry.tier === 1 ? '导读与藏书' : '复现代码手册', 263, 98);
-      // Title
-      g.fillStyle = '#fbf6e8';
-      const title = entry.coverTitle || entry.shortTitle || '';
-      g.font = title.length > 8 ? 'bold 54px Georgia, "Songti SC", "PingFang SC", serif' : 'bold 64px Georgia, "Songti SC", "PingFang SC", serif';
-      g.fillText(title, 263, 198, 390);
-      // Subtitle
-      if (entry.coverSub) {
-        g.fillStyle = acc;
-        g.font = '600 32px -apple-system, "PingFang SC", sans-serif';
-        g.fillText(entry.coverSub, 263, 276, 380);
-      }
-      // Minimalist geometric motif
-      g.save();
-      g.strokeStyle = acc; g.fillStyle = acc; g.globalAlpha = 0.78;
-      if (entry.motif === 'half-plane') {
-        g.strokeRect(138, 344, 250, 130);
-        g.globalAlpha = 0.24; g.fillRect(326, 344, 62, 130); g.globalAlpha = 0.9;
-        g.lineWidth = 4; g.beginPath(); g.moveTo(263, 336); g.lineTo(263, 482); g.stroke();
-        g.setLineDash([7, 6]); g.beginPath(); g.moveTo(326, 336); g.lineTo(326, 482); g.stroke(); g.setLineDash([]);
-      } else if (entry.motif === 'critical-line') {
-        g.lineWidth = 4; g.beginPath(); g.moveTo(263, 336); g.lineTo(263, 486); g.stroke();
-        [356, 388, 420, 452].forEach(y => { g.beginPath(); g.arc(263, y, 8, 0, Math.PI * 2); g.fill(); });
-      } else if (entry.motif === 'staircase') {
-        g.lineWidth = 5; g.beginPath();
-        [[148, 470], [202, 470], [202, 434], [258, 434], [258, 398], [322, 398], [322, 360], [378, 360]].forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py));
-        g.stroke();
-      } else if (entry.motif === 'code') {
-        g.font = 'bold 62px ui-monospace, Menlo, monospace';
-        g.fillText('ζ(s) · py', 263, 412);
-      } else {
-        g.lineWidth = 3;
-        g.strokeRect(156, 356, 90, 96); g.strokeRect(278, 356, 90, 96);
-        g.beginPath(); g.moveTo(246, 404); g.lineTo(278, 404); g.stroke();
-        g.font = 'bold 34px Georgia, serif'; g.fillText('ℚ', 201, 404); g.fillText('K', 323, 404);
-      }
-      g.restore();
-      // Footer author/year
-      g.fillStyle = '#efe6d0'; g.font = '500 24px -apple-system, "PingFang SC", sans-serif';
-      g.fillText(entry.authorHint || '点击翻开阅读', 263, 548, 380);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
-      proceduralTextures.add(tex);
-      return tex;
+      return localizedTexture(c => {
+        c.width = 512; c.height = 640;
+        const g = c.getContext('2d');
+        const base = entry.color || '#1d4e3f';
+        const acc = entry.accent || '#f0ca82';
+        g.fillStyle = base; g.fillRect(0, 0, 512, 640);
+        // Subtle woven linen grain
+        const grad = g.createLinearGradient(0, 0, 512, 640);
+        grad.addColorStop(0, 'rgba(255,255,255,0.12)');
+        grad.addColorStop(0.55, 'rgba(0,0,0,0.03)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.22)');
+        g.fillStyle = grad; g.fillRect(0, 0, 512, 640);
+        // Left binding groove
+        g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, 26, 640);
+        g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(26, 0, 4, 640);
+        // Double gold frame
+        g.strokeStyle = acc; g.lineWidth = 4; g.strokeRect(46, 36, 434, 568);
+        g.globalAlpha = 0.45; g.lineWidth = 1.5; g.strokeRect(58, 48, 410, 544); g.globalAlpha = 1;
+        // Top label
+        g.fillStyle = acc; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '600 22px -apple-system, "PingFang SC", sans-serif';
+        g.fillText(entry.tier === 0 ? uiText('room.archives') : entry.tier === 1 ? uiText('room.reading') : uiText('room.code'), 263, 98);
+        // Title
+        g.fillStyle = '#fbf6e8';
+        const title = entry.coverTitle || entry.shortTitle || '';
+        g.font = title.length > 8 ? 'bold 54px Georgia, "Songti SC", "PingFang SC", serif' : 'bold 64px Georgia, "Songti SC", "PingFang SC", serif';
+        bookLabel(g, title, 263, 198, 382);
+        // Subtitle
+        if (entry.coverSub) {
+          g.fillStyle = acc;
+          g.font = '600 32px -apple-system, "PingFang SC", sans-serif';
+          bookLabel(g, entry.coverSub, 263, 276, 374, true);
+        }
+        // Minimalist geometric motif
+        g.save();
+        g.strokeStyle = acc; g.fillStyle = acc; g.globalAlpha = 0.78;
+        if (entry.motif === 'half-plane') {
+          g.strokeRect(138, 344, 250, 130);
+          g.globalAlpha = 0.24; g.fillRect(326, 344, 62, 130); g.globalAlpha = 0.9;
+          g.lineWidth = 4; g.beginPath(); g.moveTo(263, 336); g.lineTo(263, 482); g.stroke();
+          g.setLineDash([7, 6]); g.beginPath(); g.moveTo(326, 336); g.lineTo(326, 482); g.stroke(); g.setLineDash([]);
+        } else if (entry.motif === 'critical-line') {
+          g.lineWidth = 4; g.beginPath(); g.moveTo(263, 336); g.lineTo(263, 486); g.stroke();
+          [356, 388, 420, 452].forEach(y => { g.beginPath(); g.arc(263, y, 8, 0, Math.PI * 2); g.fill(); });
+        } else if (entry.motif === 'staircase') {
+          g.lineWidth = 5; g.beginPath();
+          [[148, 470], [202, 470], [202, 434], [258, 434], [258, 398], [322, 398], [322, 360], [378, 360]].forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py));
+          g.stroke();
+        } else if (entry.motif === 'code') {
+          g.font = 'bold 62px ui-monospace, Menlo, monospace';
+          g.fillText('ζ(s) · py', 263, 412);
+        } else {
+          g.lineWidth = 3;
+          g.strokeRect(156, 356, 90, 96); g.strokeRect(278, 356, 90, 96);
+          g.beginPath(); g.moveTo(246, 404); g.lineTo(278, 404); g.stroke();
+          g.font = 'bold 34px Georgia, serif'; g.fillText('ℚ', 201, 404); g.fillText('K', 323, 404);
+        }
+        g.restore();
+        // Footer author/year
+        g.fillStyle = '#efe6d0'; g.font = '500 24px -apple-system, "PingFang SC", sans-serif';
+        g.fillText(entry.authorHint || uiText('room.bookHint'), 263, 548, 380);
+      });
     }
 
     function tokenizeSpineLabel(text) {
@@ -1677,10 +1752,10 @@
       while (i < s.length) {
         const ch = s[i];
         if (ch === ' ' || ch === '·') { i++; continue; }
-        if (/[A-Za-z0-9/ζℚ-]/.test(ch)) {
+        if (/[\p{Script=Latin}0-9/ζℚ-]/u.test(ch)) {
           let word = ch;
           i++;
-          while (i < s.length && /[A-Za-z0-9/ζℚ.-]/.test(s[i])) { word += s[i]; i++; }
+          while (i < s.length && /[\p{Script=Latin}\p{Mark}0-9/ζℚ.-]/u.test(s[i])) { word += s[i]; i++; }
           tokens.push({ text: word, latin: true });
         } else {
           tokens.push({ text: ch, latin: false });
@@ -1691,71 +1766,73 @@
     }
 
     function makeBookSpineTexture(entry) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 720;
-      const g = c.getContext('2d');
-      const base = entry.color || '#2c4969';
-      const acc = entry.accent || '#f0ca82';
-      g.fillStyle = base; g.fillRect(0, 0, 256, 720);
-      // Curved spine lighting gradient
-      const lg = g.createLinearGradient(0, 0, 256, 0);
-      lg.addColorStop(0, 'rgba(0,0,0,0.28)');
-      lg.addColorStop(0.22, 'rgba(255,255,255,0.12)');
-      lg.addColorStop(0.78, 'rgba(255,255,255,0.03)');
-      lg.addColorStop(1, 'rgba(0,0,0,0.30)');
-      g.fillStyle = lg; g.fillRect(0, 0, 256, 720);
-      // Gold horizontal craft bands
-      g.fillStyle = acc;
-      g.fillRect(10, 44, 236, 12);
-      g.fillRect(10, 68, 236, 4);
-      g.fillRect(10, 646, 236, 4);
-      g.fillRect(10, 662, 236, 12);
+      return localizedTexture(c => {
+        c.width = 256; c.height = 720;
+        const g = c.getContext('2d');
+        const base = entry.color || '#2c4969';
+        const acc = entry.accent || '#f0ca82';
+        g.fillStyle = base; g.fillRect(0, 0, 256, 720);
+        // Curved spine lighting gradient
+        const lg = g.createLinearGradient(0, 0, 256, 0);
+        lg.addColorStop(0, 'rgba(0,0,0,0.28)');
+        lg.addColorStop(0.22, 'rgba(255,255,255,0.12)');
+        lg.addColorStop(0.78, 'rgba(255,255,255,0.03)');
+        lg.addColorStop(1, 'rgba(0,0,0,0.30)');
+        g.fillStyle = lg; g.fillRect(0, 0, 256, 720);
+        // Gold horizontal craft bands
+        g.fillStyle = acc;
+        g.fillRect(10, 44, 236, 12);
+        g.fillRect(10, 68, 236, 4);
+        g.fillRect(10, 646, 236, 4);
+        g.fillRect(10, 662, 236, 12);
 
-      // Vertical Chinese + horizontal compact Latin tokens (always razor-legible without hovering)
-      const tokens = tokenizeSpineLabel(entry.shortTitle);
-      const topY = 104, botY = 626, availH = botY - topY;
-      const step = Math.min(82, availH / Math.max(1, tokens.length));
-      const startY = topY + (availH - step * tokens.length) * 0.5 + step * 0.5;
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      tokens.forEach((tk, idx) => {
-        const y = startY + idx * step;
-        if (tk.latin) {
-          const fs = tk.text.length >= 7 ? 38 : tk.text.length >= 5 ? 44 : 50;
-          g.font = `bold ${fs}px ui-monospace, -apple-system, "PingFang SC", sans-serif`;
-          g.fillStyle = acc;
-          g.fillText(tk.text, 128, y, 224);
-        } else {
-          const fs = Math.min(68, Math.max(46, Math.round(step * 0.84)));
-          g.font = `bold ${fs}px "PingFang SC", "Songti SC", Georgia, serif`;
-          g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,0.34)';
-          g.strokeText(tk.text, 128, y);
+        if (window.ClassroomI18n.locale === 'en') {
+          g.save();
+          g.translate(128, 360);
+          g.rotate(-Math.PI / 2);
           g.fillStyle = '#fbf6e8';
-          g.fillText(tk.text, 128, y);
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = 'bold 66px Georgia, serif';
+          bookLabel(g, entry.shortTitle, 0, 0, 522, true);
+          g.restore();
+          return;
         }
+        // Vertical Chinese + horizontal compact Latin tokens (always razor-legible without hovering)
+        const tokens = tokenizeSpineLabel(entry.shortTitle);
+        const topY = 104, botY = 626, availH = botY - topY;
+        const step = Math.min(82, availH / Math.max(1, tokens.length));
+        const startY = topY + (availH - step * tokens.length) * 0.5 + step * 0.5;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        tokens.forEach((tk, idx) => {
+          const y = startY + idx * step;
+          if (tk.latin) {
+            const fs = tk.text.length >= 7 ? 38 : tk.text.length >= 5 ? 44 : 50;
+            g.font = `bold ${fs}px ui-monospace, -apple-system, "PingFang SC", sans-serif`;
+            g.fillStyle = acc;
+            bookLabel(g, tk.text, 128, y, 218);
+          } else {
+            const fs = Math.min(68, Math.max(46, Math.round(step * 0.84)));
+            g.font = `bold ${fs}px "PingFang SC", "Songti SC", Georgia, serif`;
+            g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,0.34)';
+            g.strokeText(tk.text, 128, y);
+            g.fillStyle = '#fbf6e8';
+            g.fillText(tk.text, 128, y);
+          }
+        });
       });
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
-      proceduralTextures.add(tex);
-      return tex;
     }
 
     function makeTierPlaqueTexture(text) {
-      const c = document.createElement('canvas');
-      c.width = 1024; c.height = 68;
-      const g = c.getContext('2d');
-      g.fillStyle = '#14332a'; g.fillRect(0, 0, 1024, 68);
-      g.strokeStyle = '#d4b370'; g.lineWidth = 3; g.strokeRect(4, 4, 1016, 60);
-      g.fillStyle = '#f7e7bf';
-      g.font = 'bold 31px "PingFang SC", "Songti SC", Georgia, serif';
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(text, 512, 35);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
-      proceduralTextures.add(tex);
-      return tex;
+      return localizedTexture(c => {
+        c.width = 1024; c.height = 68;
+        const g = c.getContext('2d');
+        g.fillStyle = '#14332a'; g.fillRect(0, 0, 1024, 68);
+        g.strokeStyle = '#d4b370'; g.lineWidth = 3; g.strokeRect(4, 4, 1016, 60);
+        g.fillStyle = '#f7e7bf';
+        g.font = 'bold 31px "PingFang SC", "Songti SC", Georgia, serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(text(), 512, 35, 982);
+      });
     }
 
     function setOpenBookId(bookId) {
@@ -1772,17 +1849,17 @@
 
       const catalog = shelfCatalog;
       const tierLabels = (window.BookReader && window.BookReader.TIER_LABELS) || [
-        '一 · 核心档案与 2026 进展',
-        '二 · 入门导读与经典书目',
-        '三 · 综述论文与复现代码'
+        uiText('room.firstTier'),
+        uiText('room.secondTier'),
+        uiText('room.thirdTier')
       ];
       const shelfMeta = {
         exhibitAction: { kind: 'room-shelf' },
         groupKind: 'shelf',
         isShelfFrame: true,
         category: 'ours',
-        label: `东墙书架（${catalog.length} 册藏书）`,
-        hint: '点击拉近看书架，点任意书本直接翻开阅读'
+        get label() { return uiText('room.shelf', catalog.length); },
+        get hint() { return uiText('room.shelfHint'); }
       };
 
       const oakTex = makeWoodTexture('#7c6e5c', '#574b3d', 33, 2, 1);
@@ -1822,16 +1899,15 @@
       }
 
       // Top dark-emerald brass header plaque
-      const hCanvas = document.createElement('canvas');
-      hCanvas.width = 960; hCanvas.height = 104;
-      const hctx = hCanvas.getContext('2d');
-      hctx.fillStyle = '#14332a'; hctx.fillRect(0, 0, 960, 104);
-      hctx.strokeStyle = '#d4b370'; hctx.lineWidth = 4; hctx.strokeRect(5, 5, 950, 94);
-      hctx.fillStyle = '#f8f0d8'; hctx.font = 'bold 38px Georgia, "Songti SC", "PingFang SC", serif';
-      hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
-      hctx.fillText(`黎曼猜想图书馆 · ${catalog.length} 册藏书`, 480, 54);
-      const hTex = new THREE.CanvasTexture(hCanvas); hTex.colorSpace = THREE.SRGBColorSpace;
-      proceduralTextures.add(hTex);
+      const hTex = localizedTexture(hCanvas => {
+        hCanvas.width = 960; hCanvas.height = 104;
+        const hctx = hCanvas.getContext('2d');
+        hctx.fillStyle = '#14332a'; hctx.fillRect(0, 0, 960, 104);
+        hctx.strokeStyle = '#d4b370'; hctx.lineWidth = 4; hctx.strokeRect(5, 5, 950, 94);
+        hctx.fillStyle = '#f8f0d8'; hctx.font = 'bold 38px Georgia, "Songti SC", "PingFang SC", serif';
+        hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
+        hctx.fillText(uiText('room.library', catalog.length), 480, 54);
+      });
       const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 0.25), new THREE.MeshStandardMaterial({ map: hTex, emissiveMap: hTex, emissive: 0xffffff, emissiveIntensity: 0.24, roughness: 0.55 }));
       plaque.position.set(0, H + 0.24, 0.08);
       plaque.userData = shelfMeta;
@@ -1846,7 +1922,7 @@
         shelfGroup.add(plank);
       }
       tierYs.forEach((sy, tIdx) => {
-        const lblTex = makeTierPlaqueTexture(tierLabels[tIdx] || '');
+        const lblTex = makeTierPlaqueTexture(() => tierLabels[tIdx] || '');
         const strip = new THREE.Mesh(
           new THREE.PlaneGeometry(1.78, 0.068),
           new THREE.MeshStandardMaterial({ map: lblTex, emissiveMap: lblTex, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.55 })
@@ -1891,8 +1967,8 @@
             exhibitAction: { kind: 'room-book', bookId: entry.id },
             groupKind: 'shelf',
             category: entry.tier === 0 ? 'ours' : 'reference',
-            label: `《${entry.shortTitle}》`,
-            hint: '点击抽出并翻开阅读'
+            get label() { return entry.shortTitle; },
+            get hint() { return uiText('room.openHint'); }
           };
 
           const bodyMat = new THREE.MeshStandardMaterial({ color: entry.color || '#2c4969', roughness: 0.72 });
@@ -2038,7 +2114,7 @@
         surfaceHalfMat
       );
       halfLine.position.set((xMin + xMax) * 0.5, yMin + 0.016, zHalf);
-      halfLine.userData = { category: 'ext', label: '临界中轴线 Re(s) = 1/2', hint: '黎曼猜想断言所有深谷都在这条线上' };
+      halfLine.userData = { category: 'ext', get label() { return uiText('room.axis'); }, get hint() { return uiText('room.axisHint'); } };
       surfaceOverlayGroup.add(halfLine);
 
       // Toggleable golden translucent glass slab for Re(s) > 7/8 OpenAI claim zone
@@ -2051,7 +2127,7 @@
         surfaceZoneGlassMat
       );
       glass.position.set((xMin + xMax) * 0.5, yMin + glassH * 0.5, z78 + zoneW * 0.5);
-      glass.userData = { category: 'ext', label: 'Re(s) > 7/8 声明无零区', hint: 'OpenAI 稿件声称这 1/8 区域无零（外部声明）' };
+      glass.userData = { category: 'ext', get label() { return uiText('room.regionTitle'); }, get hint() { return uiText('room.regionHint'); } };
       surfaceZone78Mesh.add(glass);
 
       surface78LineMat = new THREE.MeshStandardMaterial({ color: 0xe5b86d, emissive: 0x8b6216, emissiveIntensity: 0.65, roughness: 0.3 });
@@ -2154,7 +2230,7 @@
       );
       coordStrip.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
       coordStrip.position.set(xMax + 0.12, yMin + 0.014, (zMin + zMax) * 0.5);
-      coordStrip.userData = { exhibitAction: { kind: 'truth-hub' }, category: 'ext', label: '临界带实部坐标 0 → 1/2 → 7/8 → 1', hint: '俯视即可看清 1/2 线与 7/8 区域宽度' };
+      coordStrip.userData = { exhibitAction: { kind: 'truth-hub' }, category: 'ext', get label() { return uiText('room.ticks'); }, get hint() { return uiText('room.ticksHint'); } };
       surfaceOverlayGroup.add(coordStrip);
 
       // Glowing zero-valley beacons at the real stored zeros inside t ∈ [10, 36]
@@ -2176,8 +2252,8 @@
           exhibitAction: { kind: 'truth-hub' },
           surfaceZeroIndex: z.index,
           category: 'author',
-          label: `零点深谷 #${z.index} · t ≈ ${z.t.toFixed(2)}`,
-          hint: '点击定位此零点深谷'
+          get label() { return uiText('room.dip', z.index, z.t.toFixed(2)); },
+          get hint() { return uiText('room.dipHint'); }
         };
         stem.userData = meta;
         bead.userData = meta;
@@ -2382,96 +2458,92 @@
 
     // Physical 3D Space-Black Titanium iPad Pro + Apple Pencil on the right-front oak student desk
     function makeIpadMiniScreenTexture() {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 360;
-      const ctx = c.getContext('2d');
-      const bg = ctx.createLinearGradient(0, 0, 512, 360);
-      bg.addColorStop(0, '#F5F1E8');
-      bg.addColorStop(0.55, '#F0EAE0');
-      bg.addColorStop(1, '#E9E2D4');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, 512, 360);
-      const glow = ctx.createRadialGradient(348, 178, 18, 348, 178, 165);
-      glow.addColorStop(0, 'rgba(30,70,58,0.12)');
-      glow.addColorStop(0.55, 'rgba(184,136,50,0.08)');
-      glow.addColorStop(1, 'rgba(245,241,232,0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, 512, 360);
-      const roundRect = (x, y, w, h, r, fill) => {
+      return localizedTexture(c => {
+        c.width = 512; c.height = 360;
+        const ctx = c.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 512, 360);
+        bg.addColorStop(0, '#F5F1E8');
+        bg.addColorStop(0.55, '#F0EAE0');
+        bg.addColorStop(1, '#E9E2D4');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 512, 360);
+        const glow = ctx.createRadialGradient(348, 178, 18, 348, 178, 165);
+        glow.addColorStop(0, 'rgba(30,70,58,0.12)');
+        glow.addColorStop(0.55, 'rgba(184,136,50,0.08)');
+        glow.addColorStop(1, 'rgba(245,241,232,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 512, 360);
+        const roundRect = (x, y, w, h, r, fill) => {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+          ctx.fillStyle = fill;
+          ctx.fill();
+        };
+        // Minimal top bar: ζ mark + 01 / 05 + icon pills
+        roundRect(24, 18, 20, 20, 6, '#1E463A');
+        ctx.fillStyle = '#F5F1E8';
+        ctx.font = 'italic 700 13px Georgia,serif';
+        ctx.fillText('ζ', 30, 32);
+        ctx.fillStyle = '#17221C';
+        ctx.font = '700 11px Georgia,serif';
+        ctx.fillText(uiText('common.title'), 50, 32, 180);
+        ctx.fillStyle = 'rgba(23,34,28,0.45)';
+        ctx.font = '10px ui-monospace,monospace';
+        ctx.fillText('01 / 05', 238, 32);
+        roundRect(436, 18, 22, 20, 10, 'rgba(23,34,28,0.08)');
+        roundRect(464, 18, 24, 20, 10, '#1E463A');
+        // Left Swiss editorial column
+        ctx.fillStyle = '#946519';
+        ctx.font = '700 9px -apple-system,sans-serif';
+        ctx.fillText(uiText('room.sound'), 34, 118);
+        ctx.fillStyle = '#17221C';
+        ctx.font = '700 30px Georgia,serif';
+        ctx.fillText(uiText('room.sing'), 34, 158);
+        ctx.fillStyle = 'rgba(23,34,28,0.52)';
+        ctx.fillRect(34, 178, 152, 5);
+        ctx.fillStyle = 'rgba(23,34,28,0.32)';
+        ctx.fillRect(34, 191, 126, 5);
+        roundRect(34, 214, 86, 26, 13, '#1E463A');
+        ctx.fillStyle = '#F5F1E8';
+        ctx.font = '600 10px -apple-system,sans-serif';
+        ctx.fillText(uiText('room.listen'), 50, 231);
+        roundRect(128, 214, 64, 26, 13, 'rgba(23,34,28,0.08)');
+        // Right 3D sculptural harmonic ribbon + terracotta 1/2 meridian
+        ctx.strokeStyle = 'rgba(184,59,40,0.82)';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.roundRect(x, y, w, h, r);
-        ctx.fillStyle = fill;
-        ctx.fill();
-      };
-      // Minimal top bar: ζ mark + 01 / 05 + icon pills
-      roundRect(24, 18, 20, 20, 6, '#1E463A');
-      ctx.fillStyle = '#F5F1E8';
-      ctx.font = 'italic 700 13px Georgia,serif';
-      ctx.fillText('ζ', 30, 32);
-      ctx.fillStyle = '#17221C';
-      ctx.font = '700 11px Georgia,serif';
-      ctx.fillText('黎曼猜想', 50, 32);
-      ctx.fillStyle = 'rgba(23,34,28,0.45)';
-      ctx.font = '10px ui-monospace,monospace';
-      ctx.fillText('01 / 05', 108, 32);
-      roundRect(436, 18, 22, 20, 10, 'rgba(23,34,28,0.08)');
-      roundRect(464, 18, 24, 20, 10, '#1E463A');
-      // Left Swiss editorial column
-      ctx.fillStyle = '#946519';
-      ctx.font = '700 9px -apple-system,sans-serif';
-      ctx.fillText('台阶与波 · 声学直觉', 34, 118);
-      ctx.fillStyle = '#17221C';
-      ctx.font = '700 30px Georgia,serif';
-      ctx.fillText('素数会唱歌吗', 34, 158);
-      ctx.fillStyle = 'rgba(23,34,28,0.52)';
-      ctx.fillRect(34, 178, 152, 5);
-      ctx.fillStyle = 'rgba(23,34,28,0.32)';
-      ctx.fillRect(34, 191, 126, 5);
-      roundRect(34, 214, 86, 26, 13, '#1E463A');
-      ctx.fillStyle = '#F5F1E8';
-      ctx.font = '600 10px -apple-system,sans-serif';
-      ctx.fillText('听素数合奏', 50, 231);
-      roundRect(128, 214, 64, 26, 13, 'rgba(23,34,28,0.08)');
-      // Right 3D sculptural harmonic ribbon + terracotta 1/2 meridian
-      ctx.strokeStyle = 'rgba(184,59,40,0.82)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(240, 245);
-      ctx.lineTo(476, 116);
-      ctx.stroke();
-      for (let strand = 0; strand < 3; strand++) {
-        ctx.strokeStyle = strand === 1 ? '#1E463A' : 'rgba(30,70,58,0.42)';
-        ctx.lineWidth = strand === 1 ? 3.2 : 1.6;
-        ctx.beginPath();
-        for (let i = 0; i <= 48; i++) {
-          const u = i / 48;
-          const x = 236 + u * 244;
-          const env = Math.sin(u * Math.PI);
-          const y = 248 - u * 132 + Math.sin(u * Math.PI * 3.4 + strand * 0.45) * 44 * env + (strand - 1) * 9;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
+        ctx.moveTo(240, 245);
+        ctx.lineTo(476, 116);
         ctx.stroke();
-      }
-      [[292, 216], [336, 192], [378, 169], [422, 145]].forEach(([px, py]) => {
-        ctx.beginPath(); ctx.arc(px, py, 6.2, 0, Math.PI * 2);
-        ctx.fillStyle = '#B88832'; ctx.fill();
-        ctx.beginPath(); ctx.arc(px - 1.5, py - 1.5, 2, 0, Math.PI * 2);
-        ctx.fillStyle = '#F6E7C1'; ctx.fill();
+        for (let strand = 0; strand < 3; strand++) {
+          ctx.strokeStyle = strand === 1 ? '#1E463A' : 'rgba(30,70,58,0.42)';
+          ctx.lineWidth = strand === 1 ? 3.2 : 1.6;
+          ctx.beginPath();
+          for (let i = 0; i <= 48; i++) {
+            const u = i / 48;
+            const x = 236 + u * 244;
+            const env = Math.sin(u * Math.PI);
+            const y = 248 - u * 132 + Math.sin(u * Math.PI * 3.4 + strand * 0.45) * 44 * env + (strand - 1) * 9;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        [[292, 216], [336, 192], [378, 169], [422, 145]].forEach(([px, py]) => {
+          ctx.beginPath(); ctx.arc(px, py, 6.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#B88832'; ctx.fill();
+          ctx.beginPath(); ctx.arc(px - 1.5, py - 1.5, 2, 0, Math.PI * 2);
+          ctx.fillStyle = '#F6E7C1'; ctx.fill();
+        });
+        // Ultra-slim bottom chapter rail
+        roundRect(98, 304, 316, 30, 15, 'rgba(252,250,245,0.86)');
+        ctx.strokeStyle = 'rgba(23,34,28,0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(98, 304, 316, 30, 15); ctx.stroke();
+        roundRect(104, 309, 54, 20, 10, '#1E463A');
+        for (let i = 1; i < 5; i++) {
+          roundRect(166 + (i - 1) * 48, 315, 34, 8, 4, 'rgba(23,34,28,0.16)');
+        }
       });
-      // Ultra-slim bottom chapter rail
-      roundRect(98, 304, 316, 30, 15, 'rgba(252,250,245,0.86)');
-      ctx.strokeStyle = 'rgba(23,34,28,0.12)';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(98, 304, 316, 30, 15); ctx.stroke();
-      roundRect(104, 309, 54, 20, 10, '#1E463A');
-      for (let i = 1; i < 5; i++) {
-        roundRect(166 + (i - 1) * 48, 315, 34, 8, 4, 'rgba(23,34,28,0.16)');
-      }
-      const tex = new THREE.CanvasTexture(c);
-      if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      proceduralTextures.add(tex);
-      return tex;
     }
 
     function buildDeskIpadProp() {
@@ -2479,8 +2551,8 @@
       const meta = {
         exhibitAction: { kind: 'open-ipad' },
         category: 'ours',
-        label: '桌上的 iPad',
-        hint: '点击拿起，进入 3D 交互展台'
+        get label() { return uiText('room.ipad'); },
+        get hint() { return uiText('room.ipadHint'); }
       };
       deskIpadGroup = new THREE.Group();
       deskIpadGroup.name = 'Classroom_Desk_iPadStand';
@@ -2750,37 +2822,37 @@
         return ch ? {
           key: 'board:' + ch.id,
           category: ch.category || 'deliverable',
-          label: ch.slotLabel ? `${ch.slotLabel} · ${ch.title}` : `黑板 ${String(idx + 1).padStart(2, '0')} · ${ch.title}`,
-          hint: ch.hoverHint || '点击拉近并打开章节'
+          label: ch.slotLabel ? `${ch.slotLabel} · ${ch.title}` : uiText('room.board', String(idx + 1).padStart(2, '0'), ch.title),
+          hint: ch.hoverHint || uiText('room.openBoard')
         } : null;
       }
       if (obj.userData.exhibitAction) {
         return {
           key: 'exhibit-action:' + obj.userData.exhibitAction.kind,
           category: obj.userData.category || 'ours',
-          label: obj.userData.label || '教室展品',
-          hint: obj.userData.hint || '点击互动'
+          label: obj.userData.label || uiText('room.exhibit'),
+          hint: obj.userData.hint || uiText('room.interact')
         };
       }
       if (obj.userData.surfaceZeroIndex) {
         return {
           key: 'surface-zero:' + obj.userData.surfaceZeroIndex,
           category: obj.userData.category || 'author',
-          label: obj.userData.label || '零点深谷',
-          hint: obj.userData.hint || '点击定位此零点深谷'
+          label: obj.userData.label || uiText('room.zero'),
+          hint: obj.userData.hint || uiText('room.dipHint')
         };
       }
       if (obj.userData.itemId) {
         return {
           key: 'item:' + obj.userData.itemId + ':' + (obj.userData.zeroIndex || ''),
           category: obj.userData.category || 'deliverable',
-          label: obj.userData.label || '教室资源',
-          hint: obj.userData.hint || '点击查看'
+          label: obj.userData.label || uiText('room.resource'),
+          hint: obj.userData.hint || uiText('room.view')
         };
       }
       if (obj.name.startsWith('Exhibit_Zero_')) {
         const idx = Number(obj.name.split('_').at(-1));
-        return { key: 'zero-table:' + idx, category: 'author', label: `前 100 个零点音阶尺 · #${idx}`, hint: '点击看前 100 个零点与素数个数' };
+        return { key: 'zero-table:' + idx, category: 'author', label: uiText('room.ruler', idx), hint: uiText('room.rulerHint') };
       }
       return null;
     }
@@ -3229,6 +3301,7 @@
         texs.forEach(t => t.dispose());
         proceduralTextures.forEach(t => t.dispose());
         proceduralTextures.clear();
+        repaintLabels.length = 0;
         geoms.forEach(g => g.dispose());
         world.traverse(node => {
           if (!node.isLight || !node.shadow) return;
@@ -3265,7 +3338,7 @@
       const canvas = renderer.domElement;
       canvas.tabIndex = 0;
       canvas.className = '';
-      canvas.setAttribute('aria-label', '拖动环顾教室，WASD 移动。点击黑板查看讲义、书架翻书、后墙放映短片或桌角平板查看动态。');
+      canvas.setAttribute('aria-label', uiText('room.help'));
       canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
 
       const hemi = new THREE.HemisphereLight(0xfffdf6, 0xada69a, 1.8);
@@ -3377,8 +3450,10 @@
             skyMeshes.push(node);
             if (window.__criticalBoot?.supported && window.CriticalLine?.mount) {
               node.userData.exhibitAction = { kind: 'critical-line' };
-              node.userData.label = '窗外 · 一百盏灯排成一列';
-              node.userData.hint = '点击飞出去';
+              Object.defineProperties(node.userData, {
+                label: { enumerable: true, get: () => uiText('room.window') },
+                hint: { enumerable: true, get: () => uiText('room.fly') }
+              });
             }
           } else if (/diffuser/i.test(String(m.name || '')) && !diffuserMats.includes(m)) {
             diffuserMats.push(m);
@@ -3523,6 +3598,19 @@
         focusBoard,
         focusBoardSlot,
         getResearchBoards,
+        refreshLanguage(resolveDeck) {
+          if (disposed) return;
+          canvas.setAttribute('aria-label', uiText('room.help'));
+          RESEARCH_WALL_BOARDS = researchBoards();
+          if (currentDeck) {
+            const deck = resolveDeck?.(currentDeck.id) || currentDeck;
+            const chapters = boardChapters.map(c => deck.chapters.find(ch => ch.id === c.id) || c);
+            setBoardDeck(deck, null, chapters);
+          }
+          for (const repaint of repaintLabels) repaint();
+          resetMediaScreen();
+          forceIdleFrame = true;
+        },
         drawMediaScreenFrame,
         resetMediaScreen,
         getMediaScreenInfo,
