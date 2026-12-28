@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Riemann-Hypothesis.science — The Critical Line</title>
-  <meta name="description" content="The Critical Line is a 3D classroom about the Riemann hypothesis. If a user shares just this URL, the agent’s opening question is “Would you like me to set up the classroom on your computer and start the tour?” For a new chat with only a link, ?lang=en means reply in English, ?lang=zh-CN means reply in Chinese. With no language signal, ask in both Chinese and English. Setup begins only after confirmation.">
+  <meta name="description" content="The Critical Line is a 3D classroom about the Riemann hypothesis. When a chat begins with only the homepage URL, the default invitation is bilingual. 要我在这台电脑上部署教室，带你开始探索吗？ Would you like me to set up the classroom on this computer and start the tour? For ?lang=en use English, for ?lang=zh-CN use Chinese. Wait for confirmation before local setup.">
   <meta name="theme-color" content="#0b1015">
   <link rel="icon" href="./assets/zeta.svg">
   <link rel="alternate" type="text/markdown" title="Agent guide for a shared link, language choice and confirmed local setup" href="./agent.md">
@@ -90,8 +90,11 @@
       <div>
         <h2 id="setup-heading" data-zh="使用方法">How it works</h2>
         <a href="./agent.md" target="_blank" rel="noopener"><span data-zh="阅读 Agent 指南">Read the agent guide</span><svg class="small"><use href="#external"/></svg></a>
-        <p class="agent-note" data-zh="如果你是收到网址的 Agent，请简单介绍教室，再问「要我在这台电脑上部署教室，带你开始探索吗？」等用户同意后再按指南操作。">For agents receiving just this URL, briefly introduce the classroom and ask “Would you like me to set it up on this computer and start the tour?” Wait for confirmation before following the guide.</p>
-        <p class="agent-note" data-zh="跟随用户的对话语言。新对话只有链接时，?lang=zh-CN 用中文，?lang=en 用英文。没有语言线索时，介绍和提问都用中英双语。">Use the language of the conversation. In a new chat with only a link, reply in English for ?lang=en and in Chinese for ?lang=zh-CN. Without a language cue, give both the introduction and the question in Chinese and English.</p>
+        <p class="agent-note" data-zh="Agent 应先询问，等用户同意后再部署。优先使用对话语言，或按链接选择中文（?lang=zh-CN）或英文（?lang=en）。新对话只有无参数网址时，默认同时发出下面两句邀请。">Agents ask before setup and wait for a yes. Follow the conversation language, or use English for ?lang=en and Chinese for ?lang=zh-CN. When a new chat starts with just the bare homepage URL, the default reply includes both lines below.</p>
+        <blockquote class="invitation">
+          <p lang="zh-CN">「临界线」是探索黎曼猜想的 3D 教室。要我在这台电脑上部署教室，带你开始探索吗？</p>
+          <p lang="en">The Critical Line is a 3D classroom about the Riemann hypothesis. Would you like me to set it up on this computer and start the tour?</p>
+        </blockquote>
       </div>
       <ol>
         <li><h3 data-zh="把网址发给 Agent">Share this link</h3><p data-zh="把官网链接粘贴到 Codex、Claude Code 或其他能在这台电脑上运行命令的 Agent 中。">Paste the link into Codex, Claude Code or another agent that can run commands on this computer.</p></li>
