@@ -28,11 +28,6 @@
     paper: uiText('dashboard.paper'),
     comparison: uiText('dashboard.comparison')
   }));
-  const EXAMPLE_PROMPTS = window.ClassroomI18n.table(() => [
-    uiText('dashboard.exampleBook'),
-    uiText('dashboard.exampleFilm'),
-    uiText('dashboard.exampleLab')
-  ]);
 
   const state = {
     view: 'home', archiveId: null, catalogId: null,
@@ -178,6 +173,7 @@
     }
 
     const tools = el('div', 'rr-head-tools', null, row1);
+    ctx.attachAgentGuide?.(head);
     if (ctx.soundOn !== undefined && ctx.toggleSound) {
       const on = Boolean(ctx.soundOn());
       const snd = btn('♪', tools, () => { ctx.toggleSound(); render(); }, 'rr-btn rr-small rr-snd');
@@ -310,12 +306,6 @@
       el('p', 'rr-muted', connected
         ? uiText('dashboard.ask')
         : uiText('dashboard.help'), empty);
-      const list = el('div', 'rr-feed-prompts', null, empty);
-      for (const prompt of EXAMPLE_PROMPTS) {
-        const row = el('div', 'rr-prompt-item', null, list);
-        el('span', 'rr-prompt-q', `“${prompt}”`, row);
-        btn(uiText('dashboard.copy'), row, () => copyText(ctx, prompt, uiText('dashboard.copiedExample')), 'rr-btn rr-small');
-      }
       return;
     }
 

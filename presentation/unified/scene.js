@@ -17,6 +17,7 @@
     onVistaChange = () => {},
     onUserNavigate = () => {},
     onFrame = null,
+    agentGuide = null,
     onError = () => {},
     renderer: sharedRenderer = null
   }) {
@@ -86,7 +87,7 @@
     const spotTargetGoal = new THREE.Vector3(0, 1.4, 1.5);
     let surfaceHalfMat = null, surfaceZoneGlassMat = null, surface78LineMat = null;
     let boardChapters = [];
-    let mediaScreenGroup = null, shelfGroup = null;
+    let mediaScreenGroup = null, shelfGroup = null, agentOrb = null;
     let mediaScreenCanvas = null, mediaScreenCtx = null, mediaScreenTex = null, mediaScreenMat = null;
     let rulerCursor = null, surface = null;
     let surfaceOverlayGroup = null, surfaceZone78Mesh = null;
@@ -127,6 +128,11 @@
     let pointer = null, tween = null, chalk = null, boardPulse = null;
     let visible = true, disposed = false, overviewActive = true, yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0;
     let viewOffsetX = 0, targetViewOffsetX = 0;
+    const filmBar = document.getElementById('cinemaControlBar');
+    const focusBars = ['boardFocusBar', 'shelfFocusBar'].map(id => document.getElementById(id)).filter(Boolean);
+    const screenCenter = [0, 3.22, 12.30];
+    const screenEye = [0, 3.22, 5.20];
+    const screenFov = 48;
     let parallaxX = 0, parallaxY = 0, targetParallaxX = 0, targetParallaxY = 0;
     const orbit = {
       active: false, pending: null,
@@ -288,7 +294,7 @@
       orbit.pending = null;
       diagnostics.orbitActive = false;
       setFocusSpot(null, false);
-      // Subtle architectural 3/4 perspective on desktop framing West sun depth, 6 boards, all benches & foreground comparator.
+      // Keep the window light, all six boards and the research desk in the desktop frame.
       // Tighter vertical framing on mobile portrait removes excess ceiling space.
       const narrowPortrait = camera.aspect < 0.72;
       const compact = camera.aspect < 1.25;
@@ -334,9 +340,7 @@
       } else if (name === 'media') {
         overviewActive = false;
         orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
-        if (camera.aspect < 0.75) fly([0, 3.00, 3.85], [0, 2.86, 12.30], 78);
-        else if (camera.aspect < 1.25) fly([0, 3.00, 4.75], [0, 2.92, 12.30], 60);
-        else fly([0, 3.02, 5.20], [0, 2.96, 12.30], 48);
+        fly(screenEye, screenCenter, screenFov);
         setFocusSpot([0, 3.22, 12.20], true);
       } else if (name === 'shelf') {
         overviewActive = false;
@@ -444,7 +448,27 @@
       if (disposed || !renderer || !camera) return;
       const { width, height } = element.getBoundingClientRect();
       if (width < 1 || height < 1) return;
-      if (viewOffsetX > 0.5 && width > 880) {
+      // Fit the framed screen above the real subtitle and control rows. The
+      // extra space needed for translations and the orb varies with each device.
+      camera.zoom = 1;
+      const focusBar = focusBars.find(bar => !bar.hidden && bar.offsetHeight);
+      if (filmBar && !filmBar.hidden && filmBar.offsetHeight) {
+        const top = width <= 740 ? 84 : 58;
+        const bottom = filmBar.getBoundingClientRect().top - element.getBoundingClientRect().top - 8;
+        const available = Math.max(90, bottom - top);
+        const span = 2 * (screenCenter[2] - screenEye[2]) * Math.tan(THREE.MathUtils.degToRad(screenFov / 2));
+        camera.zoom = Math.min(1.1, (width - 22) * span / (5.84 * height), available * span / (3.64 * height));
+        camera.setViewOffset(width, height, 0, (height - top - bottom) / 2, width, height);
+      } else if (focusBar && width >= height * 1.25) {
+        // The bottom row of books and the chalk tray must clear the hint,
+        // including on short landscape screens. Portrait already fits by width.
+        const hint = focusBar.querySelector('#agentOrb') || focusBar;
+        const top = width <= 740 ? 84 : 58;
+        const bottom = hint.getBoundingClientRect().top - element.getBoundingClientRect().top - 6;
+        const fraction = focusBar.id === 'shelfFocusBar' ? 0.88 : 0.71;
+        camera.zoom = Math.min(1, Math.max(90, bottom - top) / (height * fraction));
+        camera.setViewOffset(width, height, 0, (height - top - bottom) / 2, width, height);
+      } else if (viewOffsetX > 0.5 && width > 880) {
         // Shift camera projection center left by half the right-side panel width so focused 3D exhibits center in the open left canvas.
         camera.setViewOffset(width, height, viewOffsetX * 0.5, 0, width, height);
       } else {
@@ -1561,7 +1585,7 @@
     function buildMediaScreen() {
       mediaScreenGroup = new THREE.Group();
       mediaScreenGroup.name = 'Classroom_RearWall_MediaScreen';
-      mediaScreenGroup.position.set(0, 3.22, 12.30);
+      mediaScreenGroup.position.set(...screenCenter);
       mediaScreenGroup.rotation.y = Math.PI;
 
       const meta = {
@@ -3200,6 +3224,8 @@
       const reduced = isReducedMotion();
       parallaxX += ((overviewActive && !reduced ? targetParallaxX : 0) - parallaxX) * (1 - Math.exp(-dt * 4));
       parallaxY += ((overviewActive && !reduced ? targetParallaxY : 0) - parallaxY) * (1 - Math.exp(-dt * 4));
+      agentOrb?.setVisible(agentGuide?.onDesk ?? true);
+      agentOrb?.update(time * 0.001, dt, atmosphere === 'night', reduced, agentGuide?.hovered);
       const applyIdle = Boolean(!tween && !pointer && !keys.size && !reduced && (stageFx?.state?.active || Math.abs(parallaxX) > 1e-4 || Math.abs(parallaxY) > 1e-4));
       if (applyIdle) {
         const ofs = (stageFx?.state?.active && fxApi) ? fxApi.evalIdleOffset(time * 0.001, false) : { x: 0, y: 0, z: 0 };
@@ -3213,6 +3239,7 @@
         } else {
           renderer.render(world, camera);
         }
+        if (agentGuide?.onDesk && agentOrb) agentGuide.project(agentOrb.project(camera), renderer.domElement, Boolean(tween));
       } finally {
         if (applyIdle) {
           camera.position.copy(savedCamPos);
@@ -3475,6 +3502,9 @@
       for (const index of rulerTicks.keys()) {
         if (!zeros[index - 1]) rulerTicks.delete(index);
       }
+      agentOrb = window.ClassroomAgentOrb.build(THREE, world, room);
+      diagnostics.retiredFurniture = agentOrb.hidden;
+      agentOrb.update(0, 0, false, true, false);
       for (const build of [buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp]) {
         await pause();
         build();
@@ -3585,8 +3615,13 @@
       listen(window, 'blur', () => keys.clear());
       listen(window, 'resize', resize);
 
-      observer = new ResizeObserver(resize);
+      observer = new ResizeObserver(entries => {
+        if (entries.some(entry => entry.target === element)) resize();
+        else applyViewOffset();
+      });
       observer.observe(element);
+      if (filmBar) observer.observe(filmBar);
+      for (const bar of focusBars) observer.observe(bar);
       diagnostics.loaded = true;
       element.dataset.loaded = 'true';
       resize();
@@ -3615,6 +3650,7 @@
         resetMediaScreen,
         getMediaScreenInfo,
         setOpenBookId,
+        pulseAgentOrb: () => agentOrb?.pulse(),
         focusItem,
         focusVista,
         focusEastWall,

@@ -1,12 +1,18 @@
 # The Critical Line · 黎曼猜想教室
 
-[English](#open-the-classroom) · [简体中文](#打开教室)
+**v{{VERSION}}** · [riemann-hypothesis.science](https://riemann-hypothesis.science/) · [English](#open-the-classroom) · [简体中文](#打开教室)
 
 ## Open the classroom
 
 Unpack the download and open **[presentation.html](presentation.html)** in a browser. The story, books and films work offline without installing anything. The story starts each time you open the page. Choose **Skip** to explore on your own.
 
 Your first visit starts in English. Choose **中文** or **EN** to switch languages without losing your place. Narration depends on the voices available on your device. External papers and courses require an internet connection.
+
+The orb above the desk shows one suggestion at a time. Suggestions change as you explore the boards, browse the shelf, turn a page, watch a film or use the iPad. Hover over a suggestion or focus it with the keyboard to pause the rotation.
+
+**Click the orb for the next suggestion. Click the bubble to copy it.** Open your AI assistant, paste the question into the chat and send it. For a request about the current page or film, use an assistant connected to this classroom.
+
+Copying works offline, leaves playback running and sends nothing. If your browser blocks copying, the question is selected so you can copy it manually.
 
 ## Local preview and Agent controls
 
@@ -31,13 +37,13 @@ The first two commands switch all connected tabs. The last checks the current la
 
 ## Python experiments
 
-In a Python 3 virtual environment, run `python3 -m pip install mpmath`, then try the [zero calculator](research/starters/README.en.md).
+The five [experiments](research/starters/README.en.md) require Python 3.10+ with venv and pip. The [setup tool](research/starters/setup.md) can reuse a compatible environment or download missing dependencies into an isolated one. Try calculating the heights of the first five zeros.
 
 ```sh
-python3 research/starters/zero_calculator.py --first 1 --last 5 --dps 15
+node scripts/classroom-cli.mjs run zero_calculator --first 1 --last 5 --dps 15
 ```
 
-For plots, also install `numpy` and `matplotlib`. The calculator looks for zeros on the critical line. A finite sample cannot rule out zeros elsewhere or prove the Riemann hypothesis.
+The results stay in `.local/experiments/`. Use the returned `runId` in `node scripts/classroom-cli.mjs verify <runId>` to check the saved files against their recorded hashes. This checks file integrity only. The calculator searches along the critical line. A finite sample cannot rule out zeros elsewhere or prove the Riemann hypothesis.
 
 ## Research updates
 
@@ -55,7 +61,7 @@ For a personal film, replace `--archive archive:oai-family-003` with `--storyboa
 
 ## License
 
-Original code and documentation are licensed under [Apache 2.0](LICENSE). Third-party materials retain their own licenses. See [NOTICE](NOTICE) and the [Three.js license](presentation/assets/Three-LICENSE.txt).
+Original code and documentation are licensed under [Apache 2.0](LICENSE). Third-party materials retain their own licenses. See [NOTICE](NOTICE), the [Three.js license](presentation/assets/Three-LICENSE.txt) and the [Plot CJK font license](research/starters/fonts/OFL.txt).
 
 ---
 
@@ -64,6 +70,12 @@ Original code and documentation are licensed under [Apache 2.0](LICENSE). Third-
 解压后，用浏览器打开 **[presentation.html](presentation.html)**。无需安装软件，离线也能看故事、翻书、看短片。每次打开都会从开场故事讲起，想自己逛逛可以点**跳过**。
 
 首次打开默认为英文。点 **中文** 或 **EN** 就能切换语言，阅读和播放进度会保留。能否听到旁白取决于设备上可用的语音。打开外部论文和课程需要联网。
+
+研究桌上方的智能球旁常驻一句提示。看黑板、逛书架、翻书、看短片或用 iPad 时，提示会跟着当前内容变化。把鼠标停在提示上，或用键盘将焦点移到提示上，就能暂停轮换。
+
+**点智能球换一句，点气泡复制。** 比如，看到“黎曼猜想说的是什么？”时，点这句话或下方的复制按钮，就能复制问题。打开你的 AI 助手，把这句话粘贴到对话框里，点发送。想让它讲解当前书页或短片时，请使用已连接这间教室的 AI 助手。
+
+离线也能复制，短片会继续播放。教室不会自动发送提示。若浏览器禁止复制，提示文字会自动选中，方便手动复制。
 
 ## 本地预览与 Agent 控制
 
@@ -88,13 +100,13 @@ npm run classroom -- language
 
 ## Python 实验
 
-在 Python 3 虚拟环境中运行 `python3 -m pip install mpmath`，再试试[零点计算器](research/starters/README.md)。
+[五个数值实验](research/starters/README.md)需要 Python 3.10 或更高版本、venv 和 pip。[环境准备工具](research/starters/setup.md)会优先复用已有的兼容环境，缺少依赖时会下载并安装到独立环境。可以先算一算前五个零点的高度。
 
 ```sh
-python3 research/starters/zero_calculator.py --first 1 --last 5 --dps 15 --lang zh-CN
+node scripts/classroom-cli.mjs run zero_calculator --first 1 --last 5 --dps 15 --lang zh-CN
 ```
 
-绘图还需安装 `numpy` 和 `matplotlib`。计算器沿临界线寻找零点。有限个样本无法排除临界线以外还有零点，也不能证明黎曼猜想。
+结果保存在 `.local/experiments/`。把返回的运行编号填入 `node scripts/classroom-cli.mjs verify <runId>`，即可比对每个文件的哈希值。这一步只检查文件完整性。计算器沿临界线寻找零点，有限个样本无法排除临界线外还有零点，也不能证明黎曼猜想。
 
 ## 资料更新
 
@@ -112,4 +124,4 @@ node scripts/render-storyboard.mjs --archive archive:oai-family-003 --lang zh-CN
 
 ## 许可
 
-原创代码和文档采用 [Apache 2.0 许可](LICENSE)。第三方材料沿用各自的许可，详见 [NOTICE](NOTICE) 和 [Three.js 许可](presentation/assets/Three-LICENSE.txt)。
+原创代码和文档采用 [Apache 2.0 许可](LICENSE)。第三方材料沿用各自的许可，详见 [NOTICE](NOTICE)、[Three.js 许可](presentation/assets/Three-LICENSE.txt)和 [Plot CJK 字体许可](research/starters/fonts/OFL.txt)。

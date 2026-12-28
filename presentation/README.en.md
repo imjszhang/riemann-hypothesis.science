@@ -17,11 +17,20 @@ Run `npm run preview` to connect an Agent. The command prints the local address.
 | Feature | Opening the HTML file | Local preview |
 |---|---|---|
 | Story, five stops, books, dashboard, film visuals and captions | Built in | Built in |
+| Agent hints and prompt copying | Built in | Built in |
 | Narration | Depends on the browser and OS. Playback may require a click. | Can also use a configured speech backend |
 | Live Agent commands, personal cards and film library | Unavailable | Provided by the local service |
 | External courses and papers | Require a network connection | Require a network connection |
 
 The preview stores personal cards in `.local/research-board.json` and films and speech caches in `.local/user-films/` by default. [Python experiments](../research/starters/README.en.md) run separately. Viewing the page requires no Python installation.
+
+## Using the Agent orb
+
+The orb above the desk shows one suggestion at a time. Suggestions change as you explore the boards, browse the shelf, turn a page, watch a film or use the iPad. Hover over a suggestion or focus it with the keyboard to pause the rotation.
+
+**Click the orb for the next suggestion. Click the bubble to copy it.** Open your AI assistant, paste the question into the chat and send it. For a request about the current page or film, use an assistant connected to this classroom.
+
+Copying works offline, leaves playback running and sends nothing. If your browser blocks copying, the question is selected so you can copy it manually.
 
 ## Choose a language
 

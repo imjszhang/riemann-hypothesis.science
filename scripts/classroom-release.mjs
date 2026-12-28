@@ -19,6 +19,8 @@ const tools = [
   '.agents/skills/riemann-classroom/SKILL.md', 'scripts/local-presentation.mjs', 'scripts/classroom-cli.mjs',
   'scripts/status.mjs', 'scripts/lib/common.mjs', 'scripts/render-storyboard.mjs', 'scripts/update-research.mjs',
   'mcp/bridge.mjs', 'mcp/server.mjs', 'mcp/film-store.mjs', 'mcp/tts.mjs', 'mcp/README.md', 'mcp/README.en.md',
+  'mcp/research-setup.mjs', 'mcp/research-assets.json', 'mcp/research-records.mjs',
+  'research/starters/fonts/Plot-CJK.otf', 'research/starters/fonts/OFL.txt', 'research/starters/setup.md',
   'research/starters/README.md', 'research/starters/README.en.md', 'research/starters/classroom_locale.py',
   'research/starters/zero_calculator.py', 'research/starters/zero_spacing.py', 'research/starters/zeta_value.py',
   'research/starters/explore_prime_waves.py', 'research/starters/explore_critical_strip_map.py'
@@ -50,6 +52,7 @@ async function stage(source, pkg) {
   for (const path of files) {
     if (path === 'package.json' || path === 'package-lock.json') continue;
     let bytes = await inputWithin(ROOT, path === 'README.md' ? 'classroom/README.md.in' : path);
+    if (path === 'README.md') bytes = bytes.toString().replace('{{VERSION}}', version);
     // Point the tool manuals at the packaged bilingual guide and research snapshot.
     if (path.endsWith('.md')) bytes = bytes.toString()
       .replaceAll('(../presentation/README.en.md)', '(../README.md#film-export)')

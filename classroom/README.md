@@ -1,6 +1,8 @@
 # 《临界线》教室发行记录
 
-**2026-12-28 · 当前公开版本 `0.2.0-alpha.2`**　[更新说明](../CHANGELOG.md) · [独立校验值](SHA256SUMS) · [验收记录](../STATUS.md)
+**2026-12-29 · 教室发行 `0.3.0`**　[更新说明](../CHANGELOG.md) · [独立校验值](SHA256SUMS) · [验收记录](../STATUS.md)
+
+**Classroom v0.3.0** adds [in-context questions](../presentation/README.en.md#using-the-agent-orb) and [verifiable experiment records](../mcp/README.en.md). Click the orb for a new question and the bubble to copy it. Official unpacked installations of `0.2.0-alpha.1`, `.2` and `.3` can upgrade directly.
 
 For a first install, download [the classroom](https://riemann-hypothesis.science/classroom.tar.gz) or use the [backup site](https://imjszhang.github.io/riemann-hypothesis.science/classroom.tar.gz). Check the archive against the [release checksums](SHA256SUMS), unpack it and open `presentation.html` offline. The bilingual README explains how to start the local preview.
 
@@ -8,16 +10,18 @@ Already using the classroom? Follow the [Agent guide](https://riemann-hypothesis
 
 | 教室版本 | 文件 | 来源与用途 |
 | --- | --- | --- |
+| `0.3.0` | `classroom-0.3.0.tar.gz` · 4,454,158 字节 | [智能球](../presentation/README.md#使用-agent-智能球)旁常驻一句提示，点球换句，点气泡复制。按需准备实验环境，记录输入和输出。教室源码快照为 `4a24f97c7ca6cee036cf98367aa90bc591d9403e`。 |
+| `0.2.0-alpha.3` | `classroom-0.2.0-alpha.3.tar.gz` · 4,378,145 字节 | 仅本机发行。研究桌上方首次加入智能球，点球打开提示词面板。发行源码快照为 `26802601c477aee48efa1433e19d380d8111cb5d`。 |
 | `0.2.0-alpha.2` | `classroom-0.2.0-alpha.2.tar.gz` · 4,342,172 字节 | 已在[主站](https://riemann-hypothesis.science/)和[备用站](https://imjszhang.github.io/riemann-hypothesis.science/)发布。包含可直接打开的双语 `presentation.html`、源码、CLI、MCP、实验脚本和双语说明。开场从 1859 年的德国讲起。 |
-| `0.2.0-alpha.1` | `classroom-0.2.0-alpha.1.tar.gz` · 2,213,313 字节 | 上一版已分发的原包，源自本地 Git 对象 `a997a5b0ebb3012cf59bff43606857340cf12b44:classroom.tar.gz`。只改下载文件名，内容逐字节保留。旁边的 HTML 由旧包在本机重建，开场先讲台阶。 |
+| `0.2.0-alpha.1` | `classroom-0.2.0-alpha.1.tar.gz` · 2,213,313 字节 | 最早分发的原包，源自本地 Git 对象 `a997a5b0ebb3012cf59bff43606857340cf12b44:classroom.tar.gz`。只改下载文件名，内容逐字节保留。旁边的 HTML 由旧包在本机重建，开场先讲台阶。 |
 
 ## 已安装的教室怎么升级
 
 打开官网[使用方法](https://riemann-hypothesis.science/?lang=zh-CN#start)，点**复制升级提示词**，发给能操作这台电脑的 Agent。[备用入口](https://imjszhang.github.io/riemann-hypothesis.science/?lang=zh-CN#start)提供同一套工具。保存正在编辑的内容。若 Agent 找到多份安装，请指出平时使用的目录和网址。
 
-目前支持官方解压版 `0.2.0-alpha.1` 升到 `0.2.0-alpha.2`。已是新版时只检查。直接打开单个 HTML、源码仓库、自定义程序或遇到文件冲突时需要单独核对。不要用空教室覆盖原目录。
+支持原始解压版 `0.2.0-alpha.1`、`0.2.0-alpha.2` 和本机发行的 `0.2.0-alpha.3` 直接升级到 `0.3.0`。已是新版时只检查。直接打开单个 HTML、源码仓库、自定义程序或遇到文件冲突时需要单独核对。不要用空教室覆盖原目录。
 
-- 看板、短片、语音缓存、导出文件、更新候选以及个人新增文件在本机核对后保留。外置片库和自定义环境要保留原位置与配置，单独备份。
+- 看板、短片、语音缓存、实验记录、导出文件、更新候选以及个人新增文件在本机核对后保留。外置片库和自定义环境要保留原位置与配置，单独备份。
 - 语言、面板偏好、研究资料夹、研究问题、关注主题、上次访问记录和待核候选由浏览器保存。沿用原浏览器配置、协议、主机名和端口。若看到空白，先核对网址。不要清理浏览器数据，目录备份不含浏览器存储。
 - Agent 会告知原安装的备份路径。留出再存一份原安装的空间，在确认数据之前保留备份。如需回退，请告诉 Agent 使用该备份恢复旧程序，同时保留现有数据。参见[升级指南](https://riemann-hypothesis.science/agent.md)。
 
@@ -32,13 +36,15 @@ npm run classroom:release -- list
 npm run classroom:release -- verify
 npm run classroom:release -- use 0.2.0-alpha.1
 npm run classroom:release -- use 0.2.0-alpha.2
+npm run classroom:release -- use 0.2.0-alpha.3
+npm run classroom:release -- use 0.3.0
 ```
 
 `use` 先校验目标，再一次性替换本机的 `current` 软链接。切换后重新打开入口。已解压的副本、正在运行的预览、个人片库和网站保持原状。要回退已安装的教室，请按上节说明让 Agent 从备份恢复程序。
 
 ## 核对文件
 
-`verify` 检查包、页面、构建记录、覆盖记录、源码快照和清单的 SHA-256，并比对版本号与构建来源。也可以只用系统工具。第一条指令用仓库另存的校验值核对这两版，第二条核对选中版本的所有文件。
+`verify` 检查包、页面、构建记录、覆盖记录、源码快照和清单的 SHA-256，并比对版本号与构建来源。也可以只用系统工具。第一条指令用仓库另存的校验值核对发行库的四个版本，第二条核对选中版本的所有文件。
 
 ```sh
 (cd .local/classroom-releases && shasum -a 256 -c ../../classroom/SHA256SUMS)
@@ -52,7 +58,7 @@ npm run classroom:release -- use 0.2.0-alpha.2
 每版的 `source.bundle` 保存打包所用的独立 Git 快照。清单中的 `sourceCommit` 属于该快照，和项目主分支分开。在有 Git 和 Node.js 的环境中，可从仓库根目录重建并比较页面。基线使用 Node.js 24.24.0。
 
 ```sh
-release="$PWD/.local/classroom-releases/0.2.0-alpha.2"
+release="$PWD/.local/classroom-releases/0.3.0"
 work=$(mktemp -d)
 git clone -c core.autocrlf=false "$release/source.bundle" "$work/source"
 (cd "$work/source" && node scripts/build-unified-presentation.mjs --release --out-dir "$work/output")

@@ -473,7 +473,9 @@ test('rear white-wall cinema plays directly in 3D without opening the iPad', asy
     read('presentation/unified/app.js')
   ]);
   assert(scene.includes("mediaScreenGroup.name = 'Classroom_RearWall_MediaScreen'"));
-  assert(scene.includes('mediaScreenGroup.position.set(0, 3.22, 12.30)'));
+  assert(scene.includes('const screenCenter = [0, 3.22, 12.30]'));
+  assert(scene.includes('mediaScreenGroup.position.set(...screenCenter)'));
+  assert(scene.includes('fly(screenEye, screenCenter, screenFov)'));
   assert(scene.includes("exhibitAction: { kind: 'room-cinema' }"));
   assert(scene.includes('function drawMediaScreenFrame(') && scene.includes('function resetMediaScreen('));
   assert(page.includes('id="rearCinemaBtn"') && page.includes('id="cinemaControlBar"'));

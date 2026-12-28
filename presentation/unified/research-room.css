@@ -897,7 +897,7 @@ body.room-book-open #backToWorld,
 body.room-book-open #switchToEditorial,
 body.room-book-open #boardFocusBar{display:none!important}
 body.room-shelf-open:not(.room-book-open) #backToWorld{display:inline-flex!important}
-body.room-book-open #siteChrome .hud-top{opacity:0!important;pointer-events:none!important;transform:translateY(-10px)}
+body.room-book-open #siteChrome .hud-top{visibility:hidden!important;opacity:0!important;pointer-events:none!important;transform:translateY(-10px)}
 body.room-book-open #presentation-classroom{filter:blur(7px) brightness(.72) saturate(.92);transform:scale(.98)}
 body.is-split.world-split.mode-classroom.room-active button#eastShelfBtn.room-east-shelf{left:252px;bottom:16px}
 @media (max-width:540px){
@@ -1162,17 +1162,6 @@ body.room-night .research-room .rr-feed-details{background:rgba(255,255,255,.06)
   background:var(--rr-card);border:1px dashed var(--rr-rule);border-radius:18px;
   padding:22px 24px;display:flex;flex-direction:column;gap:12px;
 }
-.research-room .rr-feed-prompts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
-.research-room .rr-prompt-item{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:10px 12px;border-radius:12px;background:var(--rr-bg-2,rgba(118,118,128,.08));
-  border:1px solid var(--rr-rule);
-}
-.research-room .rr-prompt-q{font-size:13px;line-height:1.45;color:var(--rr-ink)}
-@media (max-width:640px){
-  .research-room .rr-prompt-item{flex-direction:column;align-items:flex-start}
-}
-
 /* 放映厅自动播放被浏览器静音策略拦截时的轻提醒解锁按钮 */
 #cinemaControlBar #cinemaUnlockVoiceBtn.cm-unlock-voice{
   background:rgba(242,140,110,.24);border:1px solid rgba(242,140,110,.72);

@@ -49,6 +49,7 @@ test('classroom releases are standalone, immutable and verified before activatio
   await extract({ file: join(folder, archive), cwd: unpacked, strict: true });
   const pkg = await readJson(join(unpacked, 'package.json'));
   assert.equal(pkg.version, version);
+  assert.ok((await readFile(join(unpacked, 'README.md'), 'utf8')).includes('**v' + version + '**'));
   assert.equal(pkg.scripts['classroom:release'], undefined);
   assert.equal(pkg.scripts.test, undefined);
   assert.deepEqual(Object.keys(pkg.devDependencies ?? {}), []);

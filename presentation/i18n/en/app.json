@@ -204,8 +204,8 @@
   "putDown": "Put down",
   "connected": {
     "count": 0,
-    "one": "Agent connected · {0} card",
-    "other": "Agent connected · {0} cards"
+    "one": "Local preview · {0} card",
+    "other": "Local preview · {0} cards"
   },
   "dashboard": "Riemann hypothesis · Research and updates",
   "partial": "7/8 zero-free region",

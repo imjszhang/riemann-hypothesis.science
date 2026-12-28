@@ -2349,6 +2349,8 @@ body.room-night .gb-dot[aria-current="step"]{background:#E5B86D}
 #presentation-classroom.is-portal{z-index:3;pointer-events:none;transition:none}
 #presentation-classroom.is-portal.is-peek{transition:opacity .28s ease}
 #presentation-classroom.is-portal>*:not(#sceneStage){display:none!important}
+/* These controls live outside the clipped 3D canvas during the flight out. */
+body.is-leaving-room :is(#agentOrb,#backToWorld,#rearCinemaBtn,#eastShelfBtn,#switchToEditorial){display:none!important}
 #presentation-classroom.is-preparing{visibility:hidden;pointer-events:none}
 .cl-tip{position:absolute;left:0;top:0;z-index:2;padding:4px 10px;border-radius:999px;background:rgba(8,12,14,.62);color:#f4ead6;font:12.5px/1.5 "Songti SC","Noto Serif SC",Georgia,serif;letter-spacing:.06em;white-space:nowrap;pointer-events:none}
 .cl-dissolve{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:1;transition:opacity .28s linear}
@@ -2894,6 +2896,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 #spatialRail.rail-lamps button.rail-lamp[data-near]:not([aria-pressed="true"]):hover{background:transparent!important;box-shadow:none!important;color:#F6F1E3!important}
 </style>
 <style>/*LOCALECSS*/</style>
+<style>/*AGENTCSS*/</style>
 </head>
 <body class="mode-classroom">
 
@@ -3466,6 +3469,6 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 </button>
 <script type="application/json" id="classroom-locales">/*LOCALEDATA*/</script>
 <script>/*LOCALE*/</script>
-<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script><script type="application/json" id="research-archives">/*ARCHIVES*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*RESEARCHARCHIVES*/</script><script>/*RESEARCHTOOLS*/</script><script>/*RESEARCHMEDIA*/</script><script>/*RESEARCHDOSSIER*/</script><script>/*RESEARCHUPDATE*/</script><script>/*BOOKREADER*/</script><script>/*RESEARCHROOM*/</script><script>/*APP*/</script>
+<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script><script type="application/json" id="research-archives">/*ARCHIVES*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*AGENTGUIDE*/</script><script>/*AGENTORB*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*RESEARCHARCHIVES*/</script><script>/*RESEARCHTOOLS*/</script><script>/*RESEARCHMEDIA*/</script><script>/*RESEARCHDOSSIER*/</script><script>/*RESEARCHUPDATE*/</script><script>/*BOOKREADER*/</script><script>/*RESEARCHROOM*/</script><script>/*APP*/</script>
 </body>
 </html>

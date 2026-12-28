@@ -329,7 +329,7 @@ test('research room build integration, five locations, old-link mapping and clea
   for (const label of ['总览', '动态']) assert(roomCopy.split('\n').includes(label), `room label ${label}`);
   assert(room.includes("const VIEWS = ['home', 'feed'];"));
   assert(roomCopy.includes('资料截至') && roomCopy.includes('2026 年的三项研究') && roomCopy.includes('翻开这本书 ›'));
-  assert(roomCopy.includes('Agent 研究动态') && roomCopy.includes('Agent 已连接'));
+  assert(roomCopy.includes('Agent 研究动态') && roomCopy.includes('本机预览已连接') && !roomCopy.includes('Agent 已连接'));
   assert(!room.includes('function renderBench('), 'browser calculator forms removed from pure dashboard iPad');
   assert(roomCopy.includes('展开工作区'));
   // legacy view aliases delegate or normalize safely instead of blank page
