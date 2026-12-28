@@ -4,7 +4,7 @@
 
 The Critical Line is a 3D classroom for exploring the Riemann hypothesis with an agent. If the user just shared the homepage or this guide, introduce it in one sentence and offer local setup with one yes-or-no question. Wait for their answer. A link alone does not authorize a download or installation. If the user asked a different question, answer it.
 
-Use the user's stated preference or the language of their recent messages. With only a link, use Chinese for `?lang=zh-CN` and English for `?lang=en`. **Default to English** for a bare URL or an unknown language. A tool or project file can be written in a different language from the user. Ask in one language.
+Follow the user's stated preference or the language of their own messages. In a new chat with only a URL, the plain homepage and `?lang=en` both use the English invitation below. Translate it into Chinese for `?lang=zh-CN`. If the language is unknown, default to English. A tool or project file can be written in a different language from the user.
 
 > The Critical Line is a 3D classroom for exploring the Riemann hypothesis with AI. Would you like me to set it up on this computer and start the tour?
 
