@@ -125,8 +125,8 @@ function translate() {
   home.searchParams.set('lang', language);
   byId('manual-link').value = home.href;
   promptText.value = zh
-    ? '请阅读 ' + guide.href + ' ，把「临界线」部署到我的电脑上，验证你能控制本地教室，然后用中文从第二块黑板开始，带我探索黎曼猜想。'
-    : 'Read ' + guide.href + ' and set up The Critical Line on my computer. Verify you can control the local classroom, then guide me through the Riemann hypothesis in English, starting at the second board.';
+    ? '请阅读 ' + guide.href + '\n把「临界线」部署到我的电脑上，打开中文版，确认已连接本地教室。从开场故事开始，由我决定是否跳过。'
+    : 'Read ' + guide.href + '\nSet up The Critical Line locally in English. Check the connection and play the opening story. Let me choose whether to skip it.';
   showScene(0);
 }
 

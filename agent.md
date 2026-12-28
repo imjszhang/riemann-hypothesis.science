@@ -14,13 +14,13 @@ When the user agrees to this offer (for example, “好” or “yes”) or has 
 
 Check `node --version` and `npm --version`. The preview and CLI need Node.js 22.13 or later. Skip `npm ci` and Python for this first visit. If Node is missing or too old, use an available compatible runtime or ask before installing system software.
 
-Source: https://github.com/imjszhang/riemann-hypothesis.science · classroom v0.2.0-alpha.1.
+Classroom v0.2.0-alpha.2 · [Project source](https://github.com/imjszhang/riemann-hypothesis.science)
 
-Download the [classroom source](./classroom.tar.gz) from the same directory as this guide. This is a runnable subset, including the local CLI, skill and MCP server. Use this exact bundle for the tour.
+Download the [classroom package](./classroom.tar.gz) from the same directory as this guide. It includes the local CLI, skill and MCP server. Use this exact release for the tour.
 
 Verify the downloaded bytes before extraction. If the SHA-256 differs, refresh the guide and retry once. Stop if it still differs.
 
-SHA-256: `5a9f80fe4bf9d38f6e144cb8c6806169f4bdf259661f05785df7c9ad165efd77`
+SHA-256: `fb3ef81bae0ebefce57392e2179946d24b9d5c70e11c31f29452b6a369479efc`
 
 If the official download at `https://riemann-hypothesis.science/classroom.tar.gz` times out, stalls or returns a server error, discard any partial file and try the [GitHub Pages backup](https://imjszhang.github.io/riemann-hypothesis.science/classroom.tar.gz) once. Verify it against the same SHA-256 above and stop on a mismatch. The [backup homepage](https://imjszhang.github.io/riemann-hypothesis.science/) and [backup guide](https://imjszhang.github.io/riemann-hypothesis.science/agent.md) are also available independently.
 
@@ -36,20 +36,19 @@ node -e "const fs=require('node:fs'),log='.local/preview-'+Date.now()+'.log';fs.
 
 If using a persistent terminal instead, keep `npm run preview -- --lang en` running there, replacing `en` with `zh-CN` for Chinese.
 
-Read the actual URL ending in `presentation.html?lang=…` from the log or terminal. The port can change if 4173 is busy. Verify that the URL works from a separate command. Append `&place=room` and open that link in the user's browser. If you cannot open it, give them the link and wait for the classroom to connect.
+Read the actual URL from the log or terminal. The port can change if 4173 is busy. Append `&story=0` to the printed address so even returning readers start at the prologue. For example, use `presentation.html?lang=en&story=0` or `presentation.html?lang=zh-CN&story=0` on that origin. Verify the full link in a separate command and open it in the user’s browser. Let the reader choose **Skip**. If you cannot open the link, share it and wait for the classroom to connect.
 
-## Check live control
+## Check the connection
 
 Use a second terminal in the same project. In every command below, replace `http://127.0.0.1:4173` with the printed URL's actual origin, including the port and excluding the path.
 
 1. Run `node scripts/classroom-cli.mjs state --bridge-url http://127.0.0.1:4173`. Wait for `connectedClients` to be positive and `lastState.language` to match the selected language. Commands reach all tabs on this preview. Use one classroom tab for the check.
-2. Run `node scripts/classroom-cli.mjs board 2 --bridge-url http://127.0.0.1:4173`. Check that `ok` is true and `result.focusedBoard.slot` is 2.
-3. Repeat the state command. Confirm a connected client and `lastState.focusedBoard.slot` equal to 2. If verification fails, check the port and the open tab, then retry. Report any remaining issue separately from server startup.
+2. Check `lastState.story.active` and `lastState.story.scene`. The prologue is scene 0. If the reader has moved on or skipped the story, leave their view as it is. If the connection fails, check the port and the open tab, then retry. Report any remaining issue separately from server startup.
 
 ## Begin the first lesson
 
-On board 2, point out the critical strip between 0 and 1. Ask which vertical line is halfway across. Explain that the Riemann hypothesis places every nontrivial zero of the zeta function on that line, at real part 1/2. Offer to compare the first three lamps next. A finite sample illustrates the question but cannot prove a claim about every zero.
+Let the opening play. When the reader wants to visit the second board, run `node scripts/classroom-cli.mjs board 2 --bridge-url http://127.0.0.1:4173` using the actual origin. Verify `result.focusedBoard.slot` is 2 and run `state` again to confirm it in `lastState.focusedBoard.slot`. Point out the critical strip between 0 and 1. Ask which vertical line is halfway across. Explain that the Riemann hypothesis places every nontrivial zero of the zeta function on that line, at real part 1/2. A finite sample illustrates the question but cannot prove a claim about every zero.
 
-Give the user the project location, working link and verified result. Leave the preview running for them. For a background preview, report the PID and how to stop that specific process after checking it still serves this preview. For a terminal preview use Ctrl+C. To restart, run the same preview command in that folder and use the newly printed URL.
+Give the user the project location, working link and verified result. Leave the preview running for them. For a background preview, report the PID and how to stop that specific process after checking it still serves this preview. For a terminal preview use Ctrl+C. To restart, run the same preview command in that folder and append `&story=0` to the newly printed URL.
 
 For further tours see `.agents/skills/riemann-classroom/SKILL.md`. The CLI works on its own. For optional MCP integration see `mcp/README.en.md` or `mcp/README.md` in Chinese.
