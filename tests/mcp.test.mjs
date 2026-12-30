@@ -6,6 +6,8 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createInterface } from 'node:readline';
 import { startBridgeServer } from '../mcp/bridge.mjs';
 import { createMcpHandler } from '../mcp/server.mjs';
@@ -167,6 +169,7 @@ test('MCP stdio server supports handshake, tools, resources, search, board ops a
     const [line] = await reply;
     const parsed = JSON.parse(line);
     assert.equal(parsed.id, msg.id);
+    assert.equal(parsed.error, undefined, `${msg.method} failed: ${parsed.error?.message}`);
     return parsed;
   }
 
@@ -223,6 +226,37 @@ test('MCP stdio server supports handshake, tools, resources, search, board ops a
     await srv.close();
     await rm(tmp, { recursive: true, force: true });
   }
+});
+
+test('MCP and CLI can read fresh state through a cold voice probe without retrying a request', async t => {
+  // Backend discovery can take three seconds before returning a fallback.
+  // Delay only the state response. Leave the initial reachability check fast.
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    if (req.url === '/api/classroom/board') return res.end('{}');
+    requests.push([req.method, req.url, req.headers['accept-language']]);
+    await delay(3100);
+    res.end(JSON.stringify({ connectedClients: 0, tts: { backend: 'browser-speech' } }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const bridgeUrl = 'http://127.0.0.1:' + server.address().port;
+  const mcp = await createMcpHandler({ bridgeUrl, autoServe: false });
+  t.after(async () => {
+    await mcp.close();
+    await new Promise(done => server.close(done));
+  });
+  const { runCli } = await import('../scripts/classroom-cli.mjs');
+  const [resource, cli] = await Promise.all([
+    mcp.handleMessage({ jsonrpc: '2.0', id: 1, method: 'resources/read',
+      params: { uri: 'riemann://classroom/state', _meta: { locale: 'zh-CN' } } }),
+    runCli(['state', '--lang', 'en'], { bridgeUrl })
+  ]);
+  assert.equal(resource.error, undefined, resource.error?.message);
+  assert.equal(JSON.parse(resource.result.contents[0].text).tts.backend, 'browser-speech');
+  assert.equal(cli.exitCode ?? 0, 0, cli.data?.error);
+  assert.equal(cli.data.connectedClients, 0);
+  assert.deepEqual(requests.sort(), ['en', 'zh-CN'].map(lang => ['GET', '/api/classroom/state?fresh=1', lang]));
 });
 
 test('MCP exposes all six standalone archives and 23 books without any package-only entries', async () => {

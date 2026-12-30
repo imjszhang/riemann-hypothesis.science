@@ -599,18 +599,29 @@ export async function createMcpHandler({
     const base = await ensureBridge(tr);
     const post = body !== undefined;
     const method = post ? 'POST' : 'GET';
-    const r = await fetch(`${base}${path}`, {
-      method,
-      headers: { 'Accept-Language': lang, ...(post ? { 'Content-Type': 'application/json' } : {}) },
-      body: post ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(post ? 16000 : 3000)
-    });
-    if (!r.ok) {
-      const detail = (await r.json().catch(() => null))?.error;
-      const message = tr(`Bridge ${method} ${path} failed: HTTP ${r.status}`, `教室请求 ${method} ${path} 失败，HTTP ${r.status}`);
-      throw new Error(detail ? message + ' · ' + detail : message);
+    // A fresh state can wait 1.2 s for a viewer, then on first use up to
+    // 3 s each for edge-tts and an encoder. Keep other read deadlines short.
+    const readTimeout = path.startsWith('/api/classroom/state?') ? 10000 : 3000;
+    const signal = AbortSignal.timeout(post ? 16000 : readTimeout);
+    let result;
+    try {
+      const r = await fetch(`${base}${path}`, {
+        method,
+        headers: { 'Accept-Language': lang, ...(post ? { 'Content-Type': 'application/json' } : {}) },
+        body: post ? JSON.stringify(body) : undefined,
+        signal
+      });
+      if (!r.ok) {
+        const detail = (await r.json().catch(() => null))?.error;
+        const message = tr(`Bridge ${method} ${path} failed: HTTP ${r.status}`, `教室请求 ${method} ${path} 失败，HTTP ${r.status}`);
+        throw new Error(detail ? message + ' · ' + detail : message);
+      }
+      result = await r.json();
+    } catch (err) {
+      if (!signal.aborted) throw err;
+      throw new Error(tr('The classroom did not respond in time. Check the local preview and its current state.',
+        '教室未及时响应，请检查本机预览并核对当前状态。'), { cause: err });
     }
-    const result = await r.json();
     // Machine codes stay stable for clients. Only the guidance text is localized.
     if (result.error === 'no-connected-classroom') {
       result.message = tr('Open the preview and retry. No classroom is connected.', '尚无已连接的教室，请打开预览页后重试。');
