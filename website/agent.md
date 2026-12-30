@@ -96,4 +96,8 @@ Once in the classroom, press **M** or choose the model on the left. To list the 
 
 Open the newsstand to resume work. On 2F, distinguish saved observations from a fresh check of public sources. Run checks only when requested and report the timestamp and any failures. On 3F, verify saved experiments by run ID. On 4F, a reader can present notes and share a reviewed brief with a local Agent. Read only the shared task the reader selected. Sharing a task does not launch a model or schedule further checks.
 
+The website has separate [English](./?lang=en#building) and [Chinese](./?lang=zh-CN#building) screen recordings. The player can switch languages at the same point. On the 4F projector, changing language updates the sample slides, handout and source material in a new draft. Keep the reader’s own questions and imported material in their original language.
+
+When verifying an experiment with the current classroom, request the reader’s language using `verify <runId> --lang en` or `--lang zh-CN`. Treat `limits` as the original wording and `limitsLanguage` as its language when available. Use `localizedLimits` for an identified built-in explanation. If it is null, keep the original and identify any interpretation you add. File verification alone cannot establish mathematical correctness.
+
 For further tours see `.agents/skills/riemann-classroom/SKILL.md`. The CLI works on its own. For optional MCP integration see `mcp/README.en.md` or `mcp/README.md` in Chinese.

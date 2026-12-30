@@ -1,0 +1,280 @@
+{
+  "sha256_by_file": {
+    "LICENSE.txt": {
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "agent.md": {
+      "size": 14100,
+      "sha256": "7d5fdab1d11f8383387db6df1b083be8fb93f8038df2b0a4ce675dedf3e10a57"
+    },
+    "assets/classroom.jpg": {
+      "size": 308343,
+      "sha256": "77254ba364903a3ba6b6fd2b5fcbaaa1dd8940988629e68d733c4748951f0f62"
+    },
+    "assets/classroom.mp4": {
+      "size": 1706832,
+      "sha256": "5135997efa02c1bdaa4ee2bbccf05d2eff69ffe55056b9b9744a3ef8a8bf2b73"
+    },
+    "assets/classroom.webp": {
+      "size": 185122,
+      "sha256": "48f3766076c422d71ad7c0d102441a9896281c6e3f0fe25ba71ba1c42ae48360"
+    },
+    "assets/classroom.zh-CN.mp4": {
+      "size": 1704403,
+      "sha256": "51dc31c5042a859f4f415a03e6fdb0a04d17d6001bf6c30f1ac1600e09f16038"
+    },
+    "assets/classroom.zh-CN.webp": {
+      "size": 187140,
+      "sha256": "9b475547b577034c409d375e1e398e23f41985bd24cf341ca4fd06dc258dc61c"
+    },
+    "assets/eclipse.jpg": {
+      "size": 471935,
+      "sha256": "c100c8573a863ec85f8ec01114128bafe345f45b0aee8a9fe541f021dc50e292"
+    },
+    "assets/eclipse.mp4": {
+      "size": 1096713,
+      "sha256": "712b3854315f3a6ebc75edaba16962ab5f2a757e156de52332d1a72b03470d65"
+    },
+    "assets/eclipse.webp": {
+      "size": 75478,
+      "sha256": "90fbf61d549f617194e120a14e64c9ab32ee392e5c13d693f4893307ccf391fc"
+    },
+    "assets/floor-1-en.webp": {
+      "size": 88992,
+      "sha256": "3a29450812b4f5dc4797a9e76a57c71bb8203d718df9dc48b78432403423d418"
+    },
+    "assets/floor-1-zh-CN.webp": {
+      "size": 88680,
+      "sha256": "7359f42ed53cc54c0c1ac810f38001b7d9580d09634a60aa41d649edbe08f5c0"
+    },
+    "assets/floor-2-en.webp": {
+      "size": 122728,
+      "sha256": "78ef7bdbefcff4ca704fcf8c9712f079473e1440a8d7a0d22a2d22ff98c3b481"
+    },
+    "assets/floor-2-zh-CN.webp": {
+      "size": 122888,
+      "sha256": "5517f853a94ae2b38c7654b151b88432b334bb75e2eb2091c52df4d08d7cb390"
+    },
+    "assets/floor-3-en.webp": {
+      "size": 124392,
+      "sha256": "3df11f10b38185c5991618e83bedc97719c06c46a74b727d86a641bdaba0db0a"
+    },
+    "assets/floor-3-zh-CN.webp": {
+      "size": 123536,
+      "sha256": "f2a4cb46a39341b26c2ef2d4bc447a7ea613748db67121c07b33cbf3be526467"
+    },
+    "assets/floor-4-en.webp": {
+      "size": 175522,
+      "sha256": "8c30c976ada66e0c788d8bb414c57da81b84c9d157ac53cd5b80896fa72992f3"
+    },
+    "assets/floor-4-zh-CN.webp": {
+      "size": 175218,
+      "sha256": "7d13629f80e6dcea67e4510baa55ba4546e3ad6251fd55b8c953b8a524cc41f5"
+    },
+    "assets/lamps.jpg": {
+      "size": 426522,
+      "sha256": "55f0e1855d2c4fb242cbca3479e37456c7f06a5583e26d0f2ea8db900356ef5b"
+    },
+    "assets/lamps.mp4": {
+      "size": 767889,
+      "sha256": "c5ab5fcf02ee6816a54ae6f6ec6fdc8ae6d096348ceee9da468500366de05561"
+    },
+    "assets/lamps.webp": {
+      "size": 59694,
+      "sha256": "e6be7651eb334f3124155f3e8707d83003752344f546525cd1b097b55ed53b40"
+    },
+    "assets/observatory.mp4": {
+      "size": 1457493,
+      "sha256": "5567cb8dea53f91e5ada0abe93a86eed0000ee9434cdfce7ba893249e3fb61ba"
+    },
+    "assets/observatory.webp": {
+      "size": 187840,
+      "sha256": "b73e49a38aed0989cd38c98d8dae10541e66896f1a139fd640221310d832901d"
+    },
+    "assets/observatory.zh-CN.mp4": {
+      "size": 1412011,
+      "sha256": "14115f687e285150aad7fcef324bc1a0df8a5417265304dd57087348cd7d0974"
+    },
+    "assets/observatory.zh-CN.webp": {
+      "size": 188990,
+      "sha256": "a0bd0b8f3e74e4142f16c54a82432be2a535a41d7203cf6c5139f5621ad11fa4"
+    },
+    "assets/sky.svg": {
+      "size": 834,
+      "sha256": "a33a1a3ba26aa4263b789c6e6e63c292b5bcc1e7676ff36609c4cba0c310882b"
+    },
+    "assets/tour-041.en.mp4": {
+      "size": 18330399,
+      "sha256": "7368b3778e41f0d4e9f1f196bf1358684bc3630b686c74f11a41cf2385657a00"
+    },
+    "assets/tour-041.en.vtt": {
+      "size": 1470,
+      "sha256": "4342e8249534261ddc478e71f37d55030bbceb760f01212e49c8d9e60440c9f5"
+    },
+    "assets/tour-041.zh-CN.mp4": {
+      "size": 18355366,
+      "sha256": "749419ec84d3348441032ad4556af497845fd0fcc8f792592251030211fa0c1f"
+    },
+    "assets/tour-041.zh-CN.vtt": {
+      "size": 1508,
+      "sha256": "177a06bc30fcb40f63b6fccd2ba15f23cd9e7443a011e48c08833d1b23def16c"
+    },
+    "assets/tour.en.vtt": {
+      "size": 1417,
+      "sha256": "0ca3f34e89e445f4407b8c33bc1304a4e5a6d65d6b754b30167ca1ecd3486931"
+    },
+    "assets/tour.mp4": {
+      "size": 12796155,
+      "sha256": "5df4ff7921f4a8051f34261d84b15d5f986d33a5f58ae71d0a0456640689c68c"
+    },
+    "assets/tour.zh-CN.vtt": {
+      "size": 1451,
+      "sha256": "6dddb5b3ab4acc2247a3d89b7239f1b23eaafa02a3e89071d2685713aea5eb61"
+    },
+    "assets/waves.jpg": {
+      "size": 544834,
+      "sha256": "7b9d6f7d4c689618829383ad7a7b77a552a519942d72bb099fddd41b53f9eeff"
+    },
+    "assets/waves.mp4": {
+      "size": 812867,
+      "sha256": "df5ebb3bf2fa5db9dccf439394665a9a218c8789d2cb349c8f57a76f1f3030a6"
+    },
+    "assets/waves.webp": {
+      "size": 110542,
+      "sha256": "493a834907dc5ed285175b56d6c88b3a3afcc1b3796745a893ec6f4a543e9587"
+    },
+    "assets/zeta.svg": {
+      "size": 641,
+      "sha256": "c0bd65e09000384e29f92458bac100ce5f902e56113798a8a93e76331c4c951d"
+    },
+    "classroom.tar.gz": {
+      "size": 4995541,
+      "sha256": "dba6534ab21eacde76f1ee9ecd7cce0d7644a10976eee8d16be6c8f2c0f63c93"
+    },
+    "index.html": {
+      "size": 18793,
+      "sha256": "22d18f2feaeb723900e657b257c2f19688cfce721efc21757b0c76baa8fb3966"
+    },
+    "site.js": {
+      "size": 13709,
+      "sha256": "a79a807bbd938cd4b7f7bae23996efe0aff118801719f3bfc2668531666a1b86"
+    },
+    "style.css": {
+      "size": 18135,
+      "sha256": "f5b1d1369b80cf5b8d0056385fd2210bcd5c8654dd20768aa280a2501085a8f0"
+    },
+    "upgrade.mjs": {
+      "size": 93633,
+      "sha256": "536a30ca9e276a3672c59811fef4b72ae4f29535a173d96dec7bd164a8eeb9bc"
+    }
+  },
+  "summary": {
+    "chrome-web": 37,
+    "chrome-tour": 64,
+    "wk-web": 37,
+    "wk-tour": 64
+  },
+  "upgrade": {
+    "target": "0.4.1",
+    "hash": "dba6534ab21eacde76f1ee9ecd7cce0d7644a10976eee8d16be6c8f2c0f63c93",
+    "helper": "536a30ca9e276a3672c59811fef4b72ae4f29535a173d96dec7bd164a8eeb9bc",
+    "tests": [
+      {
+        "source": "0.4.0",
+        "port": 57403,
+        "hash": "ef10aec2fa12514e317a9700e777b24c492f16fe9844842b332d63cec528ad55",
+        "versions": [
+          "0.4.0",
+          "0.4.1",
+          "0.4.0",
+          "0.4.1"
+        ],
+        "files": [
+          31,
+          32,
+          32
+        ],
+        "rejectedBusyPort": true,
+        "retainedOriginal": true,
+        "retainedCurrent": true
+      },
+      {
+        "source": "0.3.0",
+        "port": 57411,
+        "hash": "93d5c507f7dd620d00853f9b289a0de985e517937c1a0e2577bb2e87d860ba34",
+        "versions": [
+          "0.3.0",
+          "0.4.1",
+          "0.3.0",
+          "0.4.1"
+        ],
+        "files": [
+          31,
+          32,
+          32
+        ],
+        "rejectedBusyPort": true,
+        "retainedOriginal": true,
+        "retainedCurrent": true
+      },
+      {
+        "source": "0.2.0-alpha.1",
+        "port": 57415,
+        "hash": "5a9f80fe4bf9d38f6e144cb8c6806169f4bdf259661f05785df7c9ad165efd77",
+        "versions": [
+          "0.2.0-alpha.1",
+          "0.4.1",
+          "0.2.0-alpha.1",
+          "0.4.1"
+        ],
+        "files": [
+          31,
+          32,
+          32
+        ],
+        "rejectedBusyPort": true,
+        "retainedOriginal": true,
+        "retainedCurrent": true
+      },
+      {
+        "source": "0.2.0-alpha.2",
+        "port": 57419,
+        "hash": "fb3ef81bae0ebefce57392e2179946d24b9d5c70e11c31f29452b6a369479efc",
+        "versions": [
+          "0.2.0-alpha.2",
+          "0.4.1",
+          "0.2.0-alpha.2",
+          "0.4.1"
+        ],
+        "files": [
+          31,
+          32,
+          32
+        ],
+        "rejectedBusyPort": true,
+        "retainedOriginal": true,
+        "retainedCurrent": true
+      },
+      {
+        "source": "0.2.0-alpha.3",
+        "port": 57435,
+        "hash": "851228b2d23fb522a47f17879bd89b1b357b3c7251de8cd88ae97f9529cdd2c5",
+        "versions": [
+          "0.2.0-alpha.3",
+          "0.4.1",
+          "0.2.0-alpha.3",
+          "0.4.1"
+        ],
+        "files": [
+          31,
+          32,
+          32
+        ],
+        "rejectedBusyPort": true,
+        "retainedOriginal": true,
+        "retainedCurrent": true
+      }
+    ]
+  }
+}

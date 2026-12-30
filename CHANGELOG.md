@@ -1,5 +1,16 @@
 # Changelog
 
+## 教室 0.4.1 · 2026-12-30
+
+[Release](https://github.com/imjszhang/riemann-hypothesis.science/releases/tag/v0.4.1) · [中文导览](https://riemann-hypothesis.science/?lang=zh-CN#building) · [English tour](https://riemann-hypothesis.science/?lang=en#building) · [升级与回退](classroom/README.md) · [验收记录](docs/reviews/2026-12-30-classroom-0.4.1/README.md)
+
+**Switch languages during a 4F seminar** and keep the current slide, revealed evidence and your own questions. Follow the building tour in two separately recorded editions with downloadable captions. Experiment checks label the original language and provide a localized explanation for recognized built-in limits.
+
+- **四楼研讨室**　示例课的题目、读数说明、引文、下载讲义与新建 Agent 草稿使用当前语言。导入的来稿和自己的追问保留原文。
+- **CLI 与 MCP**　准备依赖失败时按所选语言说明原因和处理方法。复核保留 `limits` 原文，新增 `limitsLanguage` 和 `localizedLimits`。未知或自定义说明不自动翻译。
+- **官网**　两版实录均为 78 秒，支持在同一进度切换中英文，MP4 内嵌对应字幕。首屏观测厅、原教室动画和页面说明同步切换。
+- **升级**　三版 `0.2.0-alpha`、正式 `0.3.0` 和 `0.4.0` 均可直升。使用对应备份回退并保留个人文件。修改过程序的预览版需另行安装。
+
 ## 教室 0.4.0 · 2026-12-30
 
 [Release](https://github.com/imjszhang/riemann-hypothesis.science/releases/tag/v0.4.0) · [楼层实景](https://riemann-hypothesis.science/?lang=zh-CN#building) · [升级](https://riemann-hypothesis.science/?lang=zh-CN#start) · [校验值](classroom/SHA256SUMS) · [回退](classroom/README.md)

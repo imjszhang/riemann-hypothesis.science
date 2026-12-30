@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://riemann-hypothesis.science/?lang=en"><strong>Website</strong></a> ·
-  <a href="https://riemann-hypothesis.science/classroom.tar.gz"><strong>Download v0.4.0</strong></a> ·
+  <a href="https://riemann-hypothesis.science/classroom.tar.gz"><strong>Download v0.4.1</strong></a> ·
   <a href="https://riemann-hypothesis.science/?lang=en#start">Upgrade</a> ·
   <a href="CHANGELOG.md">What’s new</a> ·
   <a href="classroom/SHA256SUMS">Checksums</a>
@@ -29,7 +29,7 @@ https://riemann-hypothesis.science/?lang=en
 
 Every visit starts with the opening story. Choose **Skip** to explore freely. The first visit defaults to English. Switch between **EN** and **中文** without losing your place.
 
-> **Already installed?** Choose [Copy upgrade prompt](https://riemann-hypothesis.science/?lang=en#start) and send it to your agent. Official installations of `0.2.0-alpha.1`, `.2`, `.3` and `0.3.0` can upgrade directly. Keep the same browser profile and preview address to see your saved work. [Backups and rollback](classroom/README.md)
+> **Already installed?** Choose [Copy upgrade prompt](https://riemann-hypothesis.science/?lang=en#start) and send it to your agent. Official installations of `0.2.0-alpha.1`, `.2`, `.3`, `0.3.0` and `0.4.0` can upgrade directly. Keep the same browser profile and preview address to see your saved work. [Backups and rollback](classroom/README.md)
 
 ## Inside the classroom
 
@@ -45,7 +45,7 @@ Copying a question sends nothing. Connect your agent to the local preview for pa
 
 ## Explore the four floors
 
-Enter the classroom and press **M** or select the model on the left. Choose one of six guided questions or explore a floor at your own pace. [Visit the building](https://riemann-hypothesis.science/?lang=en#building) or [open the offline edition](https://github.com/imjszhang/riemann-hypothesis.science/releases/download/v0.4.0/presentation.html). Start the local preview for live Agent controls and source checks.
+Enter the classroom and press **M** or select the model on the left. Choose one of six guided questions or explore a floor at your own pace. [Watch the 78-second tour](https://riemann-hypothesis.science/?lang=en#building) or [open the offline edition](https://github.com/imjszhang/riemann-hypothesis.science/releases/download/v0.4.1/presentation.html). Start the local preview for live Agent controls and source checks.
 
 - **1F · Resume reading.** Check the newspaper stand for bookmarks, projects, observations and replies.
 - **2F · Check a change.** The [frontier guide](http://127.0.0.1:4173/presentation.html?place=room&trail=latest&lang=en) leads from the source list to the observation log and an Agent brief. Public checks run on request.
@@ -53,6 +53,8 @@ Enter the classroom and press **M** or select the model on the left. Choose one 
 - **4F · Review together.** [Connect a local Agent](http://127.0.0.1:4173/presentation.html?place=room&floor=4&station=brief&panel=connect&lang=en) and ask for a reading suggestion. Present your notes or a visiting seminar and collect follow-up questions for the Agent.
 
 Links to stations assume a running preview on port `4173`. [Try the sample seminar](http://127.0.0.1:4173/presentation.html?place=room&floor=4&station=journal&panel=guest&lang=en) without preparing a file. See the [floor gallery and local checks](docs/reviews/2026-12-30-research-building/README.md), [building guide](presentation/README.en.md#explore-the-research-building) and [Agent controls](mcp/README.en.md).
+
+On the 4F projector, switch between English and Chinese without losing your place. The sample slides, handout and citations for a new Agent draft follow the selected language. Imported materials and questions you type keep their original wording.
 
 ## Run from source
 

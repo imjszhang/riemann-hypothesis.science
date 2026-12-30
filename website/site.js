@@ -4,6 +4,10 @@ const promptText = byId('prompt');
 const copyButtons = document.querySelectorAll('.copy, #copy-upgrade');
 const entry = JSON.parse(byId('agent-entry').textContent);
 const guide = new URL(entry.guide, location.href);
+const description = document.querySelector('meta[name="description"]');
+const alternate = document.querySelector('link[rel="alternate"][type="text/markdown"]');
+const englishDescription = description.content;
+const englishGuideTitle = alternate.title;
 function shareLink(lang) {
   const url = new URL('./', location.href);
   url.searchParams.set('lang', lang);
@@ -21,6 +25,7 @@ const scenes = [
   ['classroom', 'The classroom and the AI orb', '教室里的智能球', 'A glowing orb hovers above a single desk in front of six chalkboards.', '六块黑板前，发光的智能球悬在研究桌上方。']
 ];
 let current = 0;
+let loopTime = 0;
 function pageLanguage() {
   const chosen = new URLSearchParams(location.search).get('lang');
   for (const tag of [chosen, ...(navigator.languages ?? []), navigator.language]) {
@@ -62,7 +67,10 @@ function updateMotion() {
   const play = !motion.hidden && !paused && inView && !document.hidden && !tourDialog.open;
   motes.classList.toggle('moving', play);
   if (!play) return video.pause();
-  if (!video.hasAttribute('src')) video.src = scenePath('mp4');
+  if (!video.hasAttribute('src')) {
+    video.src = scenePath('mp4');
+    if (loopTime) video.currentTime = loopTime;
+  }
   if (video.paused) video.play().catch(error => {
     // Switching scenes or scrolling away can interrupt a pending play().
     if (error.name === 'AbortError' || error.name === 'NotSupportedError') return;
@@ -96,13 +104,17 @@ if ('IntersectionObserver' in window) {
 
 function scenePath(format) {
   const name = scenes[current][0];
-  return './assets/' + name + '.' + format + (name === 'classroom' ? '?orb' : '');
+  const localized = name === 'classroom' || name === 'observatory';
+  return './assets/' + name + (localized && zh ? '.zh-CN' : '') + '.' + format;
 }
 
 function showScene(step) {
   current = (current + step + scenes.length) % scenes.length;
   const scene = scenes[current];
-  if (step) {
+  if (byId('scene').getAttribute('src') !== scenePath('webp')) {
+    // Both editions of each loop have the same camera path and frame count.
+    if (step) loopTime = 0;
+    else if (video.hasAttribute('src')) loopTime = video.currentTime;
     video.pause();
     video.classList.remove('ready');
     video.removeAttribute('src');
@@ -147,22 +159,43 @@ for (const [index, tab] of floors.entries()) {
   });
 }
 
-// The recording and both subtitle tracks stay off the network until requested.
+// Both recordings follow the same timeline. Use WebVTT online and keep the
+// embedded, same-language MP4 subtitles available in the downloaded file.
+const tourPath = (lang, format) => './assets/tour-041.' + lang + '.' + format;
+const tracks = [...tour.querySelectorAll('track')];
+function selectCaptions() {
+  const selected = tracks.find(element => element.srclang === language);
+  for (const track of tour.textTracks) {
+    track.mode = track === selected.track ? 'showing' : 'disabled';
+  }
+}
+function showTour(time, play) {
+  byId('tour-error').hidden = true;
+  const path = tourPath(language, 'mp4');
+  if (tour.getAttribute('src') !== path || tour.error) {
+    // WebKit discovers in-band tracks after loadedmetadata and resets
+    // subtitle modes. Select once more at first frame, then respect changes
+    // in the native controls for the rest of this playback.
+    tour.onloadeddata = selectCaptions;
+    tour.preload = play ? 'auto' : 'metadata';
+    tour.src = path;
+    for (const track of tracks) {
+      if (!track.hasAttribute('src')) track.src = tourPath(track.srclang, 'vtt');
+    }
+  }
+  selectCaptions();
+  tour.currentTime = time;
+  if (!play) return tour.pause();
+  tour.play().catch(error => {
+    if (tour.getAttribute('src') !== path || ['AbortError', 'NotAllowedError'].includes(error.name)) return;
+    byId('tour-error').hidden = false;
+  });
+}
 for (const button of document.querySelectorAll('[data-time]')) {
   button.addEventListener('click', () => {
     tourDialog.showModal();
     updateMotion();
-    byId('tour-error').hidden = true;
-    if (!tour.hasAttribute('src') || tour.error) tour.src = './assets/tour.mp4';
-    for (const track of tour.querySelectorAll('track')) {
-      if (!track.hasAttribute('src')) track.src = './assets/tour.' + track.srclang + '.vtt';
-      track.track.mode = track.srclang === language ? 'showing' : 'disabled';
-    }
-    tour.currentTime = Number(button.dataset.time);
-    tour.play().catch(error => {
-      // Native controls remain available when the browser blocks playback.
-      if (!['AbortError', 'NotAllowedError'].includes(error.name)) byId('tour-error').hidden = false;
-    });
+    showTour(Number(button.dataset.time), true);
   });
 }
 tour.addEventListener('error', () => { byId('tour-error').hidden = false; });
@@ -192,7 +225,16 @@ function resetCopies() {
 function translate() {
   document.documentElement.lang = zh ? 'zh-CN' : 'en';
   document.title = zh ? '黎曼猜想.science · 临界线' : 'Riemann-Hypothesis.science — The Critical Line';
+  description.content = zh
+    ? '在本机的四层 3D 研究教学楼里，与 AI 一起探索黎曼猜想。只收到链接时，按链接语言询问用户是否安装。获得同意后按用户的回复语言继续。'
+    : englishDescription;
+  alternate.title = zh ? 'Agent 指南 · 分享链接、选择语言与确认本机安装' : englishGuideTitle;
+  byId('tour-file').href = tourPath(language, 'mp4');
+  byId('tour-captions').href = tourPath(language, 'vtt');
   for (const row of labels) row.element[row.prop] = zh ? row.zh : row.en;
+  for (const id of ['language', 'tour-language']) {
+    byId(id).querySelector('span').lang = zh ? 'en' : 'zh-CN';
+  }
   for (const button of copyButtons) {
     button.dataset.normal = button.querySelector('span').textContent;
   }
@@ -201,6 +243,7 @@ function translate() {
   // alone can't tell an agent which language a user speaks in a separate chat.
   const hint = new URLSearchParams(location.search).get('lang');
   guide.search = Object.hasOwn(entry.invitation, hint) ? '?lang=' + hint : '';
+  alternate.href = guide.href;
   for (const link of document.querySelectorAll('a[href*="agent.md"]')) link.href = guide.href;
   byId('manual-link').value = shareLink(language);
   promptText.value = setupPrompt();
@@ -257,7 +300,7 @@ async function copy(event) {
   resetTimer = setTimeout(resetCopies, 2400);
 }
 
-byId('language').addEventListener('click', () => {
+function switchLanguage() {
   resetCopies();
   zh = !zh;
   language = zh ? 'zh-CN' : 'en';
@@ -265,7 +308,10 @@ byId('language').addEventListener('click', () => {
   url.searchParams.set('lang', language);
   history.replaceState(null, '', url);
   translate();
-});
+  if (tourDialog.open) showTour(tour.currentTime, !tour.paused);
+}
+byId('language').addEventListener('click', switchLanguage);
+byId('tour-language').addEventListener('click', switchLanguage);
 byId('prev').addEventListener('click', () => showScene(-1));
 byId('next').addEventListener('click', () => showScene(1));
 for (const button of copyButtons) button.addEventListener('click', copy);

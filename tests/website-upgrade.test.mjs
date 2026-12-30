@@ -13,10 +13,13 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const alpha1 = '0.2.0-alpha.1', alpha2 = '0.2.0-alpha.2', alpha3 = '0.2.0-alpha.3';
-const classroom = '0.3.0', building = '0.4.0';
+const classroom = '0.3.0', building = '0.4.0', bilingual = '0.4.1';
 const alphas = [alpha1, alpha2, alpha3];
 
-for (const [latest, versions] of [[alpha2, [alpha1]], [classroom, alphas], [building, [...alphas, classroom]]]) {
+for (const [latest, versions] of [
+  [alpha2, [alpha1]], [classroom, alphas], [building, [...alphas, classroom]],
+  [bilingual, [...alphas, classroom, building]]
+]) {
   for (const before of versions) {
     test(`offline classroom upgrade ${before} → ${latest} keeps current data on rollback`,
       t => checkUpgrade(t, before, latest));
@@ -145,13 +148,18 @@ async function checkUpgrade(t, before, latest) {
   await writeFile(fake, altered);
   await refuse(/SHA-256 mismatch/i, fake);
   const conflict = Object.keys(inventory[latest].files).find(file => !Object.hasOwn(inventory[before].files, file));
-  assert.ok(conflict, 'Expected a newly managed file to test collisions');
-  await mkdir(dirname(join(dir, conflict)), { recursive: true });
-  await writeFile(join(dir, conflict), 'personal notes', { flag: 'wx' });
-  await assert.rejects(cli('check'), /collides/i);
-  await refuse(/collides/i);
-  assert.equal(await read(conflict), 'personal notes');
-  await rm(join(dir, conflict));
+  if (before === building && latest === bilingual) {
+    // 0.4.1 changes the content of existing files only. There is no new path to collide with.
+    assert.deepEqual(Object.keys(inventory[latest].files).sort(), Object.keys(inventory[before].files).sort());
+  } else {
+    assert.ok(conflict, 'Expected a newly managed file to test collisions');
+    await mkdir(dirname(join(dir, conflict)), { recursive: true });
+    await writeFile(join(dir, conflict), 'personal notes', { flag: 'wx' });
+    await assert.rejects(cli('check'), /collides/i);
+    await refuse(/collides/i);
+    assert.equal(await read(conflict), 'personal notes');
+    await rm(join(dir, conflict));
+  }
   if (links.length) {
     await symlink('bin/python3', join(env, 'unknown'));
     await refuse(/unsupported link/i);
@@ -172,7 +180,7 @@ async function checkUpgrade(t, before, latest) {
   await writeFile(join(dir, note), 'edited after upgrade');
   await writeFile(join(dir, 'new.md'), 'created after upgrade');
   await writeFile(join(dir, personal.at(-1)), 'new experiment data');
-  const added = latest === building ? await addBuildingWork(dir) : [];
+  const added = [building, bilingual].includes(latest) ? await addBuildingWork(dir) : [];
   const newContents = await Promise.all(added.map(file => read(file)));
   const receipt = join(dirname(upgraded.backup), 'upgrade.json');
   if (latest === alpha2) {
@@ -200,4 +208,14 @@ async function checkUpgrade(t, before, latest) {
   assert.equal(await read(note, upgraded.backup), 'before upgrade');
   assert.deepEqual(await Promise.all(added.map(file => read(file))), newContents);
   for (const file of personal) assert.equal(await read(file, upgraded.backup), contents(file));
+  if (latest === bilingual) {
+    const again = await apply(archive);
+    assert.equal(again.status, 'upgraded');
+    assert.equal(again.version, latest);
+    assert.equal((await cli('check')).version, latest);
+    assert.equal(await read(note), 'edited after upgrade');
+    assert.equal(await read('new.md'), 'created after upgrade');
+    assert.equal(await read(personal.at(-1)), 'new experiment data');
+    assert.deepEqual(await Promise.all(added.map(file => read(file))), newContents);
+  }
 }

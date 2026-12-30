@@ -251,7 +251,13 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
 #tour-title {font-size: 26px; padding: 18px 60px 18px 22px}
 #tour-dialog .circle {right: 11px; top: 12px}
 #tour {display: block; width: 100%; aspect-ratio: 8 / 5; max-height: max(160px, calc(100dvh - 150px)); background: black}
-#tour-dialog p {font-size: 13px; color: var(--body); padding: 13px 22px}
+#tour-dialog p {font-size: 13px; color: var(--body); padding: 10px 22px 16px}
+#tour-dialog .tour-note {padding-top: 0}
+.tour-tools {display: flex; align-items: center; gap: 18px; padding: 9px 22px 4px; flex-wrap: wrap}
+.tour-tools a, .tour-tools button {font-size: 14px; min-height: 38px; color: var(--gold)}
+.tour-tools button {margin-right: auto; font-weight: 600}
+.tour-tools button:hover {color: #fff2d0}
+.frame #scene:not([src]) {visibility: hidden}
 .sr {position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden}
 :lang(zh-CN) h1 {font-size: clamp(68px, 5.85vw, 96px); letter-spacing: .01em; line-height: 1.22; margin-left: -.045em}
 :lang(zh-CN) h1 em {font-style: normal; letter-spacing: inherit}
@@ -351,6 +357,8 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   #tour-title {font-size: 22px; padding: 14px 55px 14px 14px}
   #tour-dialog .circle {top: 6px; right: 6px}
   #tour-dialog p {padding: 10px 14px; font-size: 12px}
+  .tour-tools {gap: 0 11px; padding: 6px 14px 2px}
+  .tour-tools a, .tour-tools button {font-size: 12px; min-height: 40px}
   .gallery {gap: 8px}
   .gallery .circle {width: 36px; height: 36px}
   dialog .actions {flex-wrap: wrap; gap: 16px}
@@ -371,6 +379,14 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   .caption {font-size: 12px}
   [role=tab] {font-size: 11px}
   #watch-tour .time {display: none}
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #tour-dialog {min-width: 0; width: min(94vw, max(385px, calc((100dvh - 116px) * 1.6)))}
+  #tour-dialog .tour-note {display: none}
+  #tour-dialog .circle {top: 1px}
+  #tour-title {font-size: 19px; padding: 11px 50px 11px 16px}
+  #tour {max-height: calc(100dvh - 112px)}
+  .tour-tools {padding: 2px 14px}
 }
 @media (prefers-reduced-motion: reduce) {
   :root {scroll-behavior: auto}

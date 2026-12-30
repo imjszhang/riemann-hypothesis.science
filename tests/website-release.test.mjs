@@ -115,7 +115,7 @@ test('website reuses a verified classroom release and isolates candidate preview
   await checkSite(site, current);
 
   // A new inventory cannot enable a route for any other target, even on rollback.
-  const versions = ['0.2.0-alpha.1', '0.2.0-alpha.2', '0.2.0-alpha.3', '0.3.0', '0.4.0'];
+  const versions = ['0.2.0-alpha.1', '0.2.0-alpha.2', '0.2.0-alpha.3', '0.3.0', '0.4.0', '0.4.1'];
   const inventoryPath = join(cwd, 'website/upgrade-releases.json');
   const inventory = {};
   for (const version of versions) {
@@ -138,9 +138,11 @@ test('website reuses a verified classroom release and isolates candidate preview
       assert.equal(code.includes(inventory[version].sha256), selected.includes(version));
     }
   }
-  await writeFile(pin, '0.4.0\n');
+  await writeFile(pin, '0.4.1\n');
   await build();
   await checkUpgrade(site, versions);
+  await build('--classroom', '0.4.0');
+  await checkUpgrade(join(cwd, '.local/website-preview', '0.4.0'), versions.slice(0, 5));
   await build('--classroom', '0.3.0');
   await checkUpgrade(join(cwd, '.local/website-preview', '0.3.0'), versions.slice(0, 4));
   await build('--classroom', versions[2]);
@@ -164,4 +166,30 @@ test('website reuses a verified classroom release and isolates candidate preview
   await writeFile(pin, versions[2] + '\n');
   await build();
   await checkUpgrade(site, []);
+});
+
+test('each tour uses its own recording and captions on one shared chapter timeline', async () => {
+  const asset = name => readFile(new URL('../website/assets/' + name, import.meta.url));
+  const editions = await Promise.all(['en', 'zh-CN'].map(async lang => {
+    const base = 'tour-041.' + lang;
+    const movie = await asset(base + '.mp4');
+    const vtt = String(await asset(base + '.vtt')).replaceAll('\r\n', '\n');
+    const [header, ...cues] = vtt.trim().split(/\n\n+/);
+    assert.equal(header, 'WEBVTT');
+    assert.equal(cues.length, 19);
+    assert(movie.includes(Buffer.from('tx3g')), 'MP4 needs an offline subtitle track');
+    const timing = cues.map(cue => {
+      const [time, ...lines] = cue.split('\n');
+      assert.match(time, /^\d\d:\d\d\.\d{3} --> \d\d:\d\d\.\d{3}$/);
+      const text = lines.join('\n');
+      assert.equal(/\p{Script=Han}/u.test(text), lang === 'zh-CN');
+      assert(text && movie.includes(Buffer.from(text)), 'MP4 subtitle differs from WebVTT at ' + time);
+      return time;
+    });
+    const localized = await Promise.all(['observatory', 'classroom'].flatMap(scene =>
+      ['webp', 'mp4'].map(async ext => sha256(await asset(scene + (lang === 'en' ? '.' : '.zh-CN.') + ext)))));
+    return { timing, hashes: [sha256(movie), ...localized] };
+  }));
+  assert.deepEqual(editions[0].timing, editions[1].timing);
+  editions[0].hashes.forEach((digest, index) => assert.notEqual(digest, editions[1].hashes[index]));
 });

@@ -24,9 +24,8 @@
       "confirmationExamples": {"yes": "en", "好": "zh-CN"}
     }
   </script>
-  <link rel="preload" as="image" href="./assets/observatory.webp">
-  <link rel="stylesheet" href="./style.css?research-building">
-  <script defer src="./site.js?research-building"></script>
+  <link rel="stylesheet" href="./style.css?bilingual-041">
+  <script defer src="./site.js?bilingual-041"></script>
 </head>
 <body id="top">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -43,7 +42,8 @@
     <section class="hero" aria-labelledby="title">
       <div class="sky">
         <div class="frame observatory">
-          <img id="scene" src="./assets/observatory.webp" width="1440" height="936" alt="A luminous globe turns under the arched windows of the observatory at night.">
+          <noscript><img src="./assets/observatory.webp" width="1440" height="936" alt="The observatory at night."></noscript>
+          <img id="scene" fetchpriority="high" width="1440" height="936" alt="A luminous globe turns under the arched windows of the observatory at night.">
           <video id="loop" muted playsinline loop preload="none" aria-hidden="true" disablepictureinpicture></video>
           <div id="motes" aria-hidden="true"></div>
         </div>
@@ -65,7 +65,7 @@
           <p class="pitch" data-zh="和你的 AI Agent 一起探索黎曼猜想。把链接发给 Codex，在本机打开一座四层的 3D 研究教学楼。">Explore the Riemann hypothesis with your AI agent. Send this link to Codex to open a four-story 3D research building on your computer.</p>
           <div class="actions">
             <button type="button" class="primary copy" id="copy-link"><svg><use href="#copy"/></svg><span data-zh="复制官网链接">Copy link</span></button>
-            <button type="button" id="watch-tour" data-time="0" aria-haspopup="dialog"><svg class="play-disc"><use href="#play"/></svg><span data-zh="观看导览">Watch tour</span><span class="time">1:07</span></button>
+            <button type="button" id="watch-tour" data-time="0" aria-haspopup="dialog"><svg class="play-disc"><use href="#play"/></svg><span data-zh="观看导览">Watch tour</span><span class="time">1:18</span></button>
           </div>
           <div class="hint">
             <span data-zh="安装时回复「好」用中文，回复 “yes” 用英文。">Reply “yes” for English or “好” for Chinese.</span>
@@ -116,9 +116,9 @@
         </div>
       </article>
       <article role="tabpanel" aria-labelledby="floor-3" id="room-3">
-        <button class="room" type="button" data-time="18.45" aria-haspopup="dialog">
+        <button class="room" type="button" data-time="19" aria-haspopup="dialog">
           <img width="1280" height="800" loading="lazy" alt="" data-floor="3">
-          <span class="room-link"><svg class="play-disc"><use href="#play"/></svg><span data-zh="从三楼看起">Watch from 3F</span><span class="time">0:18</span></span>
+          <span class="room-link"><svg class="play-disc"><use href="#play"/></svg><span data-zh="从三楼看起">Watch from 3F</span><span class="time">0:19</span></span>
         </button>
         <div>
           <p class="eyebrow"><span data-zh="计算实验室">Laboratory</span></p>
@@ -127,9 +127,9 @@
         </div>
       </article>
       <article role="tabpanel" aria-labelledby="floor-4" id="room-4" hidden>
-        <button class="room" type="button" data-time="32.5" aria-haspopup="dialog">
+        <button class="room" type="button" data-time="35" aria-haspopup="dialog">
           <img width="1280" height="800" loading="lazy" alt="" data-floor="4">
-          <span class="room-link"><svg class="play-disc"><use href="#play"/></svg><span data-zh="从四楼看起">Watch from 4F</span><span class="time">0:32</span></span>
+          <span class="room-link"><svg class="play-disc"><use href="#play"/></svg><span data-zh="从四楼看起">Watch from 4F</span><span class="time">0:35</span></span>
         </button>
         <div>
           <p class="eyebrow"><span data-zh="研讨室">Seminar room</span></p>
@@ -196,11 +196,13 @@
       <track kind="subtitles" srclang="en" label="English">
       <track kind="subtitles" srclang="zh-CN" label="中文">
     </video>
-    <p id="tour-error" role="status" hidden>
-      <span data-zh="导览暂时无法播放。">The tour couldn’t play.</span>
-      <a href="./assets/tour.mp4" download data-zh="下载视频（12.8 MB）">Download video (12.8 MB)</a>
-    </p>
-    <p data-zh="无声实录 · 示范回卡关联的是此前的本机复算。">Silent screen recording. The sample reply links to an earlier calculation.</p>
+    <p id="tour-error" role="status" hidden data-zh="导览暂时无法播放。可下载视频和字幕离线观看。">Playback failed. Download the video and captions to watch offline.</p>
+    <div class="tour-tools">
+      <button id="tour-language" type="button" aria-label="切换到中文版导览" data-label="Switch to the English tour"><svg aria-hidden="true"><use href="#globe"/></svg><span data-zh="English">中文</span></button>
+      <a id="tour-file" href="./assets/tour-041.en.mp4" download data-zh="下载视频 · MP4">Download MP4</a>
+      <a id="tour-captions" href="./assets/tour-041.en.vtt" download data-zh="下载字幕 · VTT">Captions · VTT</a>
+    </div>
+    <p class="tour-note" data-zh="无声实录，内含中文字幕。示范回卡关联了录制前的本机复算。">Silent recording with English captions. The sample reply links to a calculation made before filming.</p>
   </dialog>
   <div id="status" class="sr" role="status"></div>
 </body>
