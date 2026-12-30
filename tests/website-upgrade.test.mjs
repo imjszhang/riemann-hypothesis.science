@@ -7,16 +7,45 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const alpha1 = '0.2.0-alpha.1', alpha2 = '0.2.0-alpha.2', alpha3 = '0.2.0-alpha.3';
-const target = '0.3.0';
+const classroom = '0.3.0', building = '0.4.0';
+const alphas = [alpha1, alpha2, alpha3];
 
-for (const [before, latest] of [[alpha1, alpha2], [alpha1, target], [alpha2, target], [alpha3, target]]) {
-  test(`offline classroom upgrade ${before} → ${latest} keeps current data on rollback`,
-    t => checkUpgrade(t, before, latest));
+for (const [latest, versions] of [[alpha2, [alpha1]], [classroom, alphas], [building, [...alphas, classroom]]]) {
+  for (const before of versions) {
+    test(`offline classroom upgrade ${before} → ${latest} keeps current data on rollback`,
+      t => checkUpgrade(t, before, latest));
+  }
+}
+
+// Write new work with the upgraded release's own stores. The older version
+// cannot display every item, but rolling back must retain the exact files.
+async function addBuildingWork(dir) {
+  const load = name => import(pathToFileURL(join(dir, 'mcp', name)));
+  const { createFrontier } = await load('frontier.mjs');
+  const { createTaskStore } = await load('research-tasks.mjs');
+  const { openResearchBoard } = await load('research-board.mjs');
+  const frontier = createFrontier({
+    dir: join(dir, '.local/frontier'),
+    fetchImpl: async () => new Response('<h1>Riemann Hypothesis</h1>')
+  });
+  const check = await frontier.handle({ op: 'check', ids: ['clay'] });
+  assert.equal(check.report.sources[0].ok, true);
+  const tasks = createTaskStore(join(dir, '.local/research-tasks'));
+  const task = { id: 'task-00000000-0000-0000-0000-000000000001', lang: 'zh-CN', title: '复核', text: '核对来源' };
+  await tasks.handle({ op: 'publish', task });
+  const board = openResearchBoard(join(dir, '.local/research-board.json'));
+  const reply = { id: 'reply-1', title: 'Reply', taskId: task.id };
+  await board.update(cards => ({ cards: [reply, ...cards] }));
+  const cards = await board.read();
+  assert.deepEqual(cards.map(c => c.id), [reply.id, 'original']);
+  assert.deepEqual((await tasks.handle({ op: 'read', id: task.id }, cards)).task.cardIds, [reply.id]);
+  return ['.local/research-board.json', '.local/frontier/recent.json', '.local/research-tasks/' + task.id + '.json'];
 }
 
 async function checkUpgrade(t, before, latest) {
@@ -65,9 +94,12 @@ async function checkUpgrade(t, before, latest) {
   await writeFile(join(dir, note), 'before upgrade');
   const personal = ['.local/research-board.json', '.local/user-films/index.json', '.local/user-films/film.txt',
     '.local/experiments/run-00000000-0000-0000-0000-000000000001/stdout.txt'];
+  const contents = file => file === '.local/research-board.json'
+    ? JSON.stringify({ version: 1, cards: [{ id: 'original', title: 'Original' }] })
+    : JSON.stringify({ file });
   for (const file of personal) {
     await mkdir(dirname(join(dir, file)), { recursive: true });
-    await writeFile(join(dir, file), JSON.stringify({ file }));
+    await writeFile(join(dir, file), contents(file));
   }
   const env = join(dir, '.local/research-envs/plots');
   const links = process.platform === 'win32' ? [] :
@@ -95,17 +127,26 @@ async function checkUpgrade(t, before, latest) {
     await new Promise(done => listener.close(done));
   }
 
-  const managed = 'scripts/status.mjs', original = await read(managed);
-  await writeFile(join(dir, managed), original + '// local edit');
+  // The research building preview also reported 0.3.0. A newer bridge in
+  // an otherwise original install must fail both check and apply.
+  const managed = before === classroom ? 'mcp/bridge.mjs' : 'scripts/status.mjs';
+  const original = await read(managed);
+  const modified = before === classroom
+    ? execFileSync('tar', ['-xOzf', archive, managed], { encoding: 'utf8' })
+    : original + '// local edit';
+  await writeFile(join(dir, managed), modified);
+  await assert.rejects(cli('check'), /modified program file/i);
   await refuse(/modified program file/i);
-  assert.equal(await read(managed), original + '// local edit');
+  assert.equal(await read(managed), modified);
   await writeFile(join(dir, managed), original);
   const fake = join(cwd, 'changed.tar.gz');
   const altered = Buffer.from(archives[latest]);
   altered[0] ^= 1;
   await writeFile(fake, altered);
   await refuse(/SHA-256 mismatch/i, fake);
-  const conflict = before === alpha1 ? 'README.md' : 'mcp/research-setup.mjs';
+  const conflict = Object.keys(inventory[latest].files).find(file => !Object.hasOwn(inventory[before].files, file));
+  assert.ok(conflict, 'Expected a newly managed file to test collisions');
+  await mkdir(dirname(join(dir, conflict)), { recursive: true });
   await writeFile(join(dir, conflict), 'personal notes', { flag: 'wx' });
   await assert.rejects(cli('check'), /collides/i);
   await refuse(/collides/i);
@@ -120,7 +161,7 @@ async function checkUpgrade(t, before, latest) {
   const upgraded = await apply(archive);
   assert.equal(upgraded.status, 'upgraded');
   assert.equal(upgraded.version, latest);
-  for (const file of personal) assert.equal(await read(file), JSON.stringify({ file }));
+  for (const file of personal) assert.equal(await read(file), contents(file));
   for (const [dest, link] of links) assert.equal(await readlink(join(env, link)), dest);
   assert.equal(await read(note), 'before upgrade');
   const build = '.local/build/build-record.json', record = await read(build);
@@ -131,6 +172,8 @@ async function checkUpgrade(t, before, latest) {
   await writeFile(join(dir, note), 'edited after upgrade');
   await writeFile(join(dir, 'new.md'), 'created after upgrade');
   await writeFile(join(dir, personal.at(-1)), 'new experiment data');
+  const added = latest === building ? await addBuildingWork(dir) : [];
+  const newContents = await Promise.all(added.map(file => read(file)));
   const receipt = join(dirname(upgraded.backup), 'upgrade.json');
   if (latest === alpha2) {
     // Backups from the original published helper predate the receipt.
@@ -155,4 +198,6 @@ async function checkUpgrade(t, before, latest) {
   assert.equal(await read('new.md'), 'created after upgrade');
   assert.equal(await read(personal.at(-1)), 'new experiment data');
   assert.equal(await read(note, upgraded.backup), 'before upgrade');
+  assert.deepEqual(await Promise.all(added.map(file => read(file))), newContents);
+  for (const file of personal) assert.equal(await read(file, upgraded.backup), contents(file));
 }

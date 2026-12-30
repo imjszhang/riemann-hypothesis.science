@@ -56,6 +56,7 @@ button:active {transform: scale(.98)}
   --framing: 40% 53%;
   mask-image: linear-gradient(to right, transparent 0, #0001 5%, #0009 25%, #000 43%);
 }
+.frame.observatory {--framing: 54% 48%}
 .frame img, .frame video, #motes {
   position: absolute;
   inset: 0;
@@ -121,9 +122,9 @@ nav a {gap: 6px}
 }
 .eyebrow {display: flex; gap: 15px; align-items: center; margin-bottom: 24px}
 .eyebrow::before {content: ""; display: block; height: 1px; width: 35px; background: var(--gold)}
-h1 {font-size: clamp(76px, 6.65vw, 110px); letter-spacing: -.048em; line-height: 1.02; margin-left: -.02em}
+h1 {font-size: clamp(74px, 6.65vw, 110px); letter-spacing: -.048em; line-height: 1.02; margin-left: -.02em}
 h1 em {color: var(--bright); font-weight: 400; letter-spacing: -.05em}
-.pitch {margin: 25px 0 32px; max-width: min(36vw, 486px); color: #dedfdc; font-size: clamp(17px, 1.28vw, 20px); line-height: 1.58; text-wrap: pretty}
+.pitch {margin: 24px 0 30px; max-width: min(36vw, 486px); color: #dedfdc; font-size: clamp(17px, 1.28vw, 20px); line-height: 1.58; text-wrap: pretty}
 .actions {gap: 28px; font-size: 15px}
 .primary {
   background: linear-gradient(105deg, #f9deab, #f0c78b);
@@ -141,10 +142,14 @@ h1 em {color: var(--bright); font-weight: 400; letter-spacing: -.05em}
 .primary:hover {color: #0a0e15; background: #ffe6bc; transform: translateY(-2px)}
 .primary:active {transform: translateY(0)}
 .primary svg {stroke-width: 1.8; width: 19px; height: 19px}
-#preview {padding-block: 12px; gap: 9px; font-weight: 500}
+#watch-tour {min-height: 48px; font-weight: 500; gap: 10px}
+.play-disc {border-radius: 50%; width: 32px; height: 32px; padding: 5px; border: 1px solid #f8f5ebb8; stroke: none}
+.time {font: 12px/1 monospace; color: #d4d5d5}
+#preview {padding-block: 8px; color: var(--gold); gap: 7px}
+#preview:hover {color: var(--paper)}
 #preview svg {width: 18px; transition: transform .2s}
 #preview:hover svg {transform: translateX(3px)}
-.hint {margin-top: 17px; color: #a5adb5; font-size: 13px}
+.hint {display: flex; flex-direction: column; align-items: start; margin-top: 16px; color: #b2b8bf; font-size: 13px}
 #manual-link {width: min(100%, 390px); font: inherit; margin-top: 10px; padding: 8px; border: 1px solid var(--rule); background: var(--ground); color: var(--paper)}
 .gallery {position: absolute; right: 0; bottom: 31px; gap: 10px}
 .caption {gap: 14px; font-size: 14px; color: #f9f6ef; margin-right: 12px; text-shadow: 0 1px 6px #0008}
@@ -153,21 +158,67 @@ h1 em {color: var(--bright); font-weight: 400; letter-spacing: -.05em}
 .circle:hover {background: #ffffff26; border-color: #fff; color: #fff}
 .circle svg {width: 19px; height: 19px}
 #prev svg {transform: rotate(180deg)}
-.features {
+.building {padding: clamp(52px, 5.5vw, 84px) 0; border-block: 1px solid var(--rule)}
+.building-head {display: flex; align-items: baseline; justify-content: space-between; gap: 12px}
+.building-head p {font-size: 14px; color: var(--body)}
+kbd {
+  display: inline-block;
+  color: var(--paper);
+  border: 1px solid #f9edcf4d;
+  font: 13px/1.5 monospace;
+  border-radius: 4px;
+  padding-inline: 6px;
+  margin-inline: 2px;
+}
+[role=tablist] {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  padding: 49px 0 52px;
   border-block: 1px solid var(--rule);
+  margin: clamp(26px, 2.8vw, 42px) 0;
 }
-.features article {padding: 0 clamp(22px, 2.85vw, 54px)}
-.features article + article {border-left: 1px solid var(--rule)}
-.features article:first-child {padding-left: 0}
-.features article:last-child {padding-right: 0}
-.illustration {color: var(--gold); width: 41px; height: 38px; margin-bottom: 19px; display: block; stroke-width: 1.6}
-.features h2 {font-size: clamp(24px, 1.94vw, 31px); letter-spacing: -.025em; margin-bottom: 10px}
-.features p, .setup p {font-size: 15px; color: var(--body); line-height: 1.58; text-wrap: pretty}
+[role=tab] {
+  position: relative;
+  min-height: clamp(64px, 5.1vw, 82px);
+  justify-content: center;
+  color: #c9cdd0;
+  gap: 15px;
+  font-size: clamp(16px, 1.28vw, 20px);
+}
+[role=tab] .figure {font-size: 13px; color: inherit}
+[role=tab][aria-selected=true] {color: var(--bright); background: linear-gradient(0deg, #f2c38212, transparent)}
+[role=tab][aria-selected=true]::after {content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--gold)}
+[role=tabpanel]:not([hidden]) {display: grid; grid-template-columns: 54% 1fr; gap: 6%; align-items: center}
+.room {position: relative; width: 100%; background: #101c25; overflow: hidden; border-radius: 12px}
+.room img {width: 100%; height: auto; aspect-ratio: 8 / 5; transition: transform .6s}
+.room::after {position: absolute; content: ""; inset: 0; border: 1px solid #fff2; border-radius: inherit}
+.room-link {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 16px 8px 9px;
+  background: #08131ae8;
+  border: 1px solid #fff3;
+  border-radius: 28px;
+}
+.room-link .play-disc {width: 28px; height: 28px}
+[role=tabpanel] .eyebrow {margin-bottom: 18px}
+[role=tabpanel] h3 {font: 400 clamp(34px, 3.2vw, 52px)/1.12 var(--serif); letter-spacing: -.025em; text-wrap: balance}
+.answer {margin-top: 22px; color: var(--body); line-height: 1.7; font-size: clamp(16px, 1.19vw, 18px); text-wrap: pretty}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .room:hover img {transform: scale(1.025)}
+  [role=tabpanel]:not([hidden]) {animation: reveal .3s ease-out}
+  @keyframes reveal {from {opacity: .45; transform: translateY(5px)}}
+}
+
+.setup p {font-size: 15px; color: var(--body); line-height: 1.58; text-wrap: pretty}
 .setup {display: grid; grid-template-columns: 40% 1fr; padding: clamp(65px, 7vw, 110px) 0; scroll-margin-top: 24px}
-.setup h2 {font-size: clamp(46px, 4.3vw, 72px); letter-spacing: -.04em; margin-bottom: 20px}
+.setup h2, .building h2 {font-size: clamp(44px, 4.1vw, 68px); letter-spacing: -.04em}
+.setup h2 {margin-bottom: 20px}
 .setup a, dialog a {color: var(--gold); font-size: 15px}
 .setup a:hover, dialog a:hover {color: #fff2d0}
 .setup .agent-note, .invitation {margin: 16px 0 0; max-width: min(86%, 390px)}
@@ -196,13 +247,18 @@ dialog h2 {font-size: 34px; padding-right: 32px; letter-spacing: -.03em}
 .instructions, #manual {color: var(--body); font-size: 15px; margin-top: 16px}
 #manual {color: var(--bright); margin: 0 0 18px}
 textarea {display: block; width: 100%; padding: 16px; background: var(--ground); color: var(--paper); border: 1px solid var(--rule); resize: vertical; border-radius: 9px; font: inherit; line-height: 1.6; margin: 21px 0 24px}
+#tour-dialog {width: min(1080px, 94vw, calc((100dvh - 155px) * 1.6)); min-width: min(94vw, 480px); padding: 0; background: var(--ground)}
+#tour-title {font-size: 26px; padding: 18px 60px 18px 22px}
+#tour-dialog .circle {right: 11px; top: 12px}
+#tour {display: block; width: 100%; aspect-ratio: 8 / 5; max-height: max(160px, calc(100dvh - 150px)); background: black}
+#tour-dialog p {font-size: 13px; color: var(--body); padding: 13px 22px}
 .sr {position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden}
 :lang(zh-CN) h1 {font-size: clamp(68px, 5.85vw, 96px); letter-spacing: .01em; line-height: 1.22; margin-left: -.045em}
 :lang(zh-CN) h1 em {font-style: normal; letter-spacing: inherit}
 :lang(zh-CN) .eyebrow {font-family: inherit; letter-spacing: .3em; font-size: 14px}
 :lang(zh-CN) .pitch {line-height: 1.8}
-:lang(zh-CN) .features h2 {font-size: 25px; letter-spacing: .02em}
-:lang(zh-CN) .features p, :lang(zh-CN) .setup p {line-height: 1.8}
+:lang(zh-CN) .building h3 {line-height: 1.35; letter-spacing: 0; font-size: clamp(30px, 2.8vw, 48px)}
+:lang(zh-CN) .answer, :lang(zh-CN) .setup p {line-height: 1.8}
 @media (min-width: 1660px) {
   .frame {width: calc(50% + 330px); --framing: 32% 53%}
 }
@@ -214,10 +270,6 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   :lang(zh-CN) h1 {font-size: 6.3vw}
   .frame {width: 65%; --framing: 15% 50%}
   .pitch {max-width: 41vw; font-size: 16px}
-  .features {padding: 38px 0}
-  .features article {padding-inline: 20px}
-  .features p {font-size: 14px}
-  .features h2 {font-size: 23px}
 }
 @media (max-width: 930px) {
   .wrap {width: 90%}
@@ -227,14 +279,21 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   .repo span {display: none}
   .repo svg {width: 21px; height: 21px}
   .hint {max-width: 41vw}
+  [role=tabpanel]:not([hidden]) {grid-template-columns: 50% 1fr; gap: 4%}
+  [role=tabpanel] h3 {font-size: 29px}
+  :lang(zh-CN) .building h3 {font-size: 26px}
+  [role=tabpanel] .eyebrow {margin-bottom: 10px}
+  .answer {margin-top: 12px; font-size: 15px; line-height: 1.55}
+  [role=tab] {gap: 9px; font-size: 15px}
+  .building-head {display: block}
+  .building-head p {margin-top: 12px}
+  .frame.observatory {--framing: 60% 50%}
   .actions {gap: 20px}
   .primary {font-size: 15px; padding-inline: 19px}
   .frame {width: 64%; --framing: 8% center}
-  .features {grid-template-columns: repeat(2, 1fr); row-gap: 40px}
-  .features article {padding: 0 34px}
-  .features article:nth-child(odd) {padding-left: 0; border-left: none}
-  .features h2 {font-size: 26px}
-  .illustration {margin-bottom: 12px}
+}
+@media (max-width: 830px) {
+  nav a[href*="agent.md"] {display: none}
 }
 @media (max-width: 740px) {
   .wrap {width: 89%}
@@ -257,14 +316,18 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   .gallery {bottom: 16px; width: 100%}
   .caption {margin-right: auto; font-size: 13px; gap: 11px}
   .figure {font-size: 11px}
-  .features {padding-block: 34px; row-gap: 33px}
-  .features article {padding-inline: 18px}
-  .features article:nth-child(even) {padding-right: 0}
-  .features h2, :lang(zh-CN) .features h2 {font-size: clamp(20px, 4.5vw, 24px)}
-  .features p {font-size: 14px}
-  .illustration {width: 34px; height: 32px}
+  .building {padding-block: 38px}
+  .building-head p {font-size: 13px}
+  [role=tablist] {margin: 20px 0}
+  [role=tab] {flex-direction: column; gap: 3px; padding-block: 10px; font-size: 13px}
+  [role=tab] .figure {font-size: 12px}
+  [role=tabpanel]:not([hidden]) {display: flex; flex-direction: column; gap: 20px; align-items: start}
+  [role=tabpanel] .eyebrow {display: none}
+  .room-link {bottom: 12px; left: 12px; font-size: 13px; padding: 6px 12px 6px 7px}
+  .frame.observatory {--framing: 95% center}
+  #tour::cue {font-size: max(14px, 2.8vw)}
   .setup {display: block; padding-block: 42px}
-  .setup h2 {font-size: 37px; margin-bottom: 12px}
+  .setup h2, .building h2 {font-size: 37px; margin-bottom: 12px}
   .setup .agent-note, .invitation {max-width: none}
   .setup .upgrade {padding-right: 0}
   .setup ol {margin-top: 32px}
@@ -283,13 +346,17 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   nav {gap: 20px}
   #language {font-size: 13px; gap: 5px}
   .repo svg {width: 18px}
-  .features article {padding-inline: 0 12px}
-  .features article:nth-child(even) {padding-inline: 17px 0}
+  [role=tab] {font-size: 12px; line-height: 1.4}
+  #watch-tour {gap: 7px}
+  #tour-title {font-size: 22px; padding: 14px 55px 14px 14px}
+  #tour-dialog .circle {top: 6px; right: 6px}
+  #tour-dialog p {padding: 10px 14px; font-size: 12px}
   .gallery {gap: 8px}
   .gallery .circle {width: 36px; height: 36px}
   dialog .actions {flex-wrap: wrap; gap: 16px}
 }
 @media (max-width: 389px) {
+  .frame.observatory {--framing: 78% center}
   .caption {flex-direction: column; gap: 2px; align-items: start}
   .actions {gap: 14px; font-size: 13px}
   .primary {font-size: 14px; padding-inline: 12px; gap: 6px}
@@ -301,9 +368,9 @@ textarea {display: block; width: 100%; padding: 16px; background: var(--ground);
   .brand img {width: 27px; height: 27px}
   #language svg, #preview svg {display: none}
   .version {display: block; margin: 5px 0 0}
-  .features {grid-template-columns: 1fr}
-  .features article:nth-child(even) {padding-inline: 0; border: 0}
   .caption {font-size: 12px}
+  [role=tab] {font-size: 11px}
+  #watch-tour .time {display: none}
 }
 @media (prefers-reduced-motion: reduce) {
   :root {scroll-behavior: auto}

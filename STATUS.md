@@ -2,6 +2,21 @@
 
 **项目域名**　2026-12-28 通过 Cloudflare 注册 [riemann-hypothesis.science](https://riemann-hypothesis.science/)。Cloudflare CLI 显示域名已激活（`active`），到期日为 2027-12-28，与 [.science 注册局记录](https://rdap.nic.science/domain/riemann-hypothesis.science) 一致。
 
+## 2026-12-30 · 教室 0.4.0 发行验收
+
+[验收证据](docs/reviews/2026-12-30-classroom-0.4.0/README.md) · [发行包校验](classroom/SHA256SUMS) · [安装、升级与回退](classroom/README.md)
+
+- 从干净源码检出打包，独立源码快照重建页面一致。Node.js 22.13.0 与 24.24.0 各通过 266 项，未跳过。真实 MCP 进程返回 23 个工具和 3 项资源。五项 Python 实验逐一运行并核对。
+- 三个 `0.2.0-alpha` 版本以及官方 `0.3.0` 到 `0.4.0` 的升级和回退均通过。Chrome 同一配置与端口另跑 `0.3.0 → 0.4.0 → 0.3.0 → 0.4.0`，核对新增和旧有数据。旧教学楼预览包保留原目录，另行安装。
+
+## 2026-12-30 · 四层研究教学楼（本机源码预览）
+
+[楼层实景与复测记录](docs/reviews/2026-12-30-research-building/README.md) · [操作指南](presentation/README.md#从一楼走进教学楼) · [示例课材料](docs/reviews/2026-12-30-research-building/reading-notes.zh-CN.json)
+
+- 一楼保留原教室，增加楼层模型和报架。二楼查公开来源、论文版本、档案引文和观测历史。三楼可操作素数波、零点间距和 ζ 地形，复查 Agent 实验及原图。四楼可对照原文、整理课题、收发研读材料、投影和逐页追问。按 **M** 打开导览，六条导读共 24 步。
+- CLI 和 MCP 支持指定单页指路、主动共享委托、关联回卡与复核。本机八个来源首批均读到，留下一条带假设提示的预印本线索。后续由读者或获授权的 Agent 发起检查。未自动改写档案或调用模型。
+- 本机 `npm test` 通过 262 项，双语校验通过。Chrome 和 WebKit 分别覆盖 19 种视口的 12 个工作台。另实跑 13 次 Python 实验，核对六组有限网格。本轮没有重跑 Lean、复测 Windows、对外发布或变更原生包。下方 0.3.0 的历史验收仍对应原下载包。
+
 ## 2026-12-29 · 教室 0.3.0 两站上线
 
 [官网](https://riemann-hypothesis.science/) · [备用站](https://imjszhang.github.io/riemann-hypothesis.science/) · [下载](https://riemann-hypothesis.science/classroom.tar.gz) · [Agent 升级](https://riemann-hypothesis.science/?lang=zh-CN#start)

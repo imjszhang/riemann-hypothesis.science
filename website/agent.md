@@ -53,8 +53,10 @@ node upgrade.mjs apply --dir "<absolute-installation-directory>" --archive "<abs
 ```
 
 5. Require `upgraded` and record the returned `backup` path. Keep the original tree there along with its sibling `upgrade.json` receipt. Keep a copy of this guide and the verified helper for rollback. Restart from the **same installation directory** using the original environment, for example `node scripts/local-presentation.mjs --serve --no-build --port <original-port>`. For a short-lived shell, adapt the detached launch below with these same arguments. Verify the actual port before opening anything. If it changed, stop the new service and resolve the conflict.
-6. Open the original origin plus `/presentation.html?story=0` in the same browser profile. Leave out `lang` to respect the saved preference unless the reader asks for a different language. Local storage holds the dossier, question, followed topics and preferences. A different port, host, profile or file URL can hide them. Never clear browser storage.
+6. Open the original origin plus `/presentation.html?story=0` in the same browser profile. Leave out `lang` to respect the saved preference unless the reader asks for a different language. Local storage holds the dossier, question, followed topics and preferences. A different port, host, profile or file URL can hide them. Never clear browser storage. Export any reading notes you need to keep before switching versions. Save any pending suggestions and finish editing drafts first.
 7. Verify the served page and `node scripts/status.mjs --validate` both report the target version. Restart the MCP client if used. Check the bridge with the original port, compare the card and film counts and confirm the reader's stored items are visible. Summarize the result, URL and backup path. If browser access is unavailable, clearly identify what remains unverified. Keep both copies until the user accepts the result.
+
+If the previous program cannot display new observations, Agent briefs or linked replies after rollback, leave those files intact. Reopen them after upgrading again. A development preview with a familiar version number can have different program files. If verification rejects it, preserve the entire folder and suggest a separate installation in an empty directory.
 
 If validation fails, stop the affected processes and keep the backup. To roll back, use the same verified helper and the exact backup returned by `apply`. It restores the previous program alongside the **current** user files, including new work. Restart on the original port and check again. After an interruption, check the sibling `.<installation-name>.upgrade-lock/recovery.json` for the original, backup and staging paths. Do not remove a lock while a process may still be running. If the installation path is missing, verify the backup and restore it to that vacant path before retrying. If both trees exist, keep both until their identity and data are confirmed.
 
@@ -79,7 +81,7 @@ Read the actual URL from the log or terminal. The port can change if 4173 is bus
 
 Use a second terminal in the same project. In every command below, replace `http://127.0.0.1:4173` with the printed URL's actual origin, including the port and excluding the path.
 
-1. Run `node scripts/classroom-cli.mjs state --bridge-url http://127.0.0.1:4173`. Wait for `connectedClients` to be positive and `lastState.language` to match the selected language. Commands reach all tabs on this preview. Use one classroom tab for the check.
+1. Run `node scripts/classroom-cli.mjs state --bridge-url http://127.0.0.1:4173`. Wait for `connectedClients` to be positive and `lastState.language` to match the selected language. Untargeted navigation reaches all tabs on this preview. Use one classroom tab for the check. When addressing one of several readers, obtain the current page’s `viewer` from **Ask an Agent → Connect**. Use `--viewer` for navigation and ask for a fresh address after reload.
 2. Check `lastState.story.active` and `lastState.story.scene`. The prologue is scene 0. If the reader has moved on or skipped the story, leave their view as it is. If the connection fails, check the port and the open tab, then retry. Report any remaining issue separately from server startup.
 
 ## Begin the first lesson
@@ -87,5 +89,11 @@ Use a second terminal in the same project. In every command below, replace `http
 Let the opening play. When the reader wants to visit the second board, run `node scripts/classroom-cli.mjs board 2 --bridge-url http://127.0.0.1:4173` using the actual origin. Verify `result.focusedBoard.slot` is 2 and run `state` again to confirm it in `lastState.focusedBoard.slot`. Point out the critical strip between 0 and 1. Ask which vertical line is halfway across. Explain that the Riemann hypothesis places every nontrivial zero of the zeta function on that line, at real part 1/2. A finite sample illustrates the question but cannot prove a claim about every zero.
 
 Give the user the project location, working link and verified result. Leave the preview running for them. For a background preview, report the PID and how to stop that specific process after checking it still serves this preview. For a terminal preview use Ctrl+C. To restart, run the same preview command in that folder and append `&story=0` to the newly printed URL.
+
+## Explore the research building
+
+Once in the classroom, press **M** or choose the model on the left. To list the six guided questions offline, run `node scripts/classroom-cli.mjs guide list --lang en` or substitute `zh-CN`. On a live preview, `guide relief --step 2` takes the reader to a point on the ζ surface. Use the actual bridge URL and the reader’s chosen page. The MCP equivalents are `classroom_guide` and `classroom_building`.
+
+Open the newsstand to resume work. On 2F, distinguish saved observations from a fresh check of public sources. Run checks only when requested and report the timestamp and any failures. On 3F, verify saved experiments by run ID. On 4F, a reader can present notes and share a reviewed brief with a local Agent. Read only the shared task the reader selected. Sharing a task does not launch a model or schedule further checks.
 
 For further tours see `.agents/skills/riemann-classroom/SKILL.md`. The CLI works on its own. For optional MCP integration see `mcp/README.en.md` or `mcp/README.md` in Chinese.

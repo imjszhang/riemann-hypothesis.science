@@ -16,6 +16,9 @@ const version = values.classroom ?? (await readFile(join(source, 'classroom.vers
 assert(SEMVER.test(version), 'Specify an exact classroom release version.');
 const output = preview ? join(ROOT, '.local/website-preview', version) : join(ROOT, '.local/website');
 const staticFiles = ['style.css', 'site.js', 'assets/zeta.svg', 'assets/sky.svg',
+  'assets/observatory.webp', 'assets/observatory.mp4', 'assets/tour.mp4',
+  ...['en', 'zh-CN'].flatMap(lang => ['assets/tour.' + lang + '.vtt',
+    ...[1, 2, 3, 4].map(floor => 'assets/floor-' + floor + '-' + lang + '.webp')]),
   ...['eclipse', 'waves', 'lamps', 'classroom'].flatMap(scene =>
     ['webp', 'mp4', 'jpg'].map(ext => 'assets/' + scene + '.' + ext))];
 
@@ -42,7 +45,8 @@ assert(hash(archive) === checksum, 'Classroom SHA-256 mismatch for ' + archiveNa
 // Select only reviewed routes. Adding an inventory never changes the public target.
 const previous = {
   '0.2.0-alpha.2': ['0.2.0-alpha.1'],
-  '0.3.0': ['0.2.0-alpha.1', '0.2.0-alpha.2', '0.2.0-alpha.3']
+  '0.3.0': ['0.2.0-alpha.1', '0.2.0-alpha.2', '0.2.0-alpha.3'],
+  '0.4.0': ['0.2.0-alpha.1', '0.2.0-alpha.2', '0.2.0-alpha.3', '0.3.0']
 }[version];
 let helper;
 if (previous) {
@@ -105,7 +109,7 @@ console.log('Built ' + relative(ROOT, output) + ' · ' + (reuse ? 'reused' : 'co
 if (values.serve) {
   const contentTypes = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml',
     '.jpg': 'image/jpeg', '.txt': 'text/plain', '.md': 'text/plain', '.css': 'text/css', '.gz': 'application/gzip',
-    '.webp': 'image/webp', '.mp4': 'video/mp4'};
+    '.webp': 'image/webp', '.mp4': 'video/mp4', '.vtt': 'text/vtt'};
   const server = createServer(async (request, response) => {
     const file = request.url.split('?')[0].slice(1) || 'index.html';
     if ((file !== name && !site.has(file)) || !['GET', 'HEAD'].includes(request.method)) {

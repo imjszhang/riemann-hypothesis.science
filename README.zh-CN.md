@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://riemann-hypothesis.science/?lang=zh-CN"><strong>官网</strong></a> ·
-  <a href="https://riemann-hypothesis.science/classroom.tar.gz"><strong>下载教室 v0.3.0</strong></a> ·
+  <a href="https://riemann-hypothesis.science/classroom.tar.gz"><strong>下载教室 v0.4.0</strong></a> ·
   <a href="https://riemann-hypothesis.science/?lang=zh-CN#start">升级旧版</a> ·
   <a href="CHANGELOG.md">更新日志</a> ·
   <a href="classroom/SHA256SUMS">校验值</a>
@@ -29,7 +29,7 @@ https://riemann-hypothesis.science/?lang=zh-CN
 
 每次打开都会从开场故事讲起，想自己逛就点**跳过**。首次直接打开默认英文，点右上角的 **中文** 或 **EN** 可以随时切换，阅读和播放进度都会保留。
 
-> **已经装过教室？** 在官网点[复制升级提示词](https://riemann-hypothesis.science/?lang=zh-CN#start)，粘贴给 Agent。官方解压版 `0.2.0-alpha.1`、`.2` 和 `.3` 都能直接升级。继续使用原来的浏览器配置和预览地址，就能读到之前保存在浏览器里的内容。[备份与回退](classroom/README.md)
+> **已经装过教室？** 在官网点[复制升级提示词](https://riemann-hypothesis.science/?lang=zh-CN#start)，粘贴给 Agent。官方解压版 `0.2.0-alpha.1`、`.2`、`.3` 和 `0.3.0` 都能直接升级。继续使用原来的浏览器配置和预览地址，就能读到之前保存在浏览器里的内容。[备份与回退](classroom/README.md)
 
 ## 可以怎么玩
 
@@ -42,6 +42,17 @@ https://riemann-hypothesis.science/?lang=zh-CN
 | 翻开一本书，顺着引文找到原始论文。每翻一页，智能球都会根据这一页的内容推荐问题。 | 随时切换字幕和旁白。想问问眼前这张图是什么意思，直接复制问题，短片会接着放。 |
 
 复制问题不会自动发送。让 Agent 连接本机预览后，它还能讲解当前书页、切换场景，或把你的问题拍成短片。研究卡片、个人短片和语音缓存保存在本机。访问外部资料需要联网。
+
+## 走进四层研究教学楼
+
+进入教室，按 **M** 或点左侧的建筑模型。可以从六个问题中选一个跟着走，也可以直接上楼。[在官网看实景](https://riemann-hypothesis.science/?lang=zh-CN#building)，或[下载单页离线版](https://github.com/imjszhang/riemann-hypothesis.science/releases/download/v0.4.0/presentation.html)。让 Agent 带路、检查公开来源时，请先启动完整教室包的本机预览。
+
+- **一楼接着读**　报架上的今日简报汇集书签、课题、观测和回信。
+- **二楼找变化**　[前沿追踪导读](http://127.0.0.1:4173/presentation.html?place=room&trail=latest&lang=zh-CN)带你检查来源、比较批次，再把最值得查的一条交给 Agent。公开来源只在主动检查时访问。
+- **三楼做实验**　[在 ζ 地形上选一点](http://127.0.0.1:4173/presentation.html?place=room&trail=relief.2&lang=zh-CN)，看幅角和模长如何变化，保存参数再复算。有限样本不能判定 RH。
+- **四楼一起复查**　[联络本机 Agent](http://127.0.0.1:4173/presentation.html?place=room&floor=4&station=brief&panel=connect&lang=zh-CN)，请它留一张指路笺。也可以整理手记，放映一份研读材料，再带着逐页追问写委托。
+
+楼内链接需要本机预览已在默认端口 `4173` 运行。[试放示例课](http://127.0.0.1:4173/presentation.html?place=room&floor=4&station=journal&panel=guest&lang=zh-CN)无需先准备材料。[查看四层实景及复测记录](docs/reviews/2026-12-30-research-building/README.md)，或阅读[教学楼操作指南](presentation/README.md#从一楼走进教学楼)和 [Agent 用法](mcp/README.md#引导读者复查)。
 
 ## 从源码运行
 

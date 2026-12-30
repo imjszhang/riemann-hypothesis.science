@@ -1,8 +1,19 @@
 # Changelog
 
+## 教室 0.4.0 · 2026-12-30
+
+[Release](https://github.com/imjszhang/riemann-hypothesis.science/releases/tag/v0.4.0) · [楼层实景](https://riemann-hypothesis.science/?lang=zh-CN#building) · [升级](https://riemann-hypothesis.science/?lang=zh-CN#start) · [校验值](classroom/SHA256SUMS) · [回退](classroom/README.md)
+
+**Press M in the classroom** to visit the observatory, laboratory and seminar room. Follow six guided questions, trace a change to its source or take a measurement on the ζ surface. Use the local CLI or MCP to guide a specific page and return an experiment to a shared brief. Checks of public sources run on request.
+
+- **教学楼**　一楼报架汇集进度和回信。上二楼查八个公开来源、对照论文版本和历史观测。三楼能调节素数波、对比零点间距、在 ζ 地形取点复算。四楼可整理课题、交换笔记、投影和逐页追问。
+- **Agent**　读者可以指定一个标签页接收指路笺，审阅后再把委托交给本机 Agent。实验、原图和回复能按委托复核。教室不会自行调用模型或定期联网。
+- **官网**　新增双语实景楼层导览、带中英文字幕的演示和新版升级提示。单页可离线打开，完整包另含 CLI、MCP、技能和五个实验。
+- **升级**　支持 `0.2.0-alpha.1`、`.2`、`.3` 和正式 `0.3.0` 原版直升。回退保留新增个人数据。标为 `0.3.0` 的教学楼预览包请另目录安装。
+
 ## 教室 0.3.0 · 2026-12-29
 
-[Download](https://riemann-hypothesis.science/classroom.tar.gz) · [Upgrade](https://riemann-hypothesis.science/?lang=en#start) · [SHA-256](classroom/SHA256SUMS) · [发行与回退](classroom/README.md)
+[Download](https://github.com/imjszhang/riemann-hypothesis.science/releases/download/v0.3.0/classroom-0.3.0.tar.gz) · [Upgrade](https://riemann-hypothesis.science/?lang=en#start) · [SHA-256](classroom/SHA256SUMS) · [发行与回退](classroom/README.md)
 
 **Click the orb for another question. Click the bubble to copy it.** Suggestions follow the board, book page, film shot or iPad in view. The new layout keeps one desk and six blackboards in sight. The five experiments now prepare Python dependencies on demand and save a record you can verify. All three previous classroom builds can upgrade directly.
 

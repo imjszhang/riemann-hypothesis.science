@@ -5,31 +5,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createInterface } from 'node:readline';
 import { startBridgeServer } from '../mcp/bridge.mjs';
 import { createMcpHandler } from '../mcp/server.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
-function rpcCall(proc, msg) {
-  return new Promise((resolveMsg, rejectMsg) => {
-    const onData = chunk => {
-      const lines = chunk.toString('utf8').split('\n').filter(Boolean);
-      for (const line of lines) {
-        try {
-          const parsed = JSON.parse(line);
-          if (parsed.id === msg.id) {
-            proc.stdout.off('data', onData);
-            resolveMsg(parsed);
-            return;
-          }
-        } catch {}
-      }
-    };
-    proc.stdout.on('data', onData);
-    proc.once('error', rejectMsg);
-    proc.stdin.write(JSON.stringify(msg) + '\n');
-  });
-}
 
 test('classroom bridge handles board persistence and SSE command/ack round-trip', async () => {
   const tmp = await mkdtemp(join(tmpdir(), 'rh-bridge-test-'));
@@ -177,12 +158,24 @@ test('MCP stdio server supports handshake, tools, resources, search, board ops a
     stdio: ['pipe', 'pipe', 'pipe']
   });
 
+  // Each sequential request has one newline-delimited reply. A single tools/list
+  // response can span multiple pipe reads, including in the middle of a UTF-8 character.
+  const replies = createInterface({ input: proc.stdout, crlfDelay: Infinity });
+  async function rpcCall(msg) {
+    const reply = once(replies, 'line', { signal: AbortSignal.timeout(15000) });
+    proc.stdin.write(JSON.stringify(msg) + '\n');
+    const [line] = await reply;
+    const parsed = JSON.parse(line);
+    assert.equal(parsed.id, msg.id);
+    return parsed;
+  }
+
   try {
-    const init = await rpcCall(proc, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } });
+    const init = await rpcCall({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } });
     assert.equal(init.result.serverInfo.name, 'riemann-hypothesis-classroom');
 
-    const tools = await rpcCall(proc, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
-    const invalidFilm = await rpcCall(proc, {
+    const tools = await rpcCall({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
+    const invalidFilm = await rpcCall({
       jsonrpc: '2.0', id: 21, method: 'tools/call', params: {
         name: 'cinema_publish_film', arguments: { film: { title: 'Missing shots' } }, _meta: { locale: 'zh-CN' }
       }
@@ -190,29 +183,31 @@ test('MCP stdio server supports handshake, tools, resources, search, board ops a
     assert.equal(invalidFilm.result.isError, true);
     assert.match(invalidFilm.result.content[0].text, /镜头/);
     const names = tools.result.tools.map(t => t.name);
+    for (const name of ['classroom_signal', 'classroom_guide', 'classroom_suggest', 'classroom_building',
+      'research_frontier', 'research_papers', 'research_tasks']) assert.ok(names.includes(name), 'missing MCP tool: ' + name);
     for (const req of ['classroom_get_state', 'classroom_set_language', 'classroom_go', 'classroom_focus_board', 'classroom_open_book', 'classroom_cinema', 'cinema_publish_film', 'cinema_manage_films', 'classroom_ipad', 'research_search', 'research_read', 'research_run_script', 'board_manage']) {
       assert(names.includes(req), `missing MCP tool: ${req}`);
     }
 
-    const resources = await rpcCall(proc, { jsonrpc: '2.0', id: 3, method: 'resources/list', params: {} });
+    const resources = await rpcCall({ jsonrpc: '2.0', id: 3, method: 'resources/list', params: {} });
     assert.equal(resources.result.resources.length, 3);
-    const liveResource = await rpcCall(proc, {
+    const liveResource = await rpcCall({
       jsonrpc: '2.0', id: 22, method: 'resources/read',
       params: { uri: 'riemann://classroom/state', _meta: { locale: 'zh-CN' } }
     });
     assert.equal(JSON.parse(liveResource.result.contents[0].text).connectedClients, 0);
 
-    const search = await rpcCall(proc, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'research_search', arguments: { query: 'Alpöge' } } });
+    const search = await rpcCall({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'research_search', arguments: { query: 'Alpöge' } } });
     const searchData = JSON.parse(search.result.content[0].text);
     assert(searchData.archives.some(a => a.id === 'archive:alpoge-rh'));
 
     // The same standalone data feeds the catalog, search and direct reads.
-    const legacy = await rpcCall(proc, { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'research_search', arguments: { query: 'N20' } } });
+    const legacy = await rpcCall({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'research_search', arguments: { query: 'N20' } } });
     const legacyData = JSON.parse(legacy.result.content[0].text);
     for (const key of ['archives', 'books', 'sources', 'claims']) assert.deepEqual(legacyData[key], []);
 
     // Board pin & list via MCP
-    const pin = await rpcCall(proc, {
+    const pin = await rpcCall({
       jsonrpc: '2.0', id: 6, method: 'tools/call',
       params: { name: 'board_manage', arguments: { op: 'pin', card: { title: 'MCP 实测', summary: '来自 stdio 测试' } } }
     });
@@ -220,9 +215,10 @@ test('MCP stdio server supports handshake, tools, resources, search, board ops a
     assert.equal(pinData.cards.length, 1);
 
     // Script allowlist rejection
-    const badScript = await rpcCall(proc, { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'research_run_script', arguments: { script: 'rm_rf' } } });
+    const badScript = await rpcCall({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'research_run_script', arguments: { script: 'rm_rf' } } });
     assert.equal(badScript.result.isError, true);
   } finally {
+    replies.close();
     proc.kill('SIGTERM');
     await srv.close();
     await rm(tmp, { recursive: true, force: true });

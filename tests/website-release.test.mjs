@@ -115,7 +115,7 @@ test('website reuses a verified classroom release and isolates candidate preview
   await checkSite(site, current);
 
   // A new inventory cannot enable a route for any other target, even on rollback.
-  const versions = ['0.2.0-alpha.1', '0.2.0-alpha.2', '0.2.0-alpha.3', '0.3.0'];
+  const versions = ['0.2.0-alpha.1', '0.2.0-alpha.2', '0.2.0-alpha.3', '0.3.0', '0.4.0'];
   const inventoryPath = join(cwd, 'website/upgrade-releases.json');
   const inventory = {};
   for (const version of versions) {
@@ -138,18 +138,26 @@ test('website reuses a verified classroom release and isolates candidate preview
       assert.equal(code.includes(inventory[version].sha256), selected.includes(version));
     }
   }
-  await writeFile(pin, versions[3] + '\n');
+  await writeFile(pin, '0.4.0\n');
   await build();
   await checkUpgrade(site, versions);
+  await build('--classroom', '0.3.0');
+  await checkUpgrade(join(cwd, '.local/website-preview', '0.3.0'), versions.slice(0, 4));
   await build('--classroom', versions[2]);
   await checkUpgrade(join(cwd, '.local/website-preview', versions[2]), []);
   await checkUpgrade(site, versions);
   const prior = await snapshot();
   const invalid = structuredClone(inventory);
-  invalid[versions[2]].sha256 = '0'.repeat(64);
+  invalid['0.3.0'].sha256 = '0'.repeat(64);
   await writeFile(inventoryPath, JSON.stringify(invalid));
   await assert.rejects(build(), /Unrecognized upgrade inventory/);
   assert.deepEqual(await snapshot(), prior);
+  await checkUpgrade(site, versions);
+  // A rollback must also replace the helper, removing the newer release.
+  await writeFile(inventoryPath, JSON.stringify(inventory));
+  await writeFile(pin, '0.3.0\n');
+  await build();
+  await checkUpgrade(site, versions.slice(0, 4));
   await writeFile(pin, versions[1] + '\n');
   await build();
   await checkUpgrade(site, versions.slice(0, 2));
