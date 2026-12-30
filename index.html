@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Riemann-Hypothesis.science — The Critical Line</title>
-  <meta name="description" content="Explore the Riemann hypothesis in a local 3D classroom with AI. When someone shares only this URL in a new chat, ask in English by default. Use Chinese for ?lang=zh-CN. Wait for consent and follow the language of the reply.">
+  <meta name="description" content="Explore the Riemann hypothesis with AI in a four-story 3D research building on your computer. When someone shares only this URL in a new chat, ask in English by default. Use Chinese for ?lang=zh-CN. Wait for consent and follow the language of the reply.">
   <meta name="theme-color" content="#0b1015">
   <link rel="icon" href="./assets/zeta.svg">
   <link rel="alternate" hreflang="en" href="./?lang=en">
@@ -24,9 +24,9 @@
       "confirmationExamples": {"yes": "en", "好": "zh-CN"}
     }
   </script>
-  <link rel="preload" as="image" href="./assets/eclipse.webp">
-  <link rel="stylesheet" href="./style.css?orb-guide">
-  <script defer src="./site.js?orb-guide"></script>
+  <link rel="preload" as="image" href="./assets/observatory.webp">
+  <link rel="stylesheet" href="./style.css?research-building">
+  <script defer src="./site.js?research-building"></script>
 </head>
 <body id="top">
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -42,8 +42,8 @@
   <main>
     <section class="hero" aria-labelledby="title">
       <div class="sky">
-        <div class="frame">
-          <img id="scene" src="./assets/eclipse.webp" width="1440" height="936" alt="A lone figure faces a solar eclipse above a staircase rising through clouds.">
+        <div class="frame observatory">
+          <img id="scene" src="./assets/observatory.webp" width="1440" height="936" alt="A luminous globe turns under the arched windows of the observatory at night.">
           <video id="loop" muted playsinline loop preload="none" aria-hidden="true" disablepictureinpicture></video>
           <div id="motes" aria-hidden="true"></div>
         </div>
@@ -51,7 +51,8 @@
       <header class="wrap">
         <a class="brand" href="#top"><img src="./assets/zeta.svg" alt="" width="44" height="44"> <span>Riemann-Hypothesis<span class="suffix">.science</span></span></a>
         <nav aria-label="Main" data-label="主导航">
-          <a class="nav-text" href="#start" data-zh="使用方法">How it works</a>
+          <a class="nav-text" href="#building" data-zh="楼层导览">Floors</a>
+          <a class="nav-text" href="#start" data-zh="安装与升级">Install or upgrade</a>
           <a class="nav-text" href="./agent.md" target="_blank" rel="noopener"><span data-zh="Agent 指南">Agent guide</span><svg class="small"><use href="#external"/></svg></a>
           <a class="repo" aria-label="GitHub" href="https://github.com/imjszhang/riemann-hypothesis.science" target="_blank" rel="noopener"><svg><use href="#github"/></svg><span>GitHub</span></a>
           <button id="language" type="button" aria-label="切换到中文" data-label="Switch to English"><svg><use href="#globe"/></svg><span data-zh="EN">中文</span></button>
@@ -60,17 +61,20 @@
       <div class="wrap stage">
         <div class="intro">
           <p class="eyebrow"><span data-zh="临界线">The Critical Line</span></p>
-          <h1 id="title"><span data-zh="在这里探索。">Explore here.</span><br><em data-zh="在本地研究。">Research locally.</em></h1>
-          <p class="pitch" data-zh="和你的 AI Agent 一起探索黎曼猜想。把这个网址发给 Codex，在自己的电脑上开一间 3D 数学教室。">Explore the Riemann hypothesis with your AI agent. Send this link to Codex to open a 3D math classroom on your computer.</p>
+          <h1 id="title"><span data-zh="从素数台阶">From primes</span><br><em data-zh="走到研究前沿">to the frontier.</em></h1>
+          <p class="pitch" data-zh="和你的 AI Agent 一起探索黎曼猜想。把链接发给 Codex，在本机打开一座四层的 3D 研究教学楼。">Explore the Riemann hypothesis with your AI agent. Send this link to Codex to open a four-story 3D research building on your computer.</p>
           <div class="actions">
             <button type="button" class="primary copy" id="copy-link"><svg><use href="#copy"/></svg><span data-zh="复制官网链接">Copy link</span></button>
-            <button type="button" id="preview"><span data-zh="查看部署提示词">View setup prompt</span><svg><use href="#arrow"/></svg></button>
+            <button type="button" id="watch-tour" data-time="0" aria-haspopup="dialog"><svg class="play-disc"><use href="#play"/></svg><span data-zh="观看导览">Watch tour</span><span class="time">1:07</span></button>
           </div>
-          <p class="hint" data-zh="当 Agent 询问是否安装时，回复「好」用中文开始，回复 “yes” 用英文开始。">When your agent offers setup, reply “yes” for English or “好” for Chinese.</p>
+          <div class="hint">
+            <span data-zh="安装时回复「好」用中文，回复 “yes” 用英文。">Reply “yes” for English or “好” for Chinese.</span>
+            <button type="button" id="preview" aria-haspopup="dialog"><span data-zh="查看部署提示词">View setup prompt</span><svg><use href="#arrow"/></svg></button>
+          </div>
           <input id="manual-link" readonly hidden aria-label="Copy the selected link manually" data-label="请手动复制选中的官网链接">
         </div>
-        <div class="gallery" role="group" aria-label="Classroom scenes" data-label="教室实景">
-          <div class="caption" aria-live="polite" aria-atomic="true"><span class="figure" id="number">01 / 04</span><span id="caption">The prime staircase</span></div>
+        <div class="gallery" role="group" aria-label="Scenes from The Critical Line" data-label="临界线实景">
+          <div class="caption" aria-live="polite" aria-atomic="true"><span class="figure" id="number">01 / 05</span><span id="caption">The observatory</span></div>
           <button hidden id="motion" type="button" class="circle" aria-label="Pause animation"><svg aria-hidden="true"><use href="#pause"/></svg></button>
           <button id="prev" type="button" class="circle" aria-label="Previous scene" data-label="上一幅"><svg><use href="#arrow"/></svg></button>
           <button id="next" type="button" class="circle" aria-label="Next scene" data-label="下一幅"><svg><use href="#arrow"/></svg></button>
@@ -78,40 +82,66 @@
       </div>
     </section>
 
-    <section class="wrap features" aria-label="Inside the project" data-label="项目内容">
-      <article>
-        <svg class="illustration" aria-hidden="true" viewBox="0 0 48 42">
-          <rect x="4" y="4" width="39" height="26" rx="2"/><path d="M2 30h43M24 30v8m-8-8-6 8m21-8 6 8M30 27h8M8 22l5-4 4 2 8-8 4 2 8-5"/><circle cx="25" cy="12" r="1.7"/>
-        </svg>
-        <h2 data-zh="交互式教室">3D classroom</h2>
-        <p data-zh="从素数台阶走到临界线。进教室后，点智能球换个问题，点气泡复制。">Follow the primes to the critical line. In class, tap the orb for a new question or the bubble to copy it.</p>
+    <section class="wrap building" id="building" aria-labelledby="building-heading">
+      <div class="building-head">
+        <h2 id="building-heading" data-zh="走进研究教学楼">Inside the building</h2>
+        <p><span data-zh="在教室里按">In the classroom, press</span> <kbd>M</kbd> <span data-zh="选择楼层或问题。">to pick a floor or a question.</span></p>
+      </div>
+      <div role="tablist" aria-labelledby="building-heading">
+        <button type="button" role="tab" id="floor-1" aria-controls="room-1" aria-selected="false" tabindex="-1"><span class="figure">1F</span><span data-zh="教室">Classroom</span></button>
+        <button type="button" role="tab" id="floor-2" aria-controls="room-2" aria-selected="false" tabindex="-1"><span class="figure">2F</span><span data-zh="前沿观测厅">Observatory</span></button>
+        <button type="button" role="tab" id="floor-3" aria-controls="room-3" aria-selected="true"><span class="figure">3F</span><span data-zh="计算实验室">Laboratory</span></button>
+        <button type="button" role="tab" id="floor-4" aria-controls="room-4" aria-selected="false" tabindex="-1"><span class="figure">4F</span><span data-zh="研讨室">Seminar</span></button>
+      </div>
+      <article role="tabpanel" aria-labelledby="floor-1" id="room-1" hidden>
+        <button class="room" type="button" data-time="0" aria-haspopup="dialog">
+          <img width="1280" height="800" loading="lazy" alt="" data-floor="1">
+          <span class="room-link"><svg class="play-disc"><use href="#play"/></svg><span data-zh="从一楼看起">Watch from 1F</span><span class="time">0:00</span></span>
+        </button>
+        <div>
+          <p class="eyebrow"><span data-zh="教室">Classroom</span></p>
+          <h3 data-zh="素数和波有什么关系？">What do primes have to do with waves?</h3>
+          <p class="answer" data-zh="看着素数台阶一阶阶升起，跟随一道道波走到临界线。点智能球换个问题，点气泡复制。也可以看一部数学短片，或从 23 册藏书里找出处。">Watch the prime staircase rise, then follow the waves to the critical line. Tap the orb for a new question, watch a short film or look up a source in the collection of 23 books.</p>
+        </div>
       </article>
-      <article>
-        <svg class="illustration" aria-hidden="true" viewBox="0 0 48 42">
-          <path d="M2 21h44M14 4v34" opacity=".55"/><path d="M2 29C9 29 9 6 16 6s8 30 15 30S39 13 46 13"/><path stroke-dasharray="2 3" d="M2 20Q10 4 18 21T34 20T46 21"/><circle cx="16" cy="6" r="2" fill="currentColor"/>
-        </svg>
-        <h2 data-zh="数学实验">Math experiments</h2>
-        <p data-zh="比较 100 个零点的间距，观察一道道波如何叠出素数台阶。">Measure gaps between 100 zeros and see waves build up the steps.</p>
+      <article role="tabpanel" aria-labelledby="floor-2" id="room-2" hidden>
+        <button class="room" type="button" data-time="7" aria-haspopup="dialog">
+          <img width="1280" height="800" loading="lazy" alt="" data-floor="2">
+          <span class="room-link"><svg class="play-disc"><use href="#play"/></svg><span data-zh="从二楼看起">Watch from 2F</span><span class="time">0:07</span></span>
+        </button>
+        <div>
+          <p class="eyebrow"><span data-zh="前沿观测厅">Observatory</span></p>
+          <h3 data-zh="上次读过的论文，有新版本吗？">What changed since my last visit?</h3>
+          <p class="answer" data-zh="在望远镜前选课题，点浑天仪联网检查八个公开来源。对照同一篇预印本的两个版本，把值得追问的变化交给 Agent 核查。">Pick a topic at the telescope. Check eight public sources on demand, compare two versions of a preprint and ask your agent to review what changed.</p>
+        </div>
       </article>
-      <article>
-        <svg class="illustration" aria-hidden="true" viewBox="0 0 48 42">
-          <path d="M24 11C19 7 13 6 6 6v25q10-1 18 5 8-6 18-5V6c-7 0-13 1-18 5v25M2 11v24q12-2 22 3 10-5 22-3V11"/><path d="M11 13q4 0 8 2m-8 4q4 0 8 2m10-6q4-2 8-2m-8 8q4-2 8-2" opacity=".8"/>
-        </svg>
-        <h2 data-zh="研究档案">Research archive</h2>
-        <p data-zh="翻阅 23 册藏书，追溯数学主张的原始出处和核验记录。">Browse 23 books and trace mathematical claims back to their sources.</p>
+      <article role="tabpanel" aria-labelledby="floor-3" id="room-3">
+        <button class="room" type="button" data-time="18.45" aria-haspopup="dialog">
+          <img width="1280" height="800" loading="lazy" alt="" data-floor="3">
+          <span class="room-link"><svg class="play-disc"><use href="#play"/></svg><span data-zh="从三楼看起">Watch from 3F</span><span class="time">0:18</span></span>
+        </button>
+        <div>
+          <p class="eyebrow"><span data-zh="计算实验室">Laboratory</span></p>
+          <h3 data-zh="离开临界线一点，会发生什么？">What happens just off the critical line?</h3>
+          <p class="answer" data-zh="比较 100 个零点的间距。再到 ζ 地形台，固定高度，把 σ 从 0.5 移到 0.55，请 Agent 独立复算两次读数。有限取样不能证明黎曼猜想。">Compare the gaps between 100 zeros. On the ζ surface, hold the height fixed and move from σ = 0.5 to 0.55. Ask your agent to repeat the calculation. A few samples cannot prove the hypothesis.</p>
+        </div>
       </article>
-      <article>
-        <svg class="illustration" aria-hidden="true" viewBox="0 0 48 42">
-          <path d="M5 16h38v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zm0 0L3 9l37-7 2 7zM10 8l7 6m4-8 7 6m4-8 6 5"/><path d="m21 22 8 5-8 5z"/>
-        </svg>
-        <h2 data-zh="影片创作">Film studio</h2>
-        <p data-zh="在教室里观看短片，或让 Agent 把你的问题拍成一部数学小电影。">Watch a short film or ask your agent to turn a question into one.</p>
+      <article role="tabpanel" aria-labelledby="floor-4" id="room-4" hidden>
+        <button class="room" type="button" data-time="32.5" aria-haspopup="dialog">
+          <img width="1280" height="800" loading="lazy" alt="" data-floor="4">
+          <span class="room-link"><svg class="play-disc"><use href="#play"/></svg><span data-zh="从四楼看起">Watch from 4F</span><span class="time">0:32</span></span>
+        </button>
+        <div>
+          <p class="eyebrow"><span data-zh="研讨室">Seminar room</span></p>
+          <h3 data-zh="别人能复现我的结果吗？">Can someone reproduce my result?</h3>
+          <p class="answer" data-zh="把选中的手记和引文做成一堂课。对其中一页提出追问，确认后只把这一页的委托共享给本机 Agent。收到回卡，再核对文件与参数。">Turn selected notes and sources into slides. Review a question about one slide, share just that request with a local agent, then check the files and parameters in its reply.</p>
+        </div>
       </article>
     </section>
 
     <section class="wrap setup" id="start" aria-labelledby="setup-heading">
       <div>
-        <h2 id="setup-heading" data-zh="使用方法">How it works</h2>
+        <h2 id="setup-heading" data-zh="安装与升级">Install or upgrade</h2>
         <a href="./agent.md" target="_blank" rel="noopener"><span data-zh="阅读 Agent 指南">Read the agent guide</span><svg class="small"><use href="#external"/></svg></a>
         <p class="agent-note" data-zh="把链接发给 Agent 后，你会先看到这样的询问。确认后才会下载。">Your agent will ask before downloading the classroom. Here’s what to expect.</p>
         <blockquote class="invitation">
@@ -122,7 +152,7 @@
           <button type="button" id="copy-upgrade"><svg aria-hidden="true"><use href="#copy"/></svg><span data-zh="复制升级提示词">Copy upgrade prompt</span></button>
         </p>
         <p class="offline">
-          <a href="./classroom.tar.gz" download="classroom-0.3.0.tar.gz"><span data-zh="下载离线教室">Download for offline use</span> · v0.3.0</a>
+          <a href="./classroom.tar.gz" download="classroom-0.4.0.tar.gz"><span data-zh="下载离线教室">Download for offline use</span> · v0.4.0</a>
           <span data-zh="解压后打开 presentation.html，自己看也可以。">Unpack it and open presentation.html in your browser. No agent needed.</span>
         </p>
       </div>
@@ -136,12 +166,12 @@
           </div>
         </li>
         <li><h3 data-zh="想开始时，回复「好」">Say “yes” to local setup</h3><p><span data-zh="确认后，Agent 会检查 Node.js、下载并启动教室。如果它只介绍了项目，可以再发一句「帮我在本机部署」，或用">Your agent checks Node.js, downloads the classroom and starts it. If it only describes the project, say “Set it up on my computer” or use the </span><button type="button" id="inline-preview" data-zh="完整部署提示词">full setup prompt</button><span data-zh="。">.</span></p></li>
-        <li><h3 data-zh="从故事开始">Start with the story</h3><p data-zh="打开 Agent 给你的链接，听故事或点「跳过」自己逛。进教室后，点智能球旁的气泡复制问题，再粘贴给 Agent。">Open the link from your agent. Watch the story or select Skip. In the classroom, click the bubble next to the orb to copy a question, then paste it into your chat.</p></li>
+        <li><h3 data-zh="从故事开始">Start with the story</h3><p data-zh="打开 Agent 给你的链接，听故事或点「跳过」自己逛。进教室后，点楼房模型或按 M 选楼层。去四楼共享研究委托，再把编号发给本机 Agent。">Open the link from your agent. Watch the story or select Skip. Click the building model or press M to choose a floor. On 4F, share a request and give your local agent its ID.</p></li>
       </ol>
     </section>
   </main>
   <footer class="wrap">
-    <span>Riemann-Hypothesis.science <span class="version"><span data-zh="教室">Classroom</span> v0.3.0</span></span>
+    <span>Riemann-Hypothesis.science <span class="version"><span data-zh="教室">Classroom</span> v0.4.0</span></span>
     <div>
       <a href="./agent.md" target="_blank" rel="noopener" data-zh="Agent 指南">Agent guide</a>
       <a href="https://github.com/imjszhang/riemann-hypothesis.science" target="_blank" rel="noopener">GitHub</a>
@@ -158,6 +188,19 @@
       <button class="primary copy" type="button"><svg><use href="#copy"/></svg><span data-zh="复制提示词">Copy prompt</span></button>
       <a href="./agent.md" target="_blank" rel="noopener"><span data-zh="Agent 指南">Agent guide</span><svg class="small"><use href="#external"/></svg></a>
     </div>
+  </dialog>
+  <dialog aria-labelledby="tour-title" id="tour-dialog">
+    <form method="dialog"><button aria-label="Close" data-label="关闭" class="circle"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
+    <h2 id="tour-title" data-zh="研究教学楼导览">A tour of the building</h2>
+    <video id="tour" preload="none" playsinline controls aria-labelledby="tour-title">
+      <track kind="subtitles" srclang="en" label="English">
+      <track kind="subtitles" srclang="zh-CN" label="中文">
+    </video>
+    <p id="tour-error" role="status" hidden>
+      <span data-zh="导览暂时无法播放。">The tour couldn’t play.</span>
+      <a href="./assets/tour.mp4" download data-zh="下载视频（12.8 MB）">Download video (12.8 MB)</a>
+    </p>
+    <p data-zh="无声实录 · 示范回卡关联的是此前的本机复算。">Silent screen recording. The sample reply links to an earlier calculation.</p>
   </dialog>
   <div id="status" class="sr" role="status"></div>
 </body>

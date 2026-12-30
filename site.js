@@ -14,7 +14,8 @@ const labels = [...document.querySelectorAll('[data-zh], [data-label]')].map(ele
   return { element, prop, en: element[prop], zh: element.dataset.label ?? element.dataset.zh };
 });
 const scenes = [
-  ['eclipse', 'The prime staircase', '素数台阶', byId('scene').alt, '日食之下，一个人站在云海上，望向层层升起的素数台阶。'],
+  ['observatory', 'The observatory', '前沿观测厅', byId('scene').alt, '夜幕下，一座浑天仪在观测厅的拱窗前发光。'],
+  ['eclipse', 'The prime staircase', '素数台阶', 'A lone figure faces a solar eclipse above a staircase rising through clouds.', '日食之下，一个人站在云海上，望向层层升起的素数台阶。'],
   ['waves', 'Waves and primes', '波与素数', 'A wave crosses the staircase beneath a row of golden lights.', '金色的灯光下，一道波穿过素数台阶。'],
   ['lamps', 'The zero lamps', '零点之灯', 'Lamps line up above a red line that runs into the distance.', '灯沿着红线排成一列，伸向远方。'],
   ['classroom', 'The classroom and the AI orb', '教室里的智能球', 'A glowing orb hovers above a single desk in front of six chalkboards.', '六块黑板前，发光的智能球悬在研究桌上方。']
@@ -33,6 +34,8 @@ let zh = language === 'zh-CN';
 let resetTimer;
 
 const video = byId('loop');
+const tourDialog = byId('tour-dialog');
+const tour = byId('tour');
 const motion = byId('motion');
 const motes = byId('motes');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -56,7 +59,7 @@ function updateMotion() {
     ? (zh ? '播放动画' : 'Play animation')
     : (zh ? '暂停动画' : 'Pause animation');
   motion.querySelector('use').setAttribute('href', paused ? '#play' : '#pause');
-  const play = !motion.hidden && !paused && inView && !document.hidden;
+  const play = !motion.hidden && !paused && inView && !document.hidden && !tourDialog.open;
   motes.classList.toggle('moving', play);
   if (!play) return video.pause();
   if (!video.hasAttribute('src')) video.src = scenePath('mp4');
@@ -108,10 +111,71 @@ function showScene(step) {
     byId('scene').src = scenePath('webp');
   }
   byId('scene').alt = scene[zh ? 4 : 3];
+  byId('scene').closest('.frame').classList.toggle('observatory', scene[0] === 'observatory');
   byId('number').textContent = '0' + (current + 1) + ' / 0' + scenes.length;
   byId('caption').textContent = scene[zh ? 2 : 1];
   updateMotion();
 }
+
+const floors = [...document.querySelectorAll('#building [role=tab]')];
+function showFloor(tab) {
+  for (const button of floors) {
+    const active = tab === button;
+    button.setAttribute('aria-selected', String(active));
+    button.tabIndex = active ? 0 : -1;
+    const panel = byId(button.getAttribute('aria-controls'));
+    panel.hidden = !active;
+    if (active) {
+      const photo = panel.querySelector('img');
+      photo.src = './assets/floor-' + photo.dataset.floor + '-' + language + '.webp';
+    }
+  }
+}
+
+for (const [index, tab] of floors.entries()) {
+  tab.addEventListener('click', () => showFloor(tab));
+  tab.addEventListener('keydown', event => {
+    const count = floors.length;
+    const next = {
+      Home: 0, End: count - 1,
+      ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count
+    }[event.key];
+    if (!Number.isInteger(next)) return;
+    event.preventDefault();
+    showFloor(floors[next]);
+    floors[next].focus();
+  });
+}
+
+// The recording and both subtitle tracks stay off the network until requested.
+for (const button of document.querySelectorAll('[data-time]')) {
+  button.addEventListener('click', () => {
+    tourDialog.showModal();
+    updateMotion();
+    byId('tour-error').hidden = true;
+    if (!tour.hasAttribute('src') || tour.error) tour.src = './assets/tour.mp4';
+    for (const track of tour.querySelectorAll('track')) {
+      if (!track.hasAttribute('src')) track.src = './assets/tour.' + track.srclang + '.vtt';
+      track.track.mode = track.srclang === language ? 'showing' : 'disabled';
+    }
+    tour.currentTime = Number(button.dataset.time);
+    tour.play().catch(error => {
+      // Native controls remain available when the browser blocks playback.
+      if (!['AbortError', 'NotAllowedError'].includes(error.name)) byId('tour-error').hidden = false;
+    });
+  });
+}
+tour.addEventListener('error', () => { byId('tour-error').hidden = false; });
+tourDialog.addEventListener('close', () => {
+  tour.pause();
+  updateMotion();
+});
+tourDialog.addEventListener('click', event => {
+  if (event.target !== tourDialog) return;
+  const bounds = tourDialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) tourDialog.close();
+});
 
 function resetCopies() {
   clearTimeout(resetTimer);
@@ -140,6 +204,7 @@ function translate() {
   for (const link of document.querySelectorAll('a[href*="agent.md"]')) link.href = guide.href;
   byId('manual-link').value = shareLink(language);
   promptText.value = setupPrompt();
+  showFloor(floors.find(button => button.getAttribute('aria-selected') === 'true'));
   showScene(0);
 }
 
