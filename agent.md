@@ -27,13 +27,13 @@ If the user already requested setup, continue directly. If you only have a remot
 
 Check `node --version` and `npm --version`. The preview and CLI need Node.js 22.13 or later. Skip `npm ci` and Python for this first visit. If Node is missing or too old, use an available compatible runtime or ask before installing system software.
 
-Classroom v0.4.0 · [Project source](https://github.com/imjszhang/riemann-hypothesis.science)
+Classroom v0.4.1 · [Project source](https://github.com/imjszhang/riemann-hypothesis.science)
 
 Download the [classroom package](./classroom.tar.gz) from the same directory as this guide. It includes the local CLI, skill and MCP server. Use this exact release for the tour.
 
 Verify the downloaded bytes before extraction. If the SHA-256 differs, refresh the guide and retry once. Stop if it still differs.
 
-SHA-256: `ef10aec2fa12514e317a9700e777b24c492f16fe9844842b332d63cec528ad55`
+SHA-256: `fcfebcb72267901d5b77905b7721cad12965b08d358c3fbaa24686f5f1a5065c`
 
 If the official download at `https://riemann-hypothesis.science/classroom.tar.gz` times out, stalls or returns a server error, discard any partial file and try the [GitHub Pages backup](https://imjszhang.github.io/riemann-hypothesis.science/classroom.tar.gz) once. Verify it against the same SHA-256 above and stop on a mismatch. The [backup homepage](https://imjszhang.github.io/riemann-hypothesis.science/) and [backup guide](https://imjszhang.github.io/riemann-hypothesis.science/agent.md) are also available independently.
 
@@ -42,10 +42,10 @@ For a first installation, extract the verified archive into a new, empty folder 
 ## Upgrade an existing classroom
 
 
-Upgrade only at the user's request. Supported source versions for an unmodified, unpacked classroom are 0.2.0-alpha.1, 0.2.0-alpha.2, 0.2.0-alpha.3, 0.3.0. The target is 0.4.0. A verified installation of the target version is already current. For a standalone HTML file, a Git checkout, modified program files, an unknown version or conflicting data, stop and report the situation. Do not replace the installation or send personal files anywhere.
+Upgrade only at the user's request. Supported source versions for an unmodified, unpacked classroom are 0.2.0-alpha.1, 0.2.0-alpha.2, 0.2.0-alpha.3, 0.3.0, 0.4.0. The target is 0.4.1. A verified installation of the target version is already current. For a standalone HTML file, a Git checkout, modified program files, an unknown version or conflicting data, stop and report the situation. Do not replace the installation or send personal files anywhere.
 
 1. Identify the existing installation using the current workspace, preview process or configured MCP path. Resolve ambiguity with the user. Record its absolute path, the browser profile and the exact previous preview origin (protocol, hostname and port). Preserve the MCP configuration, launch directory, Python and voice settings. Resolve a relative `RIEMANN_USER_FILMS_DIR` against the previous server’s working directory. Reuse its absolute location on restart. If the data location is unclear, stop. Keep external folders in place. Do not print secrets, card text, film contents or raw bridge responses.
-2. In a private temporary folder **outside** the installation, download [upgrade.mjs](./upgrade.mjs) as a file. Verify its SHA-256 against `0b07662183d76feca7481b88b71c93db77db112941f8757084fe7b7b3aa7df9d` before running it. Use the verified package from **Get the classroom** above for the upgrade. Stop on any mismatch. Never extract over an existing installation. The helper uses Node.js 22.13+ and system tar.
+2. In a private temporary folder **outside** the installation, download [upgrade.mjs](./upgrade.mjs) as a file. Verify its SHA-256 against `e1a16d4720f863e1d769cac53b7fd4adf60473456142c9918b5bc6b33ad0384b` before running it. Use the verified package from **Get the classroom** above for the upgrade. Stop on any mismatch. Never extract over an existing installation. The helper uses Node.js 22.13+ and system tar.
 3. Run the check from that temporary folder. Replace each bracketed argument with the actual value. For `current`, keep the running classroom and stop here. Only `ready` can proceed. The check reads program files without changing them.
 
 ```sh
@@ -101,5 +101,9 @@ Give the user the project location, working link and verified result. Leave the 
 Once in the classroom, press **M** or choose the model on the left. To list the six guided questions offline, run `node scripts/classroom-cli.mjs guide list --lang en` or substitute `zh-CN`. On a live preview, `guide relief --step 2` takes the reader to a point on the ζ surface. Use the actual bridge URL and the reader’s chosen page. The MCP equivalents are `classroom_guide` and `classroom_building`.
 
 Open the newsstand to resume work. On 2F, distinguish saved observations from a fresh check of public sources. Run checks only when requested and report the timestamp and any failures. On 3F, verify saved experiments by run ID. On 4F, a reader can present notes and share a reviewed brief with a local Agent. Read only the shared task the reader selected. Sharing a task does not launch a model or schedule further checks.
+
+The website has separate [English](./?lang=en#building) and [Chinese](./?lang=zh-CN#building) screen recordings. The player can switch languages at the same point. On the 4F projector, changing language updates the sample slides, handout and source material in a new draft. Keep the reader’s own questions and imported material in their original language.
+
+When verifying an experiment with the current classroom, request the reader’s language using `verify <runId> --lang en` or `--lang zh-CN`. Treat `limits` as the original wording and `limitsLanguage` as its language when available. Use `localizedLimits` for an identified built-in explanation. If it is null, keep the original and identify any interpretation you add. File verification alone cannot establish mathematical correctness.
 
 For further tours see `.agents/skills/riemann-classroom/SKILL.md`. The CLI works on its own. For optional MCP integration see `mcp/README.en.md` or `mcp/README.md` in Chinese.
