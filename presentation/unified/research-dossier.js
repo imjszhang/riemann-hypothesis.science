@@ -13,28 +13,54 @@
   function createDossier({ storage = null, notify = null } = {}) {
     let persistent = Boolean(storage);
     let items = [], question = '', lastError = '';
-    try {
-      const raw = storage && storage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.items)) items = parsed.items.filter(x => x && typeof x === 'object' && typeof x.title === 'string');
-        if (typeof parsed.question === 'string') question = parsed.question;
-      }
-      const q = storage && storage.getItem(QUESTION_KEY);
-      if (q && !question) question = q;
-    } catch { persistent = false; items = []; question = ''; lastError = 'storage-read-failed'; }
     const listeners = new Set();
-    function save() {
+    let lastRaw, legacyQuestion = '';
+    // Read again before a write. Separate tabs may have added a chart,
+    // edited an annotation or removed a note while this editor was open.
+    // A malformed or newer store must never be replaced with an empty list.
+    function sync() {
       if (!persistent) return false;
       try {
-        storage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: 1, savedAt: nowISO(), items }));
-        storage.setItem(QUESTION_KEY, question);
+        const raw = storage.getItem(STORAGE_KEY);
+        const q = storage.getItem(QUESTION_KEY);
+        const changed = raw !== lastRaw;
+        if (changed) {
+          const data = raw == null ? { items: [] } : JSON.parse(raw);
+          if (!Array.isArray(data?.items) || (data.schemaVersion != null && data.schemaVersion !== 1) ||
+              !data.items.every(x => x && typeof x.id === 'string' && typeof x.title === 'string') ||
+              new Set(data.items.map(x => x.id)).size !== data.items.length) throw new Error('invalid-dossier');
+          items = data.items;
+          legacyQuestion = typeof data.question === 'string' ? data.question : '';
+          lastRaw = raw;
+        }
+        const previous = question;
+        question = q ?? legacyQuestion;
+        return changed || previous !== question;
+      } catch {
+        persistent = false;
+        lastError = 'storage-read-failed';
         return true;
-      } catch (e) { persistent = false; lastError = 'storage-write-failed'; notify && notify(uiText('dashboard.dossier.noStorage')); return false; }
+      }
+    }
+    sync();
+    function save(part = 'items') {
+      if (!persistent) return false;
+      lastError = '';
+      try {
+        if (part !== 'items' || legacyQuestion) storage.setItem(QUESTION_KEY, question);
+        if (part !== 'question') {
+          const raw = JSON.stringify({ schemaVersion: 1, savedAt: nowISO(), items });
+          storage.setItem(STORAGE_KEY, raw);
+          lastRaw = raw;
+          legacyQuestion = '';
+        }
+        return true;
+      } catch { persistent = false; lastError = 'storage-write-failed'; notify?.(uiText('dashboard.dossier.noStorage')); return false; }
     }
     function emit() { for (const fn of [...listeners]) { try { fn(); } catch {} } }
     function add(item) {
       if (!item || typeof item !== 'object') return null;
+      sync();
       const entry = {
         id: uid(), type: item.type || 'note', title: String(item.title || uiText('dashboard.dossier.untitled')).slice(0, 200),
         source: String(item.source || ''), params: item.params || null, summary: String(item.summary || '').slice(0, 4000),
@@ -43,16 +69,56 @@
         note: String(item.note || ''), data: item.data === undefined ? null : item.data,
         createdAt: nowISO()
       };
-      // avoid exact duplicate of same title+source+params+archive
-      const sig = JSON.stringify([entry.type, entry.title, entry.source, entry.params, entry.archiveId]);
-      const existing = items.find(x => JSON.stringify([x.type, x.title, x.source, x.params, x.archiveId]) === sig);
+      // Two observations may yield the same command. Preserve their distinct
+      // sampling locations, archive editions and changed replies.
+      const signature = x => JSON.stringify([x.type, x.title, x.source, x.params, x.archiveId, x.archiveVersion,
+        x.type === 'plan' ? x.data?.observation?.params : null,
+        x.type === 'response' ? x.data?.card : null,
+        x.type === 'route' ? x.data?.route : null,
+        x.type === 'lead' ? x.data?.digest?.rows : null]);
+      const sig = signature(entry);
+      const existing = items.find(x => x.type === entry.type && signature(x) === sig);
       if (existing) return existing;
       items.unshift(entry); save(); emit(); return entry;
     }
-    function remove(id) { const i = items.findIndex(x => x.id === id); if (i < 0) return false; items.splice(i, 1); save(); emit(); return true; }
-    function patch(id, p) { const it = items.find(x => x.id === id); if (!it) return false; Object.assign(it, p); save(); emit(); return true; }
-    function clear() { items = []; question = ''; save(); emit(); return true; }
-    function setQuestion(text) { question = String(text || ''); save(); emit(); }
+    const find = id => items.find(x => x.id === id);
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    function remove(id, expected = find(id)) {
+      sync();
+      const i = items.findIndex(x => x.id === id);
+      if (i < 0 || !same(expected, items[i])) return false;
+      items.splice(i, 1); save(); emit(); return true;
+    }
+    function restore(entry, index = 0) {
+      sync();
+      if (!entry || typeof entry.id !== 'string' || items.some(item => item.id === entry.id)) return false;
+      items.splice(Math.max(0, index), 0, entry);
+      save(); emit(); return true;
+    }
+    function patch(id, p, expected = find(id)) {
+      if (!expected || expected.id !== id) return false;
+      sync();
+      const it = find(id);
+      const conflict = !it || Object.keys(p).some(k => k !== 'updatedAt' &&
+        !same(it[k], expected[k]) && !same(it[k], p[k]));
+      // Keep the newer entry under its existing ID (including any folder
+      // references). Preserve the reader's version as a separate copy.
+      if (conflict) items.unshift({ ...expected, ...p, id: uid(), copyOf: id, copiedAt: nowISO() });
+      else items[items.indexOf(it)] = { ...it, ...p };
+      save();
+      if (conflict && persistent) lastError = 'separate-copy';
+      emit(); return true;
+    }
+    function clear() {
+      if (sync()) return false;
+      items = []; question = ''; save('all'); emit(); return true;
+    }
+    function setQuestion(text, expected = question) {
+      const next = String(text || '');
+      sync();
+      if (expected !== question && next !== question) return false;
+      question = next; save('question'); emit(); return true;
+    }
     function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
     function changes(archives) {
@@ -69,7 +135,7 @@
     function markCurrent(id, archives) {
       const it = items.find(x => x.id === id); if (!it || !it.archiveId || !archives) return false;
       const a = archives.archive(it.archiveId); if (!a) return false;
-      it.archiveVersion = a.version; save(); emit(); return true;
+      return patch(id, { archiveVersion: a.version }, it);
     }
 
     function exportJSON() {
@@ -90,6 +156,7 @@
         lines.push(uiText('dashboard.dossier.date', it.createdAt));
         if (it.summary) lines.push('', it.summary);
         if (it.note) lines.push('', uiText('dashboard.dossier.notes') + it.note);
+        if (it.annotation) lines.push('', uiText('building.comment'), '', it.annotation);
         if (it.data !== null && it.data !== undefined) lines.push('', '```json', JSON.stringify(it.data).slice(0, 4000), '```');
         lines.push('');
       }
@@ -142,7 +209,7 @@
     }
 
     return Object.freeze({
-      add, remove, patch, clear, setQuestion, subscribe, changes, markCurrent,
+      add, remove, restore, patch, clear, setQuestion, subscribe, changes, markCurrent, sync,
       exportJSON, exportMarkdown, exportData, generateBrief,
       list: () => items.slice(), getQuestion: () => question,
       isPersistent: () => persistent, lastError: () => lastError,

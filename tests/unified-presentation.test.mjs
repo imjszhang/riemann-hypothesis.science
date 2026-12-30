@@ -231,7 +231,7 @@ test('classroom builds from current sources without native packages or archived 
   try{
     // Assemble only the declared inputs and the local preview driver, without a .git tree,
     // historic runs, old package tooling, research notebooks or installed npm packages.
-    for(const path of [...sources,'scripts/local-presentation.mjs','mcp/bridge.mjs','mcp/tts.mjs','mcp/film-store.mjs']){
+    for(const path of [...sources,'scripts/local-presentation.mjs','mcp/bridge.mjs','mcp/tts.mjs','mcp/film-store.mjs','mcp/store-lock.mjs','mcp/research-board.mjs','mcp/research-tasks.mjs','mcp/research-records.mjs','mcp/frontier.mjs','scripts/update-research.mjs']){
       await mkdir(dirname(join(isolated,path)),{recursive:true});
       await copyFile(join(root,path),join(isolated,path));
     }

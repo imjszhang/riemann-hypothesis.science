@@ -6,6 +6,26 @@
 
 The iPad overview displays the snapshot date, research paths, comparison, timeline and relationships. The feed shows cards supplied by an Agent. Cards, personal films and update candidates remain separate from the reviewed snapshot.
 
+## Follow a lead in the observatory
+
+Open the observatory on 2F in the local preview. Entering it or opening the reading room uses local data. Select public sources and request a check when you want fresh data. These commands use the same preview service, even with no open page.
+
+```sh
+node scripts/classroom-cli.mjs frontier latest --lang en
+node scripts/classroom-cli.mjs frontier check --only lean-community,arxiv --lang en
+node scripts/classroom-cli.mjs frontier digest --only lean-community,arxiv --lang en
+node scripts/classroom-cli.mjs papers 2612.41354 2612.44114 --lang en
+```
+
+- `latest` returns the last report, individual observations and up to 12 batches. `check` queries the [registered sources](watch-sources.json), all eight by default. Each source has a latest attempt and a last success. `first` establishes a baseline. `changed` means the observed fingerprint changed. A partial check preserves earlier observations for other sources. Read each timestamp. A `frontier-not-saved` warning means this response did not enter the history.
+- `digest` compares retained observations locally. Optional `--since` and `--until` use exact `generatedAt` strings from the history. The interval excludes the start and includes the end. Distinguish failed, unknown and unchecked observations. An expired reading mark cannot reconstruct lost history.
+- Select a cell or press a brass key under the cabinet to hold a column across sources. Return to the latest check to release it. Pinning a digest also records the earliest retained batch so that a lost baseline is detected. The link includes the selected times, with no observation contents. Times from imported files stay out of the link.
+- In **Papers**, start from the archive, the recent search, an imported report or a typed ID. The browser keeps up to 12 tracked papers and the 12 latest checks for each. An explicit lookup sends the displayed unversioned IDs to arXiv. This also works for papers that have left the recent 25 results. An assumption cue in an abstract is a reason to check the actual theorem and its hypotheses.
+- **Reading desk** accepts versioned IDs. Only IDs explicitly put on display travel in location links and page state. Private watchlists and staging fields stay separate. Current metadata for a different version appears separately. A missing response cannot establish withdrawal.
+- Checks normally use `.local/frontier/recent.json`. Individual paper lookups stay out of this cache. A separate throttle file records only the request time. Previews sharing a directory reject overlapping checks. Search and paper lookups share a minimum four-second interval between arXiv requests.
+
+The standalone updater below writes its own outputs and state. Import a candidate JSON file at the review desk to inspect it separately from preview observations. Reviews, notes, requests and replies leave `archives.json` unchanged.
+
 ## Collect candidates
 
 Run the [updater](../../scripts/update-research.mjs) manually from the repository root. This contacts the selected online sources. Browsing, offline search and building work independently.

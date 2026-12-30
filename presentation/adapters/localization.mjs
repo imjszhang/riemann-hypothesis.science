@@ -18,7 +18,7 @@ export function languageOption(argv, flags = ['--lang']) {
 
 export const DOMAINS = [
   'common', 'story', 'world', 'room', 'books', 'cinema', 'shell', 'app',
-  'archives', 'dashboard', 'tools', 'explore', 'reader', 'agent'
+  'archives', 'dashboard', 'tools', 'explore', 'reader', 'agent', 'building'
 ];
 const { LOCALES, SOURCE_LOCALE, contentRecords, visitText, sourceScript } = locale;
 const folder = 'presentation/i18n';

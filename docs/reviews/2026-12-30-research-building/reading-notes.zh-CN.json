@@ -1,0 +1,141 @@
+{
+  "title": "设计下一次实验 · 4 条材料",
+  "task": "基于这些观察设计一次可复算的小实验。每次只改一个参数，列明对照和会改变现有解释的结果。",
+  "question": "把 σ 从 0.5 移到 0.55，两次 ζ 读数能告诉我们什么？请核对 7/8 无零结果的适用范围，并说明有限样本的局限。",
+  "records": [
+    {
+      "type": "chart",
+      "title": "ζ 地形  ·  ζ(0.5 + 14.134725141735i)",
+      "createdAt": "2026-12-29T22:11:11.550Z",
+      "source": "浏览器用欧拉–麦克劳林公式估算，以 zeros-100.csv 中第 1 个高度为中心。网格坐标先四舍五入到小数点后 12 位，再计算。",
+      "archiveId": null,
+      "archiveVersion": null,
+      "params": {
+        "grid": "zeta-65-v1",
+        "anchor": 1,
+        "zoom": "near",
+        "column": 32,
+        "row": 32,
+        "sigma": 0.5,
+        "t": 14.134725141735,
+        "ds": 0.0025,
+        "dt": 0.00875
+      },
+      "summary": "实部约 -4.3242e-14，虚部约 2.4060e-13，模约 2.4445e-13。\n在同一高度 t，临界线 σ = ½ 上的模约为 2.4445e-13。\n网格有 65 × 65 个采样点，Δσ = 0.0025，Δt = 0.00875。",
+      "note": "中心取自已知零点高度表。有限网格上的低谷不能确证零点、排除漏检或证明黎曼猜想。 色相表示辐角，单位为弧度。模小于 10⁻¹⁰ 时不显示辐角，因为舍入误差可能主导方向。"
+    },
+    {
+      "type": "chart",
+      "title": "ζ 地形  ·  ζ(0.55 + 14.134725141735i)",
+      "createdAt": "2026-12-29T22:11:11.483Z",
+      "source": "浏览器用欧拉–麦克劳林公式估算，以 zeros-100.csv 中第 1 个高度为中心。网格坐标先四舍五入到小数点后 12 位，再计算。",
+      "archiveId": null,
+      "archiveVersion": null,
+      "params": {
+        "grid": "zeta-65-v1",
+        "anchor": 1,
+        "zoom": "near",
+        "column": 52,
+        "row": 32,
+        "sigma": 0.55,
+        "t": 14.134725141735,
+        "ds": 0.0025,
+        "dt": 0.00875
+      },
+      "summary": "实部约 0.038406529134，虚部约 0.0059543389991，模约 0.038865352604。\n在同一高度 t，临界线 σ = ½ 上的模约为 2.4445e-13。\n网格有 65 × 65 个采样点，Δσ = 0.0025，Δt = 0.00875。",
+      "note": "中心取自已知零点高度表。有限网格上的低谷不能确证零点、排除漏检或证明黎曼猜想。 色相表示辐角，单位为弧度。模小于 10⁻¹⁰ 时不显示辐角，因为舍入误差可能主导方向。"
+    },
+    {
+      "type": "lead",
+      "title": "核对引文 · 有限个零点能说明什么",
+      "createdAt": "2026-12-29T22:11:11.366Z",
+      "source": "档案 · 2026-12-27",
+      "archiveId": null,
+      "archiveVersion": null,
+      "params": {
+        "claim": "claim:finite-not-proof",
+        "citation": "src:mpmath-doc",
+        "anchors": [
+          "section:zetazero"
+        ],
+        "asOf": "2026-12-27",
+        "checkedBy": "project",
+        "projectExecution": "not-run"
+      },
+      "evidenceStatus": [
+        "published"
+      ],
+      "sourceNumbers": [
+        1
+      ],
+      "summary": "mpmath.zetazero 沿实部为 1/2 的临界线求零点，无法据此排除线外零点。有限次计算不能证明黎曼猜想或 7/8 无零定理。\n本项目全部数值工具与 Python 起始脚本。\n本条依据 mpmath 文档说明方法的适用范围。预置的前 100 个零点供观察与对照，独立运行脚本时应另记参数和结果。\n本项目判读 · 正式发表 · 项目执行 · not-run",
+      "note": "选中引文 · mpmath · zeta functions 文档（zetazero）"
+    },
+    {
+      "type": "lead",
+      "title": "核对引文 · Family 003 的 7/8 边界",
+      "createdAt": "2026-12-29T22:11:11.267Z",
+      "source": "档案 · 2026-12-27",
+      "archiveId": null,
+      "archiveVersion": null,
+      "params": {
+        "claim": "claim:oai-003-scope",
+        "citation": "src:oai-003-paper",
+        "anchors": [
+          "abstract",
+          "theorem:1.1"
+        ],
+        "asOf": "2026-12-27",
+        "checkedBy": "author",
+        "projectExecution": "not-run"
+      },
+      "evidenceStatus": [
+        "author-declaration",
+        "preprint",
+        "formal-proof",
+        "project-not-run"
+      ],
+      "sourceNumbers": [
+        2,
+        3,
+        4
+      ],
+      "summary": "OpenAI/math 的 Family 003 给出的形式化陈述声称，在开半平面 Re(s) > 7/8 内，黎曼 ζ 函数和所有狄利克雷 L 函数都没有零点。这个界对模数和特征一致，也适用于 ℚ(√−3) 上的有限阶赫克 L 函数。结论不含边界，形式化范围未涵盖论文后续的应用。\nFamily 003 的 7/8 与 11/12 材料；不等于完整黎曼猜想，也不是“完成了 87.5%”。\nFamily 003 的 7/8 结果只涉及部分区域。Family 384 是另一项较晚的声明，引用时应分开注明来源和范围。\n作者声明 · 预印本 · 形式化证明 · 本项目未运行",
+      "note": "选中引文 · The Quasi-Riemann Hypothesis（September 30, 2026）"
+    }
+  ],
+  "references": [
+    {
+      "id": "src:mpmath-doc",
+      "title": "mpmath · zeta functions 文档（zetazero）",
+      "author": "mpmath",
+      "date": "2026-12-27",
+      "version": "docs accessed 2026-12-27",
+      "url": "https://mpmath.org/doc/current/functions/zeta.html"
+    },
+    {
+      "id": "src:oai-003-doc",
+      "title": "Family 003 形式化范围说明（lean/docs/003.md）",
+      "author": "OpenAI/math",
+      "date": "2026-11-25",
+      "version": "commit 3344da59991ed94f9ba711217b29c1d760badfa6",
+      "url": "https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/003.md"
+    },
+    {
+      "id": "src:oai-003-paper",
+      "title": "The Quasi-Riemann Hypothesis（September 30, 2026）",
+      "author": "OpenAI",
+      "date": "2026-09-30",
+      "version": "commit 3344da59991ed94f9ba711217b29c1d760badfa6",
+      "url": "https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026"
+    },
+    {
+      "id": "src:oai-003-alt",
+      "title": "The Quasi-Riemann Hypothesis（October 5, 2026 替代证明，11/12）",
+      "author": "OpenAI",
+      "date": "2026-10-05",
+      "version": "commit 3344da59991ed94f9ba711217b29c1d760badfa6",
+      "url": "https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-October-5-2026"
+    }
+  ]
+}

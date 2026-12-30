@@ -2897,6 +2897,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 </style>
 <style>/*LOCALECSS*/</style>
 <style>/*AGENTCSS*/</style>
+<style>/*BUILDINGCSS*/</style>
 </head>
 <body class="mode-classroom">
 
@@ -2948,9 +2949,11 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
     if(want) opening=st!==null?st:(q.toString()?-1:0);
     var c=document.createElement('canvas'),g=c.getContext('webgl2',{failIfMajorPerformanceCaveat:true});
     ok=Boolean(g&&(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float')));
+    // The classroom can still use WebGL on hardware without float targets.
+    if(!g)g=c.getContext('webgl2')||c.getContext('webgl');
     var x=g&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext();
   }catch(e){ok=false;}
-  window.__criticalBoot={supported:ok,wanted:want,story:opening};
+  window.__criticalBoot={supported:ok,canDrawRoom:Boolean(g),wanted:want,story:opening};
   if(opening>=0)document.documentElement.classList.add('cl-tale'); // the story opens: no menu before it
   if(ok&&want){document.documentElement.classList.add('cl-boot');document.getElementById('presentation-critical').hidden=false;if(opening===0||(!at&&st===null))try{poster();}catch(e){}}
 })();
@@ -3045,6 +3048,47 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
   </div>
 </section>
 
+<div id="building" hidden>
+  <section id="buildingFlat" aria-label="Floor guide" data-i18n-aria-label="building.directory" hidden></section>
+  <input type="file" id="guestFile" accept=".json,application/json" hidden>
+  <dialog id="buildingProjection" aria-label="Projector" data-i18n-aria-label="building.projection"></dialog>
+  <dialog id="buildingLocation" aria-label="Share this location" data-i18n-aria-label="building.studyPosition"></dialog>
+  <dialog id="buildingBulletin" aria-labelledby="bulletinTitle"></dialog>
+  <dialog id="buildingLightTable" aria-labelledby="plateTitle"></dialog>
+  <dialog id="buildingItinerary" aria-labelledby="tourHeading"></dialog>
+  <dialog id="buildingMap" aria-label="Floor guide" data-i18n-aria-label="building.directory"></dialog>
+  <button type="button" id="buildingEnter" class="bu-enter" aria-controls="buildingMap" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 21h20M4 18h16M6 16V9m4 7V9m4 7V9m4 7V9M2 7h20L12 2z"/>
+    </svg>
+    <span class="bu-full" data-i18n="building.enter">Research building</span><span class="bu-short" data-i18n="building.up">Go upstairs</span><span aria-hidden="true">↗</span>
+  </button>
+  <div id="buildingUpper" hidden>
+    <nav id="buildingNav" data-i18n-aria-label="building.floors" aria-label="Floors"></nav>
+    <div id="buildingStops"></div>
+    <section id="buildingDesk" hidden aria-labelledby="buildingTitle" tabindex="-1">
+      <header><div><small id="buildingRoom"></small><h2 id="buildingTitle"></h2></div>
+        <button type="button" id="buildingInspect" class="bu-round" aria-expanded="false" aria-controls="buildingInspection" aria-label="Use the instrument in 3D" data-i18n-aria-label="building.inspect">3D</button>
+        <button type="button" id="buildingTutor" class="bu-tutor" aria-expanded="false" aria-controls="buildingGuide" aria-label="Show or hide suggested questions" data-i18n-aria-label="building.tutorToggle">
+          <span class="ag-gem" aria-hidden="true"></span><span data-i18n="building.tutor">Agent</span>
+        </button>
+        <button type="button" class="bu-round" id="buildingPin" aria-haspopup="dialog" aria-controls="buildingLocation" aria-label="Share this location" data-i18n-aria-label="building.studyPosition">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 15 6-6m-5.5.2 3.7-3.7a4.1 4.1 0 1 1 5.8 5.8l-3.7 3.6m-1 0-3.6 3.6a4.1 4.1 0 1 1-5.8-5.8l3.6-3.6"/>
+          </svg>
+        </button>
+        <button type="button" class="bu-round" id="buildingClose" aria-label="Close workspace" data-i18n-aria-label="building.close">×</button>
+      </header>
+      <nav id="buildingRoute" aria-label="Study routes" data-i18n-aria-label="building.routes" hidden></nav>
+      <div id="buildingGuide" hidden>
+        <button type="button" class="bu-subtle" id="buildingUseTip" data-i18n="building.tutorWrite">Draft this question</button>
+      </div>
+      <div id="buildingContent"></div>
+      <div id="buildingNotice" role="status" hidden></div>
+    </section>
+    <p id="buildingArrival" role="status" class="bu-sr"></p>
+  </div>
+</div>
 <section id="researchRoom" class="research-room rr-ipad-overlay" aria-label="Riemann-Hypothesis.science · Classroom iPad" data-i18n-aria-label="shell.tablet" hidden>
   <div class="rr-ipad-backdrop" aria-hidden="true"></div>
   <div class="rr-ipad-device">
@@ -3106,6 +3150,7 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
     <span class="bf-sep" aria-hidden="true"></span>
     <button type="button" id="boardOverviewBtn" class="bf-btn" data-i18n="shell.showAll">Overview</button>
     <button type="button" id="boardOpenIpadBtn" class="bf-btn is-primary" data-i18n="shell.moreIpad">Open on iPad ›</button>
+    <button type="button" id="boardUpBtn" class="bf-btn"></button>
   </div>
   <div id="cinemaControlBar" class="cinema-control-bar" role="region" aria-label="Cinema controls" data-i18n-aria-label="shell.filmControls" hidden>
     <div id="cinemaLibraryPanel" class="cm-lib-panel" role="dialog" aria-label="Film library" data-i18n-aria-label="shell.filmLibrary" hidden>
@@ -3469,6 +3514,6 @@ body.is-split .world-note[data-kind="room"] .desk-more-row{min-height:20px}
 </button>
 <script type="application/json" id="classroom-locales">/*LOCALEDATA*/</script>
 <script>/*LOCALE*/</script>
-<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script><script type="application/json" id="research-archives">/*ARCHIVES*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*AGENTGUIDE*/</script><script>/*AGENTORB*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*RESEARCHARCHIVES*/</script><script>/*RESEARCHTOOLS*/</script><script>/*RESEARCHMEDIA*/</script><script>/*RESEARCHDOSSIER*/</script><script>/*RESEARCHUPDATE*/</script><script>/*BOOKREADER*/</script><script>/*RESEARCHROOM*/</script><script>/*APP*/</script>
+<script>/*LIBRARY*/</script><script type="application/json" id="presentation-data">/*DATA*/</script><script type="application/json" id="research-archives">/*ARCHIVES*/</script>/*MEDIA*/<script>/*HOST*/</script><script>/*STAGEFX*/</script><script>/*PLACESTATE*/</script><script>/*STORY*/</script><script>/*ROOMWINDOW*/</script><script>/*AGENTGUIDE*/</script><script>/*AGENTORB*/</script><script>/*SCENE*/</script><script>/*EXPLORABLE*/</script><script>/*CRITICAL*/</script><script>/*PLACES*/</script><script>/*STAGE*/</script><script>/*NOTES*/</script><script>/*WORLDCAST*/</script><script>/*WORLDSTORY*/</script><script>/*RESEARCHARCHIVES*/</script><script>/*RESEARCHTOOLS*/</script><script>/*RESEARCHMEDIA*/</script><script>/*RESEARCHDOSSIER*/</script><script>/*RESEARCHUPDATE*/</script><script>/*BOOKREADER*/</script><script>/*RESEARCHROOM*/</script><script>/*BUILDING*/</script><script>/*APP*/</script>
 </body>
 </html>

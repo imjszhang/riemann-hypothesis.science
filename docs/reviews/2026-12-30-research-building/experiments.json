@@ -1,0 +1,251 @@
+[
+  {
+    "runId": "run-bb6b13bd-b09a-4914-9a43-7038ae3caa03",
+    "command": "run explore_prime_waves --max-x 60 --ks 0,1,5,10,20,50,100 --lang zh-CN",
+    "startedAt": "2026-12-29T18:33:10.154Z",
+    "completedAt": "2026-12-29T18:33:18.371Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0",
+      "numpy": "2.2.6",
+      "matplotlib": "3.10.3"
+    },
+    "recordSha256": "36d9ad4f5d1d2ae668d47fe6d402e3768a79109242fdfa8b01027f557f2fe4cd",
+    "files": {
+      "stdout.txt": "11daf3887cb9023e56efa832180dff54cd1aaf1f203384be5f10d19e0cf8bcd2",
+      "stderr.txt": "cace1071573ef725e762e8856427937617c8c67e5d0784c45c0e854e56a803a8",
+      "results/report.md": "dab5f9a5d7871ae6a7d548aef49d1ece0fd9448534480264feda0101459d7a18",
+      "results/summary.json": "11daf3887cb9023e56efa832180dff54cd1aaf1f203384be5f10d19e0cf8bcd2",
+      "results/prime-waves-comparison.png": "1f8e753970738dd360c824a7260fdbb54196f42f31a4219ced3ad294734046ef",
+      "results/prime-waves-comparison.svg": "a820b09bc508f461a500ba9d1d665c80bd42f2d2ebfe6270e0963714fe07b71a"
+    }
+  },
+  {
+    "runId": "run-dec68647-fc80-4d14-becc-74b9f78fd4db",
+    "command": "run zero_spacing --first 1 --last 100 --bins 15 --lang en",
+    "startedAt": "2026-12-29T18:33:18.411Z",
+    "completedAt": "2026-12-29T18:33:20.879Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "9bd3c4b0eace86ecd7c6fa4a1a4220c823b2a2c4d2d17ede0bc6cd560ce09b7c",
+    "files": {
+      "stdout.txt": "a37e5cf44103f5a86dbb38415303ee69dcd23889b8ffb863aa509ad2bebbb697",
+      "stderr.txt": "b1004b4a97aecaaa1df9d91e322c05ee9dfac31f906bc4ba01a5f2eb2b64fe12",
+      "spacing.json": "e4b0d8686cb990ce0a36b7758194f3c93a2e0e7c32ade0fffc3e2e4581fbb97b"
+    }
+  },
+  {
+    "runId": "run-8a4f2110-f372-43cf-9679-110e94b0c05c",
+    "command": "run zero_calculator --first 1 --last 10 --dps 20 --lang en",
+    "startedAt": "2026-12-29T19:12:34.420Z",
+    "completedAt": "2026-12-29T19:12:34.513Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "a1fc9215d37ac613a4574bc8048c7d9dec6810f57273fcef183dab344bffa17a",
+    "files": {
+      "stdout.txt": "8b8a2e032cc3f8621c99833560fc3e76497a602c78be787e4edd81f692bef6bc",
+      "stderr.txt": "76b0e2a7b9f8cdeffc874df50f2330e17c3f1a09ed5e2d03b86de6682f58eb59"
+    }
+  },
+  {
+    "runId": "run-7c062884-f915-4c51-9dff-d642002f75af",
+    "command": "run zeta_value --sigma 0.5 --t 14.134725 --dps 30 --lang en",
+    "startedAt": "2026-12-29T19:12:34.549Z",
+    "completedAt": "2026-12-29T19:12:34.574Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "bc2fb0ced2e97994b7204fa4bc358518a2454bda01cd64088e01a0eb82896d02",
+    "files": {
+      "stdout.txt": "310f2fd461ab5f624c94e733930ee9ef75a132efc95efdbca8c185a0a5eeab5c",
+      "stderr.txt": "619eafa2bff66f713f07fb6562b431b2aa19d53eb4e819b07b25035bd4591f76"
+    }
+  },
+  {
+    "runId": "run-7c6bd09e-a4d4-4754-9376-517d68def5a4",
+    "command": "run explore_critical_strip_map --lang en",
+    "startedAt": "2026-12-29T19:12:34.690Z",
+    "completedAt": "2026-12-29T19:12:35.575Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0",
+      "numpy": "2.2.6",
+      "matplotlib": "3.10.3"
+    },
+    "recordSha256": "291a8c9e8d03bd333fe07cfbebc90f44cdef4048639684182b2bf152e95e9af3",
+    "files": {
+      "stdout.txt": "5d41947f109aa4f84e47f261dc11361b86080310c0f5d6e71cbd906775266149",
+      "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "results/report.md": "30ba4e4833b04d2c8fb48316ca1da286672ab54a571907c982e4ba761191bc08",
+      "results/summary.json": "5d41947f109aa4f84e47f261dc11361b86080310c0f5d6e71cbd906775266149",
+      "results/critical-strip-map.png": "e4a5b9f55e09ed424290778cdf3030ecffee57a42b55e3aa69fe25d5a8fe94cd",
+      "results/critical-strip-map.svg": "98c03fcadf805ec407e55df32a34cca3e5ce894ddd3fcdae4a81bacc1627f486"
+    }
+  },
+  {
+    "runId": "run-01e53d39-8b95-408e-9d61-e669676e73da",
+    "command": "run zero_spacing --first 1 --last 20 --bins 10 --dps 15 --lang en",
+    "startedAt": "2026-12-29T19:12:35.613Z",
+    "completedAt": "2026-12-29T19:12:35.755Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "a163577f1bdedf4019e24b9766b608a518f77ded99d45765592e4f2e3d57b4ba",
+    "files": {
+      "stdout.txt": "3f6d90a8da79fd4edfc1cfa145fd8bee24137fbddc6458972cfb34d6abbfa300",
+      "stderr.txt": "b1004b4a97aecaaa1df9d91e322c05ee9dfac31f906bc4ba01a5f2eb2b64fe12",
+      "spacing.json": "d810bd1a238fb5d1cdeb802ac3d169ed28e82a5a5b861a6458d210e1f9a7f554"
+    }
+  },
+  {
+    "runId": "run-9454d52e-2f53-47d0-a78e-15c522b4262a",
+    "command": "run explore_prime_waves --max-x 60 --ks 1,5,20,100 --lang en",
+    "startedAt": "2026-12-29T19:12:35.868Z",
+    "completedAt": "2026-12-29T19:12:36.231Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0",
+      "numpy": "2.2.6",
+      "matplotlib": "3.10.3"
+    },
+    "recordSha256": "9381c9980ef3c94fdd97ed2fc6919970d8be46729fb783f784488bdab5f5a005",
+    "files": {
+      "stdout.txt": "e6233b80d0d736a871c657be3f686688e0dd245843aa06e763de2c0b89a35b8c",
+      "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "results/report.md": "3b6304def430294e289ca198f84e0206da50fda693b270459032d177711dd618",
+      "results/summary.json": "e6233b80d0d736a871c657be3f686688e0dd245843aa06e763de2c0b89a35b8c",
+      "results/prime-waves-comparison.png": "2065de2e65da9aaa177118198fef49a117e1878db0acff32723fac5107c971a0",
+      "results/prime-waves-comparison.svg": "4b254c7fb323ab898efb3a2ec611eb6827b1d2ccf32adf0fe11619f4b9d519e5"
+    }
+  },
+  {
+    "runId": "run-4a85ed60-fbd1-475d-a3cc-10e44c5a96eb",
+    "command": "run explore_prime_waves --max-x 60 --ks 1,5,20,100 --lang zh-CN",
+    "startedAt": "2026-12-29T19:21:51.585Z",
+    "completedAt": "2026-12-29T19:21:51.969Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0",
+      "numpy": "2.2.6",
+      "matplotlib": "3.10.3"
+    },
+    "recordSha256": "f6862c9bafdcfc23b1332cf7911deaa1674f2b25af041b0a6ab286969ee93cd2",
+    "files": {
+      "stdout.txt": "2517b793fcafc9002c9779cb7b77dc8e541e3b3fd28abb3ca85c989c650a1d1e",
+      "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "results/report.md": "c6266510e322bf096facf55372be32fc0281cf7dcc897c4a97bd88341bcc0db8",
+      "results/summary.json": "2517b793fcafc9002c9779cb7b77dc8e541e3b3fd28abb3ca85c989c650a1d1e",
+      "results/prime-waves-comparison.png": "96759f33bbb559e500521878405a1ff0d18f749d820533fe095b5f44bf4779f5",
+      "results/prime-waves-comparison.svg": "a3c33c6cccd4b38decc3421dad9f7394fd9228399c005345ddda011a98f07ce6"
+    }
+  },
+  {
+    "runId": "run-e0801467-fb73-4e02-ab86-406280b851f6",
+    "command": "run zeta_value --sigma 0.15 --t 59.61302852461 --dps 40 --lang zh-CN",
+    "startedAt": "2026-12-29T21:03:53.839Z",
+    "completedAt": "2026-12-29T21:03:53.873Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "b65df90ba21916331cad77f481a46fa885eb61639856f6f4704b424491d7c32a",
+    "files": {
+      "stdout.txt": "3d9a6ee8d63f371928731c3f344e5065e287888397213cd8676d1482bce8da06",
+      "stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249"
+    }
+  },
+  {
+    "runId": "run-6a0877ed-dec0-47a5-a29a-67679cf77732",
+    "command": "run zeta_value --sigma 0.15 --t 59.61302852461 --dps 40 --lang en",
+    "startedAt": "2026-12-29T21:03:53.916Z",
+    "completedAt": "2026-12-29T21:03:53.947Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "e7367875643d7b38ac1cc523732fd3fb88817ac1f4ac65a7e5a5fc5bfc66b789",
+    "files": {
+      "stdout.txt": "3d9a6ee8d63f371928731c3f344e5065e287888397213cd8676d1482bce8da06",
+      "stderr.txt": "619eafa2bff66f713f07fb6562b431b2aa19d53eb4e819b07b25035bd4591f76"
+    }
+  },
+  {
+    "runId": "run-70a75436-d0ea-426b-b11d-073829952261",
+    "command": "run zeta_value --sigma 0.5 --t 14.134725141735 --dps 40 --lang en",
+    "startedAt": "2026-12-29T21:03:53.992Z",
+    "completedAt": "2026-12-29T21:03:54.023Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "83283196079286c99597ade02276f9ad0f6811f4c6696a864a69e9b3809cb7f5",
+    "files": {
+      "stdout.txt": "ba66f1cfa7c3316e80a7b7ec4656cd8172833b74e19f3b578b27a7ad68ddee3c",
+      "stderr.txt": "619eafa2bff66f713f07fb6562b431b2aa19d53eb4e819b07b25035bd4591f76"
+    }
+  },
+  {
+    "runId": "run-026d3b94-1921-4b24-bd28-d89a4c223be7",
+    "command": "run zeta_value --sigma 0.5 --t 14.134725141735 --dps 40 --lang zh-CN",
+    "startedAt": "2026-12-29T22:04:37.709Z",
+    "completedAt": "2026-12-29T22:04:37.744Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "71bdb5247218139de85735b8c7a6284cbf1db83573f2ff8d6c5ee59e78c0f913",
+    "files": {
+      "stdout.txt": "ba66f1cfa7c3316e80a7b7ec4656cd8172833b74e19f3b578b27a7ad68ddee3c",
+      "stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249"
+    },
+    "stdout": "ζ(0.5 + 14.134725141735i)  [mpmath dps=40]\nRe = -3.82047965246032574597125182356488634802197e-14\nIm = 0.000000000000239981753902709192782903701591500642606152\n|ζ| = 0.000000000000243003803846167840231233743412701285108995\narg = 1.72867024668 rad"
+  },
+  {
+    "runId": "run-27376787-ce55-4e9b-9f94-d335b83b1158",
+    "command": "run zeta_value --sigma 0.55 --t 14.134725141735 --dps 40 --lang zh-CN",
+    "startedAt": "2026-12-29T22:04:37.788Z",
+    "completedAt": "2026-12-29T22:04:37.818Z",
+    "versions": {
+      "classroom": "0.3.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "b89dcd5d82ffbba09eaf74fb9e64dca11d046bce6d4aab39967b75184d22f9a7",
+    "files": {
+      "stdout.txt": "e5349146a0689b9169b26046dc1effecb15cd1bb34c7f9e0bc8484dfdc8a2b59",
+      "stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249"
+    },
+    "stdout": "ζ(0.55 + 14.134725141735i)  [mpmath dps=40]\nRe = 0.0384065291337724735829030179310261429028828\nIm = 0.00595433899910307964458667853817881462944802\n|ζ| = 0.0388653526038238028786594902611179355930618\narg = 0.153810040314 rad"
+  }
+]

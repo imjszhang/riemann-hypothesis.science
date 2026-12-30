@@ -1,0 +1,82 @@
+{
+  "python": "3.13.14",
+  "mpmath": "1.3.0",
+  "dps": 40,
+  "inputs": "CSV parsed as binary64",
+  "grids": [
+    {
+      "file": "1-wide.csv",
+      "sha256": "683e1b6df2db4c0141485ff23097a043e7b127fa4243da888bfd7231259f66ba",
+      "points": 4225,
+      "phase_hidden": 1,
+      "max_abs_error": 1.855483016317866e-14,
+      "at": [
+        0.1,
+        16.947225141735
+      ],
+      "mean_abs_error": 3.912302230013906e-15
+    },
+    {
+      "file": "1-near.csv",
+      "sha256": "fcc06a4fc0488b087b0fdd4bb74bdbbe9d38c83201e177d99f154c01dd96cc86",
+      "points": 4225,
+      "phase_hidden": 1,
+      "max_abs_error": 1.0143887998321546e-14,
+      "at": [
+        0.4225,
+        14.064725141735
+      ],
+      "mean_abs_error": 5.119548826620925e-15
+    },
+    {
+      "file": "2-detail.csv",
+      "sha256": "172a82df73da86e7e4567c8405f9ed9db4f3194fd744dbedb3497cf62dbcfd66",
+      "points": 4225,
+      "phase_hidden": 1,
+      "max_abs_error": 1.1295879097307075e-14,
+      "at": [
+        0.49825,
+        21.013039638772
+      ],
+      "mean_abs_error": 3.30933182934604e-15
+    },
+    {
+      "file": "14-wide.csv",
+      "sha256": "4f74897eab175f1792e0dee49ee683cc0aaf78a241edd092068f86e5e2bb6328",
+      "points": 4225,
+      "phase_hidden": 1,
+      "max_abs_error": 2.4469304769027493e-13,
+      "at": [
+        0.1,
+        59.98802852461
+      ],
+      "mean_abs_error": 4.816440830148636e-14
+    },
+    {
+      "file": "28-wide.csv",
+      "sha256": "55766727afc4530cba58b65922b63c99763793581117d680c49cbd8ad0e07e7e",
+      "points": 4225,
+      "phase_hidden": 1,
+      "max_abs_error": 2.9036594134988505e-13,
+      "at": [
+        0.1,
+        94.558134228245
+      ],
+      "mean_abs_error": 4.023037953674478e-14
+    },
+    {
+      "file": "28-detail.csv",
+      "sha256": "96321e0cc5558cc1ac2485b892bff0ebae9cd890486a2df68557ffde0ffb75f3",
+      "points": 4225,
+      "phase_hidden": 1,
+      "max_abs_error": 8.19899111377775e-14,
+      "at": [
+        0.496,
+        95.855134228245
+      ],
+      "mean_abs_error": 3.731524947800644e-14
+    }
+  ],
+  "total_points": 25350,
+  "max_abs_error": 2.9036594134988505e-13
+}

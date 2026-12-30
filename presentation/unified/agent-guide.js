@@ -2,9 +2,41 @@
 (() => {
   'use strict';
 
+  function buildingPrompts(b, uiText) {
+    if (!b || b.floor < 2) return [];
+    const scope = uiText('building.tipSample'), next = uiText('building.tipNext');
+    switch (b.station || b.floor) {
+      case 2: return [uiText('building.tipWatch'), uiText('building.tipRadar'), uiText('building.tipInbox')];
+      case 'watch': return b.claim
+        ? [uiText('building.tipCitation', b.citation), uiText('building.tipSupport', b.claim), uiText('building.tipCheck')]
+        : [uiText('building.tipWatch'), uiText('building.tipProof'), uiText('building.tipUpdate')];
+      case 'radar': return [uiText('building.tipReport'), uiText('building.tipFailed'), uiText('building.tipRadar')];
+      case 'inbox': return [b.view === 'papers' ? uiText('building.paperInquiry') : uiText('building.tipHypothesis'), uiText('building.tipInbox'), uiText('building.tipReference')];
+      case 'history': return [b.view === 'digest' ? uiText('building.tipDigest') : uiText('building.tipBaseline'), uiText('building.tipDiff'), uiText('building.tipUpdate')];
+      case 3: return [uiText('building.tipLab'), scope, uiText('building.tipRun')];
+      case 'waves': {
+        const { k, reference } = b.waves;
+        return [uiText('building.tipK', k), k === reference ? scope : uiText('building.tipKCompare', k, reference), uiText('building.tipStep')];
+      }
+      case 'zeros': return [uiText('building.tipZero', b.pair.index), uiText('building.tipScale'), scope];
+      case 'experiments': return b.view === 'terrain'
+        ? [uiText('building.terrainAsk'), uiText('building.terrainCheck'), scope]
+        : [uiText('building.tipDesign'), uiText('building.tipPrecision'), uiText('building.tipRun')];
+      case 'replicate': return [uiText('building.tipFiles'), uiText('building.tipBytes'), uiText('building.tipRun')];
+      case 4: return [uiText('building.tipSeminar'), uiText('building.tipLimits'), uiText('building.tipReading')];
+      case 'compare': return [uiText('building.tipCompare'), uiText('building.tipVerification'), uiText('building.tipReference')];
+      case 'brief': return b.view === 'connect'
+        ? [uiText('building.tipConnect'), uiText('building.tipEcho'), uiText('building.tipPrivate')]
+        : [uiText('building.tipQuestion'), uiText('building.tipReply'), next];
+      case 'journal': return [uiText('building.tipNotes'), uiText('building.tipReference'), next];
+      case 'library': return [uiText('building.tipRead', b.volumeIndex), uiText('building.tipReading'), uiText('building.tipGuide')];
+      default: return [];
+    }
+  }
   function prompts(view, state, uiText) {
     const { book, cinema, ipad, focusedBoard } = state;
     switch (view) {
+      case 'building': return buildingPrompts(state.building, uiText);
       case 'board': {
         const n = focusedBoard?.slot;
         return n ? [uiText('agent.board', n), uiText('agent.example', n), uiText('agent.source', n)] : [];
@@ -91,6 +123,7 @@
     document.body.append(group, status);
     const mounts = {
       room: document.body,
+      building: document.getElementById('buildingGuide'),
       board: document.getElementById('boardFocusBar'),
       shelf: document.getElementById('shelfFocusBar'),
       book: document.getElementById('bookReader'),
@@ -144,8 +177,11 @@
       if (!view) return;
       const state = getState();
       const { book, cinema, ipad, focusedBoard, language } = state;
-      const key = [view, language, focusedBoard?.slot, book.bookId, book.page, cinema.filmId, cinema.shot,
-        ipad.view, Boolean(ipad.boardCardCount)].join('|');
+      const room = state.building;
+      const key = view === 'building'
+        ? [view, language, room?.floor, room?.station, room?.view, room?.claim, room?.citation, room?.volumeIndex, room?.waves?.k, room?.waves?.reference, room?.pair?.index].join('|')
+        : [view, language, focusedBoard?.slot, book.bookId, book.page, cinema.filmId, cinema.shot,
+          ipad.view, Boolean(ipad.boardCardCount)].join('|');
       if (key === context) return;
       const nextShot = view === 'film' && lastFilm === cinema.filmId && lastShot !== cinema.shot;
       context = key;
@@ -235,7 +271,10 @@
       const roomRight = innerWidth - x - size / 2 - 20;
       const wasLeft = group.classList.contains('is-left');
       const left = roomRight < bubbleWidth + (wasLeft ? 24 : 0) && x > innerWidth / 2 + (wasLeft ? -18 : 18);
-      const width = Math.floor(Math.min(bubbleWidth, left ? x - size / 2 - 20 : roomRight));
+      // The distance to the reading stand scales with the projected orb.
+      // Reserve enough room for the dial even on a short laptop display.
+      const clearance = Math.max(170, size * 2.38);
+      const width = Math.floor(Math.min(bubbleWidth, clearance, left ? x - size / 2 - 20 : roomRight));
       const next = dock ? 'dock' : [x, y, size, width, left].join();
       if (position !== next) {
         position = next;
@@ -251,6 +290,7 @@
 
     return {
       setView, project, refresh, attach,
+      question: () => group.hidden ? '' : text.textContent,
       syncShot(id, shot) {
         if (view === 'film' && (id !== lastFilm || shot !== lastShot)) refresh();
       },

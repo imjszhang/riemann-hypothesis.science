@@ -25,6 +25,190 @@
     const O = [c[0] - mid[0] * k, floor, c[1] - mid[2] * k];
     return { k, yaw, floor, O, plateau: P ? { x0: 98, x1: 145, z0: -850, z1: -805 } : { x0: 211, x1: 298, z0: -882, z1: -817 }, base: P ? 320 : 220, toWorld: p => { const q = rot(p); return [O[0] + q[0] * k, O[1] + q[1] * k, O[2] + q[2] * k]; }, toRoom: p => inv([(p[0] - O[0]) / k, (p[1] - O[1]) / k, (p[2] - O[2]) / k]), dirToWorld: rot, dirToRoom: inv };
   }
+  // Keep the original opening and the island's projection. Above that opening
+  // three arcades step back to a patinated copper lantern over the library.
+  const ARCADE = { base: 6.32, pitch: 4.485, width: 8.314, half: 7.41, center: 5.8, bays: 5 };
+  // Work in the same rotated frame as the island model. Picking is independent
+  // of screen size, off-axis framing, orbit angle and zoom.
+  function floorUnderRay(p, d) {
+    const { base, pitch, width, half, center } = ARCADE;
+    const roof = base + 3 * pitch;
+    const [x, y, z] = [p[0], p[1], p[2] - center];
+    let near = -Infinity, far = Infinity;
+    for (const [pos, dir, size] of [[x, d[0], width], [z, d[2], half]]) {
+      if (Math.abs(dir) < .00001) {
+        if (Math.abs(pos) > size) return 0;
+        continue;
+      }
+      const a = (-size - pos) / dir, b = (size - pos) / dir;
+      near = Math.max(near, Math.min(a, b));
+      far = Math.min(far, Math.max(a, b));
+    }
+    if (near <= 0 || far < near) return 0;
+    const height = y + d[1] * near;
+    if (height < 0) return 0;
+    if (height >= roof) {
+      // The flat terrace and the domed lantern both lead to the library.
+      if (d[1] < 0 && y + d[1] * far <= roof + .58) return 4;
+      const t = -(x * d[0] + z * d[2]) / (d[0] ** 2 + d[2] ** 2);
+      const radius = Math.hypot(x + t * d[0], z + t * d[2]);
+      const altitude = Math.max(0, y + t * d[1] - roof - 1.5);
+      return (radius / 5.36) ** 2 + (altitude / 4.5) ** 2 <= 1 ? 4 : 0;
+    }
+    return height < base ? 1 : 2 + Math.floor((height - base) / pitch);
+  }
+  function upperGalleries(B, seed) {
+    const { base, pitch, center, bays, half, width } = ARCADE;
+    const pi = Math.PI;
+    const metal = fn => B.part(M.BRASS, .63, fn);
+    const stone = fn => B.part(M.STONE, .57, fn);
+    const patina = fn => B.part(M.BRONZE, .66, fn);
+    const glass = fn => B.part(M.CRYSTAL, .581, fn);
+    function floorSeal(level, spring) {
+      B.at(0, spring - .15, .175, 0, 1, () => {
+        // Enamel roundel, raised bezel and lit Roman numerals.
+        const point = i => [.864 * Math.cos(i * pi / 16), .864 * Math.sin(i * pi / 16), 0];
+        B.part(M.DARK, .34, () => {
+          const pole = B.vert(0, 0, 0, 0, 0, 1);
+          for (let i = 0; i <= 32; ++i) B.vert(...point(i), 0, 0, 1);
+          for (let i = 0; i < 32; ++i) B.tri(pole, pole + 1 + i, pole + 2 + i);
+        });
+        metal(() => {
+          B.torus(0, 0, 0, .876, .062, 32, 5);
+          B.torus(0, 0, .025, .764, .017, 32, 4);
+          B.box(-.061, .844, -.198, .061, 1.307, -.021);
+        });
+        B.part(M.LIGHT, .69, () => {
+          const stroke = (a, b) => B.quad([a - .051, -.345, .044], [a + .051, -.345, .044],
+            [b + .051, .345, .044], [b - .051, .345, .044], 0, 0, 1);
+          const serif = (x, y) => B.quad([x - .118, y - .022, .048], [x + .118, y - .022, .048],
+            [x + .118, y + .022, .048], [x - .118, y + .022, .048], 0, 0, 1);
+          const pillar = x => { stroke(x, x); serif(x, .345); serif(x, -.345); };
+          if (level === 2) {
+            pillar(-.412); stroke(.146, -.117); stroke(.146, .414);
+            serif(-.116, .345); serif(.414, .345);
+          } else {
+            for (let i = 0; i < level + 2; i++) pillar((i - (level + 1) / 2) * .368);
+          }
+        });
+      });
+    }
+    B.at(0, base, center, 0, 1, () => {
+      // The rear glazing darkens toward the jambs. Narrow illuminated panes
+      // in front of it read as study lights at dusk, with the rest left dark.
+      function arcade(len, level) {
+        const span = len / bays, inset = .262, aperture = span * .738;
+        stone(() => {
+          B.box(-len / 2, 0, -.618, len / 2, .581, .019);
+          B.box(-len / 2, .54, -.548, len / 2, .683, .116);
+        });
+        for (let i = 0; i < bays; i++) {
+          const x = (i - 2) * span;
+          B.at(x, .678, 0, 0, 1, () => {
+            const h = 3.69, opening = 3.248, spring = opening - aperture * .5;
+            const left = -aperture * .5, right = -left;
+            stone(() => B.arch(span, h, inset, aperture, opening, 12, false, .745));
+            glass(() => B.quad([left, 0, -.302], [right, 0, -.302],
+              [right, opening, -.302], [left, opening, -.302], 0, 0, 1));
+            const lit = (i % 2 === 0) !== (level === 1);
+            if (lit) B.part(M.LIGHT, .18 + .4 * seed(), () => {
+              for (const s of [-1, 1]) {
+                const a = .057 * s, b = right * .907 * s, top = spring * (i === 2 ? .923 : .652);
+                B.quad([Math.min(a,b), .103, -.292], [Math.max(a,b), .103, -.292],
+                  [Math.max(a,b), top, -.292], [Math.min(a,b), top, -.292], 0, 0, 1);
+              }
+            });
+            patina(() => {
+              B.box(-.041, 0, -.281, .041, opening, -.221);
+              B.box(left, spring - .041, -.281, right, spring + .041, -.219);
+            });
+            metal(() => {
+              B.box(left, spring * .655, -.233, right, spring * .655 + .047, -.19);
+              B.box(-.102, opening - .076, -.051, .102, opening + .221, .097);
+            });
+            if (i < bays - 1) stone(() => {
+              const c = span * .5;
+              B.box(c - .131, -.017, -.071, c + .131, spring, .126);
+              B.box(c - .208, spring - .034, -.083, c + .208, spring + .145, .162);
+            });
+            if (i === 2) floorSeal(level, spring);
+            else if (level === 2) metal(() => {
+              B.torus(0, spring + .185, -.137, .435, .036, 22, 5);
+            });
+            // Distinct casements on the laboratory and library floors.
+            if (level > 0) patina(() => {
+              for (const s of [-1, 1]) {
+                const m = right * .525 * s;
+                B.box(m - .025, .02, -.209, m + .025, spring * (level === 1 ? 1 : .65), -.155);
+              }
+            });
+          });
+        }
+        if (level === 0) {
+          const h = span * 1.56;
+          stone(() => {
+            B.box(-h, .435, -.124, h, .621, 1.053, .62, 1, true);
+            for (const i of [-1, 0, 1]) B.box(i * span - .21, .122, -.065, i * span + .21, .48, .803);
+          });
+          patina(() => {
+            for (let i = -12; i <= 12; i++) {
+              const v = i * h / 12, r = i % 4 ? .022 : .049;
+              B.box(v - r, .62, .902 - r, v + r, 1.464, .902 + r);
+            }
+            B.box(-h, .749, .869, h, .797, .925);
+          });
+          metal(() => {
+            B.box(-h - .057, 1.412, .832, h + .057, 1.513, .962, 1, 1, true);
+            for (const s of [-1, 1]) {
+              B.box(s * h - .054, 1.412, .056, s * h + .054, 1.513, .891, 1, 1, true);
+              B.lathe(s * h, 1.458, .902, [[.035, 0], [.101, .147], [0, .297]], 9);
+            }
+          });
+        }
+      }
+      const faces = [[-width, 0, -pi / 2, half * 2], [width, 0, pi / 2, half * 2],
+        [0, half, 0, width * 2], [0, -half, pi, width * 2]];
+      for (let level = 0; level < 3; ++level) B.at(0, pitch * level, 0, 0, 1, () => {
+        for (const [x, z, yaw, len] of faces) B.at(x, 0, z, yaw, 1, () => arcade(len, level));
+        stone(() => {
+          for (const s of [-1, 1]) for (const k of [-1, 1]) {
+            B.box(width * s - .267, 0, half * k - .272, width * s + .267, pitch, half * k + .272);
+          }
+          B.box(-8.632, pitch - .303, -7.738, 8.632, pitch - .062, 7.738, .73, 1, true);
+        });
+        patina(() => B.box(-8.76, pitch - .062, -7.837, 8.76, pitch, 7.837, 1, 1, true));
+        metal(() => B.box(-8.711, pitch - .176, -7.798, 8.711, pitch - .127, 7.798, 1, 1, true));
+      });
+      const top = pitch * 3;
+      B.at(0, top, 0, 0, 1, () => {
+        stone(() => B.box(-8.434, 0, -7.541, 8.434, .391, 7.541));
+        patina(() => {
+          B.box(-8.278, .392, -7.423, 8.278, .576, 7.423);
+          B.lathe(0, .552, 0, [[5.683, 0], [5.623, .232], [5.192, .46], [5.192, .974],
+            [5.408, 1.073], [5.389, 1.373], [5.275, 1.529]], 48);
+        });
+        const profile = [];
+        for (let i = 0; i <= 12; ++i) {
+          const a = i * pi / 24;
+          profile.push([5.267 * Math.cos(a), 1.492 + 4.438 * Math.sin(a)]);
+        }
+        patina(() => B.lathe(0, 0, 0, profile, 64));
+        metal(() => {
+          const ribs = profile.map(([r, y]) => [r + .049, y + .045]);
+          for (let i = 0; i < 16; i++) B.lathe(0, 0, 0, ribs, 1, i * pi / 8, i * pi / 8 + .023);
+          for (const y of [.618, 1.235, 1.523]) B.torus(0, y, 0, y < 1 ? 5.238 : 5.423, .057, 48, 5, 'y');
+          B.lathe(0, 5.795, 0, [[.947, 0], [.894, .238], [.307, .423], [.106, .616],
+            [.081, 1.435], [0, 1.741]], 24);
+        });
+        B.part(M.SUN, .87, () => B.lathe(0, 7.197, 0, [[0, -.297], [.231, -.167], [.287, 0], [.226, .166], [0, .297]], 16));
+        for (const s of [-1,1]) for (const t of [-1,1]) B.at(7.568 * s, .517, 6.813 * t, 0, 1, () => {
+          stone(() => B.box(-.494, 0, -.495, .494, .898, .495));
+          patina(() => B.lathe(0, .872, 0, [[.661, 0], [.527, .187], [.391, .239], [.114, .752]], 12));
+          metal(() => B.lathe(0, 1.527, 0, [[.202, 0], [.233, .221], [0, .577]], 8));
+        });
+      });
+    });
+  }
   /* Appends the acropolis, the hall and its instruments to island 43. `B` is that island's writer, already warped. */
   function buildObservatory(B, L, s) {
     const F = observatoryFrame(L), R = rng(4343), pl = F.plateau, st = (r, fn, m = M.STONE) => B.part(m, r, fn), u = F.k / 1.55;
@@ -63,11 +247,19 @@
         B.part(M.BRONZE, 0.4, () => { for (let i = 0; i <= 10; i++) { const z = mix(WINDOW.z0, WINDOW.z1, i / 10); B.box(xf - 0.1, WINDOW.y0, z - (i % 2 ? 0.035 : 0.06), xf - 0.02, WINDOW.y1, z + (i % 2 ? 0.035 : 0.06), 1, 1, true); } B.box(xf - 0.1, 3.69, WINDOW.z0, xf - 0.02, 3.75, WINDOW.z1, 1, 1, true); });
         // giant order at both ends, architrave, attic
         for (const [x, z] of [[X0 - 0.35, Z0 + 0.35], [X0 - 0.35, Z1 - 0.35], [X0 - 0.35, Z0 + 1.0], [X0 - 0.35, Z1 - 1.0]]) st(R(), () => B.lathe(x, -0.02, z, [[0.36, 0, 0.6], [0.36, 0.14], [0.26, 0.24], [0.27, 2.4], [0.23, 5.3], [0.36, 5.55], [0.36, 5.75]], 14));
-        for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) B.at(mix(X0 + 1.6, X1 - 1.4, i / 5), 0, sd < 0 ? Z0 : Z1, sd < 0 ? Math.PI : 0, 1, () => { st(R(), () => B.arch(2.5, 5.4, 0.35, 1.5, 4.4, 9, false)); B.part(M.DARK, 0.3, () => B.quad([-0.75, 0, -0.3], [0.75, 0, -0.3], [0.75, 4.4, -0.3], [-0.75, 4.4, -0.3], 0, 0, 1)); });
+        for (let i = 0; i < 6; i++) for (const sd of [-1, 1]) B.at(mix(X0 + 1.6, X1 - 1.4, i / 5), 0, sd < 0 ? Z0 - .48 : Z1 + .48, sd < 0 ? Math.PI : 0, 1, () => {
+          st(R(), () => B.arch(2.735, 5.81, .52, 1.76, 4.47, 12, false));
+          B.part(M.WALNUT, .43, () => B.box(-.92, 0, -.486, .92, 4.49, -.408));
+          B.part(M.BRASS, .58, () => {
+            B.box(-.034, 0, -.407, .034, 4.47, -.36);
+            B.box(-.915, 3.545, -.401, .915, 3.634, -.353);
+          });
+          for (const s of [-1, 1]) B.part(i === 2 || i === 3 ? M.LIGHT : M.CRYSTAL, .203, () => {
+            B.box(s * .43 - .328, 1.089, -.398, s * .43 + .328, 3.401, -.379);
+          });
+        });
         st(0.62, () => B.box(X0 - 0.75, Y - 0.24, Z0 - 0.75, X1 + 0.5, Y + 0.22, Z1 + 0.75, 0.7, 1, true)); B.part(M.BRASS, 0.5, () => B.box(X0 - 0.8, Y + 0.22, Z0 - 0.8, X1 + 0.55, Y + 0.32, Z1 + 0.8, 1, 1, true));
-        // the hall gets its own roof back: a low pitched roof over the old attic
-        st(0.52, () => B.box(X0 - 0.85, Y + 0.25, Z0 - 0.85, X1 + 0.65, Y + 0.62, Z1 + 0.85, 0.7, 1, true));
-        B.at((X0 + X1) / 2, Y + 0.62, (Z0 + Z1) / 2, 0, 1, () => B.gable(X1 - X0 + 1.5, 2.15, -(Z1 - Z0) / 2 - 0.9, (Z1 - Z0) / 2 + 0.9, 0));
+        upperGalleries(B, R);
         // the same desk as in the prologue, set out in front of the great window: this is where others went on with the page
         if (CL.cast) B.at(-14.2, 0.765 * 1.5, 7.2, -Math.PI / 2 + 0.25, 1.5, () => CL.cast.buildDesk(B, { sheet: true }));
       });
@@ -232,7 +424,19 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
       else if (id === 'isles') {
         if (r.isle === 'far') { const q = farPos(LH.n || 2026); out.pos.copy(q).add(T1.set(portrait ? -260 : -330, 66, portrait ? 330 : 250)); out.look.copy(q).add(T1.set(portrait ? 0 : 40, 84, 0)); orbitAbout(out.pos, out.look, q.clone().add(new V3(0, 80, 0)), r.yaw, r.pitch); if (z) out.pos.lerp(T2.copy(q).add(new V3(0, 100, 0)), clamp(z, -0.4, 1) * 0.55); out.fov = portrait ? 1.1 : 0.8 * wide; }
         else { const j = isleByX(r.isle) || isleByX(19), i = j.info, u = i.m * j.s, sp = j.street || (j.street = streetOf(j)); out.pos.copy(sp.p); out.look.copy(sp.l); if (z > 0) { const k = sstep(0, 1, z); out.pos.lerp(sp.np, k); out.look.lerp(sp.nl, k); } const piv = z > 0.4 ? out.pos.clone().lerp(sp.piv, 1 - sstep(0.4, 1, z)) : sp.piv; orbitAbout(out.pos, out.look, piv, r.yaw, r.pitch); if (z < 0) out.pos.addScaledVector(T3.subVectors(out.pos, out.look).normalize(), -z * sp.d * 0.9); out.pos.y = Math.max(out.pos.y, sp.floor + 1.8 * u); out.fov = sp.f * (portrait ? 1 : wide); out.focus = 0; out.ap = 0; }
-      } else if (id === 'room') { const W = v3(OB.toWorld(WINDOW.gate)), n = v3(OB.dirToWorld([-1, 0, 0])), sd = v3(OB.dirToWorld([0, 0, 1])), k = OB.k / 1.55; out.pos.copy(W).addScaledVector(n, 32 * k).addScaledVector(sd, portrait ? 6 : 19 * k); out.pos.y = OB.floor + 9.5 * k; out.look.copy(W).addScaledVector(n, -8 * k).addScaledVector(sd, portrait ? 1 : 0.5 * k); out.look.y = OB.floor + (portrait ? 9 : 7.4) * k; if (portrait) { out.pos.set(77, 421.5, -861); out.look.set(113, 419.5, -833.5); } orbitAbout(out.pos, out.look, v3(OB.toWorld([0, 3, 5.8])), clamp(r.yaw, -0.6, 0.6), clamp(r.pitch, -0.12, 0.5)); if (z > 0) out.pos.lerp(T3.copy(W).addScaledVector(n, 14 * k), z * 0.8); out.fov = POSES.room.f * (portrait ? 1 : wide); }
+      } else if (id === 'room') {
+        const W = v3(OB.toWorld(WINDOW.gate)), n = v3(OB.dirToWorld([-1, 0, 0]));
+        const center = v3(OB.toWorld([0, 12.08, 5.8]));
+        const stepBack = Math.max(1, .534 / aspect);
+        out.pos.fromArray(OB.toWorld(portrait ? [-43.7 * stepBack, 15.48, 1.742] : [-35.81, 12.68, 19.61]));
+        out.look.copy(center);
+        orbitAbout(out.pos, out.look, center, clamp(r.yaw, -.6, .6), clamp(r.pitch, -.12, .50));
+        if (z > 0) {
+          out.pos.lerp(T3.copy(W).addScaledVector(n, 9.93 * OB.k), z * .87);
+          out.look.lerp(W, z);
+        }
+        out.fov = POSES.room.f * (portrait ? stepBack > 1 ? 1.128 : 1.07 : wide);
+      }
       else { out.pos.copy(C0); out.look.copy(C0).addScaledVector(dirMain, 2000); out.fov = mainFov(aspect); }
       return out;
     }
@@ -349,6 +553,11 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vW; float d=length(V); V/=d; 
     const name = j => (j.x === 43 ? uiText('world.place.room') : j.power > 1 ? uiText('world.place.ruins', j.x, j.prime, '⁰¹²³⁴⁵⁶'[j.power]) : j.x === 19 ? uiText('world.place.gate') : uiText('world.place.prime', j.x));
     function pick(x, y) {
       const here = st.mode === 'place' ? rig.id : st.mode === 'free' ? 'front' : null; if (!here) return null; const [cw, chh] = c.css(), near = (p, r) => { const s = screenOf(p); return s[2] < 1 && s[2] > -1 && Math.hypot(s[0] - x, s[1] - y) < r; };
+      if (here === 'room') {
+        const dir = new V3(x / cw * 2 - 1, 1 - y / chh * 2, .5).unproject(camera).sub(camera.position).normalize();
+        const floor = floorUnderRay(OB.toRoom(camera.position.toArray()), OB.dirToRoom(dir.toArray()));
+        if (floor) return { kind: 'building', floor, label: window.ResearchBuilding.floorLabel(floor) };
+      }
       const front = here === 'front' && camera.position.distanceTo(C0) < 60;
       if (front && near(lampPos(1), 34)) return { kind: 'place', place: 'lamps', label: uiText('world.place.star') };
       { const p = T1.copy(camera.position).addScaledVector(sunDir, 5000), s = screenOf(p.clone()); if (s[2] < 1 && Math.hypot(s[0] - x, s[1] - y) < (L.eclR / Math.tan((camera.fov * Math.PI) / 360)) * chh * 0.5) return { kind: 'eclipse', label: uiText('world.place.eclipse') }; }

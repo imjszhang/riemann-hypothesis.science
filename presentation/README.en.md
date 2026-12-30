@@ -18,11 +18,41 @@ Run `npm run preview` to connect an Agent. The command prints the local address.
 |---|---|---|
 | Story, five stops, books, dashboard, film visuals and captions | Built in | Built in |
 | Agent hints and prompt copying | Built in | Built in |
+| Four floors, six guided routes, source comparisons, plots, relief and seminar slides | Built in, including flat controls | Available |
+| Notebook, projects, selected materials and briefs | Browser storage and in-page drafts | Sharing a brief adds a file to the local service |
+| Research updates and paper revisions | Import candidate JSON or read the snapshot | Also check online on demand or read the local cache |
+| Checking linked runs and marking original figures | Read saved notes | Requires the original experiment files and linked reply cards |
 | Narration | Depends on the browser and OS. Playback may require a click. | Can also use a configured speech backend |
 | Live Agent commands, personal cards and film library | Unavailable | Provided by the local service |
 | External courses and papers | Require a network connection | Require a network connection |
 
 The preview stores personal cards in `.local/research-board.json` and films and speech caches in `.local/user-films/` by default. [Python experiments](../research/starters/README.en.md) run separately. Viewing the page requires no Python installation.
+
+## Explore the research building
+
+Inside the classroom, click the architectural model to the left of the desk or press **M**. Choose a question for a guided reading, or jump straight to a floor or instrument. From outside, select a floor on the façade. The newspaper stand on the right opens the **Reading room**. It brings together bookmarks, project review dates, leads and replies. Refreshing it reads existing records only.
+
+| Question | Where to start |
+| --- | --- |
+| What has changed since my last visit? | **2F · Observatory**. Select topics at the telescope. Use the armillary sphere to check sources, compare observations in the log and take leads to the typewriter. Put two papers or two versions on the reading desk. The evidence astrolabe traces claims to sources in the dated archive. |
+| Do more waves reduce error everywhere? | **3F · Laboratory**. Compare two truncations at one sample. Inspect zero spacings or open **Run a study → ζ relief** to select a point on the surface or flat chart. Export the CSV, prepare a plan and have an Agent run it. Use Run review when the reply arrives. |
+| How can someone else check this? | **4F · Seminar room**. Compare archive entries, open a source through the card catalog and organize notes into a project. Present selected material as questions. Space reveals evidence and the arrow keys change slides. Turn open questions into a follow-up brief. |
+
+**Move around.** In an upper-floor overview press **V** to walk. Drag to look around, use WASD or the touch joystick to move, and press **E** to inspect a nearby instrument. Use **1–4** in the guide or upstairs to change floors. Ground-floor number keys still select boards. **Esc** takes you back one step. Flat controls remain available without WebGL.
+
+**Share a position.** Use the link icon to copy a location or Agent command, or add a stop to the route workshop. Arrange up to eight stops, write cues and save the route to the notebook or a JSON file. A location contains public settings including paper IDs you put on display and any local observation times you pin. Review your captions before sharing a route file.
+
+**Compare one moment.** In the check log, select a cell or press a brass key under the cabinet. The gold column holds the same batch across sources. Separate skipped and failed checks from changes. You can pin a digest edition before copying its link. Download the digest to keep the evidence after local history rolls over.
+
+**Ask an Agent.** Open **4F → Ask an Agent → Connect**. Copy the invitation to an Agent with access to your machine. An echo confirms that the page received a command. Review the question, materials and expected output. Choose **Share with local Agent**, then pass the receipt or request ID to the Agent. The page does not call a model. A linked reply appears in the notebook and on the iPad. Withdrawing deletes the shared request file only. Previously read copies, cards and runs remain separate.
+
+**Follow a suggestion.** Ask the Agent to “leave me a slip with suggest and keep my place.” Click the sign beside the owl or press **M** to see up to three slips. Choose one to inspect its exact instrument settings, or follow the slips in order. Save the route to the notebook before refreshing the page.
+
+**Exchange seminar material.** [Open Guest slides](http://127.0.0.1:4173/presentation.html?place=room&floor=4&station=journal&panel=guest&lang=en) and choose **Play the sample · Two points and a region**. In the 4F notebook, select records, open Materials and review the text before downloading its JSON. A reader opens `reading-notes.json` using **Guest slides** above the projector or under Materials. Files support 1–32 slides, up to 256 references and 1 MiB. Present them separately, write questions or try supported settings in the lab. Ejecting the file or reloading clears the temporary questions. Check quotations and citation numbers in the draft before sharing. The file stays separate from the notebook and run records.
+
+**Inspect a figure.** Check one or two linked runs at Run review. For a verified prime-wave or critical-strip PNG, click a dial or **Inspect original figures**. Mark a region. Arrow keys move the box, Shift resizes it and Alt steps by one pixel. Notes retain the run IDs, digests and selections. Reopening checks the files again. Pixel ranges start at the top left and exclude the bottom and right edges. Use the numerical output to check mathematical values.
+
+Try [the research watch](http://127.0.0.1:4173/presentation.html?place=room&trail=latest&lang=en) or [the ζ relief](http://127.0.0.1:4173/presentation.html?place=room&trail=relief.2&lang=en) on the default preview port. Browser storage depends on the profile and address. A different port, a private window or a standalone file may show a different notebook. Export materials and retain run directories for long-term work. See [research updates](research/UPDATE.en.md) and [Agent commands](../mcp/README.en.md).
 
 ## Using the Agent orb
 

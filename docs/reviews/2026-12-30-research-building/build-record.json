@@ -1,0 +1,753 @@
+{
+  "schemaVersion": 1,
+  "kind": "unified-research-presentation-build",
+  "builtAt": "2026-12-29T22:11:08.673Z",
+  "sourceCommit": "529a97f7869b003b736786ad7a8ee964e7f5d765",
+  "sourceDirty": true,
+  "sourceIdentityMethod": "local-git",
+  "sourceRecordSha256": null,
+  "mode": "development",
+  "project": {
+    "id": "riemann-hypothesis",
+    "name": "黎曼猜想.science",
+    "summary": "从素数台阶、零点波与临界线走到研究教室，在五站探索中阅读来源、比较主张、观察数值。",
+    "version": "0.3.0"
+  },
+  "environment": {
+    "node": "v24.24.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "sources": [
+    {
+      "path": "package.json",
+      "sha256": "3c8f591a89e8d9b1f3a6b084d8936e391d2b1ce6de82455e27c923405025fde6",
+      "bytes": 1828
+    },
+    {
+      "path": "presentation/adapters/catalog-resources.mjs",
+      "sha256": "252032cc392db79a58397232ad2facf8d49a70173661bb45ed7beee676632203",
+      "bytes": 26209
+    },
+    {
+      "path": "presentation/adapters/common.mjs",
+      "sha256": "e8962b6eda7ff42cf10c3bd94a8fae8de2ccfb826bc5f62081e57b2a4f1bb46b",
+      "bytes": 7757
+    },
+    {
+      "path": "presentation/adapters/localization.mjs",
+      "sha256": "55c20865a2724e9397fec6d89fd4f3af24237d7d5efed3aa8fa78beca84f2361",
+      "bytes": 13087
+    },
+    {
+      "path": "presentation/adapters/research-archives.mjs",
+      "sha256": "eaa8330703c90f1f11e955e4bcc1152954552cb59d8616ab746a35e57d5dcebc",
+      "bytes": 16687
+    },
+    {
+      "path": "presentation/adapters/runtime-assets.mjs",
+      "sha256": "13b04cc78a9348e2e7f6af11118c45b0e673d0ba62fd6ba1c4506ac408d0e1bf",
+      "bytes": 2195
+    },
+    {
+      "path": "presentation/assets/classroom.glb",
+      "sha256": "e5b686269869f39bace8ad7c78ca96e6af394513fbaa64cd8e07b4f15a2086b3",
+      "bytes": 1581880
+    },
+    {
+      "path": "presentation/assets/primes.csv",
+      "sha256": "d5c2232df2b39e084d545fd1073e085666adc79cc3484107bf2f9d8fa5fcdd4d",
+      "bytes": 93301
+    },
+    {
+      "path": "presentation/assets/three-gltf.min.js",
+      "sha256": "a878b36bf37c0daf4fdbc71678a51b07c8225be4e3346a18d95681e482fadc70",
+      "bytes": 708493
+    },
+    {
+      "path": "presentation/assets/zeros-100.csv",
+      "sha256": "953a8e7517b0015c41ddc808cb3ed409c6569f137182752f7861a6944064c7f1",
+      "bytes": 11198
+    },
+    {
+      "path": "presentation/catalog.json",
+      "sha256": "eb6622f5a7f696b8bc0a2066cdb167f6c355f3c97f416e2f7fdab36a7c3763db",
+      "bytes": 24898
+    },
+    {
+      "path": "presentation/guides/beginner-start.md",
+      "sha256": "a5750f956c5016e86702afee0671c223c9f278c656c93fda305181c776fa6749",
+      "bytes": 3859
+    },
+    {
+      "path": "presentation/guides/resource-roadmap.md",
+      "sha256": "bd14d6a733cc814993abe0da8ccd7f581f8d3201a0a8a987fdfc7eb302566c1c",
+      "bytes": 3831
+    },
+    {
+      "path": "presentation/guides/seven-eighths-guide.md",
+      "sha256": "fb185c99103b05fbafe268e1a6382b7842c12d08bb51ade5d91872133eee8ebe",
+      "bytes": 2662
+    },
+    {
+      "path": "presentation/i18n/content.mjs",
+      "sha256": "1e00044496afe25179ebba70b359cf2806c98114efe8fc958f18ac0b227ecde6",
+      "bytes": 298
+    },
+    {
+      "path": "presentation/i18n/en/agent.json",
+      "sha256": "e5c752a6ef1e1623afd1454c6befa4c16f52e475d49f33664d3f10cbbbbef592",
+      "bytes": 1377
+    },
+    {
+      "path": "presentation/i18n/en/app.json",
+      "sha256": "b1bd1eb98aa3f38680edc2f9785c538b76762da5f964bdb18814625429dc6d8f",
+      "bytes": 22116
+    },
+    {
+      "path": "presentation/i18n/en/archives.json",
+      "sha256": "3bee99615a7e442218e27a89e314565d5b999ea23a9ced5b4224313d4ca1b0df",
+      "bytes": 1810
+    },
+    {
+      "path": "presentation/i18n/en/books.json",
+      "sha256": "bd82717e4d46a0684529773d35a2eedc3900120311b4f8401d97879d8fd772e0",
+      "bytes": 8271
+    },
+    {
+      "path": "presentation/i18n/en/building.json",
+      "sha256": "80923171bd80c1b6013f13912782d8edf22084469558847c73abcbefda297028",
+      "bytes": 82159
+    },
+    {
+      "path": "presentation/i18n/en/cinema.json",
+      "sha256": "2b93a2f0cecaa87d656183caf63beda26223faf699b85135fdcdeaafb2d67c46",
+      "bytes": 5135
+    },
+    {
+      "path": "presentation/i18n/en/common.json",
+      "sha256": "6b8b50061709d4edad6e22648c197b76baf08ffd0683f64c6136683f57e41b5c",
+      "bytes": 185
+    },
+    {
+      "path": "presentation/i18n/en/content.json",
+      "sha256": "32b2f36ec8efbabae63052822b60228f17ee6cacce92645e6d1553722e120bb3",
+      "bytes": 84719
+    },
+    {
+      "path": "presentation/i18n/en/dashboard.json",
+      "sha256": "00ef46882672d0f5063f3b6a27741c9b8b9067ba31ece5607b5095a9b677b3f0",
+      "bytes": 9551
+    },
+    {
+      "path": "presentation/i18n/en/explore.json",
+      "sha256": "0e7ab51dfdc281235eaab9b614a778949d1b788b6ab26416ab3e9fa64ff04272",
+      "bytes": 9805
+    },
+    {
+      "path": "presentation/i18n/en/guides.json",
+      "sha256": "a5de10b1164aacafd00447254313cff9aef47c2cb5ac7ce99672d9d377e64a5b",
+      "bytes": 796
+    },
+    {
+      "path": "presentation/i18n/en/guides/beginner-start.md",
+      "sha256": "216a226e1834059b96b3dd61f5541139847ebb54699e8ffdf2d6e0270d4b0ae3",
+      "bytes": 3492
+    },
+    {
+      "path": "presentation/i18n/en/guides/resource-roadmap.md",
+      "sha256": "ca6e4822a58639125f122663accfa5ea94782869a957e859039be7593df588f9",
+      "bytes": 3361
+    },
+    {
+      "path": "presentation/i18n/en/guides/seven-eighths-guide.md",
+      "sha256": "1bdd5a7a0dc3d73b87e068469380a9d83de14c7c22437b97ce0f30c3eff2d1a4",
+      "bytes": 2241
+    },
+    {
+      "path": "presentation/i18n/en/reader.json",
+      "sha256": "372ea8577a94cdda380ada16fd7dddfad7a011b48ae5728e6307573e93abe615",
+      "bytes": 5753
+    },
+    {
+      "path": "presentation/i18n/en/room.json",
+      "sha256": "16d63f608f259acb36ee2ff8655a8b883c19e4c7c1236a5b03de4844f1465cce",
+      "bytes": 7686
+    },
+    {
+      "path": "presentation/i18n/en/shell.json",
+      "sha256": "5eed53283fe39b0f945ad56e87e7f23e8ff826899e617a8271c49c8e014f3a37",
+      "bytes": 6548
+    },
+    {
+      "path": "presentation/i18n/en/story.json",
+      "sha256": "bcfa7dd3d380601dbb39980432b38710c785b90bb44f1c70c01eccf0c7ae1286",
+      "bytes": 11815
+    },
+    {
+      "path": "presentation/i18n/en/tools.json",
+      "sha256": "2bb85f0d8e2c1aeaeb9c3829caac0e90ccb7546dc4f3159803dc50ecc663d06d",
+      "bytes": 10434
+    },
+    {
+      "path": "presentation/i18n/en/world.json",
+      "sha256": "8925ed00d209d7180cdee53266926d92cd1e655515dce55837bb26bdde736a64",
+      "bytes": 11356
+    },
+    {
+      "path": "presentation/i18n/layout.css",
+      "sha256": "bf36cca0d81fc737aa9ab6280ab4a9cd6984e9190cc950d4bb3f90d9d8424f80",
+      "bytes": 15536
+    },
+    {
+      "path": "presentation/i18n/locale.cjs",
+      "sha256": "e2e5dba2c101d449734e92c02cd8cd692bdb96914e66d963ed7146feb76906b2",
+      "bytes": 12112
+    },
+    {
+      "path": "presentation/i18n/narration.json",
+      "sha256": "ecf4d2e4a06914c7e15d89f7e2c37eff190a5b53958cf9c858b1ba0b849353f7",
+      "bytes": 8443
+    },
+    {
+      "path": "presentation/i18n/runtime.js",
+      "sha256": "34ddeec82b5571fd5f4656532c17404fd617733355f2fd01e5b8128851df33bd",
+      "bytes": 2993
+    },
+    {
+      "path": "presentation/i18n/zh-CN/agent.json",
+      "sha256": "3375f9c99ed8b327aa508eae6c2f4cadc7e7addcdca10e169bc1574d8127ac18",
+      "bytes": 1470
+    },
+    {
+      "path": "presentation/i18n/zh-CN/app.json",
+      "sha256": "a6fc572611a3901c7bffcb698cb703a59a0b0b1ff4295604f039313956230b79",
+      "bytes": 22611
+    },
+    {
+      "path": "presentation/i18n/zh-CN/archives.json",
+      "sha256": "6f061bfb80fa6caf35705b906ba92f6e3aa6d720ff46b276a6f03c408362a00a",
+      "bytes": 1767
+    },
+    {
+      "path": "presentation/i18n/zh-CN/books.json",
+      "sha256": "e4cb757ff17045044cd64f8f83bafa3adb07231906ba35fc2a6cd4745b401561",
+      "bytes": 8005
+    },
+    {
+      "path": "presentation/i18n/zh-CN/building.json",
+      "sha256": "cb9045cb96d1075b701958fe584aa4f31ca508d39d90950fd623d4a02b1bb9d5",
+      "bytes": 78169
+    },
+    {
+      "path": "presentation/i18n/zh-CN/cinema.json",
+      "sha256": "b1f3b58382afad8372173d841f4215d354e1c787b213297aca009e9543b70241",
+      "bytes": 5138
+    },
+    {
+      "path": "presentation/i18n/zh-CN/common.json",
+      "sha256": "48af0732ae7d7e4fdf51ef2d214067796c375c5c476abf977a986087ffeeac6a",
+      "bytes": 173
+    },
+    {
+      "path": "presentation/i18n/zh-CN/content.json",
+      "sha256": "8d9e12ada2d226728e392b26c1229ef42c21e12f53782493100ad20eada1afcb",
+      "bytes": 29583
+    },
+    {
+      "path": "presentation/i18n/zh-CN/dashboard.json",
+      "sha256": "89970859d7a80070b0f01068d668b8bb6daf17b384af8bd8810a15a82f33102a",
+      "bytes": 9917
+    },
+    {
+      "path": "presentation/i18n/zh-CN/explore.json",
+      "sha256": "d4ec0103d7167e90e2e24d9f896dfdad581291fe6df283300ca408bebad097da",
+      "bytes": 10138
+    },
+    {
+      "path": "presentation/i18n/zh-CN/reader.json",
+      "sha256": "779420912eb56e6087579ee584f87e240ae71e97cba73572a77731f31181264f",
+      "bytes": 5584
+    },
+    {
+      "path": "presentation/i18n/zh-CN/room.json",
+      "sha256": "cdc0ff0b844604850a32f5651059f9b2194b2e88057aea58ef2786752cb0ed6f",
+      "bytes": 8516
+    },
+    {
+      "path": "presentation/i18n/zh-CN/shell.json",
+      "sha256": "4e2fac253df5843b470d4842326f86437c966fda68d6ba231856e9bb53ccc891",
+      "bytes": 6820
+    },
+    {
+      "path": "presentation/i18n/zh-CN/story.json",
+      "sha256": "65daf844e844185160126b5a30b4b56ded60232749558546aa2dac0bb9664dd0",
+      "bytes": 12390
+    },
+    {
+      "path": "presentation/i18n/zh-CN/tools.json",
+      "sha256": "1070302176879164c20885e87b9860002ae0df4ebbfec650e6296b29a7a3c04a",
+      "bytes": 9912
+    },
+    {
+      "path": "presentation/i18n/zh-CN/world.json",
+      "sha256": "1631be41be1384bf07b923fcfbe7dc31ff77a29a7aea815a653a26ea3512287a",
+      "bytes": 11367
+    },
+    {
+      "path": "presentation/research/archives.json",
+      "sha256": "3174514b37095bfcd4b458eed578b11143a8d91f73d3a8b9a0459133044a7603",
+      "bytes": 79008
+    },
+    {
+      "path": "presentation/research/watch-sources.json",
+      "sha256": "55a1707e30bab192a94fe5ff2950b664853bd7fa92759b1025bbf03d70f8a9c5",
+      "bytes": 1965
+    },
+    {
+      "path": "presentation/shelf.json",
+      "sha256": "d1f7768f29d2b298dca1988ee41d776069c4ade47a3bdfc81a8a6caa67822056",
+      "bytes": 5627
+    },
+    {
+      "path": "presentation/unified/agent-guide.css",
+      "sha256": "0d6b46413670f9e3b4b2b0d433d5ed5989cf548fa241fbad982bedec801d0351",
+      "bytes": 9211
+    },
+    {
+      "path": "presentation/unified/agent-guide.js",
+      "sha256": "4ad40cff2b89610ffad8b893c3324124385728418cfa5184511c3e805a69cd95",
+      "bytes": 13650
+    },
+    {
+      "path": "presentation/unified/agent-orb.js",
+      "sha256": "0857dd674b03edad0e93371e3a7f645ff130ce37d7ce0851a27b5560c935eb2d",
+      "bytes": 12720
+    },
+    {
+      "path": "presentation/unified/app.js",
+      "sha256": "7936588fb91c0587dd9fe061e26d4a44ce8d139b74d766354f44eb95be31fc6f",
+      "bytes": 361911
+    },
+    {
+      "path": "presentation/unified/book-reader.js",
+      "sha256": "6f1904ba1c352ab66a88a3537843c4030108b6b41a97fbdebd214cf24ae60945",
+      "bytes": 29751
+    },
+    {
+      "path": "presentation/unified/brief.js",
+      "sha256": "5beed6d1d2971e68bbd1f29eefb40c36388cdbba683c24952e48e2bf21bd813e",
+      "bytes": 18227
+    },
+    {
+      "path": "presentation/unified/building-annex.js",
+      "sha256": "fa97d2009489345cfc876cd46426713857c5d9e29a53c7497a2d6b5fc26b0ba3",
+      "bytes": 16241
+    },
+    {
+      "path": "presentation/unified/building-astrolabe.js",
+      "sha256": "14643128d9833e060dde38d6856c9bdd315244e493baf963b3edb23b96038b9a",
+      "bytes": 10016
+    },
+    {
+      "path": "presentation/unified/building-bulletin.js",
+      "sha256": "3f0c4d0a9af0dbbdbe3dde2502f9be3ecc74cff4eeba6b2ec205478955746bee",
+      "bytes": 16940
+    },
+    {
+      "path": "presentation/unified/building-connect.js",
+      "sha256": "11f7218c83ae67a4b264d3adf81c23454d31824a22b62a91a05e9fa995825c3c",
+      "bytes": 5409
+    },
+    {
+      "path": "presentation/unified/building-digest.js",
+      "sha256": "5d730b32d2a98b193b59d2e95c0b81d8d90f7b705c6680a7d1aa18caa02f17e7",
+      "bytes": 17128
+    },
+    {
+      "path": "presentation/unified/building-document.js",
+      "sha256": "d9a110c14db5821b3f7aa3cc8de4a83d4e5dfa706899eca9545570d5d737912f",
+      "bytes": 1022
+    },
+    {
+      "path": "presentation/unified/building-evidence.js",
+      "sha256": "a4e10bad4cce2a6a1d88a82ba8060309a02cf900af154d79dfc2778cece6eddf",
+      "bytes": 10610
+    },
+    {
+      "path": "presentation/unified/building-folders.js",
+      "sha256": "eef55afa85384b2fda521283c1d3def60c9b7f67b1074ec2b9d22f35c39fa3c5",
+      "bytes": 22103
+    },
+    {
+      "path": "presentation/unified/building-folios.js",
+      "sha256": "00087fdb5891cb9b1a4367896bdfb17adeddcc65cb0fe3b689e0c1e5c4e4f728",
+      "bytes": 5701
+    },
+    {
+      "path": "presentation/unified/building-furniture.js",
+      "sha256": "52ce04a6cf732b74e7b1f53157f48da4aea72720747d758cbddb15056842469c",
+      "bytes": 10287
+    },
+    {
+      "path": "presentation/unified/building-guest.js",
+      "sha256": "d85ebac7b7f11dd8e3137c9a5a42e9968b907459e09044140a957b1a6828ef20",
+      "bytes": 8966
+    },
+    {
+      "path": "presentation/unified/building-history.js",
+      "sha256": "7cbc379268257c092993784b4971f413a64b02aa9c2aab11678347805e7a755f",
+      "bytes": 18154
+    },
+    {
+      "path": "presentation/unified/building-inspect.js",
+      "sha256": "62d209eee6be263cef4bbb4ccca5788f41c0b6d09c15c8794149401c3fee8ce0",
+      "bytes": 5843
+    },
+    {
+      "path": "presentation/unified/building-instruments.js",
+      "sha256": "7df4752bffd0e3afb084e4116f44247e13cfd71dd6322de33393653fd0b40a18",
+      "bytes": 11602
+    },
+    {
+      "path": "presentation/unified/building-itinerary.js",
+      "sha256": "a94bda7ec688c3930951aff3c434da4b01077001e25911f2bae935d3e745b7ca",
+      "bytes": 17235
+    },
+    {
+      "path": "presentation/unified/building-library.js",
+      "sha256": "96ea4909147dc1f597405662f5fcc6d1c4afaa36e8fbdae44095725c38b4ba75",
+      "bytes": 28420
+    },
+    {
+      "path": "presentation/unified/building-light-table.js",
+      "sha256": "b9f56f97ff59318f247e3c86664d436daaea6acebc9171438a5815782061ba32",
+      "bytes": 15979
+    },
+    {
+      "path": "presentation/unified/building-map.js",
+      "sha256": "d8ff6c68c3a85b040e26a7dcb88fc6d23bd36d9813dfe5f4addf6a8b5d6fc882",
+      "bytes": 11209
+    },
+    {
+      "path": "presentation/unified/building-newsstand.js",
+      "sha256": "063995d383bfa4b4e9747c96d8d82a332e8095903ff8b18c1386687e2ff04302",
+      "bytes": 5291
+    },
+    {
+      "path": "presentation/unified/building-pin.js",
+      "sha256": "0edc2c8c06deb30c820165cd607029f68ae352836999ac23ccf528a469007d71",
+      "bytes": 4628
+    },
+    {
+      "path": "presentation/unified/building-preprints.js",
+      "sha256": "fd3eeeb90b9247a531dff56ab993aeabb607314f8b87247e227a5caded8fa381",
+      "bytes": 10418
+    },
+    {
+      "path": "presentation/unified/building-projection.js",
+      "sha256": "af7ffba1f646df3c354bd70c133fb2ff9cc25672f8debf32b4c96ad2701ef865",
+      "bytes": 20394
+    },
+    {
+      "path": "presentation/unified/building-relief.js",
+      "sha256": "f034b47148c03b82cdbc6cbb32d84f346096ba8e23f1d6fb28014604f819c747",
+      "bytes": 8873
+    },
+    {
+      "path": "presentation/unified/building-review.js",
+      "sha256": "f8157df8d2f370c4829b577e51a0b46a0aa327bbb56ba529d6e6619e51e8adb9",
+      "bytes": 13085
+    },
+    {
+      "path": "presentation/unified/building-routes.js",
+      "sha256": "fb5a0b75011bc5e89f945cbbf657866e9ba5575bfe41c253f6b5fb363db2391c",
+      "bytes": 11707
+    },
+    {
+      "path": "presentation/unified/building-scene.js",
+      "sha256": "32370f33851cd2972f04c39e4d2b9ff5950ed332662a3804f83402cef0a33b6d",
+      "bytes": 38963
+    },
+    {
+      "path": "presentation/unified/building-suggestions.js",
+      "sha256": "17ea4ba990b8818a3757fe4115fa9ffaf17c6ed1c4284c33dc17700b4ccfa2ef",
+      "bytes": 5031
+    },
+    {
+      "path": "presentation/unified/building-terrain.js",
+      "sha256": "604c5aa4ac49c24942367c4b40e88f12abc9f1d48d20e44d5411bbffe19d4458",
+      "bytes": 19073
+    },
+    {
+      "path": "presentation/unified/building-walk.js",
+      "sha256": "66efbf5fe48758bad63b7e7b79265fd96607f619974400144f4c7d6a6e1321ef",
+      "bytes": 8048
+    },
+    {
+      "path": "presentation/unified/building.css",
+      "sha256": "7d1dfb294b19f5cd09c8a85b7076f12785e82c12005ee65d40467a7214d95934",
+      "bytes": 102250
+    },
+    {
+      "path": "presentation/unified/building.js",
+      "sha256": "804cb0a21b27e12ba1715a22da449bbdd415cb97bdbb2d9f9aa581f1d63ab683",
+      "bytes": 30430
+    },
+    {
+      "path": "presentation/unified/critical-line.js",
+      "sha256": "734e503706d859d1caefa31d40a73ad0c9f5a88e546b83cb97831d36986ee80c",
+      "bytes": 183160
+    },
+    {
+      "path": "presentation/unified/explorable.js",
+      "sha256": "5272464c49eff1a5d4c11fb00d69c38543a0b56875f50c93c8cc2c26f334ba9f",
+      "bytes": 45861
+    },
+    {
+      "path": "presentation/unified/frontier-digest.cjs",
+      "sha256": "6f4514fa40e7ae598947a726d2339bdfc9ce81290daa7b9e7d7719da531a78ea",
+      "bytes": 5546
+    },
+    {
+      "path": "presentation/unified/frontier.js",
+      "sha256": "142eea67b4e7c5ca1e70e1e58db3a8a53d84c8630886c6c18dd2beb448e2d97e",
+      "bytes": 21218
+    },
+    {
+      "path": "presentation/unified/host-bridge.js",
+      "sha256": "5028a4dd1f8d791c028729b259e503284ff0386f377b87f208d2868c2d7d627c",
+      "bytes": 6525
+    },
+    {
+      "path": "presentation/unified/journal.js",
+      "sha256": "398a5ce9c4bf53051309099f0b1ace496764f00b0cd44b535bd482b166aa0da5",
+      "bytes": 25943
+    },
+    {
+      "path": "presentation/unified/laboratory.js",
+      "sha256": "7d6ebcbabab4bd3e9f9d320d6dfbfdf1bd1c91449b8d4851e4f3de07aa7daad4",
+      "bytes": 32893
+    },
+    {
+      "path": "presentation/unified/materials.js",
+      "sha256": "24b3ce020c838b69a6ed3ece1563bf1b060f56d6d9153bbf208b4a6c6c6657a1",
+      "bytes": 13089
+    },
+    {
+      "path": "presentation/unified/page.html",
+      "sha256": "1c9f673ec9eddf359a6361638e077bde6ca201e9ddca1b2d815edcf843b57f3c",
+      "bytes": 217264
+    },
+    {
+      "path": "presentation/unified/papers.js",
+      "sha256": "9f1a97fb5cd555b2aae2a39f34bc5a725af17685ca4d440906e1b4a456b6d511",
+      "bytes": 22957
+    },
+    {
+      "path": "presentation/unified/place-state.js",
+      "sha256": "ba2d0285b0382e29fc1c258d7ca2f79bd387ab9a6adcec1e2a03085cbf3aeabc",
+      "bytes": 11992
+    },
+    {
+      "path": "presentation/unified/reading.js",
+      "sha256": "235ba9c1cdcd2e6ba5b76cabe5b9da890f0207903c8b6f0b3e85554aca7885e6",
+      "bytes": 11901
+    },
+    {
+      "path": "presentation/unified/replicate.js",
+      "sha256": "20e181ed28bab33f77f4f82c61361b494efaf864e8b9ae22944fed5f189090c2",
+      "bytes": 15793
+    },
+    {
+      "path": "presentation/unified/research-archives.js",
+      "sha256": "31a7cc9a6342e081075375ad6548c53b26f27a679c16b248232e121004804081",
+      "bytes": 11490
+    },
+    {
+      "path": "presentation/unified/research-dossier.js",
+      "sha256": "5ad9210d457feb1187b0162575fc9f4c3ad185d386fe0c5a6c8323d71a802db4",
+      "bytes": 12002
+    },
+    {
+      "path": "presentation/unified/research-media.js",
+      "sha256": "b90bcce83b85aeb4aebd2a51d1a7fd9fcc3f8764c44c93fff9940dd1638e3716",
+      "bytes": 60177
+    },
+    {
+      "path": "presentation/unified/research-room.css",
+      "sha256": "978b3429cb54d966b0bcd7983c7a4c48fbc7850a32e7acfc7477ee51c26c80f5",
+      "bytes": 72666
+    },
+    {
+      "path": "presentation/unified/research-room.js",
+      "sha256": "71d6723c5b5babfc1429a1965bfacbe0d718595467c96ca79c68cd9340bbef19",
+      "bytes": 30346
+    },
+    {
+      "path": "presentation/unified/research-tools.js",
+      "sha256": "413b2dffb70f774d3c87e6ba20333611703f540d7ab58fe2234c023059ce153a",
+      "bytes": 60907
+    },
+    {
+      "path": "presentation/unified/research-update.js",
+      "sha256": "315510f148c9148c57695f273f38a8cc8628ba4c267aee65a4ec28e6b5760486",
+      "bytes": 15643
+    },
+    {
+      "path": "presentation/unified/room-window.js",
+      "sha256": "fbbbe0c2fa840958a1dc2c494c61b6ce1b108447290a72e5913222fc75bb88aa",
+      "bytes": 4620
+    },
+    {
+      "path": "presentation/unified/scene.js",
+      "sha256": "6fae734125289597003f4848ce61a2fbe25f7481ee10c643bcf3e23a6239d98d",
+      "bytes": 183990
+    },
+    {
+      "path": "presentation/unified/seminar.js",
+      "sha256": "953ffd5ae4ca1a19de1010ef6f6d02fea4e1dd9934b886439303d90cdb3ae4ff",
+      "bytes": 9726
+    },
+    {
+      "path": "presentation/unified/stage-fx.js",
+      "sha256": "ec23b0783b91584074be9ee026ae7fa7f33d877145c423a09503aa0407be975c",
+      "bytes": 35657
+    },
+    {
+      "path": "presentation/unified/story.css",
+      "sha256": "a34cfd3d1f25f0d0c0688986cfb30fb392ab626db35f6732dd8a19ed3cb55d87",
+      "bytes": 99544
+    },
+    {
+      "path": "presentation/unified/story.js",
+      "sha256": "490869f38939b41f4438a7be7d3812c3f4e31e0ff10d5d9eaec80dbd53c86932",
+      "bytes": 127846
+    },
+    {
+      "path": "presentation/unified/study-location.cjs",
+      "sha256": "452258618fb235f853e3fbdfcba663200b441f124358eae69c44720009a3d46e",
+      "bytes": 11291
+    },
+    {
+      "path": "presentation/unified/study-trails.cjs",
+      "sha256": "759b413a57493bc4b2c554c1f4cd9b18c13430de63b7b4353aaa0f3b938b7032",
+      "bytes": 3712
+    },
+    {
+      "path": "presentation/unified/world-cast.js",
+      "sha256": "b9a3397ad0137bfafda7e1dd5515d5a82fd898a504a605bd87f6eabb83abebdd",
+      "bytes": 63900
+    },
+    {
+      "path": "presentation/unified/world-notes.js",
+      "sha256": "94e452a0ca18f26ef40be1976e339f8ffc65ef54c3b9930ab455e4dd91c6f927",
+      "bytes": 60566
+    },
+    {
+      "path": "presentation/unified/world-places.js",
+      "sha256": "96f889586166bef6c4d3f0a6747948fb6665128712624ae8e5309aac63286fec",
+      "bytes": 90019
+    },
+    {
+      "path": "presentation/unified/world-stage.js",
+      "sha256": "db2b8e464d416eb9cf3277112b4e06ee81811657f83a32d284e685d4080aa5a4",
+      "bytes": 27349
+    },
+    {
+      "path": "presentation/unified/world-story.js",
+      "sha256": "20936e971d6e99b079c77f97610c463515e08c833db7b633a18a1e5accb56664",
+      "bytes": 58183
+    },
+    {
+      "path": "scripts/build-unified-presentation.mjs",
+      "sha256": "7746bb0859b1d2988963f12db8c26a0c22ac9047e11f83ba66bcef4c536642c5",
+      "bytes": 19902
+    }
+  ],
+  "inputs": [
+    {
+      "scope": "runtime",
+      "path": "presentation/assets/classroom.glb",
+      "sha256": "e5b686269869f39bace8ad7c78ca96e6af394513fbaa64cd8e07b4f15a2086b3",
+      "bytes": 1581880
+    },
+    {
+      "scope": "runtime",
+      "path": "presentation/assets/three-gltf.min.js",
+      "sha256": "a878b36bf37c0daf4fdbc71678a51b07c8225be4e3346a18d95681e482fadc70",
+      "bytes": 708493
+    },
+    {
+      "scope": "runtime",
+      "path": "presentation/assets/zeros-100.csv",
+      "sha256": "953a8e7517b0015c41ddc808cb3ed409c6569f137182752f7861a6944064c7f1",
+      "bytes": 11198
+    },
+    {
+      "scope": "runtime",
+      "path": "presentation/assets/primes.csv",
+      "sha256": "d5c2232df2b39e084d545fd1073e085666adc79cc3484107bf2f9d8fa5fcdd4d",
+      "bytes": 93301
+    },
+    {
+      "scope": "guide:beginner-start",
+      "path": "presentation/guides/beginner-start.md",
+      "sha256": "a5750f956c5016e86702afee0671c223c9f278c656c93fda305181c776fa6749",
+      "bytes": 3859
+    },
+    {
+      "scope": "guide:resource-roadmap",
+      "path": "presentation/guides/resource-roadmap.md",
+      "sha256": "bd14d6a733cc814993abe0da8ccd7f581f8d3201a0a8a987fdfc7eb302566c1c",
+      "bytes": 3831
+    },
+    {
+      "scope": "kb:source-guide",
+      "path": "presentation/guides/seven-eighths-guide.md",
+      "sha256": "fb185c99103b05fbafe268e1a6382b7842c12d08bb51ade5d91872133eee8ebe",
+      "bytes": 2662
+    },
+    {
+      "scope": "guide:beginner-start:en",
+      "path": "presentation/i18n/en/guides/beginner-start.md",
+      "sha256": "216a226e1834059b96b3dd61f5541139847ebb54699e8ffdf2d6e0270d4b0ae3",
+      "bytes": 3492
+    },
+    {
+      "scope": "guide:resource-roadmap:en",
+      "path": "presentation/i18n/en/guides/resource-roadmap.md",
+      "sha256": "ca6e4822a58639125f122663accfa5ea94782869a957e859039be7593df588f9",
+      "bytes": 3361
+    },
+    {
+      "scope": "kb:source-guide:en",
+      "path": "presentation/i18n/en/guides/seven-eighths-guide.md",
+      "sha256": "1bdd5a7a0dc3d73b87e068469380a9d83de14c7c22437b97ce0f30c3eff2d1a4",
+      "bytes": 2241
+    }
+  ],
+  "studies": [],
+  "outputs": [
+    {
+      "path": "presentation.html",
+      "sha256": "2cfc0122233d8f9cd166012f077eef9570faa241465b6af115b036bddab4317a",
+      "bytes": 6164108
+    },
+    {
+      "path": "content-coverage.json",
+      "sha256": "55111ee079ebb173d8dd74b34b40c47ca99be6b7a40fd704fc6cdcc4e54ccc72",
+      "bytes": 8842
+    }
+  ],
+  "checks": {
+    "inputHashesVerified": true,
+    "internalReferencesVerified": true,
+    "browserVerified": false,
+    "scienceReviewPassed": false
+  },
+  "limitations": [
+    "Build verifies input and content identity; it does not rerun inherited research or prove mathematical claims.",
+    "Reference asset redistribution permissions remain separate from local compatibility."
+  ]
+}

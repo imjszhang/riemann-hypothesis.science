@@ -41,7 +41,18 @@
       }, true);
     } catch { /* cross-origin parent is fine; the listener still applies inside this frame */ }
 
-    // ── wide (≥1040px): the original side card, unchanged ─────────────────────────────────────────
+    function upperFloors(parent, compact = false) {
+      const links = el('div', null, parent, 'wn-floors');
+      links.setAttribute('role', 'group');
+      links.setAttribute('aria-label', uiText('building.floors'));
+      for (const n of [2, 3, 4]) {
+        const label = window.ResearchBuilding.floorLabel(n);
+        const link = btn(compact ? label : label.replace(' · ', '\n'), links,
+          () => services.go('room', { inside: true, floor: n }), compact ? 'desk-step' : 'wn-quiet');
+        link.dataset.floor = n;
+      }
+    }
+    // ── wide (≥1040px) ─────────────────────────────────────────
     function sheet(no, title, question) {
       root.replaceChildren(); const head = el('header', null, root, 'wn-head'), t = el('div', null, head); if (no) el('span', no, t, 'wn-no'); el('h2', title, t); const x = btn('×', head, () => { asked = null; brief = false; store.set({ note: false }); }, 'wn-x'); x.setAttribute('aria-label', uiText('world.notes.hide')); x.title = uiText('world.notes.hide');
       if (question) el('p', question, root, 'wn-q');
@@ -186,10 +197,11 @@
         };
       },
       room() {
-        const p = PS.byId('room'), b = sheet(p.no, p.label, p.question);
+        const p = PS.byId('room'), b = sheet(p.no, uiText('building.exterior'), p.question);
         el('p', uiText('world.notes.successors'), b, 'wn-find');
         btn(uiText('world.notes.fly'), b, () => services.go('room', { inside: true }), 'wn-main');
         el('p', uiText('world.notes.classroomHint'), b, 'wn-say');
+        upperFloors(b);
         const foot = footer(b, 'room');
         return s => { foot(s); };
       },
@@ -229,7 +241,10 @@
       const bar = document.querySelector('#siteChrome .hud-top');
       const b = bar && !bar.hidden ? bar.getBoundingClientRect() : null;
       const mobileBar = innerWidth <= 540;
-      stageTopPx = b ? Math.max(0, Math.round(b.bottom)) : (mobileBar ? 90 : 56);
+      // The HUD is briefly hidden while handing off between the two
+      // renderers. Keep its previous extent until it can be measured again.
+      if (b?.height > 0 && b.bottom > 0) stageTopPx = Math.round(b.bottom);
+      else if (!stageTopPx) stageTopPx = mobileBar ? 90 : 56;
     }
     function applyDeskPx(px, mode) {
       const h = Math.max(0, Math.round(Number(px) || 0));
@@ -660,12 +675,13 @@
 
     function buildRoomDesk(main, read, roomHost) {
       const p = PS.byId('room');
-      deskHead(main, p.no, p.label);
+      deskHead(main, p.no, roomHost ? p.label : uiText('building.exterior'));
       if (!roomHost) {
         const live = deskSentence(main, uiText('world.notes.inside'));
         live.textContent = '';
         const ctl = el('div', null, main, 'desk-controls desk-room');
-        btn(uiText('world.notes.fly'), ctl, () => services.go('room', { inside: true, keepNote: true }), 'desk-step is-primary');
+        btn(window.ResearchBuilding.floorLabel(1), ctl, () => services.go('room', { inside: true, keepNote: true }), 'desk-step is-primary');
+        upperFloors(ctl, true);
         const quick = el('div', null, ctl, 'desk-room-zones');
         for (const [zid, zlabel] of [['home', uiText('world.notes.overviewTab')], ['feed', uiText('world.notes.feed')], ['screen', uiText('world.notes.cinema')], ['shelf', uiText('world.notes.east')]]) {
           btn(zlabel, quick, () => {
@@ -764,7 +780,11 @@
     }
     function layout() {
       clearTimeout(layoutTimer); layoutTimer = setTimeout(() => {
-        if (splitNow) { measureStageTop(); return services.shift(0, 0); }
+        if (splitNow) {
+          measureStageTop();
+          document.documentElement.style.setProperty('--stage-top', `${stageTopPx}px`);
+          return services.shift(0, 0);
+        }
         const on = !root.hidden && root.classList.contains('is-open') && store.inWorld(); syncSplit(on);
         if (!on) return services.shift(0, 0);
         const W = innerWidth, r = root.getBoundingClientRect(); services.shift(Math.min(0.42, (r.width + 24) / W), 0);

@@ -1,13 +1,18 @@
 /* Zero-dependency localhost HTTP/SSE bridge between the 3D classroom and MCP Server. */
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createTtsService } from './tts.mjs';
 import locale from '../presentation/i18n/locale.cjs';
 import { createUserFilmStore } from './film-store.mjs';
+import { createTaskStore, isTaskId } from './research-tasks.mjs';
+import { openResearchBoard, maxCards } from './research-board.mjs';
+import { createFrontier, sourceIds } from './frontier.mjs';
+import studyLocation from '../presentation/unified/study-location.cjs';
+import shelf from '../presentation/shelf.json' with { type: 'json' };
+import { inspectLinkedRuns, readLinkedPlot, runPattern } from './research-records.mjs';
 
-const MAX_BOARD_CARDS = 40;
 const MAX_BODY_BYTES = 256 * 1024;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -56,7 +61,17 @@ async function readJsonBody(req, tr) {
   });
 }
 
-function sanitizeCard(raw, tr) {
+// Only the local page and non-browser clients may operate on shared tasks,
+// experiment receipts or source checks. Do not accept form posts or file URLs.
+function localJson(req) {
+  const { host, origin, 'sec-fetch-site': site, 'content-type': type } = req.headers;
+  if (!['127.0.0.1', 'localhost'].some(h => host === h + ':' + req.socket.localPort)) return false;
+  if (origin !== undefined && origin !== 'http://' + host) return false;
+  if (site && !['same-origin', 'none'].includes(site)) return false;
+  return req.method === 'POST' && type?.split(';')[0].trim().toLowerCase() === 'application/json';
+}
+
+function sanitizeCard(raw, tr, claims) {
   if (!raw || typeof raw !== 'object') throw new Error(tr('card must be an object', 'card 必须是对象'));
   const title = String(raw.title || '').trim().slice(0, 160);
   if (!title) throw new Error(tr('card.title is required', '请提供卡片标题 card.title'));
@@ -76,16 +91,32 @@ function sanitizeCard(raw, tr) {
     summary,
     metrics,
     details: raw.details ? String(raw.details).slice(0, 4000) : '',
-    source: raw.source ? String(raw.source).trim().slice(0, 200) : '',
+    source: raw.source ? String(raw.source).trim().slice(0, 2048) : '',
     evidenceStatus: raw.evidenceStatus ? String(raw.evidenceStatus).trim().slice(0, 60) : '',
     createdAt: raw.createdAt || new Date().toISOString()
   };
+  if (raw.route != null) {
+    const steps = studyLocation.route(raw.route, shelf.map(v => v.id), sourceIds, claims);
+    if (!steps) throw new Error('invalid-study-route');
+    card.route = steps;
+  }
+  if (raw.taskId != null) {
+    if (!isTaskId(raw.taskId)) throw new Error('invalid-task-id');
+    card.taskId = raw.taskId;
+  }
+  if (raw.runId != null) {
+    if (typeof raw.runId !== 'string' || !runPattern.test(raw.runId)) throw new Error('invalid-run-id');
+    card.runId = raw.runId;
+  }
   return card;
 }
 
-export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, userFilmsDir, ttsCacheDir, previewUrlGetter = () => null } = {}) {
+export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, userFilmsDir, ttsCacheDir, researchFetch, previewUrlGetter = () => null } = {}) {
   const effectiveRoot = rootDir || process.cwd();
   const boardPath = boardFilePath || resolve(effectiveRoot, '.local/research-board.json');
+  const board = openResearchBoard(boardPath);
+  const taskStore = createTaskStore(resolve(dirname(boardPath), 'research-tasks'));
+  const frontier = createFrontier({ dir: resolve(dirname(boardPath), 'frontier'), fetchImpl: researchFetch });
   const resolvedUserFilmsDir = userFilmsDir
     ? resolve(userFilmsDir)
     : (filmsFilePath
@@ -96,25 +127,33 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
   const legacyFilmsPath = filmsFilePath || resolve(effectiveRoot, '.local/research-films.json');
   const filmStore = createUserFilmStore({ rootDir: effectiveRoot, dir: resolvedUserFilmsDir, legacyFilmsPath });
   const tts = createTtsService({ rootDir: effectiveRoot, cacheDir: ttsCacheDir || resolve(resolvedUserFilmsDir, 'audio') });
-  const clients = new Set();
+  // One ephemeral address per live SSE connection. It is a routing label,
+  // not an identity or a credential. Never retarget a stale address.
+  const clients = new Map();
+  const viewers = () => [...clients.values()];
   const pending = new Map();
   let boardCards = [];
-  let loaded = false;
+  let boardWarning = null, loading;
   let lastState = null;
   let lastStateAt = null;
 
-  async function ensureLoaded() {
-    if (loaded) return;
-    loaded = true;
-    try {
-      const text = await readFile(boardPath, 'utf8');
-      const parsed = JSON.parse(text);
-      if (Array.isArray(parsed)) boardCards = parsed.slice(0, MAX_BOARD_CARDS);
-      else if (Array.isArray(parsed?.cards)) boardCards = parsed.cards.slice(0, MAX_BOARD_CARDS);
-    } catch {
-      boardCards = [];
+  function ensureLoaded() {
+    return loading ??= Promise.all([refreshBoard(), filmStore.list()]);
+  }
+  async function refreshBoard() {
+    const previous = boardCards, warning = boardWarning;
+    let cards;
+    try { cards = await board.read(); }
+    catch {
+      if (previous === boardCards) boardWarning = 'board-unreadable';
     }
-    await filmStore.list();
+    // A newer local pin may have completed during the read.
+    if (previous !== boardCards) return;
+    if (cards) boardWarning = null;
+    if (warning !== boardWarning || (cards && JSON.stringify(cards) !== JSON.stringify(previous))) {
+      boardCards = cards || previous;
+      broadcast('board', { op: 'refresh', cards: boardCards, warning: boardWarning });
+    }
   }
 
   async function collectActiveAudioFilenames() {
@@ -142,19 +181,10 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
     return filmStore.getStats(await tts.getCacheStats());
   }
 
-  async function persistBoard() {
-    try {
-      await mkdir(dirname(boardPath), { recursive: true });
-      await writeFile(boardPath, JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), cards: boardCards }, null, 2) + '\n', 'utf8');
-    } catch (err) {
-      // Persistence failure should not crash the live SSE bridge
-      console.error('[classroom-bridge] failed to persist board:', err?.message ?? err);
-    }
-  }
-
-  function broadcast(event, payload) {
+  function broadcast(event, payload, viewer) {
     const line = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
-    for (const res of clients) {
+    for (const [res, address] of clients) {
+      if (viewer && address !== viewer) continue;
       try {
         res.write(line);
       } catch {
@@ -165,8 +195,23 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
 
   // Crossing into or out of the 3D room can include first-time scene setup
   // and a camera flight. Do not penalize reads while allowing that work to finish.
-  const navigation = new Set(['goToPlace', 'focusBoard', 'focusShelf', 'openBook', 'openCinema', 'openIpad']);
-  function dispatchCommand(action, params = {}, timeoutMs = navigation.has(action) ? 12000 : 4500) {
+  const navigation = new Set(['goToPlace', 'focusBoard', 'focusShelf', 'openBook', 'openCinema', 'openIpad', 'visitBuilding', 'openGuide']);
+  async function dispatchCommand(action, params = {}, timeoutMs = navigation.has(action) ? 12000 : 4500, viewer) {
+    if (viewer !== undefined && !viewers().includes(viewer)) {
+      return Promise.resolve({ ok: false, error: 'viewer-not-found' });
+    }
+    const receiptOnly = action === 'signal' || action === 'suggestStop';
+    if (receiptOnly && viewer === undefined) {
+      return Promise.resolve({ ok: false, error: 'viewer-required' });
+    }
+    if (action === 'suggestStop') {
+      const claims = params?.focus?.claim
+        ? JSON.parse(await readFile(resolve(effectiveRoot, 'presentation/research/archives.json'), 'utf8')).claims : [];
+      const stops = studyLocation.route([params], shelf.map(s => s.id), sourceIds, claims);
+      if (!stops) return { ok: false, error: 'invalid-study-route' };
+      if (!viewers().includes(viewer)) return { ok: false, error: 'viewer-not-found' };
+      params = stops[0];
+    }
     if (!clients.size) {
       return Promise.resolve({
         ok: false,
@@ -179,38 +224,42 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
     return new Promise(resolveCmd => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        resolveCmd({ ok: false, error: 'timeout', action, lastState });
+        resolveCmd({ ok: false, error: 'timeout', action, lastState: viewer ? null : lastState });
       }, Math.max(500, Math.min(15000, Number(timeoutMs) || 4500)));
-      pending.set(id, { resolve: resolveCmd, timer });
-      broadcast('command', { id, action, params });
+      pending.set(id, { resolve: resolveCmd, timer, viewer, receiptOnly });
+      broadcast('command', { id, action, params, viewer }, viewer);
     });
   }
 
   async function mutateBoard(body = {}, tr = locale.wording()) {
     await ensureLoaded();
     const op = String(body.op || 'list');
-    if (op === 'pin') {
-      const card = sanitizeCard(body.card, tr);
-      boardCards = [card, ...boardCards.filter(c => c.id !== card.id)].slice(0, MAX_BOARD_CARDS);
-      await persistBoard();
-      broadcast('board', { op: 'pin', card, cards: boardCards });
-      return { ok: true, op: 'pin', card, cards: boardCards };
+    if (op === 'list') {
+      await refreshBoard();
+      if (boardWarning) throw new Error(boardWarning);
+      return { ok: true, op, cards: boardCards };
     }
-    if (op === 'remove') {
-      const targetId = String(body.id || '').trim();
-      const before = boardCards.length;
-      boardCards = boardCards.filter(c => c.id !== targetId);
-      await persistBoard();
-      broadcast('board', { op: 'remove', id: targetId, cards: boardCards });
-      return { ok: true, op: 'remove', removed: before - boardCards.length, cards: boardCards };
+    if (!['pin', 'remove', 'clear'].includes(op)) throw new Error('invalid-board-operation');
+    let claims;
+    if (op === 'pin' && Array.isArray(body.card?.route) && body.card.route.some(s => s?.focus?.claim)) {
+      claims = JSON.parse(await readFile(resolve(effectiveRoot, 'presentation/research/archives.json'), 'utf8')).claims;
     }
-    if (op === 'clear') {
-      boardCards = [];
-      await persistBoard();
-      broadcast('board', { op: 'clear', cards: boardCards });
-      return { ok: true, op: 'clear', cards: boardCards };
-    }
-    return { ok: true, op: 'list', cards: boardCards };
+    const card = op === 'pin' && sanitizeCard(body.card, tr, claims);
+    const id = String(body.id || '').trim();
+    if (op === 'remove' && !id) throw new Error('invalid-card-id');
+    const result = await board.update(async current => {
+      if (op === 'pin') {
+        if (card.taskId) await taskStore.read(card.taskId);
+        return { op, card, cards: [card, ...current.filter(c => c.id !== card.id)].slice(0, maxCards) };
+      }
+      if (op === 'clear') return { op, cards: [] };
+      const cards = current.filter(c => c.id !== id);
+      return { op, id, removed: current.length - cards.length, cards };
+    });
+    boardCards = result.cards;
+    boardWarning = null;
+    broadcast('board', result);
+    return { ok: true, ...result };
   }
 
   async function mutateFilms(body = {}, tr = locale.wording()) {
@@ -272,10 +321,56 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
     if (!pathname.startsWith('/api/classroom/')) return false;
     const requested = req.headers['accept-language']?.split(/[,;]/, 1)[0];
     const tr = locale.wording(locale.normalizeLocale(requested) || locale.DEFAULT_LOCALE);
+    if (req.method === 'POST' && ['/api/classroom/command', '/api/classroom/board'].includes(pathname) && !localJson(req)) {
+      sendJson(res, 403, { ok: false, error: 'local-json-required' });
+      return true;
+    }
     await ensureLoaded();
 
     try {
+      if (['/api/classroom/tasks', '/api/classroom/verify', '/api/classroom/frontier'].includes(pathname)) {
+        if (!localJson(req)) {
+          sendJson(res, 403, { ok: false, error: 'local-json-required' });
+          return true;
+        }
+        const body = await readJsonBody(req, tr);
+        if (pathname === '/api/classroom/frontier') {
+          const result = await frontier.handle(body);
+          sendJson(res, 200, result);
+          if (body.op === 'check' && !result.warning) broadcast('frontier', { generatedAt: result.report.generatedAt });
+        } else if (pathname === '/api/classroom/tasks') {
+          await refreshBoard();
+          const result = await taskStore.handle(body, boardCards);
+          sendJson(res, 200, result);
+          if (body.op === 'publish' || body.op === 'withdraw') broadcast('tasks', { changed: true });
+        } else {
+          // Check an existing record only. The UI cannot launch Python or
+          // request an arbitrary file, and never receives a filesystem path.
+          await refreshBoard();
+          if (boardWarning) throw new Error(boardWarning);
+          const { runId, compare, plot } = body || {};
+          if (Object.keys(body || {}).some(key => !['runId','compare','plot','lang'].includes(key)) ||
+              (plot !== undefined && (compare !== undefined || typeof plot !== 'string' || !/^[a-f0-9]{64}$/.test(plot)))) {
+            throw new Error('invalid-run-request');
+          }
+          const linked = id => typeof id === 'string' && runPattern.test(id) && boardCards.some(c => c.runId === id);
+          if (!linked(runId) || (compare !== undefined && (!linked(compare) || compare === runId))) {
+            throw new Error('no-linked-run');
+          }
+          const lang = locale.normalizeLocale(body.lang) || locale.DEFAULT_LOCALE;
+          try {
+            const result = plot === undefined
+              ? await inspectLinkedRuns({ rootDir: effectiveRoot, runId, compare, lang })
+              : await readLinkedPlot({ rootDir: effectiveRoot, runId, lang, recordSha256: plot });
+            sendJson(res, 200, result);
+          } catch {
+            sendJson(res, 404, { ok: false, error: 'run-unavailable' });
+          }
+        }
+        return true;
+      }
       if (pathname === '/api/classroom/events' && req.method === 'GET') {
+        await refreshBoard();
         res.writeHead(200, {
           'Content-Type': 'text/event-stream; charset=utf-8',
           'Cache-Control': 'no-cache, no-store',
@@ -285,8 +380,10 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
         const ttsStatus = await tts.getStatus();
         const customFilms = await filmStore.list();
         const filmStats = await getFilmStats();
-        res.write(`event: init\ndata: ${JSON.stringify({ boardCards, customFilms, filmStats, tts: ttsStatus, previewUrl: previewUrlGetter() })}\n\n`);
-        clients.add(res);
+        let viewer;
+        do { viewer = 'v-' + randomUUID().slice(0, 8); } while (viewers().includes(viewer));
+        res.write(`event: init\ndata: ${JSON.stringify({ viewer, boardCards, boardWarning, customFilms, filmStats, tts: ttsStatus, previewUrl: previewUrlGetter() })}\n\n`);
+        clients.set(res, viewer);
         const hb = setInterval(() => {
           try { res.write(': ping\n\n'); } catch { clearInterval(hb); clients.delete(res); }
         }, 20000);
@@ -296,21 +393,25 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       }
 
       if (pathname === '/api/classroom/state' && req.method === 'GET') {
+        await refreshBoard();
         // A passive observer can poll the cache. An agent needs a reply to
         // this particular request, even when the cached state looks recent.
-        const refresh = new URL(rawUrl, 'http://localhost').searchParams.get('fresh') === '1';
-        const reply = refresh ? await dispatchCommand('getState', {}, 1200) : null;
+        const query = new URL(rawUrl, 'http://localhost').searchParams;
+        const viewer = query.has('viewer') ? query.get('viewer') : undefined;
+        const refresh = viewer !== undefined || query.get('fresh') === '1';
+        const reply = refresh ? await dispatchCommand('getState', {}, 1200, viewer) : null;
         const fresh = Boolean(reply?.ok && reply?.state);
         const ttsStatus = await tts.getStatus();
         const customFilms = await filmStore.list();
         const filmStats = await getFilmStats();
         sendJson(res, 200, {
-          connectedClients: clients.size,
-          lastState: fresh ? reply.state : lastState,
-          lastStateAt: fresh ? reply.stateAt : lastStateAt,
+          connectedClients: clients.size, viewers: viewers(), viewer: fresh ? reply.viewer : null,
+          ...(viewer !== undefined && !fresh ? { ok: false, error: reply.error || 'missing-state' } : {}),
+          lastState: fresh ? reply.state : viewer !== undefined ? null : lastState,
+          lastStateAt: fresh ? reply.stateAt : viewer !== undefined ? null : lastStateAt,
           fresh,
           staleReason: fresh ? null : (refresh ? reply.error || 'missing-state' : 'cached'),
-          boardCards,
+          boardCards, boardWarning,
           customFilms,
           filmStats,
           tts: ttsStatus,
@@ -333,16 +434,19 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
           sendJson(res, 400, { ok: false, error: tr('action is required', '请指定 action') });
           return true;
         }
-        const result = await dispatchCommand(body.action, body.params || {}, body.timeoutMs);
+        const result = await dispatchCommand(body.action, body.params || {}, body.timeoutMs, body.viewer);
         sendJson(res, 200, result);
         return true;
       }
 
       if (pathname === '/api/classroom/ack' && req.method === 'POST') {
         const body = await readJsonBody(req, tr);
-        const entry = pending.get(body.id);
-        if (entry && body.state) {
-          lastState = body.state;
+        const pendingCall = pending.get(body.id);
+        const entry = pendingCall?.viewer && pendingCall.viewer !== body.viewer ? null : pendingCall;
+        // A page may still use an older client which attaches state to all acknowledgements.
+        const state = entry?.receiptOnly ? null : body.state;
+        if (entry && state) {
+          lastState = state;
           lastStateAt = new Date().toISOString();
         }
         if (entry) {
@@ -350,10 +454,11 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
           pending.delete(body.id);
           entry.resolve({
             ok: Boolean(body.ok),
+            viewer: viewers().includes(body.viewer) ? body.viewer : null,
             result: body.result ?? null,
             error: body.error ?? null,
-            state: body.state ?? null,
-            stateAt: body.state ? lastStateAt : null
+            state: state ?? null,
+            stateAt: state ? lastStateAt : null
           });
         }
         sendJson(res, 200, { ok: true });
@@ -361,7 +466,8 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       }
 
       if (pathname === '/api/classroom/board' && req.method === 'GET') {
-        sendJson(res, 200, { cards: boardCards });
+        await refreshBoard();
+        sendJson(res, 200, { cards: boardCards, warning: boardWarning });
         return true;
       }
 
@@ -458,7 +564,7 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
       entry.resolve({ ok: false, error: 'bridge-closed' });
       pending.delete(id);
     }
-    for (const res of clients) {
+    for (const res of clients.keys()) {
       try { res.end(); } catch {}
     }
     clients.clear();
@@ -468,9 +574,10 @@ export function createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, u
     handleRequest,
     getState: async () => {
       await ensureLoaded();
+      await refreshBoard();
       const customFilms = await filmStore.list();
       const filmStats = await getFilmStats();
-      return { connectedClients: clients.size, lastState, lastStateAt, boardCards, customFilms, filmStats, previewUrl: previewUrlGetter() };
+      return { connectedClients: clients.size, lastState, lastStateAt, boardCards, boardWarning, customFilms, filmStats, previewUrl: previewUrlGetter() };
     },
     dispatchCommand,
     mutateBoard,
@@ -493,11 +600,11 @@ function listenOnPort(server, port) {
   });
 }
 
-export async function startBridgeServer({ outDir, rootDir, port = 4173, boardFilePath, filmsFilePath, userFilmsDir, ttsCacheDir } = {}) {
+export async function startBridgeServer({ outDir, rootDir, port = 4173, boardFilePath, filmsFilePath, userFilmsDir, ttsCacheDir, researchFetch } = {}) {
   const canonicalDir = resolve(outDir);
   let actualPort = port;
   const previewUrlGetter = () => `http://127.0.0.1:${actualPort}/presentation.html`;
-  const bridge = createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, userFilmsDir, ttsCacheDir, previewUrlGetter });
+  const bridge = createClassroomBridge({ rootDir, boardFilePath, filmsFilePath, userFilmsDir, ttsCacheDir, researchFetch, previewUrlGetter });
 
   const server = createServer(async (req, res) => {
     try {

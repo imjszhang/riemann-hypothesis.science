@@ -14,6 +14,20 @@ The orb above the desk shows one suggestion at a time. Suggestions change as you
 
 Copying works offline, leaves playback running and sends nothing. If your browser blocks copying, the question is selected so you can copy it manually.
 
+## Explore the research building
+
+Press **M** in the classroom or click the architectural model to the left. Choose a floor or a guided question. Use the newspaper stand for saved positions, due projects, source changes and replies. On upper floors **V** starts a walk, WASD moves, **E** inspects and **Esc** returns. Touch controls and a flat directory are also available.
+
+- **2F · Observatory.** Trace claims to their sources, check for updates and compare paper versions. Checks contact public sites only when requested. Each timestamp applies to its own source.
+- **3F · Laboratory.** Probe a prime wave, compare gaps or place a marker on the ζ relief. Prepare a repeatable study. With linked runs you can check the files and mark a region on an original PNG.
+- **4F · Seminar room.** Compare archives, assemble a reading list, organize notes by project or present a selection. Use **Ask an Agent → Connect** to address one open preview page.
+
+Exchange selected materials as `reading-notes.json`. Open **Guest slides** above the 4F projector to read, redraw or question another seminar’s work. Guest slides stay separate from the notebook. Choose **Play the sample · Two points and a region** to try it without a file.
+
+An Agent can leave up to three voluntary stops on this page with `suggest`. Press **M** to read, follow or save them before you refresh.
+
+Review a brief before choosing **Share with local Agent**. Give the receipt to an Agent working on this machine. The preview itself does not call a model. Shared requests, replies and observations use `.local/`. Personal notes and watchlists use browser storage when available. Export anything you need to keep and retain the experiment files.
+
 ## Local preview and Agent controls
 
 For live controls, use Node.js 22.13 or later. Run these commands in the unpacked folder.
@@ -47,6 +61,8 @@ The results stay in `.local/experiments/`. Use the returned `runId` in `node scr
 
 ## Research updates
 
+In a running preview, `npm run classroom -- frontier latest` reads the local cache. `npm run classroom -- frontier check` requests fresh data. `npm run classroom -- frontier digest` compares up to 12 retained batches. Treat all changes as leads for source review.
+
 To check for new material, run `node scripts/update-research.mjs --lang en`. It checks online sources against the [bundled research snapshot](presentation/research/archives.json) and saves candidates for review locally in `.local/research-updates/`. Check each source before using a result. The command leaves the snapshot and packaged HTML unchanged.
 
 ## Film export
@@ -76,6 +92,20 @@ Original code and documentation are licensed under [Apache 2.0](LICENSE). Third-
 **点智能球换一句，点气泡复制。** 比如，看到“黎曼猜想说的是什么？”时，点这句话或下方的复制按钮，就能复制问题。打开你的 AI 助手，把这句话粘贴到对话框里，点发送。想让它讲解当前书页或短片时，请使用已连接这间教室的 AI 助手。
 
 离线也能复制，短片会继续播放。教室不会自动发送提示。若浏览器禁止复制，提示文字会自动选中，方便手动复制。
+
+## 走进研究教学楼
+
+在教室里按 **M** 或点左侧的楼房模型，按楼层或问题选一条路。右侧报架可以接着看书签、待复查课题、来源变化和回信。楼上按 **V** 漫游，WASD 移动，**E** 查看设施，**Esc** 返回。也可使用触控摇杆或平面目录。
+
+- **二楼 · 前沿观测厅**　沿证据星盘找到出处，检查来源、比较论文版本。只有主动检查才会查询公开网站，逐项核对观测时间。
+- **三楼 · 计算实验室**　在素数波、零点间距或 ζ 地形上选点，拟订复算方案。有回卡关联实验时，可核对文件，框选原始 PNG 上的区域追问。
+- **四楼 · 研讨室**　对照档案、编排书目、归档课题和放映所选手记。打开「研究委托 → 联络」可定位到某一张预览页面。
+
+选择手记材料，下载 `reading-notes.json`。接收方可用四楼放映机上方的「来稿夹」单独阅读，按页追问，按图表参数回到实验台。没有文件时可以直接点「试放示例课 · 两个点与一个区域」。
+
+请 Agent 用 `suggest` 在当前页面留指路笺，按 **M** 查看、自行跟随或存为路线。刷新时会清空最多三张临时指路笺。
+
+核对委托正文后点「交给本地 Agent」，把读取提示发给能操作本机的 Agent。网页本身不会调用模型。共享委托、回卡和观测记录保存在 `.local/`，私人手记和追踪清单优先使用浏览器存储。重要内容请另行导出，保留实验目录。
 
 ## 本地预览与 Agent 控制
 
@@ -109,6 +139,8 @@ node scripts/classroom-cli.mjs run zero_calculator --first 1 --last 5 --dps 15 -
 结果保存在 `.local/experiments/`。把返回的运行编号填入 `node scripts/classroom-cli.mjs verify <runId>`，即可比对每个文件的哈希值。这一步只检查文件完整性。计算器沿临界线寻找零点，有限个样本无法排除临界线外还有零点，也不能证明黎曼猜想。
 
 ## 资料更新
+
+预览服务运行时，可用 `npm run classroom -- frontier latest` 读本机缓存，`npm run classroom -- frontier check` 主动联网检查，`npm run classroom -- frontier digest` 汇总最近保留的最多 12 批记录。所有变化均需回原文核对。
 
 运行 `node scripts/update-research.mjs --lang zh-CN` 可联网查询新资料。脚本会对照[随包提供的研究资料](presentation/research/archives.json)，把待核实的更新保存在本机的 `.local/research-updates/`。使用前请逐条核对原始来源。脚本不会改写 `archives.json` 或随包提供的 HTML。
 

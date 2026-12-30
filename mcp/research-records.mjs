@@ -10,7 +10,7 @@ import locale from '../presentation/i18n/locale.cjs';
 
 const exec = promisify(execFile);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const runPattern = /^run-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+export const runPattern = /^run-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const plots = {
   explore_prime_waves: 'prime-waves-comparison',
   explore_critical_strip_map: 'critical-strip-map'
@@ -71,7 +71,8 @@ function limits(script, tr) {
 
 // Compare printed precision for values, using the structured output when available.
 // Keep high-precision values as strings instead of rounding them to JS doubles.
-async function numericalResult(script, dir, stdout) {
+function numericalResult(script, outputs) {
+  const stdout = String(outputs.get('stdout.txt'));
   if (script === 'zero_calculator') {
     const rows = stdout.split(/\r?\n/).filter(line => /^\s*\d+\s+\d+\.\d+/.test(line));
     return rows.map(line => line.trim().split(/\s+/));
@@ -82,10 +83,10 @@ async function numericalResult(script, dir, stdout) {
     return values;
   }
   if (script === 'zero_spacing') {
-    const { language, limitations, ...values } = JSON.parse(await readOutput(dir, 'spacing.json'));
+    const { language, limitations, ...values } = JSON.parse(outputs.get('spacing.json'));
     return values;
   }
-  const summary = JSON.parse(await readOutput(dir, 'results/summary.json'));
+  const summary = JSON.parse(outputs.get('results/summary.json'));
   return summary.metrics ?? { gridMinimum: summary.gridMinimum, storedZerosInWindow: summary.storedZerosInWindow };
 }
 
@@ -152,7 +153,21 @@ export async function runExperiment({ rootDir, script, relPath, args, lang, envi
   }
 }
 
-async function checkRun(rootDir, runId, tr) {
+// Matplotlib plots can be shown on the light table. Only the PNG of a
+// known starter, named by this module and matching both checksums, qualifies.
+// The SVG, which can contain active content, is never transmitted.
+function plotMetadata(bytes, sha, summary) {
+  if (!bytes || bytes.length < 57 || bytes.length > 4 * 1024 * 1024 ||
+      bytes.subarray(0,16).toString('hex') !== '89504e470d0a1a0a0000000d49484452' ||
+      bytes.subarray(-12).toString('hex') !== '0000000049454e44ae426082' ||
+      summary.outputs?.png?.sha256 !== sha) return null;
+  const width = bytes.readUInt32BE(16), height = bytes.readUInt32BE(20);
+  if (!width || !height || width > 4096 || height > 4096 || width * height > 12000000) return null;
+  const language = ['en','zh-CN'].includes(summary.plotLanguage) ? summary.plotLanguage : null;
+  return { sha256: sha, width, height, language };
+}
+
+async function checkRun(rootDir, runId, tr, details, includeImage = false) {
   if (typeof runId !== 'string' || !runPattern.test(runId)) throw new Error(tr('Invalid run ID', '无效的实验运行编号'));
   const dir = await directory(await experimentRoot(rootDir, false), runId);
   const raw = await readOutput(dir, 'record.json');
@@ -164,38 +179,143 @@ async function checkRun(rootDir, runId, tr) {
   if (record.runId !== runId || !['zero_calculator', 'zero_spacing', 'zeta_value', ...Object.keys(plots)].includes(record.script)) {
     throw new Error(tr('Invalid experiment record', '实验记录无效'));
   }
+  const results = new Map();
+  let image, imageSha;
   for (const path of outputPaths(record.script)) {
     let digest = null;
-    try { digest = sha256(await readOutput(dir, path)); }
+    try {
+      const content = await readOutput(dir, path);
+      digest = sha256(content);
+      // Use the same bytes for parsing and hashing, even if another process
+      // subsequently changes a file. Do not parse an unchecked result.
+      if (details && ['stdout.txt', 'spacing.json', 'results/summary.json'].includes(path)) results.set(path, content);
+      if (details && path.endsWith('.png')) { image = content; imageSha = digest; }
+    }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     const expected = record.files[path];
     files.push({ path, expected, actual: digest, match: digest !== null && digest === expected });
   }
   const ok = files.every(file => file.match);
+  if (ok && details) {
+    const plot = image && plotMetadata(image, imageSha, JSON.parse(results.get('results/summary.json')));
+    details.set(runId, {
+      values: numericalResult(record.script, results), sources: record.sources,
+      completedAt: record.completedAt, versions: record.versions, plot,
+      image: plot && includeImage ? image : null
+    });
+  }
   return { ok, runId, script: record.script, files, parameters: record.parameters, limits: record.limits };
 }
 
-export async function verifyExperiment({ rootDir, runId, compare, lang }) {
+async function inspect({ rootDir, runId, compare, lang }, details) {
   const tr = locale.wording(lang);
-  const result = await checkRun(rootDir, runId, tr);
+  const result = await checkRun(rootDir, runId, tr, details);
   const scope = tr('Checks local file integrity. Neither provenance nor mathematical truth is certified.',
     '仅核对本机留存文件的完整性，不认证来源真伪或数学正确性。');
   if (compare === undefined) return { ...result, scope };
-  const other = await checkRun(rootDir, compare, tr);
+  const other = await checkRun(rootDir, compare, tr, details);
   if (!result.ok || !other.ok) return { ...result, ok: false, other, scope };
   const sameScript = result.script === other.script;
-  const metrics = async id => {
-    const dir = await directory(await experimentRoot(rootDir, false), id);
-    return numericalResult(result.script, dir, String(await readOutput(dir, 'stdout.txt')));
-  };
+  const a = details.get(runId), b = details.get(compare);
   return {
     ...result, other, scope,
     comparison: {
       sameScript,
       parametersMatch: sameScript && isDeepStrictEqual(result.parameters, other.parameters),
-      metricsMatch: sameScript ? isDeepStrictEqual(await metrics(runId), await metrics(compare)) : null,
+      metricsMatch: sameScript ? isDeepStrictEqual(a.values, b.values) : null,
+      inputsMatch: sameScript && Array.isArray(a.sources) && Array.isArray(b.sources) ? isDeepStrictEqual(a.sources, b.sources) : null,
       files: result.files.filter(f => other.files.some(o => f.path === o.path))
         .map(f => ({ path: f.path, match: f.actual === other.files.find(o => f.path === o.path).actual }))
     }
   };
+}
+
+export async function verifyExperiment(options) {
+  return inspect(options, options.compare === undefined ? null : new Map());
+}
+
+function publicParameters(parameters) {
+  const args = {};
+  for (const key of ['first', 'last', 'bins', 'dps', 'maxX', 'points', 'sigma', 't', 'tMin', 'tMax', 'gridSigma', 'gridT', 'mpmathDps']) {
+    if (Number.isFinite(parameters?.[key])) args[key] = parameters[key];
+  }
+  if (Array.isArray(parameters?.ks) && parameters.ks.every(Number.isInteger)) args.ks = parameters.ks.slice(0, 101);
+  return args;
+}
+
+// A separate request binds a light-table view to an existing receipt.
+// Hash and return the same buffer. There is no user-supplied file path.
+export async function readLinkedPlot({ rootDir, runId, lang, recordSha256 }) {
+  if (typeof recordSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(recordSha256)) throw new Error('invalid-receipt');
+  const details = new Map();
+  const result = await checkRun(rootDir, runId, locale.wording(lang), details, true);
+  const data = details.get(runId);
+  if (!result.ok || result.files[0].actual !== recordSha256 || !data?.image) throw new Error('plot-unavailable');
+  return { ok: true, runId, recordSha256, script: result.script, parameters: publicParameters(result.parameters),
+    ...data.plot, base64: data.image.toString('base64') };
+}
+
+// The MCP client can request one original figure with the two hashes
+// recorded in a figure note. The CLI uses the same check to locate the file.
+export async function inspectFigure({ rootDir, runId, recordSha256, sha256: expected, lang }) {
+  if (typeof expected !== 'string' || !/^[0-9a-f]{64}$/.test(expected)) throw new Error('invalid-image-digest');
+  const data = await readLinkedPlot({ rootDir, runId, recordSha256, lang });
+  if (data.sha256 !== expected) throw new Error('plot-mismatch');
+  const relativePath = join('.local', 'experiments', runId, 'results', plots[data.script] + '.png');
+  return { ...data, relativePath };
+}
+
+// The browser sees a bounded, numeric projection of already-checked outputs.
+// No process paths, raw logs, arbitrary record keys or unverified measurements
+// are returned. Full-precision textual zeta values are never cast to Number.
+function measurements(script, values) {
+  if (script === 'explore_prime_waves') {
+    const rows = values.filter(({ kZeros, rmse, maxAbsError }) =>
+      Number.isInteger(kZeros) && kZeros >= 0 && kZeros <= 100 && [rmse, maxAbsError].every(Number.isFinite));
+    return { waves: rows.slice(0, 101).map(({ kZeros, rmse, maxAbsError }) => ({ k: kZeros, rmse, maxAbsError })) };
+  }
+  if (script === 'zero_spacing') {
+    const { mean, min, max, spacingCount, spacings } = values;
+    if (![mean, min, max, spacingCount].every(Number.isFinite) || !Array.isArray(spacings) ||
+        spacingCount !== spacings.length || !spacings.every(Number.isFinite)) return null;
+    return { mean, min, max, spacingCount, spacings: spacings.slice(0, 99) };
+  }
+  if (script === 'explore_critical_strip_map') {
+    const { sigma, t, absZeta } = values.gridMinimum;
+    return [sigma, t, absZeta].every(Number.isFinite) ? { sigma, t, absZeta } : null;
+  }
+  if (script === 'zero_calculator') {
+    const heights = values.slice(0, 100).map(([index, height]) => ({ index: Number(index), height }));
+    if (!heights.every(row => Number.isInteger(row.index) && /^\d{1,6}\.\d{1,120}$/.test(row.height))) return null;
+    return { count: values.length, heights };
+  }
+  if (script === 'zeta_value') {
+    const pairs = values.map(line => /^(Re|Im|\|ζ\||arg) = ([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)(?: rad)?$/i.exec(line));
+    if (!pairs.every(match => match && match[2].length < 180)) return null;
+    return Object.fromEntries(pairs.map(([, label, number]) => [label, number]));
+  }
+  return null;
+}
+
+export async function inspectLinkedRuns(options) {
+  const details = new Map();
+  const record = await inspect(options, details);
+  const snapshot = ({ runId, script, files, parameters }) => {
+    const ok = files.every(file => file.match);
+    const view = { ok, runId, script, files: files.map(({ path, match }) => ({ path, match })) };
+    if (!ok) return view;
+    const data = details.get(runId);
+    const versions = {};
+    for (const name of ['classroom', 'node', 'python', 'mpmath', 'numpy', 'matplotlib']) {
+      const value = data.versions?.[name];
+      if (typeof value === 'string' && /^v?\d[\w.+-]{0,48}$/.test(value)) versions[name] = value;
+    }
+    return { ...view, versions, parameters: publicParameters(parameters), recordSha256: files[0].actual,
+      ...(data.plot ? { plot: data.plot } : {}),
+      completedAt: Number.isFinite(Date.parse(data.completedAt)) ? new Date(data.completedAt).toISOString() : null,
+      measurements: measurements(script, data.values) };
+  };
+  const primary = snapshot(record);
+  return { ...primary, checkedAt: new Date().toISOString(), other: record.other && snapshot(record.other),
+    comparison: record.comparison };
 }

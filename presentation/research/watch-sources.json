@@ -1,0 +1,94 @@
+[
+  {
+    "id": "openai-math",
+    "url": "https://api.github.com/repos/openai/math/commits?path=lean/docs&per_page=5",
+    "topics": [
+      "erh",
+      "qrh",
+      "formalization",
+      "prime-distribution"
+    ],
+    "sourceIds": [
+      "src:oai-384-doc",
+      "src:oai-003-doc"
+    ]
+  },
+  {
+    "id": "openai-history",
+    "url": "https://raw.githubusercontent.com/openai/math/main/history.md",
+    "topics": [
+      "erh",
+      "qrh",
+      "prime-distribution"
+    ],
+    "sourceIds": [
+      "src:oai-history"
+    ]
+  },
+  {
+    "id": "lean-community",
+    "url": "https://api.github.com/repos/leanprover-community/riemann-hypothesis/commits?per_page=3",
+    "topics": [
+      "formalization"
+    ],
+    "sourceIds": []
+  },
+  {
+    "id": "lean-short",
+    "url": "https://api.github.com/repos/lsernau/grh-lean/commits?per_page=1",
+    "topics": [
+      "formalization"
+    ],
+    "sourceIds": []
+  },
+  {
+    "id": "mit-main",
+    "url": "https://math.mit.edu/~drew/grh/",
+    "topics": [
+      "formalization",
+      "zeros"
+    ],
+    "sourceIds": [
+      "src:mit-main"
+    ]
+  },
+  {
+    "id": "mit-short",
+    "url": "https://math.mit.edu/~drew/shortgrh/",
+    "topics": [
+      "formalization"
+    ],
+    "sourceIds": [
+      "src:mit-short"
+    ]
+  },
+  {
+    "id": "clay",
+    "url": "https://www.claymath.org/millennium/riemann-hypothesis/",
+    "topics": [
+      "erh",
+      "qrh",
+      "zeros"
+    ],
+    "sourceIds": [
+      "src:clay-rh"
+    ]
+  },
+  {
+    "id": "arxiv",
+    "url": "https://export.arxiv.org/api/query?search_query=cat:math.NT+AND+%28abs:%22Riemann+hypothesis%22+OR+abs:%22quasi-Riemann%22+OR+abs:%22Dedekind+zeta%22%29&sortBy=submittedDate&sortOrder=descending&max_results=25",
+    "topics": [
+      "erh",
+      "qrh",
+      "zeros",
+      "prime-distribution",
+      "formalization",
+      "numerical"
+    ],
+    "sourceIds": [
+      "src:arxiv-41354",
+      "src:arxiv-39589",
+      "src:arxiv-39031"
+    ]
+  }
+]

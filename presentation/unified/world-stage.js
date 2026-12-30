@@ -139,6 +139,7 @@
     }
     function act(h) { // travel to where it can be acted on
       const here = store.get('place'), pl = placeOf(h); if (!h) return false;
+      if (h.kind === 'building') { services.go('room', { inside: true, floor: h.floor }); return true; }
       if (h.kind === 'bridge') { store.set({ zero: h.zero }); world.places.pluck(h.zero); services.tone?.(h.zero); if (here !== 'waves') services.go('waves'); return true; }
       if (h.kind === 'lamp' || h.kind === 'well') { store.set({ zero: h.zero }); if (here === 'sea' && h.kind === 'well') { services.tone?.(h.zero); services.note?.(true); } else services.go('lamps', { zero: h.zero }); return true; }
       if (h.kind === 'veil') { if (here !== 'sea') services.go('sea'); else { const E = window.PlaceState.ERAS; store.set({ era: E[(E.indexOf(store.get('era')) + 1) % E.length] }); services.note?.(true); } return true; }

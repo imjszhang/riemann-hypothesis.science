@@ -520,7 +520,7 @@
       el('span', 'br-foot-sep', null, footer).setAttribute('aria-hidden', 'true');
       btn(uiText('books.prevBook'), footer, () => stepBook(-1), 'br-foot-btn');
       btn(uiText('books.nextBook'), footer, () => stepBook(1), 'br-foot-btn');
-      btn(uiText('books.close'), footer, close, 'br-foot-btn is-primary');
+      btn(ctx.closeLabel?.() || uiText('books.close'), footer, close, 'br-foot-btn is-primary');
     }
 
     function open(bookId, opts = {}) {
@@ -605,7 +605,7 @@
     return { open, close, refreshLanguage, nextPage, prevPage, goToPage, getState, stepBook, render, isOpen: () => openFlag, getCurrentBookId: () => currentId };
   }
 
-  const api = Object.freeze({ TIER_LABELS, SHELF_CATALOG, CODE_SCRIPTS, createBookReader });
+  const api = Object.freeze({ TIER_LABELS, SHELF_CATALOG, CODE_SCRIPTS, READER_GUIDE_NOTES, findCatalogItem, createBookReader });
   if (typeof window !== 'undefined') window.BookReader = api;
   if (typeof globalThis !== 'undefined') globalThis.BookReader = api;
 })();

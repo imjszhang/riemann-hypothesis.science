@@ -78,6 +78,8 @@
     const keys = new Set(), rulerTicks = new Map();
     const boards = [], originalBoardMaterials = [];
     const dynamicMaterials = new Set(), interactiveGroups = [], proceduralTextures = new Set();
+    let classroomFloor, building, selectedFloor = 1, walker = null;
+    let forwardStick = 0, sideStick = 0;
     let room, renderer, camera, world, observer, stageFx = null, animation = 0, lastFrame = 0;
     const externalRenderer = Boolean(sharedRenderer);
     let hemiLight = null, sunLight = null, fillLight = null, focusSpot = null, focusSpotTarget = null;
@@ -248,14 +250,14 @@
     function clearChalk() {
       clearBoardPulse();
       if (!chalk) return;
-      world.remove(chalk);
+      chalk.removeFromParent();
       chalk.geometry.dispose();
       chalk.material.dispose();
       chalk = null;
     }
     function disposeGroup(group) {
       if (!group) return;
-      world.remove(group);
+      group.removeFromParent();
       const geoms = new Set(), mats = new Set();
       group.traverse(node => {
         if (node.geometry) geoms.add(node.geometry);
@@ -278,12 +280,67 @@
       hoverBoardTargetOpacity = 0;
       hoverShelfBookId = null;
       hoverDeskIpad = false;
+      building?.hover(null);
       if (!lastHoverKey) return;
       lastHoverKey = '';
       if (renderer?.domElement) renderer.domElement.style.cursor = pointer ? 'grabbing' : 'grab';
       onHover(null);
     }
 
+    function frameFloor(immediate, direction = 0, landmark = '') {
+      const pose = building.pose(camera.aspect, landmark);
+      targetViewOffsetX = pose.offset;
+      if (immediate || isReducedMotion()) {
+        viewOffsetX = targetViewOffsetX;
+        tween = null;
+        camera.position.fromArray(pose.eye);
+        camera.lookAt(...pose.at);
+        camera.fov = pose.fov;
+        applyViewOffset();
+        angles();
+      } else {
+        if (direction) {
+          camera.position.fromArray(pose.eye);
+          camera.position.y -= direction * 0.72;
+          camera.position.z += 0.5;
+          camera.lookAt(...pose.at);
+          camera.fov = pose.fov + 3;
+          applyViewOffset();
+        }
+        fly(pose.eye, pose.at, pose.fov);
+      }
+    }
+    function visitBuilding(data, instant = false) {
+      if (disposed) return;
+      const direction = Math.sign(data.floor - selectedFloor);
+      keys.clear();
+      pointer = null;
+      clearHover();
+      setOrbitMode(null);
+      setFocusSpot(null, false);
+      clearBoardPulse();
+      clearChalk();
+      building.visit(data);
+      selectedFloor = data.floor;
+      renderer.domElement.setAttribute('aria-label', selectedFloor > 1 ? uiText('building.roamHelp') : uiText('room.help'));
+      classroomFloor.visible = selectedFloor === 1;
+      overviewActive = selectedFloor === 1;
+      if (direction) {
+        if (stageFx?.state.active) {
+          stageFx.syncMaterials(world);
+          stageFx.bakeShadow();
+          syncFxDiagnostics();
+        }
+        renderer.shadowMap.needsUpdate = true;
+      }
+      if (overviewActive) {
+        viewOffsetX = targetViewOffsetX = 0;
+        fitOverview(true);
+      } else {
+        frameFloor(instant, direction);
+      }
+      forceIdleFrame = true;
+    }
     function fitOverview(immediate = false) {
       const box = new THREE.Box3();
       boards.filter(b => b.visible).forEach(b => box.expandByObject(b));
@@ -452,20 +509,28 @@
       // extra space needed for translations and the orb varies with each device.
       camera.zoom = 1;
       const focusBar = focusBars.find(bar => !bar.hidden && bar.offsetHeight);
-      if (filmBar && !filmBar.hidden && filmBar.offsetHeight) {
+      const footprint = selectedFloor > 1 && building?.frame();
+      if (footprint) {
+        const top = height <= 550 ? 51 : width <= 740 ? 90 : 69;
+        const strip = document.getElementById('buildingInspection');
+        const bottom = strip.getBoundingClientRect().top - element.getBoundingClientRect().top - 8;
+        const available = Math.max(82, bottom - top);
+        camera.zoom = Math.min(1.21, (width - 22) / (height * footprint.width), available / (height * footprint.height));
+        camera.setViewOffset(width, height, 0, (height - top - bottom) / 2, width, height);
+      } else if (filmBar && !filmBar.hidden && filmBar.offsetHeight) {
         const top = width <= 740 ? 84 : 58;
         const bottom = filmBar.getBoundingClientRect().top - element.getBoundingClientRect().top - 8;
         const available = Math.max(90, bottom - top);
         const span = 2 * (screenCenter[2] - screenEye[2]) * Math.tan(THREE.MathUtils.degToRad(screenFov / 2));
         camera.zoom = Math.min(1.1, (width - 22) * span / (5.84 * height), available * span / (3.64 * height));
         camera.setViewOffset(width, height, 0, (height - top - bottom) / 2, width, height);
-      } else if (focusBar && width >= height * 1.25) {
-        // The bottom row of books and the chalk tray must clear the hint,
-        // including on short landscape screens. Portrait already fits by width.
+      } else if (focusBar && (focusBar.id === 'boardFocusBar' || width >= height * 1.25)) {
+        // Center the target in the space above the hint. On a small phone
+        // the controls can wrap to two rows and cover the focused board.
         const hint = focusBar.querySelector('#agentOrb') || focusBar;
         const top = width <= 740 ? 84 : 58;
         const bottom = hint.getBoundingClientRect().top - element.getBoundingClientRect().top - 6;
-        const fraction = focusBar.id === 'shelfFocusBar' ? 0.88 : 0.71;
+        const fraction = focusBar.id === 'shelfFocusBar' ? 0.88 : Math.min(0.71, 0.36 * width / height);
         camera.zoom = Math.min(1, Math.max(90, bottom - top) / (height * fraction));
         camera.setViewOffset(width, height, 0, (height - top - bottom) / 2, width, height);
       } else if (viewOffsetX > 0.5 && width > 880) {
@@ -494,7 +559,8 @@
       }
       camera.aspect = width / height;
       applyViewOffset();
-      if (overviewActive) fitOverview(true);
+      if (selectedFloor > 1 && !walker) frameFloor(true);
+      else if (overviewActive) fitOverview(true);
       forceIdleFrame = true;
       syncFxDiagnostics();
     }
@@ -1638,7 +1704,7 @@
       screenFace.userData = meta;
       mediaScreenGroup.add(screenFace);
 
-      world.add(mediaScreenGroup);
+      classroomFloor.add(mediaScreenGroup);
       interactiveGroups.push(mediaScreenGroup);
     }
 
@@ -2031,7 +2097,7 @@
         });
       });
 
-      world.add(shelfGroup);
+      classroomFloor.add(shelfGroup);
       interactiveGroups.push(shelfGroup);
     }
 
@@ -2436,7 +2502,7 @@
       galaxyLockGroup.visible = false;
       primeGalaxyGroup.add(galaxyLockGroup);
 
-      world.add(primeGalaxyGroup);
+      classroomFloor.add(primeGalaxyGroup);
     }
 
     function setPrimeGalaxyState({ visible = false, mode = 'spiral', lockNumber = null } = {}) {
@@ -2642,7 +2708,7 @@
       deskIpadGroup.position.copy(ipadProp.basePos);
       deskIpadGroup.rotation.copy(ipadProp.baseRot);
       deskIpadGroup.visible = false;
-      world.add(deskIpadGroup);
+      classroomFloor.add(deskIpadGroup);
 
       // Separate flying tilted tablet assembly so stand & Apple Pencil stay on the desk when held
       deskIpadTablet = new THREE.Group();
@@ -2681,7 +2747,7 @@
       deskIpadTablet.position.copy(ipadProp.tabletRestPos);
       deskIpadTablet.quaternion.copy(ipadProp.tabletRestQuat);
       deskIpadTablet.visible = false;
-      world.add(deskIpadTablet);
+      classroomFloor.add(deskIpadTablet);
     }
 
     function setIpadPropState(nextState = 'desk') {
@@ -2760,6 +2826,7 @@
       });
       sconceMats.forEach(m => { m.emissiveIntensity = isNight ? 2.4 : 0.65; });
       westWindow?.setNight(isNight);
+      building?.setNight(isNight);
       if (surfaceHalfMat) surfaceHalfMat.emissiveIntensity = isNight ? 1.65 : 0.75;
       if (surfaceZoneGlassMat) surfaceZoneGlassMat.emissiveIntensity = isNight ? 0.95 : 0.35;
       if (surface78LineMat) surface78LineMat.emissiveIntensity = isNight ? 1.55 : 0.65;
@@ -2814,7 +2881,7 @@
       }
       frame.userData = { mat, started: performance.now(), duration, fxIgnoreDepth: true };
       boardPulse = frame;
-      world.add(frame);
+      classroomFloor.add(frame);
     }
 
     function replayBoard(id = diagnostics.chapterId, durationMs = 2500) {
@@ -2827,11 +2894,12 @@
       chalk.position.copy(p);
       chalk.position.z += 0.006;
       chalk.userData = { left: p.x - 2.04, duration, end: performance.now() + duration, fxIgnoreDepth: true };
-      world.add(chalk);
+      classroomFloor.add(chalk);
     }
 
     function interactiveTargets() {
-      const list = [...boards.filter(b => b.visible), ...Array.from(rulerTicks.values()).filter(tick => tick.visible), ...skyMeshes.filter(n => n.userData.exhibitAction)];
+      if (selectedFloor > 1) return building.targets();
+      const list = [...building.targets(), ...boards.filter(b => b.visible), ...Array.from(rulerTicks.values()).filter(tick => tick.visible), ...skyMeshes.filter(n => n.userData.exhibitAction)];
       for (const grp of interactiveGroups) {
         grp.traverse(node => { if (node.isMesh && node.visible) list.push(node); });
       }
@@ -2852,7 +2920,8 @@
       }
       if (obj.userData.exhibitAction) {
         return {
-          key: 'exhibit-action:' + obj.userData.exhibitAction.kind,
+          key: 'exhibit-action:' + [obj.userData.exhibitAction.kind, obj.userData.exhibitAction.target,
+            obj.userData.exhibitAction.control, obj.userData.exhibitAction.value].join('/'),
           category: obj.userData.category || 'ours',
           label: obj.userData.label || uiText('room.exhibit'),
           hint: obj.userData.hint || uiText('room.interact')
@@ -2944,7 +3013,7 @@
     }
 
     function probeHover(clientX, clientY) {
-      if (!visible || pointer) return;
+      if (!visible || pointer || (selectedFloor > 1 && tween)) return;
       const rect = renderer.domElement.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1) return;
       if (overviewActive && !isReducedMotion()) {
@@ -2957,6 +3026,7 @@
       const hit = raycaster.intersectObjects(interactiveTargets(), false)[0];
       const hitObj = hit?.object || null;
       const info = describeHit(hitObj);
+      building.hover(hitObj?.userData?.exhibitAction?.target);
       // Tactile hover states: board rim glow + bookshelf book pull-out
       if (hitObj?.userData?.boardChapterId && hoverBoardFrame) {
         const bi = boardChapters.findIndex(c => c.id === hitObj.userData.boardChapterId);
@@ -2990,7 +3060,13 @@
         return;
       }
       if (obj.userData.exhibitAction) {
-        onExhibitAction(obj.userData.exhibitAction);
+        const action = obj.userData.exhibitAction;
+        if (action.kind === 'building' && action.control === 'historyRow' && hit.uv) {
+          onExhibitAction({ ...action, column: obj.userData.historyColumn(hit.uv.x) });
+        } else if (action.kind === 'building' && action.control === 'terrainPoint' && hit.uv) {
+          onExhibitAction({ ...action, value: [hit.uv.x, hit.uv.y] });
+        } else onExhibitAction(action.kind === 'building' && action.control === 'probe' && hit.uv
+          ? { ...action, value: hit.uv.x } : action);
         return;
       }
       if (obj.userData.surfaceZeroIndex) {
@@ -3011,7 +3087,45 @@
       }
     }
 
+    function setWalk(draw) {
+      forwardStick = sideStick = 0;
+      walker = selectedFloor > 1 ? draw : null;
+      keys.clear();
+      if (walker) renderer.domElement.focus({ preventScroll: true });
+    }
+    function walkCommand(key, x = 0, y = 0) {
+      if (!walker || !visible || backgroundIdle || selectedFloor === 1) return false;
+      if (key === 'stick') {
+        sideStick = x;
+        forwardStick = y;
+        return true;
+      }
+      keys.clear();
+      if (key === 'inspect') {
+        raycaster.setFromCamera({ x: 0, y: 0 }, camera);
+        if (!raycaster.intersectObjects(interactiveTargets(), false)[0]) return false;
+        pick(0, 0);
+        return true;
+      }
+      if (key === 'turn') {
+        angles();
+        const at = camera.position.clone().add(vec(-Math.sin(yaw), 0, Math.cos(yaw)));
+        fly(camera.position.toArray(), at.toArray(), camera.fov);
+      } else if (['lift', 'stairs', 'home'].includes(key)) {
+        frameFloor(false, 0, key);
+      }
+      renderer.domElement.focus({ preventScroll: true });
+      return true;
+    }
     function move(forward, side) {
+      if (selectedFloor > 1) {
+        const dx = Math.sin(yaw) * forward + Math.cos(yaw) * side;
+        const dz = -Math.cos(yaw) * forward + Math.sin(yaw) * side;
+        const target = building.walk(camera.position, dx, dz);
+        if (target) onExhibitAction({ kind: 'building', target });
+        else look();
+        return;
+      }
       camera.position.x = THREE.MathUtils.clamp(camera.position.x + Math.sin(yaw) * forward + Math.cos(yaw) * side, -6.9, 6.5);
       camera.position.z = THREE.MathUtils.clamp(camera.position.z - Math.cos(yaw) * forward + Math.sin(yaw) * side, 0.9, 11.5);
       look();
@@ -3198,17 +3312,18 @@
           surfaceBeaconPulse.idx = null;
         }
       }
-      if (keys.size) {
+      if (keys.size || sideStick || forwardStick) {
+        if (tween || orbit.active || !walker) angles();
         tween = null;
         overviewActive = false;
         orbit.active = false; orbit.pending = null; diagnostics.orbitActive = false;
-        angles();
-        yaw += ((keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0)) * dt * 1.3;
-        targetYaw = yaw;
-        move(
-          ((keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0)) * dt * 2.25,
-          ((keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0)) * dt * 2.25
-        );
+        const turn = ((keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0)) * dt * 1.3;
+        yaw += turn;
+        targetYaw += turn;
+        const forward = forwardStick + Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown'));
+        const side = sideStick + Number(keys.has('d')) - Number(keys.has('a'));
+        const step = dt * 2.25 / (selectedFloor > 1 ? Math.max(1, Math.hypot(forward, side)) : 1);
+        move(forward * step, side * step);
       }
       if (boardPulse) {
         const u = Math.max(0, Math.min(1, (time - boardPulse.userData.started) / boardPulse.userData.duration));
@@ -3224,6 +3339,7 @@
       const reduced = isReducedMotion();
       parallaxX += ((overviewActive && !reduced ? targetParallaxX : 0) - parallaxX) * (1 - Math.exp(-dt * 4));
       parallaxY += ((overviewActive && !reduced ? targetParallaxY : 0) - parallaxY) * (1 - Math.exp(-dt * 4));
+      building.tick(time * 0.001, dt, reduced);
       agentOrb?.setVisible(agentGuide?.onDesk ?? true);
       agentOrb?.update(time * 0.001, dt, atmosphere === 'night', reduced, agentGuide?.hovered);
       const applyIdle = Boolean(!tween && !pointer && !keys.size && !reduced && (stageFx?.state?.active || Math.abs(parallaxX) > 1e-4 || Math.abs(parallaxY) > 1e-4));
@@ -3239,7 +3355,7 @@
         } else {
           renderer.render(world, camera);
         }
-        if (agentGuide?.onDesk && agentOrb) agentGuide.project(agentOrb.project(camera), renderer.domElement, Boolean(tween));
+        if (selectedFloor === 1 && agentGuide?.onDesk && agentOrb) agentGuide.project(agentOrb.project(camera), renderer.domElement, Boolean(tween));
       } finally {
         if (applyIdle) {
           camera.position.copy(savedCamPos);
@@ -3247,6 +3363,10 @@
         }
       }
       diagnostics.renderCount++;
+      if (walker) {
+        const d = camera.getWorldDirection(vec(0, 0, 0));
+        walker(camera.position.x, camera.position.z, Math.atan2(d.x, -d.z));
+      }
       if (onFrame && (overviewActive || tween || Math.abs(targetViewOffsetX - viewOffsetX) > 0.35)) {
         onFrame({ overview: overviewActive, tweening: Boolean(tween) });
       }
@@ -3456,7 +3576,10 @@
       await pause();
       room = (await new Promise((resolve, reject) => loader.parse(bytes.buffer, '', resolve, reject))).scene;
       await pause();
-      world.add(room);
+      classroomFloor = new THREE.Group();
+      classroomFloor.name = '1F';
+      world.add(classroomFloor);
+      classroomFloor.add(room);
       const tonedMats = new Set();
       room.traverse(node => {
         if (!node.isMesh) return;
@@ -3502,7 +3625,8 @@
       for (const index of rulerTicks.keys()) {
         if (!zeros[index - 1]) rulerTicks.delete(index);
       }
-      agentOrb = window.ClassroomAgentOrb.build(THREE, world, room);
+      agentOrb = window.ClassroomAgentOrb.build(THREE, classroomFloor, room);
+      building = window.BuildingScene.create({ THREE, world, classroomFloor, room, zeros });
       diagnostics.retiredFurniture = agentOrb.hidden;
       agentOrb.update(0, 0, false, true, false);
       for (const build of [buildPrimeGalaxyHologram, buildMediaScreen, buildReferenceShelf, buildDeskIpadProp]) {
@@ -3522,7 +3646,7 @@
           const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), hMat);
           m.position.set(sx, sy, 0); m.userData = { fxIgnoreDepth: true }; hoverBoardFrame.add(m);
         });
-        world.add(hoverBoardFrame);
+        classroomFloor.add(hoverBoardFrame);
       }
 
       // Default boards (use initialBoardDeck when supplied to avoid redundant initial texture draws)
@@ -3589,8 +3713,12 @@
         }
         pointer = null;
         canvas.style.cursor = 'grab';
-        probeHover(e.clientX, e.clientY);
+        if (e.pointerType !== 'touch') probeHover(e.clientX, e.clientY);
+        else clearHover();
       });
+      // Touch picking happens on pointerup. Its synthetic mouse click can
+      // otherwise land on a desk button that the pick has just revealed.
+      listen(canvas, 'touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
       listen(canvas, 'pointerleave', clearHover);
       listen(canvas, 'pointercancel', () => { pointer = null; canvas.style.cursor = 'grab'; clearHover(); });
       listen(canvas, 'wheel', e => {
@@ -3630,12 +3758,15 @@
 
       return {
         setBoardDeck,
+        visitBuilding, setWalk, walkCommand,
+        fitInstrument: () => { applyViewOffset(); forceIdleFrame = true; },
+        updateBuilding: data => { building.update(data); forceIdleFrame = true; },
         focusBoard,
         focusBoardSlot,
         getResearchBoards,
         refreshLanguage(resolveDeck) {
           if (disposed) return;
-          canvas.setAttribute('aria-label', uiText('room.help'));
+          canvas.setAttribute('aria-label', selectedFloor > 1 ? uiText('building.roamHelp') : uiText('room.help'));
           RESEARCH_WALL_BOARDS = researchBoards();
           if (currentDeck) {
             const deck = resolveDeck?.(currentDeck.id) || currentDeck;
@@ -3643,6 +3774,7 @@
             setBoardDeck(deck, null, chapters);
           }
           for (const repaint of repaintLabels) repaint();
+          building.refreshLanguage();
           resetMediaScreen();
           forceIdleFrame = true;
         },

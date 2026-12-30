@@ -1,0 +1,195 @@
+{
+  "origin": "local",
+  "since": null,
+  "until": "2026-12-29T22:09:32.096Z",
+  "times": [
+    "2026-12-29T22:09:32.096Z"
+  ],
+  "batches": 1,
+  "counts": {
+    "sources": 8,
+    "leads": 1,
+    "changes": 0,
+    "successes": 8,
+    "latestFailed": 0,
+    "latestUnknown": 0,
+    "skipped": 0
+  },
+  "rows": [
+    {
+      "id": "openai-math",
+      "url": "https://api.github.com/repos/openai/math/commits?path=lean/docs&per_page=5",
+      "baseline": null,
+      "readings": [
+        {
+          "at": "2026-12-29T22:09:32.096Z",
+          "status": "ok",
+          "fingerprint": "8b67d668ce42b69059cdc36b10735a1b5b906919b0a5167454e46e32ff769d0a",
+          "revision": "5fb5af031f96140e0879663415a68e2969072960"
+        }
+      ],
+      "changes": [],
+      "successes": 1,
+      "failures": 0,
+      "unknown": 0,
+      "latest": "ok",
+      "lastSuccessAt": "2026-12-29T22:09:32.096Z",
+      "change": "initial"
+    },
+    {
+      "id": "openai-history",
+      "url": "https://raw.githubusercontent.com/openai/math/main/history.md",
+      "baseline": null,
+      "readings": [
+        {
+          "at": "2026-12-29T22:09:32.096Z",
+          "status": "ok",
+          "fingerprint": "c4dd79e383ed5adde469e49eedc27aa8a09f6e6f355ca3945b53fa1cbca78263",
+          "revision": null
+        }
+      ],
+      "changes": [],
+      "successes": 1,
+      "failures": 0,
+      "unknown": 0,
+      "latest": "ok",
+      "lastSuccessAt": "2026-12-29T22:09:32.096Z",
+      "change": "initial"
+    },
+    {
+      "id": "lean-community",
+      "url": "https://api.github.com/repos/leanprover-community/riemann-hypothesis/commits?per_page=3",
+      "baseline": null,
+      "readings": [
+        {
+          "at": "2026-12-29T22:09:32.096Z",
+          "status": "ok",
+          "fingerprint": "017c87da2752c0aa341e45d8246cd14d840f9ecf3fc6ed5506fbd32c4d313bab",
+          "revision": "cd181234705059a5719c24808d66945e79a23cab"
+        }
+      ],
+      "changes": [],
+      "successes": 1,
+      "failures": 0,
+      "unknown": 0,
+      "latest": "ok",
+      "lastSuccessAt": "2026-12-29T22:09:32.096Z",
+      "change": "initial"
+    },
+    {
+      "id": "lean-short",
+      "url": "https://api.github.com/repos/lsernau/grh-lean/commits?per_page=1",
+      "baseline": null,
+      "readings": [
+        {
+          "at": "2026-12-29T22:09:32.096Z",
+          "status": "ok",
+          "fingerprint": "cb2911cd5e46645a0b43d7812a0fe391b6de388e71afeff3bc2bde728cb0e936",
+          "revision": "72fead102f663d5c7a407964a13dc0cf9d977207"
+        }
+      ],
+      "changes": [],
+      "successes": 1,
+      "failures": 0,
+      "unknown": 0,
+      "latest": "ok",
+      "lastSuccessAt": "2026-12-29T22:09:32.096Z",
+      "change": "initial"
+    },
+    {
+      "id": "mit-main",
+      "url": "https://math.mit.edu/~drew/grh/",
+      "baseline": null,
+      "readings": [
+        {
+          "at": "2026-12-29T22:09:32.096Z",
+          "status": "ok",
+          "fingerprint": "8acd20a484193efdfe4a93c5c58b7b362151f0215fe75f9de365522816c5ae93",
+          "revision": null
+        }
+      ],
+      "changes": [],
+      "successes": 1,
+      "failures": 0,
+      "unknown": 0,
+      "latest": "ok",
+      "lastSuccessAt": "2026-12-29T22:09:32.096Z",
+      "change": "initial"
+    },
+    {
+      "id": "mit-short",
+      "url": "https://math.mit.edu/~drew/shortgrh/",
+      "baseline": null,
+      "readings": [
+        {
+          "at": "2026-12-29T22:09:32.096Z",
+          "status": "ok",
+          "fingerprint": "af649a9726bf8be6579e6fbd3d99baca4faf1577bc2b5f3aee25acf9ea525746",
+          "revision": null
+        }
+      ],
+      "changes": [],
+      "successes": 1,
+      "failures": 0,
+      "unknown": 0,
+      "latest": "ok",
+      "lastSuccessAt": "2026-12-29T22:09:32.096Z",
+      "change": "initial"
+    },
+    {
+      "id": "clay",
+      "url": "https://www.claymath.org/millennium/riemann-hypothesis/",
+      "baseline": null,
+      "readings": [
+        {
+          "at": "2026-12-29T22:09:32.096Z",
+          "status": "ok",
+          "fingerprint": "4e78b815c02b88828701b36adc380a43fe1883c78b98fd0052ea137bafd23160",
+          "revision": null
+        }
+      ],
+      "changes": [],
+      "successes": 1,
+      "failures": 0,
+      "unknown": 0,
+      "latest": "ok",
+      "lastSuccessAt": "2026-12-29T22:09:32.096Z",
+      "change": "initial"
+    },
+    {
+      "id": "arxiv",
+      "url": "https://export.arxiv.org/api/query?search_query=cat:math.NT+AND+%28abs:%22Riemann+hypothesis%22+OR+abs:%22quasi-Riemann%22+OR+abs:%22Dedekind+zeta%22%29&sortBy=submittedDate&sortOrder=descending&max_results=25",
+      "baseline": null,
+      "readings": [
+        {
+          "at": "2026-12-29T22:09:32.096Z",
+          "status": "ok",
+          "fingerprint": "634165e0eaa08be26364d9e01ad5b90b668565af8063a0f7bff25fc639a4cdc5",
+          "revision": null
+        }
+      ],
+      "changes": [],
+      "successes": 1,
+      "failures": 0,
+      "unknown": 0,
+      "latest": "ok",
+      "lastSuccessAt": "2026-12-29T22:09:32.096Z",
+      "change": "initial"
+    }
+  ],
+  "leads": [
+    {
+      "key": "arxiv:2612.44114",
+      "sourceId": "arxiv",
+      "title": "arXiv:2612.44114 Murmurations of quadratic twists of modular $L$-functions",
+      "sourceUrl": "https://arxiv.org/abs/2612.44114v1",
+      "date": "2026-12-28",
+      "version": "v1",
+      "bucket": "added",
+      "assumptionCue": true,
+      "observedAt": [
+        "2026-12-29T22:09:32.096Z"
+      ]
+    }
+  ]
+}

@@ -201,6 +201,11 @@
     const hero = el('section', 'rr-hero', null, wrap);
     el('h1', 'rr-h1', uiText('dashboard.heading'), hero);
     el('p', 'rr-lead', uiText('dashboard.welcome'), hero);
+    if (ctx.onOpenBuilding) {
+      const guide = btn('', hero, ctx.onOpenBuilding, 'rr-floor-guide');
+      el('b', '', uiText('building.mapTablet') + ' ↗', guide);
+      el('span', '', uiText('building.mapTabletIntro'), guide);
+    }
 
     if (cards.length) {
       const strip = el('section', 'rr-agent-strip', null, wrap);
@@ -280,6 +285,11 @@
       el('pre', 'rr-feed-details', String(card.details), art);
     }
     if (!compact) {
+      if (Array.isArray(card.route) && card.route.length && ctx.onOpenCardRoute) {
+        btn(uiText('building.routeFollow', card.route.length), art, () => {
+          if (!ctx.onOpenCardRoute(card)) ctx.notify?.(uiText('building.routeUnavailable'));
+        }, 'rr-btn rr-small');
+      }
       const foot = el('div', 'rr-feed-foot', null, art);
       el('span', 'rr-feed-src', card.source ? uiText('dashboard.source', card.source) : uiText('dashboard.limits'), foot);
       if (isConnected(ctx) && ctx.onRemoveBoardCard && card.id) {

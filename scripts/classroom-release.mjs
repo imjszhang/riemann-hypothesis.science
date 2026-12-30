@@ -19,7 +19,7 @@ const tools = [
   '.agents/skills/riemann-classroom/SKILL.md', 'scripts/local-presentation.mjs', 'scripts/classroom-cli.mjs',
   'scripts/status.mjs', 'scripts/lib/common.mjs', 'scripts/render-storyboard.mjs', 'scripts/update-research.mjs',
   'mcp/bridge.mjs', 'mcp/server.mjs', 'mcp/film-store.mjs', 'mcp/tts.mjs', 'mcp/README.md', 'mcp/README.en.md',
-  'mcp/research-setup.mjs', 'mcp/research-assets.json', 'mcp/research-records.mjs',
+  'mcp/research-setup.mjs', 'mcp/research-assets.json', 'mcp/research-records.mjs', 'mcp/store-lock.mjs', 'mcp/research-board.mjs', 'mcp/research-tasks.mjs', 'mcp/frontier.mjs',
   'research/starters/fonts/Plot-CJK.otf', 'research/starters/fonts/OFL.txt', 'research/starters/setup.md',
   'research/starters/README.md', 'research/starters/README.en.md', 'research/starters/classroom_locale.py',
   'research/starters/zero_calculator.py', 'research/starters/zero_spacing.py', 'research/starters/zeta_value.py',

@@ -1,0 +1,141 @@
+{
+  "title": "Design a follow-up · Entries 4",
+  "task": "Propose a small reproducible follow-up to these observations. Vary one parameter at a time, specify the comparison and say which finding would change the interpretation.",
+  "question": "Move σ from 0.5 to 0.55. What do these two readings of ζ tell us? Check the scope of the 7/8 zero-free result and the limits of finite samples.",
+  "records": [
+    {
+      "type": "chart",
+      "title": "ζ relief  ·  ζ(0.5 + 14.134725141735i)",
+      "createdAt": "2026-12-29T22:11:12.313Z",
+      "source": "Browser estimate by Euler–Maclaurin, centered on height #1 in zeros-100.csv. Grid coordinates are rounded to 12 decimal places before evaluation.",
+      "archiveId": null,
+      "archiveVersion": null,
+      "params": {
+        "grid": "zeta-65-v1",
+        "anchor": 1,
+        "zoom": "near",
+        "column": 32,
+        "row": 32,
+        "sigma": 0.5,
+        "t": 14.134725141735,
+        "ds": 0.0025,
+        "dt": 0.00875
+      },
+      "summary": "Re ζ ≈ -4.3316e-14, Im ζ ≈ 2.4044e-13, abs ζ ≈ 2.4431e-13.\nAt this t on σ = ½, the magnitude is about 2.4431e-13.\n65 × 65 samples. Δσ = 0.0025 and Δt = 0.00875.",
+      "note": "The center is a known height chosen in advance. A low point in this finite grid cannot certify a zero, exclude missed zeros or prove RH. Hue shows phase in radians. Below a magnitude of 10⁻¹⁰ the display omits phase because rounding can dominate the angle."
+    },
+    {
+      "type": "chart",
+      "title": "ζ relief  ·  ζ(0.55 + 14.134725141735i)",
+      "createdAt": "2026-12-29T22:11:12.264Z",
+      "source": "Browser estimate by Euler–Maclaurin, centered on height #1 in zeros-100.csv. Grid coordinates are rounded to 12 decimal places before evaluation.",
+      "archiveId": null,
+      "archiveVersion": null,
+      "params": {
+        "grid": "zeta-65-v1",
+        "anchor": 1,
+        "zoom": "near",
+        "column": 52,
+        "row": 32,
+        "sigma": 0.55,
+        "t": 14.134725141735,
+        "ds": 0.0025,
+        "dt": 0.00875
+      },
+      "summary": "Re ζ ≈ 0.038406529134, Im ζ ≈ 0.0059543389991, abs ζ ≈ 0.038865352604.\nAt this t on σ = ½, the magnitude is about 2.4431e-13.\n65 × 65 samples. Δσ = 0.0025 and Δt = 0.00875.",
+      "note": "The center is a known height chosen in advance. A low point in this finite grid cannot certify a zero, exclude missed zeros or prove RH. Hue shows phase in radians. Below a magnitude of 10⁻¹⁰ the display omits phase because rounding can dominate the angle."
+    },
+    {
+      "type": "lead",
+      "title": "Citation check · What can finite zeros show?",
+      "createdAt": "2026-12-29T22:11:12.129Z",
+      "source": "Archive · 2026-12-27",
+      "archiveId": null,
+      "archiveVersion": null,
+      "params": {
+        "claim": "claim:finite-not-proof",
+        "citation": "src:mpmath-doc",
+        "anchors": [
+          "section:zetazero"
+        ],
+        "asOf": "2026-12-27",
+        "checkedBy": "project",
+        "projectExecution": "not-run"
+      },
+      "evidenceStatus": [
+        "published"
+      ],
+      "sourceNumbers": [
+        1
+      ],
+      "summary": "The routine mpmath.zetazero searches on the critical line Re(s) = 1/2. A list of zeros found there cannot rule out zeros elsewhere. These experiments cannot prove RH or show that Re(s) > 7/8 is zero-free.\nAll numerical tools and Python starter scripts in this project.\nThe mpmath documentation describes this limitation. Use the first 100 tabulated zeros for exploration and comparison. Record parameters and results separately for each new run.\nAssessment by this project · Published · Project execution · not-run",
+      "note": "Selected citation · mpmath documentation on zeta functions (zetazero)"
+    },
+    {
+      "type": "lead",
+      "title": "Citation check · Family 003 · the 7/8 boundary",
+      "createdAt": "2026-12-29T22:11:12.041Z",
+      "source": "Archive · 2026-12-27",
+      "archiveId": null,
+      "archiveVersion": null,
+      "params": {
+        "claim": "claim:oai-003-scope",
+        "citation": "src:oai-003-paper",
+        "anchors": [
+          "abstract",
+          "theorem:1.1"
+        ],
+        "asOf": "2026-12-27",
+        "checkedBy": "author",
+        "projectExecution": "not-run"
+      },
+      "evidenceStatus": [
+        "author-declaration",
+        "preprint",
+        "formal-proof",
+        "project-not-run"
+      ],
+      "sourceNumbers": [
+        2,
+        3,
+        4
+      ],
+      "summary": "Family 003 reports that the half-plane Re(s) > 7/8 contains no zeros of the Riemann zeta function or of any Dirichlet L-function, uniformly in the modulus and character. The same bound applies to finite-order Hecke L-functions over ℚ(√−3). The formal statement excludes the boundary itself and omits later applications in the paper.\nFamily 003 includes the 7/8 and 11/12 bounds. Neither one implies RH. Neither fraction measures progress toward a proof.\nThe 7/8 result covers only part of the plane. Family 384 makes a later, separate claim. Cite each with its own source and scope.\nAuthors’ claim · Preprint · Formal proof · Not run here",
+      "note": "Selected citation · The Quasi-Riemann Hypothesis (September 30, 2026)"
+    }
+  ],
+  "references": [
+    {
+      "id": "src:mpmath-doc",
+      "title": "mpmath documentation on zeta functions (zetazero)",
+      "author": "mpmath",
+      "date": "2026-12-27",
+      "version": "docs accessed 2026-12-27",
+      "url": "https://mpmath.org/doc/current/functions/zeta.html"
+    },
+    {
+      "id": "src:oai-003-doc",
+      "title": "Scope of the Family 003 formalization (lean/docs/003.md)",
+      "author": "OpenAI/math",
+      "date": "2026-11-25",
+      "version": "commit 3344da59991ed94f9ba711217b29c1d760badfa6",
+      "url": "https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/003.md"
+    },
+    {
+      "id": "src:oai-003-paper",
+      "title": "The Quasi-Riemann Hypothesis (September 30, 2026)",
+      "author": "OpenAI",
+      "date": "2026-09-30",
+      "version": "commit 3344da59991ed94f9ba711217b29c1d760badfa6",
+      "url": "https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026"
+    },
+    {
+      "id": "src:oai-003-alt",
+      "title": "The Quasi-Riemann Hypothesis (alternative proof, October 5, 2026, bound of 11/12)",
+      "author": "OpenAI",
+      "date": "2026-10-05",
+      "version": "commit 3344da59991ed94f9ba711217b29c1d760badfa6",
+      "url": "https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-Quasi-Riemann-Hypothesis-October-5-2026"
+    }
+  ]
+}

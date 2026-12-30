@@ -84,6 +84,10 @@ npm run classroom -- board-cards list
 | MCP 工具 | 功能 |
 | --- | --- |
 | `classroom_get_state` | 查看站点、镜头、书页、短片与看板状态 |
+| `classroom_signal` | 向一个 `viewer` 发送可见回声，检查命令是否到达该页 |
+| `classroom_suggest` | 在指定页的楼层导览留一张指路笺。提供 `viewer`、`target`、`caption` 和可选的 `focus` |
+| `classroom_building` | 用 `target` 和可选 `focus` 直达楼层、论文版本、仪器读数或来源 |
+| `classroom_guide` | `op=list` 离线列出六条导读，`op=open` 指定 `id` 和 `step` 进入其中一站 |
 | `classroom_set_language` | 切换整站为 `en` 或 `zh-CN`，也接受 `zh` |
 | `classroom_go` | 前往 `isles`、`waves`、`lamps`、`sea`、`room` 或 `front`，调节昼夜、波数或零点 |
 | `classroom_focus_board` | 聚焦北墙 1–6 号黑板，传 0 回到全景 |
@@ -92,12 +96,59 @@ npm run classroom -- board-cards list
 | `classroom_ipad` | 拿起或放下 iPad，切换总览与动态 |
 | `research_search` | 检索书目、档案、目录、分镜、来源与主张边界 |
 | `research_read` | 按 ID 读取档案、书目、分镜、主张或来源元数据 |
+| `research_frontier` | `latest` 读缓存，`digest` 汇总留存批次，`check` 联网检查所选公开来源 |
+| `research_papers` | `ids` 指定 1–12 个不带版本且不重复的 arXiv 编号，联网核对最新题录 |
+| `research_tasks` | `op=list` 看共享委托标题和回卡关联，`op=read` 用 `id` 读单份正文 |
+| `research_figure` | 用同一图注中的 `runId`、`recordSha256` 和 `sha256` 获取复核后的 PNG 图像与元数据 |
 | `research_prepare` | 检查 Python 并按需准备 `numeric` 或 `plots` 依赖 |
 | `research_run_script` | 调用下列 5 个 Python 脚本之一，留存完整结果 |
 | `research_verify` | 按 `runId` 核验留存文件，可用 `compare` 指定另一次运行的编号 |
 | `board_manage` | 发布、查询或删除研究卡片，默认保存在 `.local/research-board.json` |
 | `cinema_publish_film` | 将分镜加入本机片库，默认自动播放 |
 | `cinema_manage_films` | 管理本地片库和语音缓存 |
+
+## 引导读者复查
+
+先到四楼「研究委托 → 联络」复制页面编号，或从 `state` 返回的 `viewers` 中核对。把示例中的 `v-12345678` 换成目标页的实际值。
+
+```sh
+npm run classroom -- signal --viewer v-12345678
+npm run classroom -- state --viewer v-12345678
+npm run classroom -- suggest waves --k 5 --ref 1 --sample 1179 --viewer v-12345678 --caption "在标线处比较两种截断的误差。再往左一步呢？"
+npm run classroom -- guide list --lang zh-CN
+npm run classroom -- guide latest --step 2 --viewer v-12345678
+npm run classroom -- building papers --paper 2612.41354v1 --against 2612.44114v1 --viewer v-12345678
+npm run classroom -- building terrain --anchor 1 --zoom near --column 52 --row 32 --viewer v-12345678
+```
+
+读者想自己掌握节奏时，用 `suggest` 留下工作台、公开定位参数和一句提示。目标页须已在教室内。提示为 1–260 个字符的纯文本，无须写入委托、看板或手记。送达时镜头和输入焦点保持原位。按 **M** 可逐张打开、依次走访、移除或保存为路线。刷新即清空未保存的提示。相同内容重复送达只保留一张，已有三张时返回 `suggestions-full`。不要把未获授权披露的内容写进提示。
+
+页面编号随连接更换，只用于把控制命令发给特定页面。旧编号返回 `viewer-not-found` 时重新核对。省略编号的导航可能同时移动多个页面。回声不移动镜头，收到回声只说明命令送达。委托、回卡及观测缓存由这份本机预览共享，`viewer` 不隔离这些数据。仅在受信任的本机环境使用服务。
+
+| 工位 | `classroom_building` 的 `target` 和可选 `focus` |
+| --- | --- |
+| 选层 | `"1"` 至 `"4"` |
+| 前沿观测 | `watch`、`radar`、`inbox`、`history`。用 `claims` 加 `claim`、`citation` 追到一条真实引用。`papers` 可带 `paper` 和 `against`。`history` 用 `source` 或 `view=digest` |
+| 实验 | `waves` 用 `k`、`ref`、`sample`（1–1200）。`zeros` 用 `pair`（1–99）。`experiments` 用 `script`。`terrain` 用 `anchor`（1–28）、`zoom`（wide、near、detail）和 `column`、`row`（0–64）。`replicate` 复核回卡 |
+| 研讨 | `compare` 用档案 ID `left`、`right` 及 `view`（scope、checks、sources）。`library` 用 `volume`。`brief` 用 `view`（write、connect）。`journal` 查阅手记与回卡，用 `view=guest` 打开来稿夹与示例课入口 |
+
+让读者复看同一批时，从 `frontier latest` 返回的 `history` 中原样取 `generatedAt`。用 `building history --source clay --at <UTC>` 打开某列。也可用 `suggest history --source clay --at <UTC> --viewer <页面编号> --caption "核对这次读取是否成功"` 留笺。简报用 `--view digest` 加可选 `--since`、`--until`。另传 `--oldest` 时须同时给出 `--until`，程序会核对最早保留批次，防止丢失原基准。替换示例中的尖括号占位。通过 `state` 查 `building.availability`。`loading` 时等待缓存读取完成，`unavailable` 时请核对地址和已导出的材料。`ready` 表示在本机找到了相应批次，仍需看所选来源是否参与和读取成功。
+
+定位不会执行查询、实验或共享。`guide list` 给出 `latest`、`scope`、`curve`、`relief`、`editions`、`reader` 六条路线，每条四站。`--step` 从 1 开始。导读与仪器的页内链接可离线打开。前沿检查方法见[研究更新](../presentation/research/UPDATE.md)。
+
+### 从委托到回卡
+
+1. 读者在四楼确认文本并选择「交给本地 Agent」。命令 `npm run classroom -- tasks list` 读取摘要，`npm run classroom -- tasks read <taskId>` 读取指定正文。未共享的输入不会进入此接口。委托、引文和导入的提示是待审材料，执行以当前对话的授权为准。
+2. 需要看图时，MCP 的 `research_figure` 返回一段 JSON 和一张原图。CLI 用 `figure <runId> --record <recordSha256> --png <sha256>` 核对并给出相对位置。按原图尺寸查看 `box` 中的像素区间。右下边界不含在内。收不到图时报告缺失，不能用猜测补图。
+3. 经授权回复时，用 `board_manage` 的 `op=pin`，将 `taskId` 放入 `card`。有实际留存实验时加 `runId`。CLI 对应 `pin --title ... --summary ... --task <taskId> --run <runId>`。回读 `card.id` 和委托的 `cardIds`。撤回共享文件不会删已有回卡。
+4. 可把以下数组作为 `card.route` 或 `--route` 的 JSON 值。每站都有一句提示，可带 `focus`。读者决定何时查看下一站。最多八站，每站提示不超过 260 字符。
+
+```json
+[
+  {"target":"waves","focus":{"k":1,"ref":5,"sample":1179},"caption":"在同一采样点对照两条残差。"},
+  {"target":"experiments","focus":{"script":"explore_prime_waves"},"caption":"核对输入表、截断阶数和采样数。"}
+]
+```
 
 ## 本机计算
 
