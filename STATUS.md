@@ -2,6 +2,14 @@
 
 **项目域名**　2026-12-28 通过 Cloudflare 注册 [riemann-hypothesis.science](https://riemann-hypothesis.science/)。Cloudflare CLI 显示域名已激活（`active`），到期日为 2027-12-28，与 [.science 注册局记录](https://rdap.nic.science/domain/riemann-hypothesis.science) 一致。
 
+## 2026-12-30 · 教室 0.4.1 发行验收
+
+[验收记录](docs/reviews/2026-12-30-classroom-0.4.1/README.md) · [六版校验值](classroom/SHA256SUMS) · [升级与回退](classroom/README.md)
+
+- 四楼示例课支持放映中换语言，保留页码、证据展开状态和追问。导入来稿、个人文字和实验原文保持不变。CLI 与 MCP 补齐依赖准备错误与复核说明的语言处理。
+- 官网中英文导览各自录制，均为 78 秒，下载文件内嵌本语种字幕。观测厅和原教室首屏动画按语言渲染。独立检查员用 Chrome 和 WebKit 各完成 60 项教室检查和 101 项官网检查。
+- 两个干净检出目录分别在 Node.js 22.13.0 和 24.24.0 各通过 275 项，无跳过。五个旧版本均通过升级、回退、再升级。另用同一浏览器和端口实测 0.4.0 往返，复查旧实验和后续新增资料。官网与本机发行库选版回退均在独立副本演练。
+
 ## 2026-12-30 · 教室 0.4.0 发行验收
 
 [验收证据](docs/reviews/2026-12-30-classroom-0.4.0/README.md) · [发行包校验](classroom/SHA256SUMS) · [安装、升级与回退](classroom/README.md)
