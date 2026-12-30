@@ -184,6 +184,14 @@ test('CLI runs persist original output, source digests and method-specific evide
   const checked = await mcp.callTool('research_verify', { runId: a.runId, compare: b.runId });
   assert.equal(checked.ok, true);
   assert.equal(checked.comparison.metricsMatch, true);
+  assert.equal(checked.other.limitsLanguage, 'zh-CN');
+  assert.equal(checked.other.limits, b.limits);
+  assert.equal(checked.other.localizedLimits, a.limits);
+  const { data: localized } = await runCli(['verify', a.runId, '--lang', 'zh-CN'], { rootDir });
+  assert.equal(localized.limitsLanguage, 'en');
+  assert.equal(localized.limits, a.limits);
+  assert.equal(localized.localizedLimits, b.limits);
+  assert.equal(digest(await readFile(join(a.runDir, 'record.json'))), a.recordSha256);
   const { data: spacing } = await runCli(['run', 'zero_spacing', '--first', '96', '--bins', '30'], { rootDir });
   const result = JSON.parse(await readFile(join(spacing.runDir, 'spacing.json'), 'utf8'));
   const record = JSON.parse(await readFile(join(spacing.runDir, 'record.json'), 'utf8'));
@@ -193,4 +201,22 @@ test('CLI runs persist original output, source digests and method-specific evide
   assert.equal(result.bins, record.parameters.bins);
   assert.equal(result.histogram.length, record.parameters.bins);
   assert.equal(result.spacingCount, 5);
+});
+
+test('verification identifies the original language but never replaces historical or custom limits', async t => {
+  const rootDir = await scratch(t);
+  const { runId, dir } = await sample(rootDir, 'svg');
+  const file = join(dir, 'record.json');
+  const original = JSON.parse(await readFile(file, 'utf8'));
+  for (const language of [undefined, 'en', 'zh-CN', 'unknown']) {
+    const json = JSON.stringify({ ...original, language, limits: 'Original note. 读者补充。' });
+    await writeFile(file, json);
+    await writeFile(join(dir, 'record.sha256'), digest(json));
+    const { data } = await runCli(['verify', runId, '--lang', 'zh-CN'], { rootDir });
+    assert.equal(data.ok, true);
+    assert.equal(data.limits, 'Original note. 读者补充。');
+    assert.equal(data.limitsLanguage, ['en', 'zh-CN'].includes(language) ? language : null);
+    assert.equal(data.localizedLimits, null);
+    assert.equal(await readFile(file, 'utf8'), json);
+  }
 });

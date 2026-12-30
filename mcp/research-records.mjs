@@ -28,26 +28,26 @@ function outputPaths(script) {
 
 // Refuse symlinked directories, including ancestors inside this installation.
 // A record can name neither an arbitrary output path nor another run's files.
-async function directory(parent, name, create = false) {
+async function directory(parent, name, tr, create = false) {
   const path = join(parent, name);
   if (create) {
     try { await mkdir(path, { mode: 0o700 }); }
     catch (err) { if (err.code !== 'EEXIST') throw err; }
   }
-  if (!(await lstat(path)).isDirectory()) throw new Error('Expected local directory: ' + name);
+  if (!(await lstat(path)).isDirectory()) throw new Error(tr('Expected local directory: ', '需要本机实验目录，名称为 ') + name);
   return path;
 }
 
-async function experimentRoot(rootDir, create) {
-  return directory(await directory(rootDir, '.local', create), 'experiments', create);
+async function experimentRoot(rootDir, tr, create = false) {
+  return directory(await directory(rootDir, '.local', tr, create), 'experiments', tr, create);
 }
 
-async function readOutput(dir, name) {
-  if (name.startsWith('results/')) await directory(dir, 'results');
+async function readOutput(dir, name, tr) {
+  if (name.startsWith('results/')) await directory(dir, 'results', tr);
   const path = join(dir, name);
   const info = await lstat(path);
   if (!info.isFile() || info.nlink !== 1 || info.size > 32 * 1024 * 1024) {
-    throw new Error('Invalid experiment file: ' + name);
+    throw new Error(tr('Invalid experiment file: ', '实验文件无效，文件为 ') + name);
   }
   return readFile(path);
 }
@@ -71,7 +71,7 @@ function limits(script, tr) {
 
 // Compare printed precision for values, using the structured output when available.
 // Keep high-precision values as strings instead of rounding them to JS doubles.
-function numericalResult(script, outputs) {
+function numericalResult(script, outputs, tr) {
   const stdout = String(outputs.get('stdout.txt'));
   if (script === 'zero_calculator') {
     const rows = stdout.split(/\r?\n/).filter(line => /^\s*\d+\s+\d+\.\d+/.test(line));
@@ -79,7 +79,7 @@ function numericalResult(script, outputs) {
   }
   if (script === 'zeta_value') {
     const values = stdout.split(/\r?\n/).filter(line => /^(Re|Im|\|ζ\||arg) = /.test(line));
-    if (values.length !== 4) throw new Error('Incomplete zeta output');
+    if (values.length !== 4) throw new Error(tr('Incomplete zeta output', 'ζ 函数的实验输出不完整'));
     return values;
   }
   if (script === 'zero_spacing') {
@@ -93,7 +93,7 @@ function numericalResult(script, outputs) {
 export async function runExperiment({ rootDir, script, relPath, args, lang, environment }) {
   const tr = locale.wording(lang);
   const runId = 'run-' + randomUUID();
-  const runDir = join(await experimentRoot(rootDir, true), runId);
+  const runDir = join(await experimentRoot(rootDir, tr, true), runId);
   await mkdir(runDir, { mode: 0o700 });
   const plotting = Object.hasOwn(plots, script);
   const parameters = {};
@@ -125,13 +125,13 @@ export async function runExperiment({ rootDir, script, relPath, args, lang, envi
     await save('stderr.txt', stderr);
     record.completedAt = new Date().toISOString();
     record.files = {};
-    for (const name of outputPaths(script)) record.files[name] = sha256(await readOutput(runDir, name));
+    for (const name of outputPaths(script)) record.files[name] = sha256(await readOutput(runDir, name, tr));
     if (plotting) {
-      const summary = JSON.parse(await readOutput(runDir, 'results/summary.json'));
+      const summary = JSON.parse(await readOutput(runDir, 'results/summary.json', tr));
       record.parameters = summary.parameters;
       for (const type of ['png', 'svg']) {
         if (summary.outputs[type].sha256 !== record.files['results/' + plots[script] + '.' + type]) {
-          throw new Error('Plot checksum mismatch: ' + type);
+          throw new Error(tr('Plot checksum mismatch: ', '图像摘要不符，格式为 ') + type);
         }
       }
     }
@@ -169,9 +169,15 @@ function plotMetadata(bytes, sha, summary) {
 
 async function checkRun(rootDir, runId, tr, details, includeImage = false) {
   if (typeof runId !== 'string' || !runPattern.test(runId)) throw new Error(tr('Invalid run ID', '无效的实验运行编号'));
-  const dir = await directory(await experimentRoot(rootDir, false), runId);
-  const raw = await readOutput(dir, 'record.json');
-  const expected = String(await readOutput(dir, 'record.sha256')).trim();
+  let dir, raw, expected;
+  try {
+    dir = await directory(await experimentRoot(rootDir, tr), runId, tr);
+    raw = await readOutput(dir, 'record.json', tr);
+    expected = String(await readOutput(dir, 'record.sha256', tr)).trim();
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+    throw new Error(tr('Missing experiment record or receipt for ', '找不到实验记录或校验文件，运行编号为 ') + runId);
+  }
   const actual = sha256(raw);
   const files = [{ path: 'record.json', expected, actual, match: actual === expected }];
   if (actual !== expected) return { ok: false, runId, files };
@@ -184,7 +190,7 @@ async function checkRun(rootDir, runId, tr, details, includeImage = false) {
   for (const path of outputPaths(record.script)) {
     let digest = null;
     try {
-      const content = await readOutput(dir, path);
+      const content = await readOutput(dir, path, tr);
       digest = sha256(content);
       // Use the same bytes for parsing and hashing, even if another process
       // subsequently changes a file. Do not parse an unchecked result.
@@ -199,12 +205,19 @@ async function checkRun(rootDir, runId, tr, details, includeImage = false) {
   if (ok && details) {
     const plot = image && plotMetadata(image, imageSha, JSON.parse(results.get('results/summary.json')));
     details.set(runId, {
-      values: numericalResult(record.script, results), sources: record.sources,
+      values: numericalResult(record.script, results, tr), sources: record.sources,
       completedAt: record.completedAt, versions: record.versions, plot,
       image: plot && includeImage ? image : null
     });
   }
-  return { ok, runId, script: record.script, files, parameters: record.parameters, limits: record.limits };
+  // Preserve the original wording. Translate only a known built-in statement,
+  // never a custom limitation or text from an unrecognised historical edition.
+  const limitsLanguage = locale.normalizeLocale(record.language);
+  const known = limitsLanguage && record.limits === limits(record.script, locale.wording(limitsLanguage));
+  return {
+    ok, runId, script: record.script, files, parameters: record.parameters,
+    limits: record.limits, limitsLanguage, localizedLimits: known ? limits(record.script, tr) : null
+  };
 }
 
 async function inspect({ rootDir, runId, compare, lang }, details) {

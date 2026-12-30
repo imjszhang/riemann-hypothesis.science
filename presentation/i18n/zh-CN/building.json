@@ -866,6 +866,7 @@
   "projectNumber": "追问 {0}",
   "projectHandoff": "研讨追问 · {0}",
   "projectHandout": "下载讲义",
+  "projectHandoutShort": "讲义",
   "projectHandoutHint": "讲义包含选定的材料与讨论题，追问单独保留。",
   "projectFile": "研讨讲义",
   "projectPrompts": "每页先显示问题",

@@ -968,7 +968,7 @@ body.building-flat #siteChrome #spatialRail { visibility: hidden }
   backdrop-filter: blur(10px) saturate(.72); pointer-events: auto
 }
 #buildingProjection[open] {
-  display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: clamp(10px,2.2vh,22px);
+  display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) auto; gap: clamp(10px,2.2vh,22px);
   position: fixed; inset: 0; margin: auto;
   width: min(1500px,100vw); height: 100%; height: 100dvh;
   padding: max(16px,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));
@@ -989,6 +989,7 @@ body.building-flat #siteChrome #spatialRail { visibility: hidden }
   font-weight: 500; cursor: pointer; color-scheme: dark; padding: 7px 12px;
 }
 #buildingProjection .bu-screen-control { flex: none }
+#buildingProjection .bu-handout-short { display: none }
 #buildingProjection .bu-screen-control[aria-expanded=true], #buildingProjection .bu-screen-control:hover:not(:disabled) { background-color: #ffffff30 }
 #buildingProjection .bu-screen-round { width: 42px; height: 42px; min-height: 42px; padding: 0; font: 400 27px/1 var(--bu-sans) }
 #buildingProjection .bu-screen-wrap { min-height: 0; min-width:0; display:flex; gap:20px; position:relative }
@@ -1076,6 +1077,8 @@ body.building-flat #siteChrome #spatialRail { visibility: hidden }
 @media (max-width:640px) {
   #buildingProjection[open] { padding-inline:12px; padding-top:max(10px,env(safe-area-inset-top)); gap:10px }
   #buildingProjection .bu-screen-top, #buildingProjection .bu-screen-controls, #buildingProjection .bu-screen-bottom { gap:6px }
+  #buildingProjection .bu-handout-long { display: none }
+  #buildingProjection .bu-handout-short { display: inline }
   #buildingProjection .bu-screen-control:not(.bu-screen-round), #buildingProjection .bu-screen-flip { padding:8px 12px; font-size:13px }
   #buildingProjection .bu-screen-round { min-height:39px; width:39px; height:39px }
   #buildingProjection .bu-screen-control:not(.bu-screen-round) { min-height:39px }

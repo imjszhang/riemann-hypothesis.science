@@ -116,15 +116,16 @@
     const { el, button, external, illustrate, idle } = ctx;
     const modal = document.getElementById('buildingProjection');
     const personal = new Map(), borrowed = new WeakMap();
-    let packet, ids, cursor, revealed, writing, firstQuestion = true, trigger, guest, remembered;
+    let packet, ids, cursor, revealed, writing, firstQuestion = true, trigger, guest, remembered, onReturn;
     function close() {
       if (!modal.open) return false;
       modal.close();
       modal.replaceChildren();
       idle(false);
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-      else document.getElementById('buildingDesk').focus({ preventScroll: true });
-      trigger = packet = ids = remembered = null;
+      onReturn?.(cursor);
+      const back = trigger?.isConnected ? trigger : document.getElementById(trigger?.id || '');
+      (back || document.getElementById('buildingDesk')).focus({ preventScroll: true });
+      trigger = packet = ids = remembered = onReturn = null;
       return true;
     }
     function links(parent, row) {
@@ -289,7 +290,17 @@
       for (const [i, item] of records.entries()) el(chooser, 'option', '', (i + 1) + '   /   ' + item.title).value = i;
       chooser.value = cursor;
       chooser.addEventListener('change', () => move(Number(chooser.value), chooser.id));
-      const print = button(top, uiText('building.projectHandout'), handout, 'bu-screen-control');
+      const i18n = window.ClassroomI18n;
+      const target = i18n.locale === 'en' ? 'zh-CN' : 'en';
+      const language = button(top, '', () => i18n.changeLanguage(target), 'bu-screen-control');
+      language.id = 'projectionLanguage';
+      language.title = uiText('common.switch');
+      language.setAttribute('aria-label', language.title);
+      el(language, 'span', '', target === 'en' ? 'EN' : '中文').lang = target;
+      const print = button(top, '', handout, 'bu-screen-control');
+      el(print, 'span', 'bu-handout-long', uiText('building.projectHandout'));
+      el(print, 'span', 'bu-handout-short', uiText('building.projectHandoutShort'));
+      print.setAttribute('aria-label', uiText('building.projectHandout'));
       print.id = 'projectionHandout';
       print.title = uiText('building.projectHandoutHint');
       const exit = button(top, '×', close, 'bu-screen-control bu-screen-round');
@@ -377,9 +388,10 @@
       else return;
       event.preventDefault();
     });
-    function start(selected, { guest: borrowedCopy = false, startAt = 0 } = {}) {
+    function start(selected, { guest: borrowedCopy = false, startAt = 0, onReturn: resume } = {}) {
       if (!selected?.records.length || modal.open) return;
       packet = selected;
+      onReturn = resume;
       guest = borrowedCopy;
       // An identical imported slide must never reveal a private question
       // from another packet. Ejecting the file releases its question map.
@@ -395,7 +407,20 @@
       idle(true);
       document.getElementById('projectionReveal').focus({ preventScroll: true });
     }
-    return { start, close, refresh() { if (modal.open) render(document.activeElement?.id); } };
+    function refresh() {
+      if (!modal.open) return;
+      const active = document.activeElement;
+      const selection = active?.id === 'projectionQuestion' && [active.selectionStart, active.selectionEnd];
+      const slide = document.getElementById('projectionSlide');
+      const top = slide.scrollTop;
+      const expanded = slide.querySelector('details[open]');
+      render(active?.id);
+      const next = document.getElementById('projectionSlide');
+      if (expanded) next.querySelector('details')?.setAttribute('open', '');
+      next.scrollTop = top;
+      if (selection) document.getElementById('projectionQuestion')?.setSelectionRange(...selection);
+    }
+    return { start, close, refresh };
   }
   window.ClassroomProjection = Object.freeze({ create, question, chart, followups });
 })();

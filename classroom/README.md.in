@@ -22,7 +22,7 @@ Press **M** in the classroom or click the architectural model to the left. Choos
 - **3F · Laboratory.** Probe a prime wave, compare gaps or place a marker on the ζ relief. Prepare a repeatable study. With linked runs you can check the files and mark a region on an original PNG.
 - **4F · Seminar room.** Compare archives, assemble a reading list, organize notes by project or present a selection. Use **Ask an Agent → Connect** to address one open preview page.
 
-Exchange selected materials as `reading-notes.json`. Open **Guest slides** above the 4F projector to read, redraw or question another seminar’s work. Guest slides stay separate from the notebook. Choose **Play the sample · Two points and a region** to try it without a file.
+Exchange selected materials as `reading-notes.json`. Open **Guest slides** above the 4F projector to read, redraw or question another seminar’s work. Guest slides stay separate from the notebook. Choose **Play the sample · Two points and a region** to try it without a file. Switch languages in the projector to change the sample, its handout and the source text in a new Agent draft. Your questions and imported files keep their original wording.
 
 An Agent can leave up to three voluntary stops on this page with `suggest`. Press **M** to read, follow or save them before you refresh.
 
@@ -57,7 +57,7 @@ The five [experiments](research/starters/README.en.md) require Python 3.10+ with
 node scripts/classroom-cli.mjs run zero_calculator --first 1 --last 5 --dps 15
 ```
 
-The results stay in `.local/experiments/`. Use the returned `runId` in `node scripts/classroom-cli.mjs verify <runId>` to check the saved files against their recorded hashes. This checks file integrity only. The calculator searches along the critical line. A finite sample cannot rule out zeros elsewhere or prove the Riemann hypothesis.
+The results stay in `.local/experiments/`. Verification keeps the original `limits` and labels the source language in `limitsLanguage`. For an unchanged built-in explanation it also returns `localizedLimits` in the requested language. Use the returned `runId` in `node scripts/classroom-cli.mjs verify <runId>` to check the saved files against their recorded hashes. This checks file integrity only. The calculator searches along the critical line. A finite sample cannot rule out zeros elsewhere or prove the Riemann hypothesis.
 
 ## Research updates
 
@@ -101,7 +101,7 @@ Original code and documentation are licensed under [Apache 2.0](LICENSE). Third-
 - **三楼 · 计算实验室**　在素数波、零点间距或 ζ 地形上选点，拟订复算方案。有回卡关联实验时，可核对文件，框选原始 PNG 上的区域追问。
 - **四楼 · 研讨室**　对照档案、编排书目、归档课题和放映所选手记。打开「研究委托 → 联络」可定位到某一张预览页面。
 
-选择手记材料，下载 `reading-notes.json`。接收方可用四楼放映机上方的「来稿夹」单独阅读，按页追问，按图表参数回到实验台。没有文件时可以直接点「试放示例课 · 两个点与一个区域」。
+选择手记材料，下载 `reading-notes.json`。接收方可用四楼放映机上方的「来稿夹」单独阅读，按页追问，按图表参数回到实验台。没有文件时可以直接点「试放示例课 · 两个点与一个区域」。放映中可直接切换语言。示例课、下载讲义和新建 Agent 草稿中的示例引文会同步切换，个人追问和导入的来稿保留原文。
 
 请 Agent 用 `suggest` 在当前页面留指路笺，按 **M** 查看、自行跟随或存为路线。刷新时会清空最多三张临时指路笺。
 
@@ -136,7 +136,7 @@ npm run classroom -- language
 node scripts/classroom-cli.mjs run zero_calculator --first 1 --last 5 --dps 15 --lang zh-CN
 ```
 
-结果保存在 `.local/experiments/`。把返回的运行编号填入 `node scripts/classroom-cli.mjs verify <runId>`，即可比对每个文件的哈希值。这一步只检查文件完整性。计算器沿临界线寻找零点，有限个样本无法排除临界线外还有零点，也不能证明黎曼猜想。
+结果保存在 `.local/experiments/`。核对时 `limits` 保留原文，`limitsLanguage` 标出原语言。未改动的内置说明还会在 `localizedLimits` 提供所选语言的译文。把返回的运行编号填入 `node scripts/classroom-cli.mjs verify <runId>`，即可比对每个文件的哈希值。这一步只检查文件完整性。计算器沿临界线寻找零点，有限个样本无法排除临界线外还有零点，也不能证明黎曼猜想。
 
 ## 资料更新
 

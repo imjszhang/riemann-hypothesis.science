@@ -866,6 +866,7 @@
   "projectNumber": "Question {0}",
   "projectHandoff": "Seminar follow-ups · {0}",
   "projectHandout": "Download handout",
+  "projectHandoutShort": "Handout",
   "projectHandoutHint": "The handout includes the selected material and discussion prompts. Follow-ups are separate.",
   "projectFile": "Seminar handout",
   "projectPrompts": "Ask first on each record",

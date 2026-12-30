@@ -65,6 +65,27 @@
     const title = uiText('building.packetTitle', label, records.length);
     return { title, task, question: question.trim(), records, references: refs };
   }
+  // Only code-supplied examples follow the interface language. Keep one
+  // packet identity so that the projector can retain questions by slide.
+  function example(build) {
+    const i18n = window.ClassroomI18n;
+    let language = i18n.locale, edition = build();
+    if (!edition) return null;
+    function current() {
+      if (language !== i18n.locale) {
+        edition = build();
+        language = i18n.locale;
+      }
+      return edition;
+    }
+    return {
+      get title() { return current().title; },
+      get question() { return current().question; },
+      get task() { return current().task; },
+      get records() { return current().records; },
+      get references() { return current().references; }
+    };
+  }
   const quote = input => String(input).split(/\r\n?|\n|\u2028|\u2029/).map(line => '> ' + line).join('\n');
   function textFor(packet) {
     const parts = [packet.task, packet.question, uiText('building.packetRole')].filter(Boolean);
@@ -138,7 +159,7 @@
     function present() {
       const entries = rows();
       if (entries.length) ctx.project(project(entries, choices));
-      else ctx.project(project(ctx.examples(), { goal: 'read' }));
+      else ctx.project(example(() => project(ctx.examples(), { goal: 'read' })));
     }
     function render(parent) {
       guest.render(parent);
@@ -234,5 +255,5 @@
       size: () => guest.onScreen() ? guest.count() : rows().length
     };
   }
-  window.ClassroomMaterials = Object.freeze({ create, project, textFor, markdown, typeName });
+  window.ClassroomMaterials = Object.freeze({ create, project, example, textFor, markdown, typeName });
 })();

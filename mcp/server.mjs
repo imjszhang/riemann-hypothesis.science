@@ -276,8 +276,8 @@ function toolDefinitions(lang) {
     {
       name: 'research_verify',
       description: tr(
-        'Check the saved files of one experiment. Optionally compare a second run by parameters, numerical results and individual file hashes.',
-        '逐个核验实验留存文件。可提供另一次运行的编号，分别比较参数、数值结果和各文件摘要。'
+        'Check saved files and optionally compare parameters, results and hashes with a second run. Keep limits in limitsLanguage. Use localizedLimits for the requested edition when available.',
+        '核验留存文件，可与另一次运行比较参数、结果和摘要。limits 保留原文，limitsLanguage 标注原语言，localizedLimits 提供可用的当前语言说明。'
       ),
       inputSchema: {
         type: 'object', required: ['runId'],

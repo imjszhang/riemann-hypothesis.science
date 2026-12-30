@@ -62,13 +62,17 @@
   function sample(gammas, archives) {
     const { grid, brief } = window.ClassroomTerrain;
     const table = grid(gammas, 1, 'near', window.ResearchTools.math.zetaValue);
-    const positions = [32,52].map(column => brief(table, table.at(column,32)));
-    const citations = [['claim:finite-not-proof','src:mpmath-doc'], ['claim:oai-003-scope','src:oai-003-paper']]
-      .map(([id, ref]) => window.ClassroomEvidence.makeEntry(archives, archives.claim(id), archives.source(ref)));
-    if (citations.some(item => !item)) return null;
-    return { ...window.ClassroomMaterials.project([...positions,...citations], {
-      goal: 'study', question: uiText('building.guestQuestion')
-    }), title: uiText('building.guestLesson') };
+    // The grid is numerical evidence. Only recompose its labels and the
+    // two excerpts when switching languages, without running the grid again.
+    return window.ClassroomMaterials.example(() => {
+      const positions = [32,52].map(column => brief(table, table.at(column,32)));
+      const citations = [['claim:finite-not-proof','src:mpmath-doc'], ['claim:oai-003-scope','src:oai-003-paper']]
+        .map(([id, ref]) => window.ClassroomEvidence.makeEntry(archives, archives.claim(id), archives.source(ref)));
+      if (citations.some(item => !item)) return null;
+      return { ...window.ClassroomMaterials.project([...positions,...citations], {
+        goal: 'study', question: uiText('building.guestQuestion')
+      }), title: uiText('building.guestLesson') };
+    });
   }
 
   function create(ctx) {
@@ -101,7 +105,11 @@
     }
     function present() {
       if (!current) return false;
-      ctx.project(current, { guest: true, startAt: index });
+      ctx.project(current, { guest: true, startAt: index, onReturn(slide) {
+        if (index === slide) return;
+        index = slide;
+        update();
+      } });
       return true;
     }
     function render(parent) {

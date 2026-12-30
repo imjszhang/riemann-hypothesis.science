@@ -87,3 +87,19 @@ test('mislabelled HTTP byte ranges cannot modify the research cache', async t =>
   assert.ok(ranges.length && ranges.every(r => r === 'bytes=0-1048575'));
   assert.deepEqual(await readdir(dir), []);
 });
+
+test('offline setup gives recovery instructions in the requested language without trusting a broken wheel', async t => {
+  const root = await scratch(t);
+  const dir = join(root, 'cache');
+  const opts = { dir, profile: 'numeric', source: root, lang: 'zh-CN' };
+  const [wheel] = researchWheels('numeric');
+  assert.throws(() => researchWheels('plots', 'unknown', 'zh-CN'), /绘图依赖包.*RIEMANN_PYTHON/);
+  await assert.rejects(cacheResearchWheels({ ...opts, source: 'http://example.org' }), /请将 RIEMANN_RESEARCH_ASSETS.*HTTPS/);
+  await assert.rejects(cacheResearchWheels(opts), /找不到文件.*请将 RIEMANN_RESEARCH_ASSETS/);
+  await writeFile(join(root, wheel.file), 'partial');
+  await assert.rejects(cacheResearchWheels(opts), /依赖包大小不符.*请将 RIEMANN_RESEARCH_ASSETS/);
+  await writeFile(join(root, wheel.file), Buffer.alloc(wheel.bytes));
+  await assert.rejects(cacheResearchWheels({ ...opts, lang: 'zh' }), /SHA-256 校验不符.*已校验依赖包/);
+  await assert.rejects(cacheResearchWheels({ ...opts, lang: 'en' }), /SHA-256 mismatch.*Set RIEMANN_RESEARCH_ASSETS/);
+  assert.deepEqual(await readdir(dir), []);
+});

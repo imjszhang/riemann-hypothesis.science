@@ -165,6 +165,8 @@ npm run classroom -- verify <runId>
 npm run classroom -- verify <runId> --compare <otherRunId>
 ```
 
+Use `--lang zh-CN` or `--lang en` with `verify`. Each run keeps its original `limits` and identifies that language in `limitsLanguage`. For recognised statements, `localizedLimits` gives the wording in the requested language. It is `null` for an unknown version or custom text. This also applies to the second run under `other`. No file is rewritten.
+
 Verification reads local files only. An `ok` value of true means the files match their saved SHA-256 digests. A failed check gives a nonzero CLI exit status. For cross-run comparisons, inspect `comparison.parametersMatch`, `comparison.metricsMatch` and `comparison.files` separately. Values are compared at saved or printed precision. Regenerated files such as SVGs can differ byte for byte. Local file checks cannot certify provenance or mathematical truth.
 
 Finite computations cannot prove RH or a zero-free theorem. `mpmath.zetazero` searches on the critical line, so its output cannot exclude zeros elsewhere.

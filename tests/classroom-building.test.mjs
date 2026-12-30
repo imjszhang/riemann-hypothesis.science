@@ -506,3 +506,38 @@ test('a paper desk restores exact public versions while newer metadata stays sep
   assert.equal(desk.slip(against,[edition(1)]).pinned,undefined);
   assert.equal(desk.slip(id,[edition(2),edition(1)]).pinned.paper.version,2);
 });
+
+test('the built-in seminar follows both languages while imported slides, numeric points and reader questions survive', async () => {
+  const w = await load('research-archives', 'research-tools', 'building-terrain', 'building-evidence',
+    'materials', 'building-guest', 'building-projection');
+  const { ClassroomI18n: view, ClassroomGuest: tray, ClassroomProjection: show } = w;
+  const research = JSON.parse(await readFile(new URL('../presentation/research/archives.json', import.meta.url), 'utf8'));
+  const db = w.ResearchArchives.create(view.bind({ research }).research);
+  const live = tray.sample([14.134725141735], db);
+  const en = plain(live);
+  const imported = tray.read(JSON.stringify(en));
+  assert.equal(en.records.length, 4);
+  assert.equal(en.title, view.t('building.guestLesson'));
+  const question = 'Why here? 保留追问';
+  view.setLocale('zh-CN');
+  assert.equal(live.title, view.t('building.guestLesson'));
+  assert.equal(live.question, view.t('building.guestQuestion'));
+  assert.notEqual(live.task, en.task);
+  const zh = plain(live);
+  for (const [i, row] of zh.records.entries()) {
+    assert.notEqual(row.title, en.records[i].title);
+    assert.notEqual(row.summary, en.records[i].summary);
+    assert.deepEqual(row.params, en.records[i].params);
+    assert.deepEqual(row.sourceNumbers, en.records[i].sourceNumbers);
+  }
+  assert.deepEqual(zh.references.map(r => r.url), en.references.map(r => r.url));
+  assert.deepEqual(plain(imported), en);
+  const draft = show.followups(live, ['', '', question]);
+  assert.equal(draft.records.length, 1);
+  assert.equal(draft.records[0].title, zh.records[2].title);
+  assert.ok(draft.question.includes(question));
+  view.setLocale('en');
+  assert.deepEqual(plain(live), en);
+  assert.deepEqual(plain(imported), en);
+  assert.equal(draft.records[0].title, zh.records[2].title);
+});

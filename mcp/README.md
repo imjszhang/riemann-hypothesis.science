@@ -171,6 +171,8 @@ npm run classroom -- verify <runId> --lang zh-CN
 npm run classroom -- verify <runId> --compare <otherRunId> --lang zh-CN
 ```
 
+用 `verify --lang zh-CN` 或 `--lang en` 选择复核语言。`limits` 保留实验原文，`limitsLanguage` 标注原语言，`localizedLimits` 提供当前语言的对应说明。无法匹配的历史版本或自定义文本不自动翻译，该字段返回 `null`。比较第二次运行时，在 `other` 中分别查看这些字段。
+
 核验只读本机记录。`ok` 表示文件与各自留存的 SHA-256 一致，失败时 CLI 返回非零退出码。跨次比较请分别查看 `comparison.parametersMatch`、`comparison.metricsMatch` 与 `comparison.files`。比较采用保存的数值或打印精度，SVG 等文件重新生成后字节可能不同。文件核验不认证来源真伪或数学正确性。
 
 有限计算不能证明黎曼猜想或无零定理。`mpmath.zetazero` 在临界线上求零点，无法据此排除线外零点。
