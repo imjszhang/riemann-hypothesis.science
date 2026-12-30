@@ -7,7 +7,7 @@
 **Switch languages during a 4F seminar** and keep the current slide, revealed evidence and your own questions. Follow the building tour in two separately recorded editions with downloadable captions. Experiment checks label the original language and provide a localized explanation for recognized built-in limits.
 
 - **四楼研讨室**　示例课的题目、读数说明、引文、下载讲义与新建 Agent 草稿使用当前语言。导入的来稿和自己的追问保留原文。
-- **CLI 与 MCP**　准备依赖失败时按所选语言说明原因和处理方法。复核保留 `limits` 原文，新增 `limitsLanguage` 和 `localizedLimits`。未知或自定义说明不自动翻译。
+- **CLI 与 MCP**　准备依赖失败时按所选语言说明原因和处理方法。复核保留 `limits` 原文，新增 `limitsLanguage` 和 `localizedLimits`。未知或自定义说明不自动翻译。首次读取教室状态为本机语音工具探测预留时间，超时提示也跟随语言选择。
 - **官网**　两版实录均为 78 秒，支持在同一进度切换中英文，MP4 内嵌对应字幕。首屏观测厅、原教室动画和页面说明同步切换。
 - **升级**　三版 `0.2.0-alpha`、正式 `0.3.0` 和 `0.4.0` 均可直升。使用对应备份回退并保留个人文件。修改过程序的预览版需另行安装。
 

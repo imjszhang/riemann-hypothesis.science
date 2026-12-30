@@ -10,7 +10,7 @@ Already using the classroom? Follow the [Agent guide](https://riemann-hypothesis
 
 | 教室版本 | 文件 | 来源与用途 |
 | --- | --- | --- |
-| `0.4.1` | `classroom-0.4.1.tar.gz` · 4,995,541 字节 | [双语研讨与实验复核](../docs/reviews/2026-12-30-classroom-0.4.1/README.md)支持放映中切换语言，保留追问与原始记录。教室源码快照为 `680444c27e3ef30e9c18c043ac638fb7d216fd03`。 |
+| `0.4.1` | `classroom-0.4.1.tar.gz` · 4,995,652 字节 | [双语研讨与实验复核](../docs/reviews/2026-12-30-classroom-0.4.1/README.md)支持放映中切换语言，保留追问与原始记录。教室源码快照为 `41de4688f6010fbc5840af9bab62a12d4407460f`。 |
 | `0.4.0` | `classroom-0.4.0.tar.gz` · 4,992,865 字节 | [研究教学楼](../presentation/README.md#从一楼走进教学楼)提供六条导读、来源观测、可复算实验和研讨委托。教室源码快照为 `15daee9d982b4b0b7cc25ae69288f7d20b5141a8`。 |
 | `0.3.0` | `classroom-0.3.0.tar.gz` · 4,454,158 字节 | [智能球](../presentation/README.md#使用-agent-智能球)旁常驻一句提示，点球换句，点气泡复制。按需准备实验环境，记录输入和输出。教室源码快照为 `4a24f97c7ca6cee036cf98367aa90bc591d9403e`。 |
 | `0.2.0-alpha.3` | `classroom-0.2.0-alpha.3.tar.gz` · 4,378,145 字节 | 仅本机发行。研究桌上方首次加入智能球，点球打开提示词面板。发行源码快照为 `26802601c477aee48efa1433e19d380d8111cb5d`。 |

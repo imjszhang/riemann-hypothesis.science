@@ -1,0 +1,138 @@
+[
+  {
+    "line": "run zeta_value --sigma 0.5 --t 14.134725141735 --dps 40 --lang zh-CN",
+    "result": {
+      "script": "zeta_value",
+      "language": "zh-CN",
+      "runId": "run-eb70759e-2ce6-4f5e-ab6b-0a666cba7859",
+      "recordSha256": "895e4fa16ece3b06b711c0895a89a9f5d5e5fea36a81a1f3e39a0230199d939e",
+      "parameters": {
+        "sigma": 0.5,
+        "t": 14.134725141735,
+        "dps": 40
+      },
+      "versions": {
+        "classroom": "0.4.1",
+        "node": "v24.24.0",
+        "python": "3.13.14",
+        "mpmath": "1.3.0"
+      },
+      "startedAt": "2026-12-30T05:56:25.513Z",
+      "completedAt": "2026-12-30T05:56:25.539Z"
+    },
+    "verified": true,
+    "fileCount": 3,
+    "checkedIn": "en"
+  },
+  {
+    "line": "run zero_calculator --first 1 --last 5 --dps 15 --lang en",
+    "result": {
+      "script": "zero_calculator",
+      "language": "en",
+      "runId": "run-e91dd07a-1078-4b73-95f1-ae858d5bff95",
+      "recordSha256": "fb124bedc45a21000836ff080c6fc5983fc1c4f551e943756aa6c04463cca291",
+      "parameters": {
+        "first": 1,
+        "last": 5,
+        "dps": 15
+      },
+      "versions": {
+        "classroom": "0.4.1",
+        "node": "v24.24.0",
+        "python": "3.13.14",
+        "mpmath": "1.3.0"
+      },
+      "startedAt": "2026-12-30T05:56:25.575Z",
+      "completedAt": "2026-12-30T05:56:25.629Z"
+    },
+    "verified": true,
+    "fileCount": 3,
+    "checkedIn": "zh-CN"
+  },
+  {
+    "line": "run zero_spacing --first 1 --last 100 --bins 15 --lang zh-CN",
+    "result": {
+      "script": "zero_spacing",
+      "language": "zh-CN",
+      "runId": "run-1172b3d9-7106-4671-8079-1f39b513f67a",
+      "recordSha256": "8a7353357c439525d51fb83487d440ded2b652f217111f8de13c14c16c372aa1",
+      "parameters": {
+        "first": 1,
+        "last": 100,
+        "bins": 15,
+        "dps": 15
+      },
+      "versions": {
+        "classroom": "0.4.1",
+        "node": "v24.24.0",
+        "python": "3.13.14",
+        "mpmath": "1.3.0"
+      },
+      "startedAt": "2026-12-30T05:56:25.665Z",
+      "completedAt": "2026-12-30T05:56:28.062Z"
+    },
+    "verified": true,
+    "fileCount": 4,
+    "checkedIn": "en"
+  },
+  {
+    "line": "run explore_prime_waves --max-x 100 --ks 0,20,50 --lang en",
+    "result": {
+      "script": "explore_prime_waves",
+      "language": "en",
+      "runId": "run-653101b8-738c-4613-b3a5-597ea44620d2",
+      "recordSha256": "6eeae7d23213dcbc991e9ad9c269361a107e7d7b7cf48b8606ba75f019651e70",
+      "parameters": {
+        "maxX": 100,
+        "ks": [
+          0,
+          20,
+          50
+        ],
+        "points": 1200
+      },
+      "versions": {
+        "classroom": "0.4.1",
+        "node": "v24.24.0",
+        "python": "3.13.14",
+        "mpmath": "1.3.0",
+        "numpy": "2.2.6",
+        "matplotlib": "3.10.3"
+      },
+      "startedAt": "2026-12-30T05:56:33.023Z",
+      "completedAt": "2026-12-30T05:56:41.056Z"
+    },
+    "verified": true,
+    "fileCount": 7,
+    "checkedIn": "zh-CN"
+  },
+  {
+    "line": "run explore_critical_strip_map --lang zh-CN",
+    "result": {
+      "script": "explore_critical_strip_map",
+      "language": "zh-CN",
+      "runId": "run-b97f4954-671b-47e2-97db-cb39683da9ed",
+      "recordSha256": "d97a1c027bdab6826ab6ba6c325777f5ab7c8c61fab8595128677f485aa45981",
+      "parameters": {
+        "tMin": 10,
+        "tMax": 35,
+        "gridSigma": 49,
+        "gridT": 75,
+        "mpmathDps": 18
+      },
+      "versions": {
+        "classroom": "0.4.1",
+        "node": "v24.24.0",
+        "python": "3.13.14",
+        "mpmath": "1.3.0",
+        "numpy": "2.2.6",
+        "matplotlib": "3.10.3"
+      },
+      "startedAt": "2026-12-30T05:56:41.194Z",
+      "completedAt": "2026-12-30T05:56:42.085Z"
+    },
+    "verified": true,
+    "fileCount": 7,
+    "checkedIn": "en"
+  }
+]

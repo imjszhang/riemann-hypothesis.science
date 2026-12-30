@@ -1,0 +1,340 @@
+{
+  "mode": "upgrade-and-rollback",
+  "phases": [
+    {
+      "stage": "seeded-old",
+      "release": "0.4.0",
+      "connectedClients": 1,
+      "language": "zh-CN",
+      "storyActive": true,
+      "storyScene": 0,
+      "keys": 7,
+      "oldHeardKeyRetained": true,
+      "storageSha256": "615f0bbeffcd00977d5e8b22e8d00d3df3facc0af0ba09345ac5d490e5402371",
+      "filesSha256": "791e482f51c3da020b192f5d136ce4e20da33a211a82b9dff0f16c26c4fb2bcb",
+      "notes": 1,
+      "followed": [
+        "erh"
+      ],
+      "experimentVerified": true,
+      "files": {
+        "research-board.json": "38787a8e87b669a19148cabc4e49d5c3a82d772a44c5208b833cb305adf87c50",
+        "user-films/index.json": "c8291db8aa2b3dd3f5a88986649cff887e1103f6de23f46acb5330b9e37f52f0",
+        "user-films/films/qa-1-4f7529d5.json": "13e392665a725a8ac2d010f146369ef0de25998e0a9a3c25bd40eb55376b6ef0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.json": "11d24eda937de66b19b1f23c8eda43e8c95fba8c2fb4fc65a21f677d8bb17c7a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.sha256": "cf4307ab31f7a1b68137c58bcc7e2bc0d0f10cbbd9b92a14dd5f43d5b6a231f0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stdout.txt": "e5349146a0689b9169b26046dc1effecb15cd1bb34c7f9e0bc8484dfdc8a2b59"
+      },
+      "cards": 1,
+      "films": 1,
+      "exportedFilms": 1
+    },
+    {
+      "stage": "old-bare-return",
+      "release": "0.4.0",
+      "connectedClients": 1,
+      "language": "zh-CN",
+      "storyActive": true,
+      "storyScene": 0,
+      "keys": 7,
+      "oldHeardKeyRetained": true,
+      "storageSha256": "615f0bbeffcd00977d5e8b22e8d00d3df3facc0af0ba09345ac5d490e5402371",
+      "filesSha256": "791e482f51c3da020b192f5d136ce4e20da33a211a82b9dff0f16c26c4fb2bcb",
+      "notes": 1,
+      "followed": [
+        "erh"
+      ],
+      "experimentVerified": true,
+      "files": {
+        "research-board.json": "38787a8e87b669a19148cabc4e49d5c3a82d772a44c5208b833cb305adf87c50",
+        "user-films/index.json": "c8291db8aa2b3dd3f5a88986649cff887e1103f6de23f46acb5330b9e37f52f0",
+        "user-films/films/qa-1-4f7529d5.json": "13e392665a725a8ac2d010f146369ef0de25998e0a9a3c25bd40eb55376b6ef0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.json": "11d24eda937de66b19b1f23c8eda43e8c95fba8c2fb4fc65a21f677d8bb17c7a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.sha256": "cf4307ab31f7a1b68137c58bcc7e2bc0d0f10cbbd9b92a14dd5f43d5b6a231f0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stdout.txt": "e5349146a0689b9169b26046dc1effecb15cd1bb34c7f9e0bc8484dfdc8a2b59"
+      },
+      "cards": 1,
+      "films": 1,
+      "exportedFilms": 1,
+      "unchanged": true
+    },
+    {
+      "stage": "upgraded-bare-return",
+      "release": "0.4.1",
+      "connectedClients": 1,
+      "language": "zh-CN",
+      "storyActive": true,
+      "storyScene": 0,
+      "keys": 7,
+      "oldHeardKeyRetained": true,
+      "storageSha256": "615f0bbeffcd00977d5e8b22e8d00d3df3facc0af0ba09345ac5d490e5402371",
+      "filesSha256": "791e482f51c3da020b192f5d136ce4e20da33a211a82b9dff0f16c26c4fb2bcb",
+      "notes": 1,
+      "followed": [
+        "erh"
+      ],
+      "experimentVerified": true,
+      "files": {
+        "research-board.json": "38787a8e87b669a19148cabc4e49d5c3a82d772a44c5208b833cb305adf87c50",
+        "user-films/index.json": "c8291db8aa2b3dd3f5a88986649cff887e1103f6de23f46acb5330b9e37f52f0",
+        "user-films/films/qa-1-4f7529d5.json": "13e392665a725a8ac2d010f146369ef0de25998e0a9a3c25bd40eb55376b6ef0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.json": "11d24eda937de66b19b1f23c8eda43e8c95fba8c2fb4fc65a21f677d8bb17c7a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.sha256": "cf4307ab31f7a1b68137c58bcc7e2bc0d0f10cbbd9b92a14dd5f43d5b6a231f0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stdout.txt": "e5349146a0689b9169b26046dc1effecb15cd1bb34c7f9e0bc8484dfdc8a2b59"
+      },
+      "cards": 1,
+      "films": 1,
+      "exportedFilms": 1,
+      "unchanged": true
+    },
+    {
+      "stage": "new-entries",
+      "release": "0.4.1",
+      "connectedClients": 1,
+      "language": "en",
+      "storyActive": false,
+      "keys": 10,
+      "oldHeardKeyRetained": true,
+      "storageSha256": "024c408ae83f68fc0545f8a28ac3b33b8f68f0b0465d4450c2e1cd931c9a16f9",
+      "filesSha256": "c6f357130082259431d97ec6770ccd6c6523d3ed211e314a6e003cd2739f107c",
+      "notes": 3,
+      "followed": [
+        "erh",
+        "zeros"
+      ],
+      "experimentVerified": true,
+      "files": {
+        "research-board.json": "22d09275001f07dec2d82e0d90b4730dbf6fa224b962eeab2f132c1ced6bfbb0",
+        "user-films/index.json": "0208eca7cc30903ad3c536d29ee4fc5b6bd601be92f42fd3331befe73aed6555",
+        "user-films/films/qa-1-4f7529d5.json": "13e392665a725a8ac2d010f146369ef0de25998e0a9a3c25bd40eb55376b6ef0",
+        "user-films/films/qa-2-24c5b5b3.json": "b2203ee5079e74f872ca367cac99cc104501473bf6008a7766e0599afc04738a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.json": "11d24eda937de66b19b1f23c8eda43e8c95fba8c2fb4fc65a21f677d8bb17c7a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.sha256": "cf4307ab31f7a1b68137c58bcc7e2bc0d0f10cbbd9b92a14dd5f43d5b6a231f0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stdout.txt": "e5349146a0689b9169b26046dc1effecb15cd1bb34c7f9e0bc8484dfdc8a2b59",
+        "research-tasks/task-ccf981cb-4a40-4e17-aeb4-966ee99cde5d.json": "7d6cb968a04c9a5ad0c5e4a8a2df37785b2b734c6e075ce21ab2caf347648581",
+        "frontier/recent.json": "cda7036d044e4d740d70fc9e062306ba305d75d1a27be68392679d2cf784beda"
+      },
+      "cards": 2,
+      "films": 2,
+      "exportedFilms": 2
+    },
+    {
+      "stage": "new-bare-return",
+      "release": "0.4.1",
+      "connectedClients": 1,
+      "language": "en",
+      "storyActive": true,
+      "storyScene": 0,
+      "keys": 10,
+      "oldHeardKeyRetained": true,
+      "storageSha256": "024c408ae83f68fc0545f8a28ac3b33b8f68f0b0465d4450c2e1cd931c9a16f9",
+      "filesSha256": "c6f357130082259431d97ec6770ccd6c6523d3ed211e314a6e003cd2739f107c",
+      "notes": 3,
+      "followed": [
+        "erh",
+        "zeros"
+      ],
+      "experimentVerified": true,
+      "files": {
+        "research-board.json": "22d09275001f07dec2d82e0d90b4730dbf6fa224b962eeab2f132c1ced6bfbb0",
+        "user-films/index.json": "0208eca7cc30903ad3c536d29ee4fc5b6bd601be92f42fd3331befe73aed6555",
+        "user-films/films/qa-1-4f7529d5.json": "13e392665a725a8ac2d010f146369ef0de25998e0a9a3c25bd40eb55376b6ef0",
+        "user-films/films/qa-2-24c5b5b3.json": "b2203ee5079e74f872ca367cac99cc104501473bf6008a7766e0599afc04738a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.json": "11d24eda937de66b19b1f23c8eda43e8c95fba8c2fb4fc65a21f677d8bb17c7a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.sha256": "cf4307ab31f7a1b68137c58bcc7e2bc0d0f10cbbd9b92a14dd5f43d5b6a231f0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stdout.txt": "e5349146a0689b9169b26046dc1effecb15cd1bb34c7f9e0bc8484dfdc8a2b59",
+        "research-tasks/task-ccf981cb-4a40-4e17-aeb4-966ee99cde5d.json": "7d6cb968a04c9a5ad0c5e4a8a2df37785b2b734c6e075ce21ab2caf347648581",
+        "frontier/recent.json": "cda7036d044e4d740d70fc9e062306ba305d75d1a27be68392679d2cf784beda"
+      },
+      "cards": 2,
+      "films": 2,
+      "exportedFilms": 2,
+      "unchanged": true
+    },
+    {
+      "stage": "old-after-rollback",
+      "release": "0.4.0",
+      "connectedClients": 1,
+      "language": "en",
+      "storyActive": true,
+      "storyScene": 0,
+      "keys": 10,
+      "oldHeardKeyRetained": true,
+      "storageSha256": "024c408ae83f68fc0545f8a28ac3b33b8f68f0b0465d4450c2e1cd931c9a16f9",
+      "filesSha256": "c6f357130082259431d97ec6770ccd6c6523d3ed211e314a6e003cd2739f107c",
+      "notes": 3,
+      "followed": [
+        "erh",
+        "zeros"
+      ],
+      "experimentVerified": true,
+      "files": {
+        "research-board.json": "22d09275001f07dec2d82e0d90b4730dbf6fa224b962eeab2f132c1ced6bfbb0",
+        "user-films/index.json": "0208eca7cc30903ad3c536d29ee4fc5b6bd601be92f42fd3331befe73aed6555",
+        "user-films/films/qa-1-4f7529d5.json": "13e392665a725a8ac2d010f146369ef0de25998e0a9a3c25bd40eb55376b6ef0",
+        "user-films/films/qa-2-24c5b5b3.json": "b2203ee5079e74f872ca367cac99cc104501473bf6008a7766e0599afc04738a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.json": "11d24eda937de66b19b1f23c8eda43e8c95fba8c2fb4fc65a21f677d8bb17c7a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.sha256": "cf4307ab31f7a1b68137c58bcc7e2bc0d0f10cbbd9b92a14dd5f43d5b6a231f0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stdout.txt": "e5349146a0689b9169b26046dc1effecb15cd1bb34c7f9e0bc8484dfdc8a2b59",
+        "research-tasks/task-ccf981cb-4a40-4e17-aeb4-966ee99cde5d.json": "7d6cb968a04c9a5ad0c5e4a8a2df37785b2b734c6e075ce21ab2caf347648581",
+        "frontier/recent.json": "cda7036d044e4d740d70fc9e062306ba305d75d1a27be68392679d2cf784beda"
+      },
+      "cards": 2,
+      "films": 2,
+      "exportedFilms": 2,
+      "unchanged": true
+    },
+    {
+      "stage": "old-append",
+      "release": "0.4.0",
+      "connectedClients": 1,
+      "language": "en",
+      "storyActive": true,
+      "storyScene": 0,
+      "keys": 10,
+      "oldHeardKeyRetained": true,
+      "storageSha256": "024c408ae83f68fc0545f8a28ac3b33b8f68f0b0465d4450c2e1cd931c9a16f9",
+      "filesSha256": "eb3aed12a22ea34aef4943a56ee86bd028ed4c54d22a5bbd051a04784d2c4309",
+      "notes": 3,
+      "followed": [
+        "erh",
+        "zeros"
+      ],
+      "experimentVerified": true,
+      "files": {
+        "research-board.json": "44c35939fa0c29206f0d0d5294885c1ec5635a7f0c69ebc8d510929c0254fad1",
+        "user-films/index.json": "78c65bb61020adc3ea717678a9956b43d0e8ec16540f3bf357d0a382776c86da",
+        "user-films/films/qa-1-4f7529d5.json": "13e392665a725a8ac2d010f146369ef0de25998e0a9a3c25bd40eb55376b6ef0",
+        "user-films/films/qa-2-24c5b5b3.json": "b2203ee5079e74f872ca367cac99cc104501473bf6008a7766e0599afc04738a",
+        "user-films/films/qa-3-5a9129ca.json": "02d095f61c139ebb8c1d14e4f57dd6162e8bf545ceed2d78370b63b8988b3e71",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.json": "11d24eda937de66b19b1f23c8eda43e8c95fba8c2fb4fc65a21f677d8bb17c7a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.sha256": "cf4307ab31f7a1b68137c58bcc7e2bc0d0f10cbbd9b92a14dd5f43d5b6a231f0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stdout.txt": "e5349146a0689b9169b26046dc1effecb15cd1bb34c7f9e0bc8484dfdc8a2b59",
+        "research-tasks/task-ccf981cb-4a40-4e17-aeb4-966ee99cde5d.json": "7d6cb968a04c9a5ad0c5e4a8a2df37785b2b734c6e075ce21ab2caf347648581",
+        "frontier/recent.json": "cda7036d044e4d740d70fc9e062306ba305d75d1a27be68392679d2cf784beda"
+      },
+      "cards": 3,
+      "films": 3,
+      "exportedFilms": 3
+    },
+    {
+      "stage": "re-upgraded",
+      "release": "0.4.1",
+      "connectedClients": 1,
+      "language": "en",
+      "storyActive": true,
+      "storyScene": 0,
+      "keys": 10,
+      "oldHeardKeyRetained": true,
+      "storageSha256": "024c408ae83f68fc0545f8a28ac3b33b8f68f0b0465d4450c2e1cd931c9a16f9",
+      "filesSha256": "eb3aed12a22ea34aef4943a56ee86bd028ed4c54d22a5bbd051a04784d2c4309",
+      "notes": 3,
+      "followed": [
+        "erh",
+        "zeros"
+      ],
+      "experimentVerified": true,
+      "files": {
+        "research-board.json": "44c35939fa0c29206f0d0d5294885c1ec5635a7f0c69ebc8d510929c0254fad1",
+        "user-films/index.json": "78c65bb61020adc3ea717678a9956b43d0e8ec16540f3bf357d0a382776c86da",
+        "user-films/films/qa-1-4f7529d5.json": "13e392665a725a8ac2d010f146369ef0de25998e0a9a3c25bd40eb55376b6ef0",
+        "user-films/films/qa-2-24c5b5b3.json": "b2203ee5079e74f872ca367cac99cc104501473bf6008a7766e0599afc04738a",
+        "user-films/films/qa-3-5a9129ca.json": "02d095f61c139ebb8c1d14e4f57dd6162e8bf545ceed2d78370b63b8988b3e71",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.json": "11d24eda937de66b19b1f23c8eda43e8c95fba8c2fb4fc65a21f677d8bb17c7a",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/record.sha256": "cf4307ab31f7a1b68137c58bcc7e2bc0d0f10cbbd9b92a14dd5f43d5b6a231f0",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stderr.txt": "30d752c555fe883d708824ed4bf2a841bfa6aee777cfe596f700c68a7dd21249",
+        "experiments/run-f38eb463-fd01-47b9-86b2-d0d652809c86/stdout.txt": "e5349146a0689b9169b26046dc1effecb15cd1bb34c7f9e0bc8484dfdc8a2b59",
+        "research-tasks/task-ccf981cb-4a40-4e17-aeb4-966ee99cde5d.json": "7d6cb968a04c9a5ad0c5e4a8a2df37785b2b734c6e075ce21ab2caf347648581",
+        "frontier/recent.json": "cda7036d044e4d740d70fc9e062306ba305d75d1a27be68392679d2cf784beda"
+      },
+      "cards": 3,
+      "films": 3,
+      "exportedFilms": 3,
+      "unchanged": true
+    }
+  ],
+  "started": "2026-12-30T05:56:43.810Z",
+  "wheel": {
+    "name": "mpmath-1.3.0-py3-none-any.whl",
+    "sha256": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c"
+  },
+  "0.4.0": "ef10aec2fa12514e317a9700e777b24c492f16fe9844842b332d63cec528ad55",
+  "toolSha256": "e1a16d4720f863e1d769cac53b7fd4adf60473456142c9918b5bc6b33ad0384b",
+  "ledger": true,
+  "0.4.1": "fcfebcb72267901d5b77905b7721cad12965b08d358c3fbaa24686f5f1a5065c",
+  "browser": "159.0.8154.113",
+  "origin": "http://127.0.0.1:59760",
+  "experiment": {
+    "runId": "run-f38eb463-fd01-47b9-86b2-d0d652809c86",
+    "script": "zeta_value",
+    "versions": {
+      "classroom": "0.4.0",
+      "node": "v24.24.0",
+      "python": "3.13.14",
+      "mpmath": "1.3.0"
+    },
+    "recordSha256": "11d24eda937de66b19b1f23c8eda43e8c95fba8c2fb4fc65a21f677d8bb17c7a",
+    "parameters": {
+      "sigma": 0.55,
+      "t": 14.134725141735,
+      "dps": 40
+    }
+  },
+  "check": "ready",
+  "apply": "upgraded",
+  "offlineDigestSha256": "cda7036d044e4d740d70fc9e062306ba305d75d1a27be68392679d2cf784beda",
+  "offlineDigest": {
+    "until": "2026-12-29T22:09:32.096Z",
+    "batches": 1,
+    "counts": {
+      "sources": 8,
+      "leads": 1,
+      "changes": 0,
+      "successes": 8,
+      "latestFailed": 0,
+      "latestUnknown": 0,
+      "skipped": 0
+    }
+  },
+  "links": {
+    "id": "task-ccf981cb-4a40-4e17-aeb4-966ee99cde5d",
+    "card": "card:1798610213796-a36abb",
+    "runId": "run-f38eb463-fd01-47b9-86b2-d0d652809c86",
+    "taskSha256": "2255ceddb4b3a4a3317e092b611f286dab54ed379f3e2ba99375c6f747e112c1",
+    "privateTextAbsent": true
+  },
+  "rollback": "rolled-back",
+  "recovered": {
+    "folder": true,
+    "task": true,
+    "card": true,
+    "paper": true,
+    "topics": 2,
+    "bookmark": {
+      "anchor": 1,
+      "zoom": "near",
+      "column": 52,
+      "row": 32,
+      "sigma": 0.55,
+      "t": 14.134725141735,
+      "re": 0.03840652913376797,
+      "im": 0.005954338999103569,
+      "abs": 0.038865352603819424,
+      "phase": 0.15381004031451187,
+      "ds": 0.0025,
+      "dt": 0.00875,
+      "peak": 0.24380193571206177,
+      "points": 4225
+    }
+  },
+  "status": "passed",
+  "pageErrors": [],
+  "finished": "2026-12-30T05:57:03.546Z"
+}

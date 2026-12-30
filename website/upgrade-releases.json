@@ -636,7 +636,7 @@
     }
   },
   "0.4.1": {
-    "sha256": "dba6534ab21eacde76f1ee9ecd7cce0d7644a10976eee8d16be6c8f2c0f63c93",
+    "sha256": "fcfebcb72267901d5b77905b7721cad12965b08d358c3fbaa24686f5f1a5065c",
     "files": {
       ".agents/skills/riemann-classroom/SKILL.md": "2314bcc9eb3a9d865170f5a0e257b0361e89a5c42c86ba73105f22cb41e61b2c",
       ".gitignore": "a191fcc5e2b1ff806b7ca3787f2b68eb41fba8d3ab8da7c918fe6934965d8a15",
@@ -654,12 +654,12 @@
       "mcp/research-records.mjs": "7d00bd328ee2d0b76d2fed1e39a168f19ec13b196299b3134035f3328a339610",
       "mcp/research-setup.mjs": "9f579d9b3e42c624d6f31535c2a22373e1fb05c9abda34818d48647eb3b6a20e",
       "mcp/research-tasks.mjs": "7678fc2f4fe3b804ed80b74f1fc31ef562e4bc7b3bb47ab7fe9859b43a8537ed",
-      "mcp/server.mjs": "3a62db220978d2a756f96044461910f4c36a575c561b50ee9fedca68e29614ae",
+      "mcp/server.mjs": "92d744d24031c77803c84a4c29672b41bd52780ec2ea05f7be44379954c493d4",
       "mcp/store-lock.mjs": "94d30af7f972f8675b86226616c215bcdf586d91410fd28e539cd047c46b8886",
       "mcp/tts.mjs": "f4027be597b2f190992f175426e6bcb1b37961765328257d74b6db650acf4e4c",
       "package-lock.json": "12ca0b9c890bad03284ff36ad4042e4969ba617a205e2525b891c43f2754d880",
       "package.json": "6aa2513c016a02c0f18ef33ef9041cf0e1ad6a7ee1ebeca8e1a9a83dff6fae36",
-      "presentation.html": "ed2b2ca52d640144e642b3a6941d23b873bc6ec852ed034a5f697132a9703319",
+      "presentation.html": "70eaa694fadb91d862cef04c702eaa814ce4de191acd12de685aadd4fc70b8dc",
       "presentation/adapters/catalog-resources.mjs": "252032cc392db79a58397232ad2facf8d49a70173661bb45ed7beee676632203",
       "presentation/adapters/common.mjs": "e8962b6eda7ff42cf10c3bd94a8fae8de2ccfb826bc5f62081e57b2a4f1bb46b",
       "presentation/adapters/localization.mjs": "55c20865a2724e9397fec6d89fd4f3af24237d7d5efed3aa8fa78beca84f2361",
